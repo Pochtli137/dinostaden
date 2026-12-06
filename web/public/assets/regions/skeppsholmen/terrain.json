@@ -1,0 +1,23 @@
+{
+ "x0": 509,
+ "z0": -363,
+ "cell": 1.0,
+ "w": 661,
+ "h": 758,
+ "bin": "terrain.bin",
+ "scale": 0.00026454606845303024,
+ "offset": 0.0,
+ "channels": [
+  "ground",
+  "house"
+ ],
+ "source": "Lantm\u00e4teriet Markh\u00f6jdmodell Nedladdning grid 1 (CC0) via Mapterhorn (z16)",
+ "ref_m": 1.144,
+ "street_m": {
+  "p5": 0.21,
+  "p50": 4.3,
+  "p95": 13.63,
+  "max": 17.25
+ },
+ "houses": 67
+}

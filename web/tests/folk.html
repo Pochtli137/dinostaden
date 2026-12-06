@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folktest</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #dfd7cb; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+// The crowd on its own in the level (served by Vite: /tests/folk.html).
+//   ?lineup=1                    all variants in a row, for looking at them
+//   ?w=1280&h=720&fasad=puts|foto
+// window.__folk: ready, state(), step(n, dt), view(x, z, heading, back, up) or view({follow: personId}),
+//   raptor(x, z) -> id, target(x, z) (what a chasing raptor runs to), chase(id), shot(x, z), perf(n),
+//   events(), crowd, dbg {scene, renderer, camera, THREE, level}.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Level } from '../src/level.js';
+import { Dino, DinoKind } from '../src/dinos.js';
+import { Sound } from '../src/sound.js';
+import { BITS } from '../src/nav.js';
+import { Crowd, loadPeople } from '../src/people.js';
+import { mulberry32, yawOfHeading } from '../src/util.js';
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 1280), H = +(q.get('h') || 720);
+const rng = mulberry32(+(q.get('seed') || 7));
+const events = [];
+let clock = 0;
+const log = (e) => { e.t = +clock.toFixed(3); events.push(e); if (events.length > 4000) events.shift(); };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SKY = new THREE.Color().setRGB(223 / 255, 215 / 255, 203 / 255, THREE.SRGBColorSpace);
+scene.background = SKY;
+scene.fog = new THREE.Fog(SKY, 30, 88);
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 400);
+const hemi = new THREE.HemisphereLight(0xdfe8f2, 0x8a7560, 1.25);
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 90 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(hemi, sun, sun.target);
+const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+const level = await new Level().load(renderer, envTex);
+scene.add(level.group);
+await level.setFacade(q.get('fasad') === 'foto' ? 'foto' : 'puts');
+const L = level.lighting();
+let sunDir = new THREE.Vector3(0.4, 1, 0.3).normalize();
+if (L.sun) { if (Array.isArray(L.sun.color)) sun.color.setRGB(...L.sun.color); sun.intensity = L.sun.intensity || 2.4; sunDir = level.sunDir(); }
+if (level.bakedCount() > 0 && L.toneMapping === 'AgX') { renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = (L.toneMappingExposure || 1) * (level.facade === 'puts' ? 0.82 : 1); }
+
+const sound = await Sound.create(log);
+await sound.load(level.data);
+sound.unlock();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const speeds = await fetch('/assets/anims/speeds.json').then((r) => r.json()).catch(() => null);
+const [assets, raptorG] = await Promise.all([loadPeople('/assets/', loader), loader.loadAsync('/assets/raptor.glb')]);
+for (const v of Object.values(assets.variants)) v.gltf.scene.traverse((o) => { if (o.isMesh) { o.material.envMap = envTex; o.material.envMapIntensity = 0.35; } });
+const raptorKind = new DinoKind('raptor', raptorG, speeds);
+
+const nav = level.nav;
+const crowd = new Crowd(scene, assets, level, rng);
+const hero = { pos: new THREE.Vector3(-80.53, 0, 3.03), radius: 0.35, dead: false };   // the raptors' quarry, invisible
+const dinos = [];
+const heard = [];
+const fields = {};
+let t = 0, manual = false;
+const view = { x: -80.53, z: 3.03, heading: 154.3 * Math.PI / 180, back: 7, up: 4.5, follow: null };
+
+const n = crowd.spawn([{ x: hero.pos.x, z: hero.pos.z }, ...(level.data.spawn.dinos || []).map((d) => ({ x: d.pos[0], z: d.pos[1] }))]);
+
+// ?lineup=1: one of each variant in a row across the street, facing the camera, standing still
+if (q.get('lineup')) {
+  const seen = new Set(), keep = [];
+  for (const p of crowd.people) { if (seen.has(p.variant.id)) { crowd.group.remove(p.model); p.dispose(); continue; } seen.add(p.variant.id); keep.push(p); }
+  keep.sort((a, b) => (a.variant.id < b.variant.id ? -1 : 1));
+  crowd.people = keep;
+  const cx = +(q.get('x') || -79.6), cz = +(q.get('z') || 6.2), hd = +(q.get('hd') || 154.3) * Math.PI / 180;
+  const rx = Math.cos(hd), rz = Math.sin(hd);
+  keep.forEach((p, i) => {
+    const o = (i - (keep.length - 1) / 2) * 0.55;
+    p.place(cx + rx * o, cz + rz * o, hd + Math.PI);
+    p.state = 'lineup';
+    p.want = q.get('clip') || 'idle';
+  });
+  Object.assign(view, { x: cx, z: cz, heading: hd, back: 7.5, up: 1.6, aim: 1.0 });
+}
+
+function placeCamera() {
+  let x = view.x, z = view.z, h = view.heading;
+  if (view.follow != null) { const p = crowd.people.find((o) => o.id === view.follow); if (p) { x = p.pos.x; z = p.pos.z; } }
+  camera.position.set(x - Math.sin(h) * view.back, view.up, z + Math.cos(h) * view.back);
+  camera.lookAt(x, view.aim ?? 1.2, z);
+  sun.target.position.set(x, 0, z);
+  sun.position.set(x + sunDir.x * 40, sunDir.y * 40, z + sunDir.z * 40);
+}
+
+function update(dt) {
+  t += dt; clock += dt;
+  // raptors: fields toward the invisible quarry
+  const seed = nav.index(hero.pos.x, hero.pos.z);
+  if (fields._seed !== seed) { fields._seed = seed; for (const b of [BITS.raptor]) fields[b] = nav.field(b, nav.okIdx(seed, b) ? seed : nav.nearestOk(hero.pos.x, hero.pos.z, b, 4)); }
+  const dctx = { nav, hero, sound, t, fields, dinos, log, damageHero() {}, shake() {} };
+  for (const d of dinos) d.update(dt, dctx);
+  crowd.update(dt, { t, hero, dinos, sound, nav, heard: heard.splice(0), camera, listener: { x: camera.position.x, z: camera.position.z } });
+  placeCamera();
+  sound.setListener({ x: camera.position.x, y: 1.6, z: camera.position.z }, camera.getWorldDirection(new THREE.Vector3()));
+  sound.update(dt);
+}
+function render() { renderer.render(scene, camera); }
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!manual) { update(dt); render(); }
+  requestAnimationFrame(frame);
+}
+placeCamera();
+render();
+requestAnimationFrame(frame);
+
+window.__folk = {
+  ready: true,
+  count: n,
+  crowd,
+  dbg: { scene, renderer, camera, THREE, level, dinos },
+  state() { return { t: +t.toFixed(2), ...crowd.state(), dinos: dinos.map((d) => ({ id: d.id, x: +d.pos.x.toFixed(2), z: +d.pos.z.toFixed(2), state: d.state })), renderer: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }; },
+  step(k = 1, dt = 1 / 60) { manual = true; for (let i = 0; i < k; i++) update(dt); render(); return this.state(); },
+  view(x, z, headingDeg, back = 7, up = 4.5, aim = 1.2) {
+    if (typeof x === 'object') { Object.assign(view, x); if (x.heading != null) view.heading = x.heading * Math.PI / 180; }
+    else Object.assign(view, { x, z, heading: headingDeg * Math.PI / 180, back, up, aim, follow: null });
+    placeCamera(); render();
+  },
+  raptor(x, z) { const d = new Dino(raptorKind, rng); d.spawn(x, z, t); d.home = [x, z]; scene.add(d.model); dinos.push(d); return d.id; },
+  target(x, z) { hero.pos.set(x, 0, z); },
+  chase(id) { const d = dinos.find((o) => o.id === id); if (d) { d.state = 'chase'; d.lastSeen = t; } },
+  park(id, x, z, headingDeg = 0) { const d = dinos.find((o) => o.id === id); if (d) { d.pos.set(x, 0, z); d.heading = headingDeg * Math.PI / 180; d.state = 'idle'; d.idleUntil = t + 1e6; d._place(); } },
+  // Stand-in for the interiors part's API (level.interiors, level.interiorAt) to test hiding indoors:
+  // door and hiding spot must be walkable cells (the real interiors add their rooms to the nav grid).
+  fakeInterior(door, inside) {
+    level.interiors = [{ id: 'test', door, hide: inside }];
+    level.interiorAt = (x, z) => (Math.hypot(x - inside[0], z - inside[1]) < 2 ? level.interiors[0] : null);
+  },
+  shot(x, z) { heard.push({ x, z, t }); sound.play('pistol_shot', { x, y: 1.3, z }); },
+  // CPU time of the crowd's update over k frames, with the camera where it is
+  perf(k = 120) {
+    manual = true;
+    const ms = [], rms = [];
+    for (let i = 0; i < k; i++) { update(1 / 60); ms.push(crowd.stats.ms); const a = performance.now(); render(); renderer.getContext().finish(); rms.push(performance.now() - a); }
+    const s = (a) => { const b = [...a].sort((x, y) => x - y); return { mean: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3), p95: +b[Math.floor(b.length * 0.95)].toFixed(3), max: +b[b.length - 1].toFixed(3) }; };
+    return { crowd_ms: s(ms), render_ms: s(rms), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, animated: crowd.stats.animated, cheap: crowd.stats.cheap, frozen: crowd.stats.frozen };
+  },
+  events() { const out = events.splice(0); for (const a of sound.engineEvents()) out.push({ src: 'audio', ...a }); return out; },
+};
+</script>
+</body>
+</html>

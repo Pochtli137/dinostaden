@@ -1,0 +1,87 @@
+{
+ "origin": {
+  "lat": 59.32501,
+  "lon": 18.07079
+ },
+ "camera": {
+  "back": 7.0,
+  "up": 4.5,
+  "look_z": 1.2,
+  "vfov": 50.0
+ },
+ "views": [
+  {
+   "name": "stortorget",
+   "title": "Stortorget, mot raden 14 till 22 (Schantzska och Seyfridtzska huset)",
+   "lat": 59.32503873,
+   "lon": 18.07050897,
+   "heading": 251.8,
+   "back": 7.0,
+   "up": 4.5,
+   "lookZ": 1.2,
+   "vfov": 50.0,
+   "near": 0.1,
+   "extra": false,
+   "heroLocal": [
+    -16.0,
+    3.2
+   ]
+  },
+  {
+   "name": "vasterlanggatan",
+   "title": "Västerlånggatan, mitt i gatan mot sydsydost",
+   "lat": 59.3249828,
+   "lon": 18.06937552,
+   "heading": 154.3,
+   "back": 7.0,
+   "up": 4.5,
+   "lookZ": 1.2,
+   "vfov": 50.0,
+   "near": 0.1,
+   "extra": false,
+   "heroLocal": [
+    -80.53,
+    -3.03
+   ]
+  },
+  {
+   "name": "trotzig",
+   "title": "Mynningen av Mårten Trotzigs gränd, upp i gränden",
+   "lat": 59.32286334,
+   "lon": 18.07267029,
+   "heading": 17.7,
+   "back": 7.0,
+   "up": 4.5,
+   "lookZ": 1.2,
+   "vfov": 50.0,
+   "near": 4.0,
+   "extra": false,
+   "heroLocal": [
+    107.05,
+    -239.14
+   ]
+  },
+  {
+   "name": "stortorget_upp",
+   "title": "Extra: samma kameraplats som Stortorget, riktad mot gavlarna (inte spelkameran)",
+   "lat": 59.32503873,
+   "lon": 18.07050897,
+   "heading": 251.8,
+   "back": 7.0,
+   "up": 4.5,
+   "lookZ": 1.2,
+   "vfov": 50.0,
+   "near": 0.1,
+   "extra": true,
+   "heroLocal": [
+    -16.0,
+    3.2
+   ],
+   "lookAt": {
+    "lat": 59.32500551,
+    "lon": 18.07030873,
+    "aboveHero": 12.0
+   }
+  }
+ ]
+}

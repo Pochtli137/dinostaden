@@ -1,0 +1,201 @@
+{
+ "_doc": "Pedestrian clips (tools/anims/build_people_clips.py). ground_speed_mps at scale 1: timeScale = speed / (ground_speed_mps * instance scale). Quaternius UAL1, CC0 1.0.",
+ "clips": [
+  "idle",
+  "talk",
+  "walk",
+  "walk_formal",
+  "jog",
+  "sprint",
+  "crouch",
+  "startle"
+ ],
+ "female": {
+  "idle": {
+   "duration_s": 2.5,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  },
+  "talk": {
+   "duration_s": 2.9333,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  },
+  "walk": {
+   "duration_s": 1.3333,
+   "lowest_sole_m": [
+    -0.0001,
+    0.002
+   ],
+   "ground_speed_mps": 1.14,
+   "slide_per_contact_cm": {
+    "foot_l": 4.99,
+    "foot_r": 3.31
+   },
+   "stance_fraction": {
+    "foot_l": 0.594,
+    "foot_r": 0.475
+   }
+  },
+  "walk_formal": {
+   "duration_s": 1.3333,
+   "lowest_sole_m": [
+    -0.0002,
+    0.0018
+   ],
+   "ground_speed_mps": 1.1,
+   "slide_per_contact_cm": {
+    "foot_l": 4.42,
+    "foot_r": 1.74
+   },
+   "stance_fraction": {
+    "foot_l": 0.6,
+    "foot_r": 0.438
+   }
+  },
+  "jog": {
+   "duration_s": 0.9333,
+   "lowest_sole_m": [
+    -0.0003,
+    0.2435
+   ],
+   "ground_speed_mps": 3.932,
+   "slide_per_contact_cm": {
+    "foot_l": 0.81,
+    "foot_r": 1.59
+   },
+   "stance_fraction": {
+    "foot_l": 0.125,
+    "foot_r": 0.134
+   }
+  },
+  "sprint": {
+   "duration_s": 0.6667,
+   "lowest_sole_m": [
+    -0.0012,
+    0.2446
+   ],
+   "ground_speed_mps": 7.228,
+   "slide_per_contact_cm": {
+    "foot_l": 10.65,
+    "foot_r": 4.72
+   },
+   "stance_fraction": {
+    "foot_l": 0.206,
+    "foot_r": 0.138
+   }
+  },
+  "crouch": {
+   "duration_s": 2.9333,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  },
+  "startle": {
+   "duration_s": 0.3333,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  }
+ },
+ "male": {
+  "idle": {
+   "duration_s": 2.5,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  },
+  "talk": {
+   "duration_s": 2.9333,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  },
+  "walk": {
+   "duration_s": 1.3333,
+   "lowest_sole_m": [
+    -0.0002,
+    0.0053
+   ],
+   "ground_speed_mps": 1.151,
+   "slide_per_contact_cm": {
+    "foot_l": 4.35,
+    "foot_r": 4.47
+   },
+   "stance_fraction": {
+    "foot_l": 0.559,
+    "foot_r": 0.45
+   }
+  },
+  "walk_formal": {
+   "duration_s": 1.3333,
+   "lowest_sole_m": [
+    -0.0002,
+    0.0053
+   ],
+   "ground_speed_mps": 1.118,
+   "slide_per_contact_cm": {
+    "foot_l": 3.9,
+    "foot_r": 1.64
+   },
+   "stance_fraction": {
+    "foot_l": 0.559,
+    "foot_r": 0.391
+   }
+  },
+  "jog": {
+   "duration_s": 0.9333,
+   "lowest_sole_m": [
+    -0.0003,
+    0.2432
+   ],
+   "ground_speed_mps": 3.986,
+   "slide_per_contact_cm": {
+    "foot_l": 0.61,
+    "foot_r": 1.32
+   },
+   "stance_fraction": {
+    "foot_l": 0.125,
+    "foot_r": 0.134
+   }
+  },
+  "sprint": {
+   "duration_s": 0.6667,
+   "lowest_sole_m": [
+    -0.0013,
+    0.243
+   ],
+   "ground_speed_mps": 7.335,
+   "slide_per_contact_cm": {
+    "foot_l": 10.64,
+    "foot_r": 3.73
+   },
+   "stance_fraction": {
+    "foot_l": 0.206,
+    "foot_r": 0.138
+   }
+  },
+  "crouch": {
+   "duration_s": 2.9333,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  },
+  "startle": {
+   "duration_s": 0.3333,
+   "lowest_sole_m": [
+    -0.0,
+    0.0
+   ]
+  }
+ }
+}

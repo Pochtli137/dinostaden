@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>PVS-bakning</title>
+<style>html, body { margin: 0; background: #000; }</style>
+</head>
+<body>
+<script type="module">
+// The bake page for the precomputed visibility (src/pvs.js, scripts/pvs_bake.mjs drives it).
+//   /tests/pvs.html?region=gamla_stan|skeppsholmen
+// window.__pvs: init(opts) loads every tile of the area, points(opts) the camera's
+// sample points, run(from, n) their visible meshes as bitsets (base64).
+import { bake } from '/tests/pvs_bake.js';
+window.__pvs = bake;
+window.__pvsReady = true;
+</script>
+</body>
+</html>

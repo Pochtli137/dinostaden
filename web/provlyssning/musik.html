@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinostaden musik</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f4f1ea; --fg: #23211d; --muted: #6d675c; --line: #d9d3c6;
+    --btn: #fffdf8; --btn-on: #2f5d50; --btn-on-fg: #ffffff; --accent: #2f5d50; --bar: #2f5d50; --track: #e6e0d4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1a18; --fg: #ece7dc; --muted: #a39c8f; --line: #3a3732;
+      --btn: #262420; --btn-on: #7fb8a6; --btn-on-fg: #10201b; --accent: #7fb8a6; --bar: #7fb8a6; --track: #2c2a26;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1a18; --fg: #ece7dc; --muted: #a39c8f; --line: #3a3732;
+    --btn: #262420; --btn-on: #7fb8a6; --btn-on-fg: #10201b; --accent: #7fb8a6; --bar: #7fb8a6; --track: #2c2a26;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  .lead { color: var(--muted); margin: 0 0 18px; max-width: 72ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; padding: 12px 0 16px;
+              border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  .controls label { display: flex; gap: 10px; align-items: center; }
+  input[type=range] { font: inherit; width: min(340px, 70vw); accent-color: var(--accent); }
+  .threat { font-variant-numeric: tabular-nums; min-width: 9ch; }
+  .row { display: grid; grid-template-columns: minmax(170px, 230px) 1fr; gap: 6px 18px; padding: 14px 0;
+         border-bottom: 1px solid var(--line); }
+  .row.sel { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%); }
+  .title { font-weight: 650; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 6px; }
+  button { font: inherit; font-size: 13.5px; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--line);
+           background: var(--btn); color: var(--fg); cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.on { background: var(--btn-on); color: var(--btn-on-fg); border-color: var(--btn-on); }
+  .layers { display: grid; grid-template-columns: 4.5em 1fr 3.2em; gap: 3px 8px; align-items: center; font-size: 12.5px;
+            max-width: 420px; margin-top: 6px; }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--bar); }
+  .num { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+  details { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  details a { color: inherit; }
+  details ul { margin: 6px 0 0; padding-left: 18px; }
+  audio { height: 30px; vertical-align: middle; max-width: 100%; }
+  .err { color: #b0412e; }
+  h2.area { font-size: 18px; margin: 34px 0 4px; font-weight: 650; }
+  .std { font-size: 11.5px; padding: 1px 6px; border-radius: 3px; background: var(--btn-on); color: var(--btn-on-fg); margin-left: 6px; vertical-align: 1px; }
+  .btns a { font-size: 13.5px; color: var(--accent); }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Provlyssning av musiken</h1>
+  <p class="lead"><b>Gamla stan.</b> Fyra riktningar på samma ljudstyrka. Välj en, starta och dra i hotnivån: 0 är lugn utforskning, 0,5 är att en dinosaurie har sett en, 1 är att den anfaller. Ändringen slår igenom på nästa taktslag. När hotet stiger byts lagren fort, när det sjunker långsamt, som i referensen för spelet. Demon är 60 sekunder där hotet går 0, 0,5, 1 och tillbaka till 0.</p>
+  <div class="controls">
+    <button id="play">Spela</button>
+    <label>Hotnivå <input id="threat" type="range" min="0" max="1" step="0.01" value="0"></label>
+    <span class="threat" id="tval">0,00 lugn</span>
+    <label>Volym <input id="vol" type="range" min="0" max="1" step="0.01" value="0.9"></label>
+    <span class="meta" id="status">Laddar manifestet…</span>
+  </div>
+  <div id="list"></div>
+  <h2 class="area">Skeppsholmen</h2>
+  <p class="lead">Från att färjan lägger ut från Slussen: stråkar, milda och lugna. Gamla stans musik tonas ut när färjan lämnar kajen (8 s), stråkarna kommer in ute på vattnet (efter 30 % av överfarten, 12 s). Tre kandidater för dagen; den markerade är standard. I gårdens skymning, från att solen går ner till gryningen, spelas Air ur Holbergsviten. Inspelningarna är hela satser som går runt: sista ackordet klingar ut och stycket börjar om efter en kort andning. Skarven är de 20 sekunderna runt den. Hotreglaget gör inget här, det finns bara ett lager. <i>Prova i spelet</i> öppnar färjan direkt med den kandidaten på Skeppsholmen (samma som <code>?musik=</code>).</p>
+  <div id="list2"></div>
+</main>
+<script type="module">
+const $ = (s, e = document) => e.querySelector(s);
+const fmt = (x, d = 2) => x.toFixed(d).replace('.', ',');
+const lerp = (c, x) => {
+  if (!c || !c.length) return 1;
+  if (x <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) if (x <= c[i][0]) {
+    const [x0, y0] = c[i - 1], [x1, y1] = c[i];
+    return y0 + (y1 - y0) * (x - x0) / Math.max(1e-9, x1 - x0);
+  }
+  return c[c.length - 1][1];
+};
+const UP = 2.0, DOWN = 0.25; // layer gain per second while threat rises / falls, as tools/audio/music/demos.py
+
+let BASE = '/assets/audio/music/';
+let manifest, ctx, master, Sequencer;
+let selected = null, playing = null; // playing = {id, kind, t0, beat, nodes:{k:{gain,cur}}, seq}
+let threat = 0, active = 0, pendingAt = null, rising = true;
+const cache = new Map();
+
+async function findBase() {
+  for (const b of ['/assets/audio/music/', '/public/assets/audio/music/']) {
+    try { const r = await fetch(b + 'manifest.json'); if (r.ok) { BASE = b; return r.json(); } } catch (e) { /* next */ }
+  }
+  throw new Error('manifest.json hittades inte');
+}
+
+function label(t) { return t < 0.25 ? 'lugn' : t < 0.75 ? 'jagad' : 'attack'; }
+
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain();
+  master.gain.value = +$('#vol').value;
+  master.connect(ctx.destination);
+}
+
+async function buffer(url) {
+  if (!cache.has(url)) cache.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status + ' ' + url); return r.arrayBuffer(); })
+    .then(a => ctx.decodeAudioData(a)));
+  return cache.get(url);
+}
+
+async function start(c) {
+  selected = c.id;
+  ensureCtx();
+  await ctx.resume();
+  stop();
+  $('#status').textContent = `Laddar ${c.title}…`;
+  const t0 = ctx.currentTime + 0.15;
+  const p = { id: c.id, kind: c.kind, t0, beat: 60 / c.bpm, nodes: {}, out: ctx.createGain() };
+  p.out.connect(master);
+  playing = p;
+  active = threat; pendingAt = null;
+  if (c.kind === 'sequence') {
+    if (!Sequencer) ({ Sequencer } = await import('/src/audio/sequencer.js'));
+    p.seq = new Sequencer(ctx, p.out, c, BASE);
+    await p.seq.load();
+    if (playing !== p) return;
+    p.seq.setLevelNow(threat);
+    p.seq.start(ctx.currentTime + 0.1);
+  } else {
+    const bufs = await Promise.all(Object.entries(c.layers).map(async ([k, f]) => [k, await buffer(BASE + f)]));
+    if (playing !== p) return;
+    const when = ctx.currentTime + 0.1;
+    p.t0 = when;
+    for (const [k, b] of bufs) {
+      const src = ctx.createBufferSource();
+      src.buffer = b; src.loop = true;
+      // the strings loop inside the file (manifest loop, tools/audio/music/strings.py)
+      if (c.loop && c.loop[1] <= b.duration + 1e-3) { src.loopStart = c.loop[0]; src.loopEnd = c.loop[1]; }
+      const g = ctx.createGain();
+      const cur = lerp(c.mix[k], threat);
+      g.gain.value = cur;
+      src.connect(g); g.connect(p.out);
+      src.start(when, src.loopEnd > 0 ? src.loopStart : 0);
+      p.nodes[k] = { src, gain: g, cur };
+    }
+    const lens = bufs.map(([, b]) => b.length);
+    p.equal = lens.every(n => n === lens[0]);
+  }
+  $('#status').textContent = '';
+  render();
+}
+
+function stop() {
+  if (!playing) return;
+  const p = playing;
+  playing = null;
+  const t = ctx.currentTime;
+  p.out.gain.setTargetAtTime(0, t, 0.08);
+  if (p.seq) p.seq.stop(t, 0.3);
+  for (const n of Object.values(p.nodes)) n.src.stop(t + 0.5);
+  setTimeout(() => p.out.disconnect(), 800);
+  render();
+}
+
+function stinger(c, k) {
+  ensureCtx();
+  ctx.resume();
+  buffer(BASE + c.stingers[k]).then(b => {
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(master); s.start();
+  }).catch(e => { $('#status').textContent = 'Saknas: ' + c.stingers[k]; });
+}
+
+function setThreat(t) {
+  threat = t;
+  $('#tval').textContent = `${fmt(t)} ${label(t)}`;
+  if (!playing) { active = t; return; }
+  if (playing.seq) { playing.seq.setIntensity(t); return; }
+  // stems: take effect on the next beat
+  const now = ctx.currentTime;
+  const k = Math.ceil((now - playing.t0) / playing.beat - 1e-6);
+  pendingAt = playing.t0 + Math.max(0, k) * playing.beat;
+}
+
+let last = 0;
+function tick(ts) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts;
+  if (!playing || !ctx) return;
+  const c = manifest.candidates.find(x => x.id === playing.id);
+  const box = document.querySelector(`[data-id="${playing.id}"] .layers`);
+  if (playing.seq) {
+    const s = playing.seq.state();
+    if (box) box.innerHTML = `<span>nivå</span><span class="bar"><i style="width:${s.level * 100}%"></i></span><span class="num">${fmt(s.level)}</span>` +
+      `<span>tempo</span><span class="bar"><i style="width:${(s.bpm - 60) / 1.4}%"></i></span><span class="num">${Math.round(s.bpm)}</span>` +
+      `<span>takt</span><span class="meta" style="grid-column: span 2">${s.bar} av 8, ${s.voices} röster</span>`;
+    return;
+  }
+  if (pendingAt !== null && ctx.currentTime >= pendingAt) { rising = threat >= active; active = threat; pendingAt = null; }
+  let html = '';
+  for (const [k, n] of Object.entries(playing.nodes)) {
+    const want = lerp(c.mix[k], active);
+    const d = want - n.cur;
+    // fast while the threat rises, slow while it falls (also for layers fading out)
+    n.cur += Math.sign(d) * Math.min(Math.abs(d), (rising ? UP : DOWN) * dt);
+    n.gain.gain.setTargetAtTime(n.cur, ctx.currentTime, 0.015);
+    html += `<span>${k}</span><span class="bar"><i style="width:${n.cur * 100}%"></i></span><span class="num">${fmt(n.cur)}</span>`;
+  }
+  if (box) box.innerHTML = html;
+}
+
+function credits(c) {
+  return '<ul>' + c.credits.map(cr => `<li>${cr.url ? `<a href="${cr.url}" target="_blank" rel="noopener">${cr.title}</a>` : cr.title}, ${cr.author}. ${cr.license}${cr.attribution ? `<br>${cr.attribution}` : ''}</li>`).join('') + `</ul><p>${c.license}</p>`;
+}
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function isDefault(c) {
+  if (!c.region) return manifest.default === c.id;
+  const r = (manifest.regions || {})[c.region] || {};
+  return r[c.role || 'day'] === c.id;
+}
+function render() {
+  $('#list').innerHTML = '';
+  $('#list2').innerHTML = '';
+  for (const c of manifest.candidates) {
+    const list = c.region ? $('#list2') : $('#list');
+    const on = playing && playing.id === c.id;
+    const st = c.states ? ['0', '0.5', '1'].filter(k => c.states[k]).map(k => fmt(c.states[k].lufs, 1)).join(' / ') + ' LUFS' : '';
+    const kind = c.kind === 'sequence' ? `spelas live, ${c.bpmRange[0]} till ${c.bpmRange[1]} bpm`
+      : c.loop ? `inspelning, slinga ${mmss(c.loop[1] - c.loop[0])}${c.role === 'dusk' ? ', skymningen' : ', dagen'}`
+      : `tre lager, ${c.bpm} bpm, ${c.loopBars} takter`;
+    const row = document.createElement('div');
+    row.className = 'row' + (selected === c.id ? ' sel' : '');
+    row.dataset.id = c.id;
+    row.innerHTML = `
+      <div>
+        <div class="title">${c.title}${isDefault(c) ? '<span class="std">standard</span>' : ''}</div>
+        <div class="meta">${kind}</div>
+        <div class="meta">${st}</div>
+      </div>
+      <div>
+        <div>${c.description}</div>
+        <div class="btns">
+          <button class="${on ? 'on' : ''}" data-act="play">${on ? 'Stoppa' : 'Spela'}</button>
+          ${c.region ? '' : '<button data-act="stjarna">Stjärnan hittad</button><button data-act="dod">Död</button>'}
+          ${c.seam ? '<span class="meta">hela</span>' : ''}<audio controls preload="none" src="${BASE + c.demo}"></audio>
+          ${c.seam ? `<span class="meta">skarven</span><audio controls preload="none" src="${BASE + c.seam}"></audio>` : ''}
+          ${c.region && c.role !== 'dusk' ? `<a href="/?farja=1&musik=${c.id}">Prova i spelet</a>` : ''}
+        </div>
+        <div class="layers"></div>
+        <details><summary>Krediter och licens</summary>${credits(c)}</details>
+      </div>`;
+    row.addEventListener('click', (e) => {
+      const a = e.target.closest('button')?.dataset.act;
+      if (!a) return;
+      selected = c.id;
+      if (a === 'play') { if (on) stop(); else start(c).catch(err => { $('#status').innerHTML = `<span class="err">${err.message}</span>`; }); }
+      else stinger(c, a);
+    });
+    list.appendChild(row);
+  }
+  $('#play').textContent = playing ? 'Stoppa' : 'Spela';
+}
+
+$('#threat').addEventListener('input', (e) => setThreat(+e.target.value));
+$('#vol').addEventListener('input', (e) => { if (master) master.gain.value = +e.target.value; });
+$('#play').addEventListener('click', () => {
+  if (playing) return stop();
+  const c = manifest.candidates.find(x => x.id === (selected || manifest.default));
+  selected = c.id;
+  start(c);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if (e.key === ' ') { e.preventDefault(); $('#play').click(); }
+});
+
+try {
+  manifest = await findBase();
+  selected = manifest.default;
+  $('#status').textContent = '';
+  render();
+  requestAnimationFrame(tick);
+  // test hook for headless checks
+  window.__musik = { start: (id) => start(manifest.candidates.find(c => c.id === id)), stop, setThreat,
+    state: () => ({ playing: playing && playing.id, active, threat, gains: playing && Object.fromEntries(Object.entries(playing.nodes).map(([k, n]) => [k, +n.cur.toFixed(3)])),
+      equal: playing && playing.equal, seq: playing && playing.seq ? playing.seq.state() : null, ctx: ctx && ctx.state, base: BASE }) };
+} catch (e) {
+  $('#status').innerHTML = `<span class="err">${e.message}</span>`;
+}
+</script>
+</body>
+</html>

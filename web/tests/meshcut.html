@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Meshcut</title>
+<style>body { background: #222; color: #ddd; font: 13px monospace; }</style>
+</head>
+<body>
+<p id="out">meshcut: window.meshcut(base) i konsolen eller tools/slice/mesh_nav.mjs</p>
+<script type="module">
+// The built tiles against the nav grid (tools/slice/mesh_nav.mjs drives this
+// page; docs/stan-bygget.md, "Meshen mot navet"). The nav and the walls come
+// from OSM's footprints, but some models reach beyond them: Storkyrkan's east
+// front with its buttresses stood up to 4 m out over Slottsbacken, where the
+// hero and the camera walked into the mesh (player judge 2026-10-30).
+//
+// Every exterior mesh of every tile (not the rooms, not the photo variant) is
+// sliced at 0.4, 1.0 and 1.7 m. A slice segment that reaches into a cell the
+// hero may walk is a protrusion. Then, for the cells near protrusions:
+//  - a walker's bit goes where a protrusion is nearer than its radius;
+//  - every bit goes where the cell lies inside a mesh: of 16 horizontal
+//    directions, at least 8 meet a back face first (the judge's test).
+// Returns { changes: [[k, bitsBefore, bitsAfter]], walls: [[x1, z1, x2, z2]] }
+// on the island's whole grid; walls are the 1.0 m protrusions.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+const HEIGHTS = [0.4, 1.0, 1.7];
+const RAD = { 1: 0.35, 2: 0.5, 4: 1.6, 8: 1.1 };
+const STUB = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+async function loadMask(url, w, h) {
+  const bmp = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const c = new OffscreenCanvas(bmp.width, bmp.height);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0);
+  const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
+  const m = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) m[i] = px[i * 4];
+  return m;
+}
+
+window.meshcut = async function (base = '/assets/city/', opts = {}) {
+  const t0 = performance.now();
+  const lv = await (await fetch(base + 'city.json')).json();
+  const man = await (await fetch(base + 'manifest.json')).json();
+  const nv = lv.nav, W = nv.w, H = nv.h, C = nv.cell, X0 = nv.origin[0], Z0 = nv.origin[1];
+  const mask = await loadMask(base + (nv.png || 'nav.png'), W, H);
+  const cellOf = (x, z) => { const j = Math.floor((x - X0) / C), i = Math.floor((z - Z0) / C); return j < 0 || i < 0 || j >= W || i >= H ? -1 : i * W + j; };
+  const mgr = new THREE.LoadingManager();
+  mgr.setURLModifier((u) => (/\.(webp|png|jpe?g)$/i.test(u) ? STUB : u));
+  const loader = new GLTFLoader(mgr).setMeshoptDecoder(MeshoptDecoder);
+  const segs = [];   // x1, z1, x2, z2, nx, nz, h, tile index
+  const tiles = (opts.only ? man.tiles.filter((t) => opts.only.includes(t.id)) : man.tiles);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const names = new Map();
+  let tris = 0;
+  for (let ti = 0; ti < tiles.length; ti++) {
+    const t = tiles[ti];
+    const g = await loader.loadAsync(base + t.glb);
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      for (let p = o; p; p = p.parent) {
+        if (/(interiors|int_props|int_caps)$/.test(p.name || '')) return;
+        if (p.userData && p.userData.variant === 'foto') return;
+      }
+      const pos = o.geometry.attributes.position, idx = o.geometry.index, M = o.matrixWorld;
+      const nT = idx ? idx.count / 3 : pos.count / 3;
+      let nm = null;
+      for (let p = o; p && !nm; p = p.parent) if (p.name) nm = p.name;
+      for (let f = 0; f < nT; f++) {
+        const i0 = idx ? idx.getX(3 * f) : 3 * f, i1 = idx ? idx.getX(3 * f + 1) : 3 * f + 1, i2 = idx ? idx.getX(3 * f + 2) : 3 * f + 2;
+        a.fromBufferAttribute(pos, i0).applyMatrix4(M); b.fromBufferAttribute(pos, i1).applyMatrix4(M); c.fromBufferAttribute(pos, i2).applyMatrix4(M);
+        const ylo = Math.min(a.y, b.y, c.y), yhi = Math.max(a.y, b.y, c.y);
+        if (yhi < HEIGHTS[0] || ylo > HEIGHTS[HEIGHTS.length - 1]) continue;
+        n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+        const L = n.length();
+        if (L < 1e-9) continue;
+        n.divideScalar(L);
+        if (Math.abs(n.y) > 0.9) continue;
+        tris++;
+        const hl = Math.hypot(n.x, n.z);
+        for (const h of HEIGHTS) {
+          if (h < ylo || h > yhi) continue;
+          const P = [];
+          for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+            if ((p.y - h) * (q.y - h) < 0 || (p.y === h && q.y !== h)) {
+              const s = (h - p.y) / (q.y - p.y);
+              P.push(p.x + (q.x - p.x) * s, p.z + (q.z - p.z) * s);
+            }
+          }
+          if (P.length < 4) continue;
+          const sx1 = P[0], sz1 = P[1], sx2 = P[2], sz2 = P[3];
+          const sl = Math.hypot(sx2 - sx1, sz2 - sz1);
+          if (sl < 0.01) continue;
+          // a protrusion: some point along it in a hero cell
+          const ns = Math.max(1, Math.ceil(sl / 0.1));
+          let hit = false;
+          for (let s = 0; s <= ns && !hit; s++) {
+            const k = cellOf(sx1 + (sx2 - sx1) * s / ns, sz1 + (sz2 - sz1) * s / ns);
+            if (k >= 0 && (mask[k] & 1)) hit = true;
+          }
+          if (!hit) continue;
+          segs.push([sx1, sz1, sx2, sz2, n.x / hl, n.z / hl, h, ti, o.name + '<' + (o.material && o.material.name)]);
+          names.set(nm, (names.get(nm) || 0) + 1);
+        }
+      }
+    });
+    g.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+  // bucket the protrusions (2 m)
+  const B = 2, bk = new Map();
+  const key = (i, j) => i * 100000 + j;
+  segs.forEach((s, si) => {
+    const i0 = Math.floor(Math.min(s[1], s[3]) / B), i1 = Math.floor(Math.max(s[1], s[3]) / B);
+    const j0 = Math.floor(Math.min(s[0], s[2]) / B), j1 = Math.floor(Math.max(s[0], s[2]) / B);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); if (!bk.has(k)) bk.set(k, []); bk.get(k).push(si); }
+  });
+  const near = (x, z, r) => {
+    const out = new Set();
+    for (let i = Math.floor((z - r) / B); i <= Math.floor((z + r) / B); i++) for (let j = Math.floor((x - r) / B); j <= Math.floor((x + r) / B); j++) for (const si of bk.get(key(i, j)) || []) out.add(si);
+    return out;
+  };
+  const segDist = (s, x, z) => {
+    const ex = s[2] - s[0], ez = s[3] - s[1], l2 = ex * ex + ez * ez || 1e-12;
+    let u = ((x - s[0]) * ex + (z - s[1]) * ez) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+    return Math.hypot(x - s[0] - ex * u, z - s[1] - ez * u);
+  };
+  const rayHit = (s, x, z, dx, dz, far) => {   // 2D ray against a segment: t or null
+    const ex = s[2] - s[0], ez = s[3] - s[1];
+    const den = dx * ez - dz * ex;
+    if (Math.abs(den) < 1e-12) return null;
+    const wx = s[0] - x, wz = s[1] - z;
+    const t = (wx * ez - wz * ex) / den, u = (wx * dz - wz * dx) / den;
+    return t > 0 && t < far && u >= 0 && u <= 1 ? t : null;
+  };
+  // candidate cells: within 1.7 m of a protrusion (the largest radius plus a cell)
+  const cand = new Set();
+  for (const s of segs) {
+    const x0 = Math.min(s[0], s[2]) - 1.7, x1 = Math.max(s[0], s[2]) + 1.7, z0 = Math.min(s[1], s[3]) - 1.7, z1 = Math.max(s[1], s[3]) + 1.7;
+    for (let i = Math.floor((z0 - Z0) / C); i <= Math.floor((z1 - Z0) / C); i++) for (let j = Math.floor((x0 - X0) / C); j <= Math.floor((x1 - X0) / C); j++) {
+      if (i < 0 || j < 0 || i >= H || j >= W) continue;
+      const k = i * W + j;
+      if (mask[k]) cand.add(k);
+    }
+  }
+  const changes = [];
+  let inside = 0;
+  for (const k of cand) {
+    const x = X0 + ((k % W) + 0.5) * C, z = Z0 + (Math.floor(k / W) + 0.5) * C;
+    let d = Infinity;
+    for (const si of near(x, z, 1.7)) d = Math.min(d, segDist(segs[si], x, z));
+    let bits = mask[k];
+    for (const bit of [1, 2, 4, 8]) if ((bits & bit) && d < RAD[bit]) bits &= ~bit;
+    if (bits && d < 6) {
+      const cs = [...near(x, z, 6)].map((si) => segs[si]);
+      let back = 0;
+      for (let r = 0; r < 16; r++) {
+        const th = (r / 16) * Math.PI * 2, dx = Math.sin(th), dz = -Math.cos(th);
+        let bt = 6, bs = null;
+        for (const s of cs) { const t = rayHit(s, x, z, dx, dz, bt); if (t !== null && t < bt) { bt = t; bs = s; } }
+        if (bs && bs[4] * dx + bs[5] * dz > 0) back++;
+      }
+      if (back >= 8) { bits = 0; inside++; }
+    }
+    if (bits !== mask[k]) changes.push([k, mask[k], bits]);
+  }
+  // hero cells the meshes still take, away from the doors, star spots and
+  // spawns (tools/slice/apply_mesh_nav.py leaves those, and checks them):
+  // 0 once the nav is burnt in (the judge in src/tests/ihop.mjs)
+  const prot = [];
+  for (const it of lv.interiors || []) {
+    const [[ax, az], [bx, bz]] = it.door, [nx, nz] = it.inward;
+    for (let s = 0; s <= 6; s++) for (const d of [-1, -0.5, 0, 0.5, 1, 1.5]) prot.push([ax + (bx - ax) * s / 6 + nx * d, az + (bz - az) * s / 6 + nz * d]);
+  }
+  for (const st of lv.star_spots || []) prot.push([st.pos[0], st.pos[2]]);
+  for (const k of ['dinos', 'dino_zones', 'people']) for (const sp of (lv.spawn && lv.spawn[k]) || []) prot.push([sp.pos[0], sp.pos[1]]);
+  prot.push(lv.spawn.hero.pos);
+  let heroCells = 0; const heroAt = [];
+  for (const [k, b0, b1] of changes) {
+    if (!(b0 & 1) || (b1 & 1)) continue;
+    const x = X0 + ((k % W) + 0.5) * C, z = Z0 + (Math.floor(k / W) + 0.5) * C;
+    if (prot.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.9)) continue;
+    heroCells++; if (heroAt.length < 20) heroAt.push([+x.toFixed(2), +z.toFixed(2)]);
+  }
+  const walls = segs.filter((s) => s[6] === 1.0).map((s) => s.slice(0, 4).map((v) => Math.round(v * 1000) / 1000));
+  const byName = [...names.entries()].sort((p, q) => q[1] - p[1]).slice(0, 30);
+  // opts.near = [[x, z, r], ...]: the protrusions within r of each point, with height, tile and mesh (for finding what closes a passage)
+  const dbg = (opts.near || []).map(([x, z, r]) => [...near(x, z, r)].map((si) => segs[si]).filter((s) => segDist(s, x, z) < r)
+    .map((s) => ({ seg: s.slice(0, 4).map((v) => +v.toFixed(2)), n: [+s[4].toFixed(2), +s[5].toFixed(2)], h: s[6], tile: tiles[s[7]].id, mesh: s[8] })));
+  return { ms: Math.round(performance.now() - t0), tiles: tiles.length, triangles: tris, protrusions: segs.length, walls, changes, inside, byName, heroCells, heroAt, near: dbg };
+};
+document.getElementById('out').textContent += ' (klar)';
+</script>
+</body>
+</html>

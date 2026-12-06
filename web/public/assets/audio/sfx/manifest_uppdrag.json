@@ -1,0 +1,523 @@
+{
+ "lamp_hum": {
+  "files": [
+   "mission_lamp_hum_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Elverket vid räddningstjänstens strålkastare: en encylindrig motor och lampans nätbrum. Loop 4 s.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_lamp_hum_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -26.0,
+   "lufs": [
+    -26.0
+   ],
+   "true_peak_db": [
+    -11.6
+   ],
+   "duration_s": [
+    4.0
+   ]
+  }
+ },
+ "flare_ignite": {
+  "files": [
+   "mission_flare_ignite_1.wav",
+   "mission_flare_ignite_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 200,
+  "radius_m": 60,
+  "ref_m": 1.5,
+  "category": "world",
+  "notes": "Nödblosset tänds: skrap, en knall och väsande. Också de sista 10 s sprakande, tystare.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_flare_ignite_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ],
+   "mission_flare_ignite_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -10.8,
+    -7.8
+   ],
+   "duration_s": [
+    1.2,
+    1.2
+   ]
+  }
+ },
+ "flare_burn": {
+  "files": [
+   "mission_flare_burn_1.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 40,
+  "ref_m": 1.5,
+  "category": "world",
+  "notes": "Blosset brinner: väsande med fladder och sprak. Loop 3 s.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_flare_burn_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -24.0,
+   "lufs": [
+    -24.0
+   ],
+   "true_peak_db": [
+    -11.1
+   ],
+   "duration_s": [
+    3.0
+   ]
+  }
+ },
+ "heli_rotor": {
+  "files": [
+   "mission_heli_rotor_1.wav"
+  ],
+  "gain_db": 6,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 500,
+  "ref_m": 15.0,
+  "category": "world",
+  "notes": "Räddningshelikopterns rotor: bladslag 14 Hz, muller, stjärtrotor och turbin. Loop 4 s, ingen doppler.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_heli_rotor_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -18.0,
+   "lufs": [
+    -18.9
+   ],
+   "true_peak_db": [
+    -1.2
+   ],
+   "duration_s": [
+    4.0
+   ]
+  }
+ },
+ "heli_flyby": {
+  "files": [
+   "mission_heli_flyby_1.wav"
+  ],
+  "gain_db": 4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 6000,
+  "radius_m": 300,
+  "ref_m": 15.0,
+  "category": "world",
+  "notes": "En passage över: rotorn med dopplerskift (35 m/s, närmast 25 m).",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_heli_flyby_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0
+   ],
+   "true_peak_db": [
+    -2.6
+   ],
+   "duration_s": [
+    6.0
+   ]
+  }
+ },
+ "boat_horn": {
+  "files": [
+   "mission_boat_horn_1.wav",
+   "mission_boat_horn_2.wav"
+  ],
+  "gain_db": 8,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 3000,
+  "radius_m": 1500,
+  "ref_m": 30.0,
+  "category": "world",
+  "notes": "Färjans mistlur: två låga toner i kvart. Hörs över hela ön (radie 1 500 m).",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_boat_horn_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ],
+   "mission_boat_horn_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -10.4,
+    -7.9
+   ],
+   "duration_s": [
+    3.7,
+    4.3
+   ]
+  }
+ },
+ "boat_engine": {
+  "files": [
+   "mission_boat_engine_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 160,
+  "ref_m": 6.0,
+  "category": "world",
+  "notes": "Färjans diesel på tomgång vid kajen och vatten mot skrovet. Loop 4 s.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_boat_engine_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -24.0,
+   "lufs": [
+    -24.0
+   ],
+   "true_peak_db": [
+    -10.7
+   ],
+   "duration_s": [
+    4.0
+   ]
+  }
+ },
+ "power_down": {
+  "files": [
+   "mission_power_down_1.wav"
+  ],
+  "gain_db": 2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 2000,
+  "radius_m": 300,
+  "ref_m": 10.0,
+  "category": "world",
+  "notes": "Strömmen går: ett relä, nätbrummet som faller och en duns i transformatorn.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_power_down_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0
+   ],
+   "true_peak_db": [
+    -9.8
+   ],
+   "duration_s": [
+    3.0
+   ]
+  }
+ },
+ "door_bang": {
+  "files": [
+   "mission_door_bang_1.wav",
+   "mission_door_bang_2.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 1500,
+  "radius_m": 40,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Någon bankar på en trädörr inifrån, dämpat (Kenneys träslag).",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "mission_door_bang_1.wav": [
+    "Impact Sounds"
+   ],
+   "mission_door_bang_2.wav": [
+    "Impact Sounds"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.6,
+    -20.7
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    1.42,
+    1.7
+   ]
+  }
+ },
+ "radio_static": {
+  "files": [
+   "mission_radio_static_1.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 18,
+  "ref_m": 1.0,
+  "category": "world",
+  "notes": "En radio som står på: brus med fladder, svag bärvåg och sprak. Loop 3 s.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_radio_static_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -28.0,
+   "lufs": [
+    -28.0
+   ],
+   "true_peak_db": [
+    -14.2
+   ],
+   "duration_s": [
+    3.0
+   ]
+  }
+ },
+ "radio_squelch": {
+  "files": [
+   "mission_radio_squelch_1.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 300,
+  "radius_m": 20,
+  "ref_m": 1.0,
+  "category": "world",
+  "notes": "Radion slår till: brus som skärs av och ett kort pip.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/mission_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "mission_radio_squelch_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/mission_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0
+   ],
+   "true_peak_db": [
+    -9.5
+   ],
+   "duration_s": [
+    0.6
+   ]
+  }
+ },
+ "raptor_leader_call": {
+  "files": [
+   "mission_raptor_leader_call_1.wav",
+   "mission_raptor_leader_call_2.wav",
+   "mission_raptor_leader_call_3.wav"
+  ],
+  "gain_db": 4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 2000,
+  "radius_m": 200,
+  "ref_m": 6.0,
+  "category": "dino",
+  "notes": "Flockledaren: spelets raptor_call 5 halvtoner ner med varispeed (långsammare och djupare). Inget nytt verk.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Yellowstone sound library - Sandhill Crane - 001.mp3",
+    "author": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+    "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_001.mp3",
+    "license": "Public domain"
+   }
+  ],
+  "sources": {
+   "mission_raptor_leader_call_1.wav": [
+    "raptor_call (spelets eget ljud)"
+   ],
+   "mission_raptor_leader_call_2.wav": [
+    "raptor_call (spelets eget ljud)"
+   ],
+   "mission_raptor_leader_call_3.wav": [
+    "raptor_call (spelets eget ljud)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -1.4,
+    -3.6,
+    -3.3
+   ],
+   "duration_s": [
+    1.602,
+    1.241,
+    2.309
+   ]
+  }
+ }
+}

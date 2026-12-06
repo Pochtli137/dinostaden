@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+blender/cache/
+src_assets/
+*.blend1
+.DS_Store
+.venv/
+__pycache__/
+web/public/assets/audio/demo/domare_*.wav
+.claude/worktrees/
+node_modules
+src_assets

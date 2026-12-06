@@ -1,0 +1,1785 @@
+{
+ "island_m2": 344655,
+ "walkable_m2": 198111,
+ "unreached_courtyards": {
+  "pieces": 86,
+  "m2": 9464
+ },
+ "hero_start_walkable": true,
+ "hero_area_m2": 199670.4,
+ "nav": {
+  "w": 2824,
+  "h": 3251,
+  "cells": 9180824,
+  "bits": {
+   "hero": 3195901,
+   "raptor": 3119110,
+   "trex": 2416349,
+   "trike": 2760839
+  }
+ },
+ "streets_reached": {
+  "samples": 26263,
+  "reached": 26059,
+  "share": 0.9922,
+  "ways": 538,
+  "ways_fully_reached": 522,
+  "skipped": [
+   {
+    "way": "4802609",
+    "name": "Centralbron",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 183.2
+   },
+   {
+    "way": "5788351",
+    "name": "Centralbron",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 14.9
+   },
+   {
+    "way": "23000196",
+    "name": "Centralbron",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 155.8
+   },
+   {
+    "way": "24488823",
+    "name": "Södra Järnvägsbron",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 12.8
+   },
+   {
+    "way": "34004375",
+    "name": "Hebbes bro",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 2.0
+   },
+   {
+    "way": "45183116",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 1.8
+   },
+   {
+    "way": "113864867",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 4.4
+   },
+   {
+    "way": "120346762",
+    "name": "Riddarholmsbron",
+    "skipped": "layer 2 (bridge or under ground)",
+    "m": 4.0
+   },
+   {
+    "way": "165626101",
+    "name": "Riddarholmsbron",
+    "skipped": "layer 2 (bridge or under ground)",
+    "m": 3.8
+   },
+   {
+    "way": "166392230",
+    "name": "Passagen",
+    "skipped": "tunnel or indoors",
+    "m": 20.4
+   },
+   {
+    "way": "225929415",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 86.8
+   },
+   {
+    "way": "261818767",
+    "name": "Centralbron",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 17.7
+   },
+   {
+    "way": "353907479",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 11.8
+   },
+   {
+    "way": "491440536",
+    "name": "Passagen",
+    "skipped": "tunnel or indoors",
+    "m": 15.6
+   },
+   {
+    "way": "491440537",
+    "name": "Passagen",
+    "skipped": "tunnel or indoors",
+    "m": 10.2
+   },
+   {
+    "way": "766761476",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 11.7
+   },
+   {
+    "way": "770895951",
+    "name": "Slussbron",
+    "skipped": "layer 3 (bridge or under ground)",
+    "m": 62.9
+   },
+   {
+    "way": "770895959",
+    "name": "Slussbron",
+    "skipped": "layer 3 (bridge or under ground)",
+    "m": 62.4
+   },
+   {
+    "way": "848395733",
+    "name": "Slussbron",
+    "skipped": "layer 3 (bridge or under ground)",
+    "m": 63.4
+   },
+   {
+    "way": "863743424",
+    "name": "Slussbron",
+    "skipped": "layer 3 (bridge or under ground)",
+    "m": 62.3
+   },
+   {
+    "way": "1115659659",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 6.5
+   },
+   {
+    "way": "1115659660",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 4.8
+   },
+   {
+    "way": "1119954820",
+    "name": "Slussbron",
+    "skipped": "layer 3 (bridge or under ground)",
+    "m": 63.1
+   },
+   {
+    "way": "1184869167",
+    "name": "Lejonbacken",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 104.5
+   },
+   {
+    "way": "1185163290",
+    "name": null,
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 2.3
+   },
+   {
+    "way": "1291160186",
+    "name": null,
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 63.0
+   },
+   {
+    "way": "1292045216",
+    "name": null,
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 2.7
+   },
+   {
+    "way": "1356411682",
+    "name": null,
+    "skipped": "layer 3 (bridge or under ground)",
+    "m": 62.2
+   },
+   {
+    "way": "1522300613",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 5.5
+   },
+   {
+    "way": "1522300614",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 4.1
+   },
+   {
+    "way": "1522300615",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 7.6
+   },
+   {
+    "way": "1522300616",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 8.7
+   },
+   {
+    "way": "1522300617",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 8.5
+   },
+   {
+    "way": "1522300618",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 8.6
+   },
+   {
+    "way": "1522300619",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 8.5
+   },
+   {
+    "way": "1522300620",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 8.1
+   },
+   {
+    "way": "1522300629",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 3.1
+   },
+   {
+    "way": "1522300630",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 3.9
+   },
+   {
+    "way": "1522300631",
+    "name": null,
+    "skipped": "tunnel or indoors",
+    "m": 5.4
+   },
+   {
+    "way": "1524910842",
+    "name": "Lejonbacken",
+    "skipped": "layer 1 (bridge or under ground)",
+    "m": 107.1
+   }
+  ],
+  "missed": [
+   {
+    "way": "27345570",
+    "name": "Järntorget",
+    "highway": "pedestrian",
+    "m": 132.0,
+    "samples": 133,
+    "reached": 130,
+    "missed_at": [
+     [
+      143.861,
+      267.757
+     ],
+     [
+      142.908,
+      267.455
+     ],
+     [
+      142.349,
+      267.962
+     ]
+    ],
+    "missed_inside_house": 0
+   },
+   {
+    "way": "110539421",
+    "name": null,
+    "highway": "footway",
+    "m": 56.6,
+    "samples": 57,
+    "reached": 1,
+    "missed_at": [
+     [
+      1.429,
+      -261.627
+     ],
+     [
+      1.947,
+      -260.772
+     ],
+     [
+      1.815,
+      -260.078
+     ]
+    ],
+    "missed_inside_house": 56
+   },
+   {
+    "way": "110539422",
+    "name": null,
+    "highway": "footway",
+    "m": 55.4,
+    "samples": 56,
+    "reached": 1,
+    "missed_at": [
+     [
+      23.387,
+      -274.68
+     ],
+     [
+      23.899,
+      -273.82
+     ],
+     [
+      24.612,
+      -273.748
+     ]
+    ],
+    "missed_inside_house": 55
+   },
+   {
+    "way": "169754190",
+    "name": "Köpmantorget",
+    "highway": "pedestrian",
+    "m": 67.8,
+    "samples": 68,
+    "reached": 66,
+    "missed_at": [
+     [
+      167.351,
+      -12.238
+     ],
+     [
+      167.203,
+      -13.227
+     ]
+    ],
+    "missed_inside_house": 0
+   },
+   {
+    "way": "170363225",
+    "name": "Högvaktsterrassen",
+    "highway": "pedestrian",
+    "m": 372.9,
+    "samples": 373,
+    "reached": 371,
+    "missed_at": [
+     [
+      -47.02,
+      -96.916
+     ],
+     [
+      -46.07,
+      -97.229
+     ]
+    ],
+    "missed_inside_house": 2
+   },
+   {
+    "way": "170363230",
+    "name": "Slottsbacken",
+    "highway": "pedestrian",
+    "m": 527.1,
+    "samples": 528,
+    "reached": 490,
+    "missed_at": [
+     [
+      13.656,
+      -75.902
+     ],
+     [
+      13.378,
+      -76.862
+     ],
+     [
+      13.099,
+      -77.822
+     ]
+    ],
+    "missed_inside_house": 38
+   },
+   {
+    "way": "387683767",
+    "name": "Västerlånggatan",
+    "highway": "pedestrian",
+    "m": 50.0,
+    "samples": 51,
+    "reached": 37,
+    "missed_at": [
+     [
+      124.6,
+      247.67
+     ],
+     [
+      125.6,
+      247.673
+     ],
+     [
+      126.6,
+      247.676
+     ]
+    ],
+    "missed_inside_house": 0
+   },
+   {
+    "way": "689226904",
+    "name": null,
+    "highway": "footway",
+    "m": 7.5,
+    "samples": 8,
+    "reached": 2,
+    "missed_at": [
+     [
+      17.278,
+      -253.184
+     ],
+     [
+      16.723,
+      -254.015
+     ],
+     [
+      16.167,
+      -254.847
+     ]
+    ],
+    "missed_inside_house": 6
+   },
+   {
+    "way": "1167948109",
+    "name": "Järntorget",
+    "highway": "pedestrian",
+    "m": 12.7,
+    "samples": 13,
+    "reached": 11,
+    "missed_at": [
+     [
+      142.318,
+      267.929
+     ],
+     [
+      142.686,
+      267.0
+     ]
+    ],
+    "missed_inside_house": 0
+   },
+   {
+    "way": "1522300621",
+    "name": null,
+    "highway": "footway",
+    "m": 4.9,
+    "samples": 5,
+    "reached": 0,
+    "missed_at": [
+     [
+      -202.18,
+      200.945
+     ],
+     [
+      -201.312,
+      200.448
+     ],
+     [
+      -200.444,
+      199.95
+     ]
+    ],
+    "missed_inside_house": 5
+   },
+   {
+    "way": "1522300622",
+    "name": null,
+    "highway": "footway",
+    "m": 3.2,
+    "samples": 4,
+    "reached": 0,
+    "missed_at": [
+     [
+      -202.18,
+      200.945
+     ],
+     [
+      -203.06,
+      201.419
+     ],
+     [
+      -203.94,
+      201.894
+     ]
+    ],
+    "missed_inside_house": 4
+   },
+   {
+    "way": "1522300623",
+    "name": null,
+    "highway": "footway",
+    "m": 4.9,
+    "samples": 5,
+    "reached": 0,
+    "missed_at": [
+     [
+      -194.169,
+      216.073
+     ],
+     [
+      -193.286,
+      215.603
+     ],
+     [
+      -192.403,
+      215.134
+     ]
+    ],
+    "missed_inside_house": 5
+   },
+   {
+    "way": "1522300624",
+    "name": null,
+    "highway": "footway",
+    "m": 3.2,
+    "samples": 4,
+    "reached": 0,
+    "missed_at": [
+     [
+      -194.169,
+      216.073
+     ],
+     [
+      -195.005,
+      216.622
+     ],
+     [
+      -195.84,
+      217.172
+     ]
+    ],
+    "missed_inside_house": 4
+   },
+   {
+    "way": "1522300625",
+    "name": null,
+    "highway": "footway",
+    "m": 2.8,
+    "samples": 3,
+    "reached": 0,
+    "missed_at": [
+     [
+      -205.783,
+      222.1
+     ],
+     [
+      -204.908,
+      221.616
+     ],
+     [
+      -204.033,
+      221.131
+     ]
+    ],
+    "missed_inside_house": 3
+   },
+   {
+    "way": "1522300626",
+    "name": null,
+    "highway": "footway",
+    "m": 4.9,
+    "samples": 5,
+    "reached": 4,
+    "missed_at": [
+     [
+      -205.783,
+      222.1
+     ]
+    ],
+    "missed_inside_house": 1
+   },
+   {
+    "way": "1522300632",
+    "name": null,
+    "highway": "footway",
+    "m": 3.6,
+    "samples": 4,
+    "reached": 0,
+    "missed_at": [
+     [
+      -197.044,
+      207.796
+     ],
+     [
+      -196.158,
+      207.333
+     ],
+     [
+      -195.271,
+      206.871
+     ]
+    ],
+    "missed_inside_house": 4
+   }
+  ]
+ },
+ "stars": [
+  {
+   "id": "runstenen",
+   "reachable": true,
+   "from_target_m": 0.55,
+   "dist_hero_m": 45.9
+  },
+  {
+   "id": "7-eleven-bedoirsgrand",
+   "reachable": true,
+   "from_target_m": 0.55,
+   "dist_hero_m": 54.9
+  },
+  {
+   "id": "kryp-in",
+   "reachable": true,
+   "from_target_m": 2.24,
+   "dist_hero_m": 54.6
+  },
+  {
+   "id": "sol-art",
+   "reachable": true,
+   "from_target_m": 2.85,
+   "dist_hero_m": 58.1
+  },
+  {
+   "id": "pane-fresco",
+   "reachable": true,
+   "from_target_m": 2.68,
+   "dist_hero_m": 76.1
+  },
+  {
+   "id": "stortorgsbrunnen",
+   "reachable": true,
+   "from_target_m": 0.3,
+   "dist_hero_m": 84.0
+  },
+  {
+   "id": "jarnpojken",
+   "reachable": true,
+   "from_target_m": 0.82,
+   "dist_hero_m": 172.2
+  },
+  {
+   "id": "marten-trotzigs-grand",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 296.2
+  },
+  {
+   "id": "tyska-brunnen",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 233.2
+  },
+  {
+   "id": "sankt-goran",
+   "reachable": true,
+   "from_target_m": 1.98,
+   "dist_hero_m": 247.2
+  },
+  {
+   "id": "evert-taube",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 344.3
+  },
+  {
+   "id": "branda-tomten",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 205.4
+  },
+  {
+   "id": "lejonbacken",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 372.5
+  },
+  {
+   "id": "obelisken",
+   "reachable": true,
+   "from_target_m": 2.73,
+   "dist_hero_m": 158.7
+  },
+  {
+   "id": "storkyrkan",
+   "reachable": true,
+   "from_target_m": 0.55,
+   "dist_hero_m": 90.1
+  },
+  {
+   "id": "sol-art-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 69.6,
+   "indoor": "sol-art",
+   "seen_from_door": false,
+   "steps_from_door": 101
+  },
+  {
+   "id": "7-eleven-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 67.8,
+   "indoor": "7-eleven",
+   "seen_from_door": false,
+   "steps_from_door": 137
+  },
+  {
+   "id": "kryp-in-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 58.1,
+   "indoor": "kryp-in",
+   "seen_from_door": false,
+   "steps_from_door": 173
+  },
+  {
+   "id": "storkyrkoskolan-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 228.7,
+   "indoor": "storkyrkoskolan",
+   "seen_from_door": false,
+   "steps_from_door": 125
+  },
+  {
+   "id": "den-gyldene-freden-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "dist_hero_m": 340.6,
+   "indoor": "den-gyldene-freden",
+   "seen_from_door": false,
+   "steps_from_door": 126
+  }
+ ],
+ "interiors": {
+  "count": 100,
+  "hero_in": 100,
+  "raptor_in": 100,
+  "with_big_dinos": 0,
+  "rooms": [
+   {
+    "id": "theodore-s-home",
+    "kind": "souvenir",
+    "house": 40287801,
+    "room_m2": 121.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "7-eleven",
+    "kind": "convenience",
+    "house": 41075898,
+    "room_m2": 186.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 22
+   },
+   {
+    "id": "kryp-in",
+    "kind": "restaurant",
+    "house": 41078582,
+    "room_m2": 159.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 21
+   },
+   {
+    "id": "giovanni",
+    "kind": "clothes",
+    "house": 41078584,
+    "room_m2": 66.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 8
+   },
+   {
+    "id": "runsten",
+    "kind": "cafe",
+    "house": 406181937,
+    "room_m2": 240.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 20
+   },
+   {
+    "id": "storkyrkoskolan",
+    "kind": "school",
+    "house": 442728133,
+    "room_m2": 242.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 25
+   },
+   {
+    "id": "den-gyldene-freden",
+    "kind": "restaurant",
+    "house": 1097511213,
+    "room_m2": 211.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 24
+   },
+   {
+    "id": "art-and-craft",
+    "kind": "gallery",
+    "house": 1097711779,
+    "room_m2": 60.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 8
+   },
+   {
+    "id": "sara-s-art-and-coffee",
+    "kind": "cafe",
+    "house": 1097711799,
+    "room_m2": 43.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 4
+   },
+   {
+    "id": "sol-art",
+    "kind": "gallery",
+    "house": 1097711799,
+    "room_m2": 172.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 27
+   },
+   {
+    "id": "epall",
+    "kind": "souvenir",
+    "house": 1097711805,
+    "room_m2": 109.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "pane-fresco",
+    "kind": "restaurant",
+    "house": 1097711807,
+    "room_m2": 98.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "brunos-bildverkstad",
+    "kind": "gallery",
+    "house": 1097711816,
+    "room_m2": 60.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 16
+   },
+   {
+    "id": "vaxlingskontor-1097711820",
+    "kind": "exchange",
+    "house": 1097711820,
+    "room_m2": 60.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 5
+   },
+   {
+    "id": "poizen",
+    "kind": "souvenir",
+    "house": 1097711820,
+    "room_m2": 42.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 6
+   },
+   {
+    "id": "krans",
+    "kind": "cafe",
+    "house": 1097711825,
+    "room_m2": 33.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 2
+   },
+   {
+    "id": "kakbrinken",
+    "kind": "cafe",
+    "house": 1097711831,
+    "room_m2": 84.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 5
+   },
+   {
+    "id": "ewa-i-walla",
+    "kind": "clothes",
+    "house": 1097711832,
+    "room_m2": 105.3,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 13
+   },
+   {
+    "id": "presentbutik-1097711834",
+    "kind": "souvenir",
+    "house": 1097711834,
+    "room_m2": 46.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 3
+   },
+   {
+    "id": "money-change",
+    "kind": "exchange",
+    "house": 1097711835,
+    "room_m2": 118.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "le-mirage",
+    "kind": "souvenir",
+    "house": 1097711836,
+    "room_m2": 91.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "city-sallad",
+    "kind": "restaurant",
+    "house": 169754206,
+    "room_m2": 68.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 15
+   },
+   {
+    "id": "gamla-stans-fisk",
+    "kind": "souvenir",
+    "house": 35776234,
+    "room_m2": 312.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 28
+   },
+   {
+    "id": "matrosen-smørrebrød",
+    "kind": "restaurant",
+    "house": 169754185,
+    "room_m2": 288.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 27
+   },
+   {
+    "id": "watches-of-scandinavia",
+    "kind": "souvenir",
+    "house": -3677408,
+    "room_m2": 203.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 28
+   },
+   {
+    "id": "tyger-och-tidlosa-ting",
+    "kind": "souvenir",
+    "house": 1097790141,
+    "room_m2": 93.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 16
+   },
+   {
+    "id": "rodolfino",
+    "kind": "restaurant",
+    "house": 1097581307,
+    "room_m2": 153.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 15
+   },
+   {
+    "id": "nara-de-k-bar-gamla-stan",
+    "kind": "restaurant",
+    "house": 1097581332,
+    "room_m2": 244.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 31
+   },
+   {
+    "id": "slottsboden",
+    "kind": "souvenir",
+    "house": 16108088,
+    "room_m2": 142.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 6
+   },
+   {
+    "id": "mazzarini",
+    "kind": "cafe",
+    "house": -233884960,
+    "room_m2": 293.3,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 35
+   },
+   {
+    "id": "sjatte-tunnan",
+    "kind": "restaurant",
+    "house": 1097581340,
+    "room_m2": 244.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 31
+   },
+   {
+    "id": "karamell",
+    "kind": "restaurant",
+    "house": 120284930,
+    "room_m2": 217.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 16
+   },
+   {
+    "id": "texas-longhorn",
+    "kind": "restaurant",
+    "house": 1097790110,
+    "room_m2": 98.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 12
+   },
+   {
+    "id": "original",
+    "kind": "gallery",
+    "house": 1097511192,
+    "room_m2": 160.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 29
+   },
+   {
+    "id": "skeppsbar",
+    "kind": "restaurant",
+    "house": 169754202,
+    "room_m2": 147.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 20
+   },
+   {
+    "id": "munkbron",
+    "kind": "restaurant",
+    "house": -3677593,
+    "room_m2": 193.3,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 21
+   },
+   {
+    "id": "nr-design-stockholm",
+    "kind": "souvenir",
+    "house": 1097711761,
+    "room_m2": 43.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 10
+   },
+   {
+    "id": "gremeljen",
+    "kind": "souvenir",
+    "house": 1097711845,
+    "room_m2": 98.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 14
+   },
+   {
+    "id": "lilla-gastabud",
+    "kind": "restaurant",
+    "house": -4079792,
+    "room_m2": 196.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 28
+   },
+   {
+    "id": "kornhamnstorg-no-53",
+    "kind": "restaurant",
+    "house": 1097581362,
+    "room_m2": 180.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 23
+   },
+   {
+    "id": "gamla-stans-bokhandel",
+    "kind": "souvenir",
+    "house": 1097581299,
+    "room_m2": 125.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 13
+   },
+   {
+    "id": "le-rouge",
+    "kind": "restaurant",
+    "house": 41080554,
+    "room_m2": 611.3,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 53
+   },
+   {
+    "id": "gamla-stans-lykta",
+    "kind": "cafe",
+    "house": -233966880,
+    "room_m2": 236.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 34
+   },
+   {
+    "id": "skeppsbro-bageri",
+    "kind": "souvenir",
+    "house": 16095530,
+    "room_m2": 602.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 51
+   },
+   {
+    "id": "georg-sorman",
+    "kind": "clothes",
+    "house": 1097711804,
+    "room_m2": 43.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 7
+   },
+   {
+    "id": "cafe-jarntorget",
+    "kind": "cafe",
+    "house": 1097511200,
+    "room_m2": 117.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 14
+   },
+   {
+    "id": "cork",
+    "kind": "restaurant",
+    "house": 40290079,
+    "room_m2": 91.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 15
+   },
+   {
+    "id": "kaleidoskop",
+    "kind": "souvenir",
+    "house": 1097581325,
+    "room_m2": 133.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 25
+   },
+   {
+    "id": "galleri-67",
+    "kind": "gallery",
+    "house": 1097581354,
+    "room_m2": 59.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 7
+   },
+   {
+    "id": "hilda-hilda",
+    "kind": "souvenir",
+    "house": 1097511232,
+    "room_m2": 109.3,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 18
+   },
+   {
+    "id": "lana-hair",
+    "kind": "souvenir",
+    "house": -3677385,
+    "room_m2": 170.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 33
+   },
+   {
+    "id": "munkbrohallen",
+    "kind": "convenience",
+    "house": 23745131,
+    "room_m2": 222.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 25
+   },
+   {
+    "id": "sten-sture",
+    "kind": "cafe",
+    "house": 1097711790,
+    "room_m2": 101.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 12
+   },
+   {
+    "id": "mogges-sushi",
+    "kind": "restaurant",
+    "house": -3677424,
+    "room_m2": 590.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 56
+   },
+   {
+    "id": "timothy-atkins-art-gallery-and-atelier",
+    "kind": "gallery",
+    "house": 1097790121,
+    "room_m2": 79.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 24
+   },
+   {
+    "id": "coffee-stop",
+    "kind": "cafe",
+    "house": 1097711771,
+    "room_m2": 52.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 9
+   },
+   {
+    "id": "olbaronerna",
+    "kind": "restaurant",
+    "house": 1097511195,
+    "room_m2": 220.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 15
+   },
+   {
+    "id": "chaikhana",
+    "kind": "cafe",
+    "house": 1097790125,
+    "room_m2": 262.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 30
+   },
+   {
+    "id": "makeri-14",
+    "kind": "souvenir",
+    "house": 1097790103,
+    "room_m2": 128.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 24
+   },
+   {
+    "id": "the-hairy-pig",
+    "kind": "restaurant",
+    "house": 1097581319,
+    "room_m2": 126.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 14
+   },
+   {
+    "id": "formosa",
+    "kind": "restaurant",
+    "house": 35776243,
+    "room_m2": 161.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 14
+   },
+   {
+    "id": "paganini",
+    "kind": "restaurant",
+    "house": 1097581358,
+    "room_m2": 166.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 16
+   },
+   {
+    "id": "osterlanggatan-17",
+    "kind": "restaurant",
+    "house": 1097511240,
+    "room_m2": 148.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 19
+   },
+   {
+    "id": "skargardskatten",
+    "kind": "souvenir",
+    "house": 1097711840,
+    "room_m2": 77.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 13
+   },
+   {
+    "id": "cafe-schweizer",
+    "kind": "cafe",
+    "house": 1097711847,
+    "room_m2": 274.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 28
+   },
+   {
+    "id": "gamla-stans-modebutik",
+    "kind": "clothes",
+    "house": 1097581314,
+    "room_m2": 45.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 7
+   },
+   {
+    "id": "nova",
+    "kind": "cafe",
+    "house": 35776574,
+    "room_m2": 138.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 15
+   },
+   {
+    "id": "eddies-loppis",
+    "kind": "souvenir",
+    "house": 1097790132,
+    "room_m2": 219.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 19
+   },
+   {
+    "id": "pharmarium",
+    "kind": "restaurant",
+    "house": 1097711773,
+    "room_m2": 135.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 19
+   },
+   {
+    "id": "1252-souvenir",
+    "kind": "souvenir",
+    "house": 41078592,
+    "room_m2": 119.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 21
+   },
+   {
+    "id": "enada",
+    "kind": "clothes",
+    "house": 1097581313,
+    "room_m2": 148.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 27
+   },
+   {
+    "id": "ant-bodyart",
+    "kind": "souvenir",
+    "house": 1097581327,
+    "room_m2": 121.3,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 0
+   },
+   {
+    "id": "oishi",
+    "kind": "restaurant",
+    "house": 1097511247,
+    "room_m2": 153.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 15
+   },
+   {
+    "id": "restaurang-tradition",
+    "kind": "restaurant",
+    "house": 166870842,
+    "room_m2": 166.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 12
+   },
+   {
+    "id": "brod-och-salt",
+    "kind": "restaurant",
+    "house": 16095562,
+    "room_m2": 224.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 18
+   },
+   {
+    "id": "goose-alley-pizza-kiosk",
+    "kind": "restaurant",
+    "house": 1097711828,
+    "room_m2": 86.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 6
+   },
+   {
+    "id": "stiernan-ramen",
+    "kind": "restaurant",
+    "house": 1097511215,
+    "room_m2": 91.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 6
+   },
+   {
+    "id": "da-peppe",
+    "kind": "restaurant",
+    "house": 40287782,
+    "room_m2": 85.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "coolcard",
+    "kind": "souvenir",
+    "house": 1097711778,
+    "room_m2": 176.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 21
+   },
+   {
+    "id": "bagar-och-pilar",
+    "kind": "souvenir",
+    "house": 1097511209,
+    "room_m2": 94.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 20
+   },
+   {
+    "id": "jerntorgith",
+    "kind": "restaurant",
+    "house": 1097511199,
+    "room_m2": 116.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 18
+   },
+   {
+    "id": "djuret",
+    "kind": "restaurant",
+    "house": 1097581312,
+    "room_m2": 261.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 34
+   },
+   {
+    "id": "stacks",
+    "kind": "restaurant",
+    "house": 41078586,
+    "room_m2": 109.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 9
+   },
+   {
+    "id": "atelje-guldbros",
+    "kind": "jewelry",
+    "house": 1097511225,
+    "room_m2": 94.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 17
+   },
+   {
+    "id": "the-secret-garden",
+    "kind": "restaurant",
+    "house": 1097511205,
+    "room_m2": 132.0,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 18
+   },
+   {
+    "id": "slow-fox-antikvariatet",
+    "kind": "souvenir",
+    "house": 1097790137,
+    "room_m2": 92.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 20
+   },
+   {
+    "id": "oskars-guld-och-silver",
+    "kind": "jewelry",
+    "house": 1097711803,
+    "room_m2": 70.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 11
+   },
+   {
+    "id": "master-olofsgarden",
+    "kind": "cafe",
+    "house": -233932880,
+    "room_m2": 274.4,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 33
+   },
+   {
+    "id": "eye-shut-island",
+    "kind": "souvenir",
+    "house": 1097581352,
+    "room_m2": 51.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 3
+   },
+   {
+    "id": "little-britain-shop",
+    "kind": "souvenir",
+    "house": 1097581320,
+    "room_m2": 128.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 19
+   },
+   {
+    "id": "mo-mo-cha-gamla-stan",
+    "kind": "cafe",
+    "house": 1097581349,
+    "room_m2": 176.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 18
+   },
+   {
+    "id": "handfaste",
+    "kind": "souvenir",
+    "house": 1097581357,
+    "room_m2": 97.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 13
+   },
+   {
+    "id": "klostervalvet",
+    "kind": "cafe",
+    "house": 1097790134,
+    "room_m2": 196.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 23
+   },
+   {
+    "id": "enter-exit",
+    "kind": "restaurant",
+    "house": 53183623,
+    "room_m2": 104.8,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 10
+   },
+   {
+    "id": "pub-international",
+    "kind": "restaurant",
+    "house": 35772878,
+    "room_m2": 158.6,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 21
+   },
+   {
+    "id": "cronan",
+    "kind": "cafe",
+    "house": 1097581347,
+    "room_m2": 245.7,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 28
+   },
+   {
+    "id": "estniska-skolan",
+    "kind": "school",
+    "house": 442728127,
+    "room_m2": 176.9,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 12
+   },
+   {
+    "id": "synnovedesign",
+    "kind": "gallery",
+    "house": 1097511238,
+    "room_m2": 112.1,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 19
+   },
+   {
+    "id": "verte",
+    "kind": "restaurant",
+    "house": 1097581304,
+    "room_m2": 233.5,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 28
+   },
+   {
+    "id": "gamla-stans-deckarbokhandel",
+    "kind": "souvenir",
+    "house": 1097711797,
+    "room_m2": 67.2,
+    "hero": true,
+    "raptor": true,
+    "big_dinos": 0,
+    "furniture": 9
+   }
+  ]
+ },
+ "walls_into_walkable_m": 0.0,
+ "boundary_into_walkable_m": 0.097,
+ "photo_walls_on_city_walls": {
+  "n": 31,
+  "max_dev_m": 1.2009,
+  "off": {
+   "12": 1.201,
+   "13": 1.201
+  }
+ },
+ "files": {
+  "hero_walkable": true,
+  "stars_reachable": 20,
+  "stars": 20,
+  "dino_zones_on_bit": 30,
+  "dino_zones": 30,
+  "people_on_hero_bit": 120,
+  "people": 120,
+  "walkable_valid": true
+ }
+}

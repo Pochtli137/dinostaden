@@ -1,0 +1,359 @@
+{
+ "candidates": {
+  "dovregubben": {
+   "layers": {},
+   "stingers": {
+    "stjarna": {
+     "lufs": -18.0,
+     "lra": 20.0,
+     "true_peak_dbfs": -5.7,
+     "seconds": 3.0
+    },
+    "dod": {
+     "lufs": -18.1,
+     "lra": 1.5,
+     "true_peak_dbfs": -1.0,
+     "seconds": 3.6
+    }
+   },
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -11.5
+    },
+    "0.5": {
+     "lufs": -23.6,
+     "true_peak_dbfs": -7.9
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -6.0
+    }
+   },
+   "bytes_game": 3822156,
+   "bytes_demo": 7680044,
+   "layers_equal_length": true,
+   "demo": {
+    "lufs": -22.2,
+    "lra": 10.4,
+    "true_peak_dbfs": -6.3
+   },
+   "samples": 114,
+   "parts": 18,
+   "notes_per_loop": 568
+  },
+  "hybrid": {
+   "layers": {
+    "lugn": {
+     "lufs": -28.0,
+     "lra": 7.0,
+     "true_peak_dbfs": -13.3,
+     "jump_ratio": 0.005,
+     "rms_step_db": 13.1,
+     "bars_rms_step_db": [
+      5.2,
+      -3.7,
+      14.9
+     ],
+     "flux": 22.5,
+     "bars_flux": [
+      16.1,
+      11.4,
+      22.9
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1209600,
+     "seconds": 27.429
+    },
+    "hot": {
+     "lufs": -25.4,
+     "lra": 3.2,
+     "true_peak_dbfs": -10.2,
+     "jump_ratio": 0.01,
+     "rms_step_db": 9.2,
+     "bars_rms_step_db": [
+      7.3,
+      4.0,
+      17.7
+     ],
+     "flux": 21.5,
+     "bars_flux": [
+      20.5,
+      17.0,
+      26.4
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1209600,
+     "seconds": 27.429
+    },
+    "jakt": {
+     "lufs": -22.5,
+     "lra": 1.7,
+     "true_peak_dbfs": -4.3,
+     "jump_ratio": 0.091,
+     "rms_step_db": 12.8,
+     "bars_rms_step_db": [
+      11.8,
+      9.6,
+      15.5
+     ],
+     "flux": 46.9,
+     "bars_flux": [
+      25.2,
+      20.8,
+      85.7
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1209600,
+     "seconds": 27.429
+    }
+   },
+   "stingers": {
+    "stjarna": {
+     "lufs": -18.0,
+     "lra": 0.0,
+     "true_peak_dbfs": -1.8,
+     "seconds": 2.8
+    },
+    "dod": {
+     "lufs": -18.0,
+     "lra": 2.0,
+     "true_peak_dbfs": -1.5,
+     "seconds": 3.4
+    }
+   },
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -13.3
+    },
+    "0.5": {
+     "lufs": -23.5,
+     "true_peak_dbfs": -6.6
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -5.1
+    }
+   },
+   "bytes_game": 6940471,
+   "bytes_demo": 7680044,
+   "layers_equal_length": true,
+   "demo": {
+    "lufs": -23.2,
+    "lra": 11.6,
+    "true_peak_dbfs": -5.1
+   }
+  },
+  "macleod": {
+   "layers": {
+    "lugn": {
+     "lufs": -28.0,
+     "lra": 1.9,
+     "true_peak_dbfs": -10.9,
+     "jump_ratio": 0.0,
+     "rms_step_db": 6.8,
+     "bars_rms_step_db": [
+      8.5,
+      1.1,
+      15.9
+     ],
+     "flux": 19.7,
+     "bars_flux": [
+      19.6,
+      13.0,
+      77.6
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1292702,
+     "seconds": 29.313
+    },
+    "hot": {
+     "lufs": -23.5,
+     "lra": 3.4,
+     "true_peak_dbfs": -9.4,
+     "jump_ratio": 0.02,
+     "rms_step_db": 11.3,
+     "bars_rms_step_db": [
+      8.6,
+      4.0,
+      12.5
+     ],
+     "flux": 18.5,
+     "bars_flux": [
+      10.7,
+      7.3,
+      18.6
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1292702,
+     "seconds": 29.313
+    },
+    "jakt": {
+     "lufs": -20.0,
+     "lra": 3.7,
+     "true_peak_dbfs": -6.1,
+     "jump_ratio": 0.027,
+     "rms_step_db": 11.6,
+     "bars_rms_step_db": [
+      8.4,
+      3.8,
+      12.5
+     ],
+     "flux": 59.5,
+     "bars_flux": [
+      39.6,
+      19.3,
+      75.1
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1292702,
+     "seconds": 29.313
+    }
+   },
+   "stingers": {
+    "stjarna": {
+     "lufs": -18.0,
+     "lra": 0.7,
+     "true_peak_dbfs": -5.6,
+     "seconds": 3.4
+    },
+    "dod": {
+     "lufs": -18.0,
+     "lra": 12.0,
+     "true_peak_dbfs": -6.2,
+     "seconds": 3.8
+    }
+   },
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -10.9
+    },
+    "0.5": {
+     "lufs": -23.2,
+     "true_peak_dbfs": -9.1
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -6.1
+    }
+   },
+   "bytes_game": 6025842,
+   "bytes_demo": 7680044,
+   "layers_equal_length": true,
+   "demo": {
+    "lufs": -23.0,
+    "lra": 9.5,
+    "true_peak_dbfs": -6.1
+   }
+  },
+  "synth": {
+   "layers": {
+    "lugn": {
+     "lufs": -28.0,
+     "lra": 2.0,
+     "true_peak_dbfs": -15.5,
+     "jump_ratio": 0.143,
+     "rms_step_db": 10.9,
+     "bars_rms_step_db": [
+      7.6,
+      2.9,
+      11.6
+     ],
+     "flux": 7.1,
+     "bars_flux": [
+      7.2,
+      5.9,
+      9.2
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1568000,
+     "seconds": 35.556
+    },
+    "hot": {
+     "lufs": -24.1,
+     "lra": 0.6,
+     "true_peak_dbfs": -9.6,
+     "jump_ratio": 0.054,
+     "rms_step_db": 19.6,
+     "bars_rms_step_db": [
+      19.4,
+      19.1,
+      21.3
+     ],
+     "flux": 46.8,
+     "bars_flux": [
+      50.0,
+      47.8,
+      52.4
+     ],
+     "seam_within_bar_range": true,
+     "samples": 1568000,
+     "seconds": 35.556
+    },
+    "jakt": {
+     "lufs": -23.6,
+     "lra": 1.0,
+     "true_peak_dbfs": -8.6,
+     "jump_ratio": 0.126,
+     "rms_step_db": 3.7,
+     "bars_rms_step_db": [
+      15.5,
+      11.1,
+      18.8
+     ],
+     "flux": 59.2,
+     "bars_flux": [
+      26.8,
+      25.2,
+      27.7
+     ],
+     "seam_within_bar_range": false,
+     "samples": 1568000,
+     "seconds": 35.556
+    }
+   },
+   "stingers": {
+    "stjarna": {
+     "lufs": -18.0,
+     "lra": 0.0,
+     "true_peak_dbfs": -6.2,
+     "seconds": 2.8
+    },
+    "dod": {
+     "lufs": -18.0,
+     "lra": 5.8,
+     "true_peak_dbfs": -1.5,
+     "seconds": 3.4
+    }
+   },
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -15.5
+    },
+    "0.5": {
+     "lufs": -23.5,
+     "true_peak_dbfs": -8.8
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -4.4
+    }
+   },
+   "bytes_game": 9136943,
+   "bytes_demo": 7680044,
+   "layers_equal_length": true,
+   "demo": {
+    "lufs": -23.3,
+    "lra": 8.9,
+    "true_peak_dbfs": -4.5
+   }
+  }
+ },
+ "tmp": "/var/folders/gw/57cjbj6132b4ld08y_m_6dfm0000gn/T/musik_measure_hiav7e0p",
+ "total_game_mb": 25.93,
+ "total_demo_mb": 30.72,
+ "total_mb": 56.65
+}

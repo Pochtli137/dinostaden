@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akustikmätning</title>
+<style>
+  :root { --bg: #f6f4ef; --fg: #1d1c1a; --mute: #6b675f; --line: #d9d4c8; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #171614; --fg: #ece8df; --mute: #9b968b; --line: #34312c; } }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px 16px; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  p { color: var(--mute); margin: 0 0 16px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin: 8px 0 24px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  pre { white-space: pre-wrap; font-size: 12px; color: var(--mute); }
+  audio { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Akustikmätning</h1>
+  <p id="status">Räknar …</p>
+  <div id="out"></div>
+  <pre id="json"></pre>
+</main>
+<script>window.addEventListener('error', (e) => { window.__acoustics = { error: String(e.message) }; });
+window.addEventListener('unhandledrejection', (e) => { window.__acoustics = { error: String(e.reason && e.reason.stack || e.reason) }; });</script>
+<script type="module">
+// External judge for the street acoustics in src/audio/engine.js.
+// Renders a short broadband pulse with OfflineAudioContext at three places
+// from the level file and measures, independently of the engine's own
+// geometry code where possible:
+//   1. flutter period: strongest peak of the autocorrelation of the echo's
+//      energy envelope, against 2w/c with w from the map's measured widths
+//      (streets[].widths, written by the map part, not by the engine)
+//   2. first reflections: arrival times of envelope peaks against first-order
+//      paths found by a brute-force Fermat search along every facade
+//      (written here, not the engine's mirror construction)
+//   3. reverberation time: Schroeder backward integration, T20 and T30
+// and renders dry and wet listening files with the real sound effects.
+import { AudioEngine } from '/src/audio/engine.js';
+import { streetAcoustics } from '/src/audio/reverb.js';
+import { Walls } from '/src/audio/geometry.js';
+
+const SR = 48000;
+const C = 343;
+const $ = (id) => document.getElementById(id);
+
+async function firstOk(urls) {
+  for (const u of urls) { try { const r = await fetch(u); if (r.ok) return { url: u, json: await r.json() }; } catch (e) { /* next */ } }
+  throw new Error('no level file');
+}
+// Vite serves public/ at the root; python http.server serves web/ as is
+const lv = await firstOk(['/assets/level/vasterlanggatan.json', '/public/assets/level/vasterlanggatan.json']);
+const ASSETS = lv.url.replace('level/vasterlanggatan.json', '');
+const level = lv.json;
+const walls = new Walls(level.walls);
+
+// ---------------------------------------------------------------- places
+function pointInRing(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+// walkable = [outer ring, hole, hole, ...]
+function walkable(x, z) {
+  const [outer, ...holes] = level.walkable;
+  return pointInRing(x, z, outer) && !holes.some((h) => pointInRing(x, z, h));
+}
+function streetPlace(name, section, offset) {
+  const st = level.streets.find((s) => s.name === name && (section ? s.section === section : !s.section));
+  const k = Math.floor(st.polyline.length / 2);
+  const [x, z] = st.polyline[k];
+  const [x2, z2] = st.polyline[k + 1];
+  const ax = x2 - x, az = z2 - z, an = Math.hypot(ax, az);
+  const fx = ax / an, fz = az / an;           // along the street
+  const nx = -fz, nz = fx;                     // across
+  return { x: x + nx * offset, z: z + nz * offset, fx, fz, mapWidth: st.widths[k], street: name, vertex: k, offset };
+}
+function openestPlace() {
+  let best = null;
+  const [x0, z0] = level.bounds.min, [x1, z1] = level.bounds.max;
+  // stay 10 m inside the play area: the wall list ends near the invisible
+  // boundary, so rays there escape through facades the file does not hold
+  const segDist = (x, z, [ax, az, bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t);
+  };
+  for (let x = x0; x <= x1; x += 0.5) for (let z = z0; z <= z1; z += 0.5) {
+    if (!walkable(x, z)) continue;
+    if (level.boundary.some((b) => segDist(x, z, b) < 10)) continue;
+    const m = walls.metrics(x, z, 72);
+    const score = m.closed * 100 - m.meanFree;
+    if (!best || score < best.score) best = { x, z, score, m };
+  }
+  // nearest street vertex gives an independent width reading
+  let near = null;
+  for (const s of level.streets) s.polyline.forEach(([px, pz], k) => {
+    const d = Math.hypot(px - best.x, pz - best.z);
+    if (!near || d < near.d) near = { d, s, k };
+  });
+  const s = near.s, k = Math.min(near.k, s.polyline.length - 2);
+  const ax = s.polyline[k + 1][0] - s.polyline[k][0], az = s.polyline[k + 1][1] - s.polyline[k][1], an = Math.hypot(ax, az);
+  return { x: best.x, z: best.z, fx: ax / an, fz: az / an, mapWidth: s.widths[near.k], street: s.name + ' (öppnaste punkten)', closed: best.m.closed, meanFree: best.m.meanFree, nearestVertexM: near.d };
+}
+
+// The crossing of Prästgatan and Kåkbrinken by the rune stone: the Prästgatan
+// vertex nearest the upper end of Kåkbrinken. Widths are not measured at
+// mouths, so the nearest measured width along Prästgatan stands in.
+function junctionPlace() {
+  const pr = level.streets.find((s) => s.name === 'Prästgatan');
+  const kb = level.streets.find((s) => s.name === 'Kåkbrinken' && !s.section);
+  const [ex, ez] = kb.polyline[kb.polyline.length - 1];
+  let k = 0, bd = Infinity;
+  pr.polyline.forEach(([x, z], i) => { const d = Math.hypot(x - ex, z - ez); if (d < bd) { bd = d; k = i; } });
+  let kw = null;
+  for (let r = 0; r < pr.polyline.length && kw == null; r++) for (const i of [k - r, k + r]) if (kw == null && pr.widths[i] != null) kw = i;
+  const k2 = Math.min(k + 1, pr.polyline.length - 1), k1 = k2 - 1;
+  const ax = pr.polyline[k2][0] - pr.polyline[k1][0], az = pr.polyline[k2][1] - pr.polyline[k1][1], an = Math.hypot(ax, az);
+  const [x, z] = pr.polyline[k];
+  return { x, z, fx: ax / an, fz: az / an, mapWidth: pr.widths[kw], mapWidthFrom: `Prästgatan hörn ${kw}, ${Math.hypot(pr.polyline[kw][0] - x, pr.polyline[kw][1] - z).toFixed(1)} m bort`, street: 'Korsningen Prästgatan/Kåkbrinken', offset: 0 };
+}
+
+const places = {
+  vasterlanggatan: streetPlace('Västerlånggatan', null, 1.0),
+  kakbrinken: streetPlace('Kåkbrinken', null, 0.5),
+  korsning: junctionPlace(),
+  oppen: openestPlace(),
+  vasterlanggatan_mitt: streetPlace('Västerlånggatan', null, 0.0),
+};
+
+// ---------------------------------------------------------------- pulse
+function pulseBuffer(ctx) {
+  // 1.5 ms Hann-windowed broadband click: a "short wide pulse"
+  const n = Math.round(0.0015 * SR);
+  const b = ctx.createBuffer(1, n, SR);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) {
+    const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+    d[i] = w * (i % 2 ? -1 : 1) * 0.3 + w * 0.7; // broadband: DC hump plus a near-Nyquist part
+  }
+  return b;
+}
+
+const T0 = 0.05; // start of the pulse in the render
+
+async function renderPulse(place, wet, seconds = 2.5, late = true, only = null) {
+  const ctx = new OfflineAudioContext(2, Math.round(seconds * SR), SR);
+  const eng = new AudioEngine({ base: ASSETS + 'audio/', context: ctx });
+  await eng.load(level, { sfx: false, music: false });
+  eng.registerBuffer('puls', pulseBuffer(ctx));
+  eng.setListener({ x: place.x, y: 0, z: place.z }, { x: place.fx, y: 0, z: place.fz });
+  eng._updateMetrics(true);
+  eng.setAcoustics(wet);
+  eng._applyAcoustics(true);
+  if (!late) { eng.revOut.gain.cancelScheduledValues(0); eng.revOut.gain.setValueAtTime(0, 0); }
+  // only = 'flutter' | 'late': mute every other bus (fix round, judge LJ-1)
+  if (only) {
+    const keep = only === 'flutter' ? eng.flOut : eng.revOut;
+    for (const b of [eng.flOut, eng.revOut, eng.earlyBus, eng.directBus]) if (b !== keep) { b.gain.cancelScheduledValues(0); b.gain.setValueAtTime(0, 0); }
+  }
+  const src = { x: place.x + place.fx * 0.4, y: 1.2, z: place.z + place.fz * 0.4 };
+  eng.play('puls', src, { delay: T0 });
+  const st = eng.state();
+  const paths = (eng.lastPaths || []).map((p) => ({ order: p.order, path: +p.path3.toFixed(3), amp: +p.amp.toFixed(4) }));
+  const buf = await ctx.startRendering();
+  return { buf, src, st, paths, metrics: eng.metrics, flGroupDelay: eng.flGroupDelay, zoneW: eng.zoneW, zoneT60: eng.zones.reduce((a, z, i) => a + eng.zoneWeights[i] ** 2 * z.ac.t60[1], 0) / eng.zoneWeights.reduce((a, w) => a + w * w, 0) };
+}
+
+function mono(buf) {
+  const a = buf.getChannelData(0), b = buf.getChannelData(1), m = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) m[i] = 0.5 * (a[i] + b[i]);
+  return m;
+}
+function envelope(x, win) {
+  const n = x.length, e = new Float64Array(n);
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    acc += x[i] * x[i];
+    if (i >= win) acc -= x[i - win] * x[i - win];
+    e[i] = Math.max(0, acc);
+  }
+  // centre the moving window
+  const h = win >> 1, out = new Float64Array(n);
+  for (let i = 0; i < n; i++) out[i] = e[Math.min(n - 1, i + h)];
+  return out;
+}
+
+// Strongest autocorrelation peaks of the envelope between lo and hi seconds.
+function acfPeaks(env, i0, i1, lo, hi) {
+  const seg = env.slice(i0, i1);
+  const mean = seg.reduce((a, b) => a + b, 0) / seg.length;
+  for (let i = 0; i < seg.length; i++) seg[i] -= mean;
+  const L0 = Math.round(lo * SR), L1 = Math.round(hi * SR);
+  const r = new Float64Array(L1 + 2);
+  let r0 = 0;
+  for (let i = 0; i < seg.length; i++) r0 += seg[i] * seg[i];
+  for (let L = L0 - 1; L <= L1 + 1; L++) {
+    let s = 0;
+    for (let i = 0; i + L < seg.length; i++) s += seg[i] * seg[i + L];
+    r[L] = s / r0;
+  }
+  const peaks = [];
+  for (let L = L0; L <= L1; L++) if (r[L] > r[L - 1] && r[L] >= r[L + 1] && r[L] > 0) peaks.push({ lagMs: +(L / SR * 1000).toFixed(2), r: +r[L].toFixed(3) });
+  peaks.sort((a, b) => b.r - a.r);
+  return peaks.slice(0, 12);
+}
+
+// --- independent first-order paths: Fermat search along each facade ------
+function cross(ax, az, bx, bz, s) {
+  const [x1, z1, x2, z2] = s;
+  const d = (bx - ax) * (z2 - z1) - (bz - az) * (x2 - x1);
+  if (Math.abs(d) < 1e-12) return false;
+  const t = ((x1 - ax) * (z2 - z1) - (z1 - az) * (x2 - x1)) / d;
+  const u = ((x1 - ax) * (bz - az) - (z1 - az) * (bx - ax)) / d;
+  return t > 1e-4 && t < 1 - 1e-4 && u >= 0 && u <= 1;
+}
+function fermatFirstOrder(S, L, dy) {
+  const out = [];
+  level.walls.forEach((w, wi) => {
+    const [x1, z1, x2, z2] = w;
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    if (len < 0.05) return;
+    const n = Math.max(3, Math.ceil(len / 0.01));
+    const f = (k) => {
+      const u = k / n, rx = x1 + (x2 - x1) * u, rz = z1 + (z2 - z1) * u;
+      return [Math.hypot(S.x - rx, S.z - rz) + Math.hypot(L.x - rx, L.z - rz), rx, rz];
+    };
+    // same side of the facade line
+    const sd = (x, z) => (x2 - x1) * (z - z1) - (z2 - z1) * (x - x1);
+    if (sd(S.x, S.z) * sd(L.x, L.z) <= 0) return;
+    let prev = f(0), cur = f(1);
+    for (let k = 1; k < n; k++) {
+      const next = f(k + 1);
+      if (cur[0] < prev[0] && cur[0] <= next[0]) {
+        const [p, rx, rz] = cur;
+        // nudge the bounce point 1 mm off the wall towards the listener side
+        const ok = level.walls.every((o, oi) => oi === wi || (!cross(S.x, S.z, rx, rz, o) && !cross(rx, rz, L.x, L.z, o)));
+        if (ok && Math.hypot(rx - L.x, rz - L.z) < 50) out.push({ wall: wi, path2d: p, path: Math.hypot(p, dy) });
+      }
+      prev = cur; cur = next;
+    }
+  });
+  return out;
+}
+
+function peakTimes(env, i0, i1, rel) {
+  // local maxima of the envelope above `rel` of its maximum in [i0, i1)
+  let mx = 0;
+  for (let i = i0; i < i1; i++) mx = Math.max(mx, env[i]);
+  const out = [];
+  const half = Math.round(0.0004 * SR);
+  for (let i = i0 + half; i < i1 - half; i++) {
+    if (env[i] < rel * mx) continue;
+    let isMax = true;
+    for (let k = 1; k <= half; k++) if (env[i - k] > env[i] || env[i + k] > env[i]) { isMax = false; break; }
+    if (isMax) out.push({ t: i / SR, e: env[i] / mx });
+  }
+  return out;
+}
+
+function schroeder(x, i0) {
+  const n = x.length;
+  const sch = new Float64Array(n);
+  let acc = 0;
+  for (let i = n - 1; i >= i0; i--) { acc += x[i] * x[i]; sch[i] = acc; }
+  const tot = sch[i0];
+  const db = (i) => 10 * Math.log10(sch[i] / tot + 1e-30);
+  const fit = (a, b) => {
+    // least squares slope between the crossings of a and b dB
+    let ia = -1, ib = -1;
+    for (let i = i0; i < n; i++) { if (ia < 0 && db(i) <= a) ia = i; if (db(i) <= b) { ib = i; break; } }
+    if (ia < 0 || ib < 0) return null;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
+    for (let i = ia; i <= ib; i += 8) { const t = i / SR, y = db(i); sx += t; sy += y; sxx += t * t; sxy += t * y; m++; }
+    const slope = (m * sxy - sx * sy) / (m * sxx - sx * sx);
+    return -60 / slope;
+  };
+  return { edt: fit(0, -10), t20: fit(-5, -25), t30: fit(-5, -35) };
+}
+
+// ---------------------------------------------------------------- WAV
+function wavBase64(buf) {
+  const ch = buf.numberOfChannels, n = buf.length;
+  const data = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) data.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); data.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, ch, true);
+  data.setUint32(24, buf.sampleRate, true); data.setUint32(28, buf.sampleRate * ch * 2, true);
+  data.setUint16(32, ch * 2, true); data.setUint16(34, 16, true); w(36, 'data'); data.setUint32(40, n * ch * 2, true);
+  const cs = [...Array(ch)].map((_, c) => buf.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { data.setInt16(o, Math.max(-1, Math.min(1, cs[c][i])) * 32767, true); o += 2; }
+  const bytes = new Uint8Array(data.buffer);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const LISTEN = ['pistol_shot', 'shell_casing', 'raptor_call', 'step_hero_jog', 'trex_roar'];
+async function renderListening(place, wet) {
+  const seconds = 7;
+  const ctx = new OfflineAudioContext(2, seconds * SR, SR);
+  const eng = new AudioEngine({ base: ASSETS + 'audio/', context: ctx });
+  await eng.load(level, { sfx: LISTEN, music: false });
+  eng.setListener({ x: place.x, y: 0, z: place.z }, { x: place.fx, y: 0, z: place.fz });
+  eng._updateMetrics(true);
+  eng.setAcoustics(wet);
+  eng._applyAcoustics(true);
+  const at = (k) => ({ x: place.x + place.fx * k, y: 1.2, z: place.z + place.fz * k });
+  // shots, a burst, footsteps, a raptor down the street and a T-rex further away
+  for (const t of [0.2, 1.0, 1.25, 1.5, 1.75]) eng.play('pistol_shot', at(0.4), { delay: t });
+  for (let i = 0; i < 6; i++) eng.play('step_hero_jog', { x: place.x, y: 0.05, z: place.z }, { delay: 2.6 + i * 0.3 });
+  eng.play('raptor_call', at(18), { delay: 4.4 });
+  eng.play('trex_roar', at(-35), { delay: 5.4 });
+  const buf = await ctx.startRendering();
+  return { b64: wavBase64(buf), missing: eng.state().missing };
+}
+
+// ---------------------------------------------------------------- run
+const result = { generated: new Date().toISOString(), sampleRate: SR, c: C, places: {} };
+for (const [id, place] of Object.entries(places)) {
+  $('status').textContent = 'Räknar ' + id + ' …';
+  const wet = await renderPulse(place, true);
+  const dry = await renderPulse(place, false);
+  const echo = await renderPulse(place, true, 1.0, false); // reflections and flutter, no late reverb
+  const m = mono(wet.buf), md = mono(dry.buf);
+  const env = envelope(mono(echo.buf), Math.round(0.001 * SR));
+  const envWet = envelope(m, Math.round(0.001 * SR));
+  const envd = envelope(md, Math.round(0.001 * SR));
+  const S = wet.src, L = { x: place.x, z: place.z };
+  const dy = 1.2 - 1.5;
+  const direct = Math.hypot(Math.hypot(S.x - L.x, S.z - L.z), dy);
+  const tDirectPred = T0 + direct / C;
+  // measured direct arrival in the dry render
+  let iDir = 0; for (let i = 0; i < envd.length; i++) if (envd[i] > envd[iDir]) iDir = i;
+  const tDirectMeas = iDir / SR;
+  const lag = tDirectMeas - tDirectPred; // panner latency etc.
+
+  // 1. flutter period
+  const i0 = iDir + Math.round(0.004 * SR), i1 = iDir + Math.round(0.4 * SR); // window 4..400 ms after the direct sound
+  const peaks = acfPeaks(env, i0, i1, 0.004, 0.15);
+  const wMap = place.mapWidth;
+  const predMs = wMap ? 2 * wMap / C * 1000 : null;
+  const best = peaks[0];
+  const peaksWithTail = acfPeaks(envWet, i0, i1, 0.004, 0.15);
+  // Independent prediction: the image lattice of two parallel facades with the
+  // map's width, the listener `off` metres from the map's centre line and the
+  // source beside it. Pulses at r/c after the direct sound with amplitude
+  // R^k / r, rendered as the same 1 ms energy envelope and the same ACF.
+  const lattice = (w, off) => {
+    const a = w / 2 - off, b = w / 2 + off, R = Math.sqrt(0.95 * 0.7);
+    const env2 = new Float64Array(i1 - iDir + 10);
+    const add = (r, k) => {
+      const i = Math.round(r / C * SR);
+      if (i < env2.length) for (let j = -24; j <= 24; j++) if (i + j >= 0 && i + j < env2.length) env2[i + j] += Math.pow(Math.pow(R, k) / r, 2) * Math.exp(-0.5 * (j / 10) ** 2);
+    };
+    for (let n = 0; n < 60; n++) {
+      add(2 * n * w + 2 * a, 2 * n + 1); add(2 * n * w + 2 * b, 2 * n + 1);
+      if (n > 0) { add(2 * n * w, 2 * n); add(2 * n * w, 2 * n); }
+    }
+    return acfPeaks(env2, Math.round(0.004 * SR), env2.length - 10, 0.004, 0.15);
+  };
+  const latPeaks = wMap ? lattice(wMap, place.offset ?? 0) : [];
+  const flutter = {
+    latticeAcfPeaks: latPeaks.slice(0, 3),
+    // each of the lattice's three strongest peaks has a measured peak within 10 %
+    latticeTop3Found: latPeaks.slice(0, 3).map((lp) => { const q = peaks.find((p) => Math.abs(p.lagMs - lp.lagMs) / lp.lagMs <= 0.10); return q ? q.lagMs : null; }),
+    latticePredMs: latPeaks[0] ? latPeaks[0].lagMs : null,
+    latticeErrorPct: best && latPeaks[0] ? +((best.lagMs - latPeaks[0].lagMs) / latPeaks[0].lagMs * 100).toFixed(1) : null,
+    latticePass: !!(best && latPeaks[0] && Math.abs(best.lagMs - latPeaks[0].lagMs) / latPeaks[0].lagMs <= 0.10),
+    mapWidthM: wMap, engineWidthM: +wet.metrics.width.toFixed(2), a: +wet.metrics.a.toFixed(2), b: +wet.metrics.b.toFixed(2),
+    predicted2wcMs: predMs && +predMs.toFixed(2), predictedWcMs: predMs && +(predMs / 2).toFixed(2),
+    acfPeaks: peaks.slice(0, 6), acfPeaksWithLateReverb: peaksWithTail.slice(0, 3), mapWidthFrom: place.mapWidthFrom ?? 'samma hörn', measuredMs: best ? best.lagMs : null,
+    errorPct: best && predMs ? +((best.lagMs - predMs) / predMs * 100).toFixed(1) : null,
+    // pre-registered: the strongest ACF peak lies within 10 % of 2w/c
+    pass: !!(best && predMs && Math.abs(best.lagMs - predMs) / predMs <= 0.10),
+    // added after the first run: a peak within 10 % of 2w/c that is at least half as strong as the strongest
+    peakAt2wc: (() => { const q = peaks.filter((p) => predMs && Math.abs(p.lagMs - predMs) / predMs <= 0.10).sort((a, b) => b.r - a.r)[0]; return q ? { lagMs: q.lagMs, r: q.r, relToStrongest: +(q.r / best.r).toFixed(2), errorPct: +((q.lagMs - predMs) / predMs * 100).toFixed(1) } : null; })(),
+    engineFlutterAmount: wet.st.flutterAmount,
+    peaksMs: peakTimes(env, iDir + Math.round(0.003 * SR), iDir + Math.round(0.2 * SR), 0.01).map((q) => [+((q.t - tDirectMeas) * 1000).toFixed(2), +q.e.toFixed(3)]),
+  };
+
+  // 2. first reflections (independent Fermat search) against envelope peaks of the wet render
+  const fp = fermatFirstOrder(S, L, dy);
+  const meas = peakTimes(env, iDir + Math.round(0.0015 * SR), iDir + Math.round(0.2 * SR), 0.002);
+  const refl = fp.map((p) => {
+    const tPred = T0 + p.path / C + lag;
+    let bestM = null;
+    for (const q of meas) { const e = q.t - tPred; if (!bestM || Math.abs(e) < Math.abs(bestM.e)) bestM = { e, rel: q.e }; }
+    return { wall: p.wall, pathM: +p.path.toFixed(3), predMs: +((tPred - T0) * 1000).toFixed(2), errMs: bestM ? +(bestM.e * 1000).toFixed(2) : null, matched: !!bestM && Math.abs(bestM.e) <= 0.0005 };
+  }).sort((a, b) => a.pathM - b.pathM);
+  const engineFirst = wet.paths.filter((p) => p.order === 1).map((p) => p.path).sort((a, b) => a - b);
+
+  // 4. masking (added in the fix round after judge LJ-1): energy of the
+  // flutter loop and of the late reverb alone, per window after the direct
+  // sound, relative to the direct sound. Pre-registered: where the engine
+  // renders flutter (flutterAmount >= 0.2, parallel facades under 16 m) the
+  // flutter is at least 3 dB above the late reverb in 50-150 ms.
+  const onlyFl = mono((await renderPulse(place, true, 1.0, true, 'flutter')).buf);
+  const onlyLate = mono((await renderPulse(place, true, 1.0, true, 'late')).buf);
+  const eDir = (() => { let e = 0; for (let i = iDir - 200; i < iDir + 200; i++) e += md[i] * md[i]; return e; })();
+  const winDb = (x, a, b) => { let e = 0; for (let i = iDir + Math.round(a * SR); i < Math.min(x.length, iDir + Math.round(b * SR)); i++) e += x[i] * x[i]; return +(10 * Math.log10(e / eDir + 1e-30)).toFixed(1); };
+  const masking = { windowsMs: ['4-50', '50-150', '150-400'] };
+  for (const [k, x] of [['flutter', onlyFl], ['late', onlyLate]]) masking[k] = [winDb(x, 0.004, 0.05), winDb(x, 0.05, 0.15), winDb(x, 0.15, 0.4)];
+  masking.flutterOverLate50to150 = +(masking.flutter[1] - masking.late[1]).toFixed(1);
+  masking.applies = (wet.st.flutterAmount || 0) >= 0.2;
+  masking.pass = !masking.applies || masking.flutterOverLate50to150 >= 3;
+
+  // 3. reverberation time, from the direct arrival on
+  const rt = schroeder(m, iDir);
+  const model = streetAcoustics(wet.zoneW);
+  result.places[id] = {
+    place: { street: place.street, x: +place.x.toFixed(2), z: +place.z.toFixed(2), offsetM: place.offset ?? null, closed: wet.metrics.closed, meanFree: +wet.metrics.meanFree.toFixed(1) },
+    engine: wet.st,
+    directLagMs: +(lag * 1000).toFixed(2),
+    flutter,
+    masking,
+    firstReflections: { fermat: refl, engineFirstOrderPaths: engineFirst, matched: refl.filter((r) => r.matched).length, total: refl.length, engineTaps: wet.paths.length },
+    reverb: {
+      zone: wet.st.zone,
+      measured: { edt: rt.edt && +rt.edt.toFixed(2), t20: rt.t20 && +rt.t20.toFixed(2), t30: rt.t30 && +rt.t30.toFixed(2) },
+      eyringMid: +model.t60[1].toFixed(2), zoneW: +wet.zoneW.toFixed(2), irBlendMid: +wet.zoneT60.toFixed(2), eyringBands: model.t60.map((v) => +v.toFixed(2)),
+    },
+  };
+}
+
+// listening files with the real sound effects
+result.listening = {};
+for (const id of ['vasterlanggatan', 'kakbrinken', 'korsning']) {
+  $('status').textContent = 'Renderar lyssningsfiler ' + id + ' …';
+  const vat = await renderListening(places[id], true);
+  const torr = await renderListening(places[id], false);
+  result.listening[id] = { vat: vat.b64, torr: torr.b64, missing: vat.missing };
+}
+
+// table
+const rows = Object.entries(result.places).map(([id, r]) => `<tr><td>${id}</td><td>${r.flutter.mapWidthM ?? '–'} m</td><td>${r.flutter.predicted2wcMs ?? '–'} ms</td><td>${r.flutter.measuredMs ?? '–'} ms (${r.flutter.errorPct ?? '–'} %)</td><td>${r.firstReflections.matched} av ${r.firstReflections.total}</td><td>${r.reverb.measured.t20 ?? '–'} s / ${r.reverb.eyringMid} s</td><td>${r.masking.flutterOverLate50to150} dB ${r.masking.pass ? '(godkänt)' : '(underkänt)'}</td></tr>`).join('');
+$('out').innerHTML = `<table><tr><th>Plats</th><th>Bredd (karta)</th><th>2w/c</th><th>Uppmätt period</th><th>Första reflexer träffade</th><th>T20 / Eyring</th><th>Fladder över efterklang 50–150 ms</th></tr>${rows}</table>` +
+  Object.keys(result.listening).map((id) => `<p>${id}</p><audio controls src="data:audio/wav;base64,${result.listening[id].torr}"></audio><audio controls src="data:audio/wav;base64,${result.listening[id].vat}"></audio>`).join('');
+const slim = JSON.parse(JSON.stringify(result));
+for (const k of Object.keys(slim.listening)) { delete slim.listening[k].vat; delete slim.listening[k].torr; }
+$('json').textContent = JSON.stringify(slim, null, 1);
+$('status').textContent = 'Klar.';
+window.__acoustics = result;
+</script>
+</body>
+</html>

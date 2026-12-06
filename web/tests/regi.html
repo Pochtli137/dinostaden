@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regissören</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #c4cdd4; overflow: hidden; font: 12px/1.35 system-ui, sans-serif; }
+  canvas#game { display: block; }
+  #dbg { position: fixed; left: 10px; bottom: 10px; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  #dbg canvas { display: block; background: rgba(0, 0, 0, 0.35); }
+  #dbg pre { margin: 4px 0 0; font: 11px/1.3 ui-monospace, monospace; white-space: pre; }
+  #btns { position: fixed; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  #btns button { font: 12px system-ui; padding: 4px 8px; background: rgba(0, 0, 0, 0.45); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; cursor: pointer; text-align: left; }
+</style>
+</head>
+<body>
+<script type="module">
+// The director on its own, with a hero you steer, the dinosaurs, the crowd
+// and the break-ins (docs/regi.md). Served by Vite: /tests/regi.html.
+//   ?stad=hela        the whole island (city.js); default the slice
+//   ?debug=1          the intensity curve, the director's state and a button
+//                     per drama event; without it nothing is on screen
+//   ?w=1280&h=720&seed=1&ring=25,80&odödlig=0&regi=0 (no director)&lod=1&cull=1
+//   ?skott=skrammer   shots scare the crowd as main.js does today (the control)
+// Keys: W A S D go (the camera turns her with A and D), Shift sprint, Space
+// shoot, C crouch, 1-9 the events in the button list.
+// window.__regi: ready, state(), step(n, dt), input(o), teleport(x, z, deg),
+//   cam(mode | {x, y, z, tx, ty, tz}), trigger(name, opts), fill(type, n, ring),
+//   spawn(type, x, z, opts), shoot(), crouch(on), immortal(on), auto(points),
+//   visibleNew(), perf(frames, opts), frames(n) (real rAF intervals), events(),
+//   interiors(), dbg {scene, renderer, camera, THREE, level, director, dinos, crowd}.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { loadLevel } from '../src/level.js';
+import { Hero } from '../src/hero.js';
+import { Dino, DinoKind } from '../src/dinos.js';
+import { Sound } from '../src/sound.js';
+import { BITS } from '../src/nav.js';
+import { Hide } from '../src/hide.js';
+import { Crowd, loadPeople } from '../src/people.js';
+import { Director, DIR } from '../src/director.js';
+import { BreakFx, extendDino, lodFrame, doorOf } from '../src/breakin.js';
+import { DEG, clamp, damp, dist2, headingOf, mulberry32, wrap } from '../src/util.js';
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || innerWidth), H = +(q.get('h') || innerHeight);
+const DEBUG = q.get('debug') === '1';
+const CITY = q.get('stad') === 'hela';
+const seed = +(q.get('seed') || 1);
+const rng = mulberry32(seed);
+const events = [];
+let clock = 0;
+const log = (e) => { e.t = +clock.toFixed(3); events.push(e); if (events.length > 6000) events.shift(); };
+
+// ---------------------------------------------------------------- renderer and light (as main.js)
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(q.get('w') ? 1 : Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(W, H);
+renderer.domElement.id = 'game';
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SKY = new THREE.Color(0xc4cdd4);
+scene.background = SKY;
+scene.fog = new THREE.Fog(SKY, 30, 88);
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 400);
+const hemi = new THREE.HemisphereLight(0xdfe8f2, 0x8a7560, 1.25);
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 80 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(hemi, sun, sun.target);
+const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+const level = await loadLevel(renderer, envTex, q);
+scene.add(level.group);
+await level.setFacade('puts');
+const L = level.lighting();
+let sunDir = new THREE.Vector3(0.4, 1, 0.3).normalize();
+if (L.sun) { if (Array.isArray(L.sun.color)) sun.color.setRGB(...L.sun.color); sun.intensity = L.sun.intensity || 2.4; sunDir = level.sunDir(); }
+if (level.bakedCount() > 0 && L.toneMapping === 'AgX') { renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = (L.toneMappingExposure || 1) * 0.82; }
+const fog = level.manifest && level.manifest.fog;
+if (fog) { scene.fog.near = fog.near ?? scene.fog.near; scene.fog.far = fog.far ?? scene.fog.far; }
+
+// ---------------------------------------------------------------- sound, with the drama sounds
+const sound = await Sound.create(log);
+await sound.load(level.data);
+const dramaNames = [];
+if (sound.real && sound.e.ctx) {
+  const man = await fetch('/assets/audio/sfx/manifest_drama.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  for (const [name, m] of Object.entries(man || {})) {
+    const bufs = [];
+    for (const f of m.files || []) {
+      try { const b = await sound.e.ctx.decodeAudioData(await (await fetch('/assets/audio/sfx/' + f)).arrayBuffer()); b._file = f; bufs.push(b); } catch (e) { console.warn('drama sfx', f, e); }
+    }
+    sound.e.sfx[name] = m; sound.e.buffers[name] = bufs; dramaNames.push(name);
+  }
+}
+sound.unlock();
+
+// ---------------------------------------------------------------- figures
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const speeds = await fetch('/assets/anims/speeds.json').then((r) => r.json()).catch(() => null);
+const [girl, girlClips, raptorG, trexG, trikeG, people] = await Promise.all([
+  loader.loadAsync('/assets/hero_girl15.glb'), loader.loadAsync('/assets/anims/hero_girl15_clips.glb'),
+  loader.loadAsync('/assets/raptor.glb'), loader.loadAsync('/assets/trex.glb'), loader.loadAsync('/assets/trike.glb'),
+  q.get('folk') === '0' ? null : loadPeople('/assets/', loader).catch(() => null),
+]);
+const envOn = (root) => root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.envMap = envTex; m.envMapIntensity = /eye/i.test(m.name) ? 1.2 : 0.35; } });
+const hero = new Hero('tjej', girl, girlClips, speeds, 'girl15');
+envOn(hero.model); scene.add(hero.model);
+const kinds = {};
+for (const [n, g] of Object.entries({ raptor: raptorG, trex: trexG, trike: trikeG })) { envOn(g.scene); kinds[n] = new DinoKind(n, g, speeds); }
+let crowd = null;
+if (people) { for (const v of Object.values(people.variants)) envOn(v.gltf.scene); crowd = new Crowd(scene, people, level, rng); }
+const hide = new Hide(level);
+
+// ---------------------------------------------------------------- the break-ins and the pool (docs/uppdrag.md 10.4)
+const G = { t: 0, shake: 0, threat: 0, fields: {}, fieldCell: -1, fieldT: -99, fieldGen: -1, immortal: q.get('odödlig') !== '0', manual: false, nextShot: 0, popins: [], auto: null };
+const fx = new BreakFx(scene, { shake: (s) => { G.shake = Math.max(G.shake, s); } });
+const env = extendDino(Dino, { level, fx, onNavChanged: () => { G.fieldT = -99; G.fieldCell = -1; }, has: (n) => dramaNames.includes(n), onAttack: () => { if (director) director.note({ type: 'attack' }); }, lod: q.get('lod') === '1', cull: q.get('cull') === '1' });
+const dinos = [], pool = [];
+function spawnDino(type, x, z, opts = {}) {
+  const k = kinds[type]; if (!k) return null;
+  let d = pool.find((o) => o.type === type);
+  if (d) pool.splice(pool.indexOf(d), 1); else { d = new Dino(k, rng); scene.add(d.model); }
+  d.removed = false; d.model.visible = true;
+  d.spawn(x, z, G.t); d.home = [x, z]; d.arrival = !!opts.arrival; d.spawnedAt = G.t;
+  if (opts.leader) d.makeLeader(G.t);
+  dinos.push(d);
+  if (opts.arrival && !opts.debug) G.popins.push({ d, id: d.id, at: G.t, seen: 0, frames: 0, kind: opts.kind, x: +x.toFixed(1), z: +z.toFixed(1), cam: [+camera.position.x.toFixed(1), +camera.position.z.toFixed(1)], hero: [+hero.pos.x.toFixed(1), +hero.pos.z.toFixed(1)], losCam: level.nav.los(camera.position.x, camera.position.z, x, z), losHero: level.nav.los(hero.pos.x, hero.pos.z, x, z) });
+  return d;
+}
+function removeDino(d) { d.removed = true; d.model.visible = false; const i = dinos.indexOf(d); if (i >= 0) dinos.splice(i, 1); pool.push(d); }
+
+const sp = level.data.spawn;
+const ringQ = q.get('ring');
+const ring = ringQ ? ringQ.split(',').map(Number) : CITY ? DIR.RING : [25, 80];
+const director = q.get('regi') === '0' ? null : new Director({
+  nav: level.nav, zones: sp.dino_zones || sp.dinos || [], rng, spawn: spawnDino, remove: removeDino, sound, log,
+  level, crowd, fx: (n, o) => fx.fx(n, o), ring,
+});
+
+// the level's own dinosaurs, as main.js does at the start of a round
+function startDinos() {
+  for (const s of (CITY ? (sp.dinos || []) : (sp.dinos || []))) { const d = spawnDino(s.type, s.pos[0], s.pos[1]); if (d) d.home = s.pos; }
+}
+if (q.get('start') !== '0') startDinos();
+hero.reset(new THREE.Vector3(sp.hero.pos[0], 0, sp.hero.pos[1]), sp.hero.heading * DEG);
+const H0 = { x: sp.hero.pos[0], z: sp.hero.pos[1], h: sp.hero.heading * DEG };
+let heading = H0.h;
+if (crowd) crowd.spawn([{ x: H0.x, z: H0.z }, ...(sp.dinos || []).map((d) => ({ x: d.pos[0], z: d.pos[1] }))]);
+fx.warm(renderer, camera);
+if (director) director.reset('new');
+
+// ---------------------------------------------------------------- input
+const keys = {};
+const KEY = { KeyW: 'forward', KeyS: 'back', KeyA: 'left', KeyD: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'fire' };
+const EVENTS = ['bells', 'trex_breach_street', 'pack_run', 'house_breakin', 'alley_scream', 'herd', 'scare', 'trex_reveal', 'fill'];
+addEventListener('keydown', (e) => {
+  if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); }
+  if (e.code === 'KeyC') hide.toggleCrouch();
+  const n = +e.key; if (n >= 1 && n <= EVENTS.length) api.trigger(EVENTS[n - 1]);
+});
+addEventListener('keyup', (e) => { if (KEY[e.code]) keys[KEY[e.code]] = false; });
+let override = null;
+
+// ---------------------------------------------------------------- camera: over the shoulder, shortened by walls
+const cam = { mode: 'follow', fixed: null, pos: new THREE.Vector3(), aim: new THREE.Vector3(), snap: true };
+function placeCamera(dt) {
+  if (cam.mode === 'fixed' && cam.fixed) {
+    const f = cam.fixed;
+    camera.position.set(f.x, f.y, f.z); camera.lookAt(f.tx, f.ty, f.tz);
+  } else {
+    const back = cam.mode === 'high' ? 7 : 3.4, up = cam.mode === 'high' ? 4.5 : 2.2, side = cam.mode === 'high' ? 0 : 0.55;
+    const fx_ = Math.sin(heading), fz_ = -Math.cos(heading), rx = Math.cos(heading), rz = Math.sin(heading);
+    let bx = -fx_ * back + rx * side, bz = -fz_ * back + rz * side;
+    const L0 = Math.hypot(bx, bz);
+    const hit = level.nav.ray(hero.pos.x, hero.pos.z, bx / L0, bz / L0, L0 + 0.4);
+    const L = hit ? Math.max(0.8, hit.t - 0.4) : L0;
+    const want = new THREE.Vector3(hero.pos.x + (bx / L0) * L, up + (L0 - L) * 0.3, hero.pos.z + (bz / L0) * L);
+    const aim = new THREE.Vector3(hero.pos.x + fx_ * 4 + rx * side * 0.5, 1.4, hero.pos.z + fz_ * 4 + rz * side * 0.5);
+    if (cam.snap) { cam.pos.copy(want); cam.aim.copy(aim); cam.snap = false; }
+    else { const k = 1 - Math.exp(-dt * 10); cam.pos.lerp(want, k); cam.aim.lerp(aim, k); }
+    camera.position.copy(cam.pos); camera.lookAt(cam.aim);
+  }
+  if (G.shake > 0.001) {
+    const s = G.shake * 0.35;
+    camera.position.x += (rng() - 0.5) * s; camera.position.y += (rng() - 0.5) * s; camera.position.z += (rng() - 0.5) * s;
+    G.shake = Math.max(0, G.shake - dt * 1.2);
+  }
+  camera.updateMatrixWorld();
+  sun.target.position.set(hero.pos.x, 0, hero.pos.z);
+  sun.position.set(hero.pos.x + sunDir.x * 40, sunDir.y * 40, hero.pos.z + sunDir.z * 40);
+  frus.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+}
+const frus = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), vtmp = new THREE.Vector3();
+// view.sees: (x, 1.5, z) with a margin r in the frustum, and the walls do not stand between the camera and it
+function inView(x, z, r = 1.5) {
+  sph.center.set(x, 1.5, z); sph.radius = r;
+  if (!frus.intersectsSphere(sph)) return false;
+  return level.nav.los(camera.position.x, camera.position.z, x, z);
+}
+// a dinosaur on screen: its body's sphere in the frustum and a clear line from the camera to its middle, front or back
+function dinoOnScreen(d) {
+  sph.center.set(d.pos.x, d.kind.height * 0.5, d.pos.z); sph.radius = d.kind.length * 0.5;
+  if (!frus.intersectsSphere(sph)) return false;
+  const fx_ = Math.sin(d.heading), fz_ = -Math.cos(d.heading), l = d.kind.length * 0.45;
+  const los = director ? (ax, az, bx, bz) => director._los(ax, az, bx, bz) : (ax, az, bx, bz) => level.nav.los(ax, az, bx, bz);
+  for (const s of [0, 1, -1]) if (los(camera.position.x, camera.position.z, d.pos.x + fx_ * l * s, d.pos.z + fz_ * l * s)) return true;
+  return false;
+}
+const view = { get x() { return camera.position.x; }, get z() { return camera.position.z; }, sees: (x, z, r) => inView(x, z, r) };
+
+// ---------------------------------------------------------------- the round
+function damageHero(n, d) {
+  G.hurt = 1;
+  if (director) director.note({ type: 'hurt', amount: n });
+  log({ type: 'game', name: 'hero_hit', by: d && d.type, damage: n });
+  if (G.immortal) { hero.health = Math.max(1, hero.health - n); hero.lastDamage = G.t; return; }
+  if (hero.damage(n, G.t)) log({ type: 'game', name: 'hero_died' });
+}
+function updateFields() {
+  const nav = level.nav;
+  const cell = nav.index(hero.pos.x, hero.pos.z);
+  if (nav.gen !== undefined && nav.gen !== G.fieldGen) { G.fieldGen = nav.gen; G.fieldT = -99; G.fieldCell = -1; }
+  if (cell === G.fieldCell && G.t - G.fieldT < 2) return;
+  if (G.t - G.fieldT < 0.3) return;
+  G.fieldCell = cell; G.fieldT = G.t;
+  const bits = new Set(dinos.filter((d) => !d.dead && d.state !== 'wander').map((d) => d.bit));
+  for (const b of bits) G.fields[b] = nav.field(b, nav.okIdx(cell, b) ? cell : nav.nearestOk(hero.pos.x, hero.pos.z, b, 30));
+}
+const heard = [];
+function shoot() {
+  sound.play('pistol_shot', { x: hero.pos.x, y: 1.3, z: hero.pos.z });
+  hero.fire(G.t);
+  for (const d of dinos) d.hear(G.t, hero.pos.x, hero.pos.z, sound);
+  if (q.get('skott') === 'skrammer') heard.push({ x: hero.pos.x, z: hero.pos.z, t: G.t });
+  if (director) director.note({ type: 'shot' });
+  let best = null, bd = 40;
+  for (const d of dinos) {
+    if (d.dead) continue;
+    const dd = dist2(hero.pos.x, hero.pos.z, d.pos.x, d.pos.z);
+    if (dd > bd || Math.abs(wrap(headingOf(d.pos.x - hero.pos.x, d.pos.z - hero.pos.z) - heading)) > 25 * DEG) continue;
+    if (!level.nav.los(hero.pos.x, hero.pos.z, d.pos.x, d.pos.z)) continue;
+    best = d; bd = dd;
+  }
+  log({ type: 'game', name: 'shot', target: best ? best.id : null });
+  if (best && best.hit(G.t, sound)) {
+    log({ type: 'game', name: 'dino_killed', id: best.id, dino: best.type });
+    if (director) director.note({ type: 'kill', dino: best, d: bd });
+  }
+}
+
+// autopilot: walk through the points on the nav grid
+function autoInput() {
+  const A = G.auto;
+  if (!A || !A.pts.length) return null;
+  const p = A.pts[A.i % A.pts.length];
+  if (dist2(hero.pos.x, hero.pos.z, p[0], p[1]) < 2.5) { A.i++; A.field = null; if (!A.loop && A.i >= A.pts.length) { G.auto = null; return null; } return autoInput(); }
+  const nav = level.nav;
+  if (!A.field || A.gen !== nav.gen || G.t - A.fieldT > 3) { const k = nav.nearestOk(p[0], p[1], BITS.hero, 4); A.field = nav.field(BITS.hero, k); A.gen = nav.gen; A.fieldT = G.t; }
+  const st = nav.steer(A.field, BITS.hero, hero.pos.x, hero.pos.z);
+  const want = st ? headingOf(st.x - hero.pos.x, st.z - hero.pos.z) : headingOf(p[0] - hero.pos.x, p[1] - hero.pos.z);
+  return { want, forward: true, sprint: !!A.sprint };
+}
+
+let lastInside = null;
+const perfOn = { on: false, ai: 0, mix: 0 };
+function update(dt) {
+  clock += dt; G.t += dt;
+  const t = G.t;
+  const inp = override ? { ...override } : { ...keys };
+  const ai = autoInput();
+  if (ai) { heading = turnTo(heading, ai.want, 6 * dt); inp.forward = true; inp.sprint = ai.sprint; }
+  else { if (inp.left) heading -= 2.6 * dt; if (inp.right) heading += 2.6 * dt; }
+  if (override && override.heading !== undefined) { heading = override.heading * DEG; delete override.heading; }
+  // fight (tests): turn to the nearest hunter within 22 m in sight and shoot, standing
+  if (G.fight) {
+    let tg = null, bd = 22;
+    for (const d of dinos) {
+      if (d.dead || !(d.state === 'chase' || d.state === 'windup' || d.state === 'charge' || d.attackT >= 0 || d.state === 'breach')) continue;
+      const dd = dist2(hero.pos.x, hero.pos.z, d.pos.x, d.pos.z);
+      if (dd < bd && level.nav.los(hero.pos.x, hero.pos.z, d.pos.x, d.pos.z)) { bd = dd; tg = d; }
+    }
+    if (tg) { heading = turnTo(heading, headingOf(tg.pos.x - hero.pos.x, tg.pos.z - hero.pos.z), 8 * dt); inp.forward = false; inp.fire = Math.abs(wrap(headingOf(tg.pos.x - hero.pos.x, tg.pos.z - hero.pos.z) - heading)) < 20 * DEG; }
+  }
+  if (level.setFocus) level.setFocus(hero.pos.x, hero.pos.z, camera.position.x, camera.position.z);
+  const steps = hero.update(dt, t, { forward: inp.forward, back: inp.back, sprint: inp.sprint, fire: inp.fire }, {
+    nav: level.nav, camHeading: heading, aimHeading: heading, target: null, frozen: false, pickup: false, bodies: crowd ? dinos.concat(crowd.bodies()) : dinos,
+  });
+  for (const s of steps) sound.play(s.name, { x: hero.pos.x, y: 0, z: hero.pos.z }, { gain: s.gain });
+  if (inp.fire && t >= G.nextShot) { shoot(); G.nextShot = t + 0.25; }
+  hide.update(t, hero, inp);
+  const inside = hide.inside;
+  if (inside !== lastInside) {
+    lastInside = inside;
+    if (director) director.note(inside ? { type: 'inside', id: inside.id } : { type: 'outside' });
+    if (level.setInside && !G.noCut) level.setInside(inside || null);
+  }
+  updateFields();
+  lodFrame(env, camera, dinos, hero);
+  const ctx = { nav: level.nav, hero, sound, t, fields: G.fields, dinos, people: crowd ? crowd.bodies() : null, log, damageHero, hide, shake: (s) => { G.shake = Math.max(G.shake, s); } };
+  const a0 = performance.now();
+  for (const d of dinos.slice()) d.update(dt, ctx);
+  perfOn.ai = performance.now() - a0;
+  const c0 = performance.now();
+  if (crowd) crowd.update(dt, { t, hero, dinos, sound, nav: level.nav, heard: heard.splice(0), camera, listener: { x: hero.pos.x, z: hero.pos.z } });
+  perfOn.crowd = performance.now() - c0;
+  placeCamera(dt);
+  if (level.update) level.update(dt);
+  fx.update(dt, level);
+  const r0 = performance.now();
+  if (director) director.update(dt, { t, hero, dinos, view, playing: true });
+  perfOn.dir = performance.now() - r0;
+  // the music's threat as main.js counts it, then the director's floor
+  let raw = 0;
+  for (const d of dinos) {
+    if (d.dead) continue;
+    const dd = dist2(d.pos.x, d.pos.z, hero.pos.x, hero.pos.z);
+    let v = 0;
+    if (d.state === 'chase' || d.state === 'windup' || d.state === 'charge') v = 0.45 + 0.4 * clamp((18 - dd) / 14, 0, 1);
+    if (d.attackT >= 0 || d.state === 'charge' || dd < 4) v = 1;
+    raw = Math.max(raw, v);
+  }
+  G.threat = raw > G.threat ? damp(G.threat, raw, 5, dt) : Math.max(raw, G.threat - 0.1 * dt);
+  if (director) G.threat = Math.max(G.threat, director.musicFloor());
+  sound.setThreat(G.threat);
+  // pop-in: a new arrival on screen in its first second
+  for (const p of G.popins) {
+    if (t - p.at > 1) continue;
+    p.frames++;
+    if (!p.d.removed && dinoOnScreen(p.d)) p.seen++;
+  }
+  G.popins = G.popins.filter((p) => t - p.at <= 1.2 || p.seen);
+  sound.setListener({ x: hero.pos.x, y: 1.6, z: hero.pos.z }, { x: Math.sin(heading), y: 0, z: -Math.cos(heading) });
+  sound.update(dt);
+  if (DEBUG) drawDebug();
+}
+const turnTo = (a, b, s) => { const d = wrap(b - a); return Math.abs(d) <= s ? b : a + Math.sign(d) * s; };
+
+function render() { renderer.render(scene, camera); }
+const intervals = [];
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  intervals.push(now - last); if (intervals.length > 4000) intervals.shift();
+  last = now;
+  if (!G.manual) { update(dt); render(); }
+  requestAnimationFrame(frame);
+}
+placeCamera(0);
+render();
+requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------- debug view (?debug=1 only)
+let dbgCanvas = null, dbgPre = null;
+if (DEBUG) {
+  const box = document.createElement('div'); box.id = 'dbg';
+  dbgCanvas = document.createElement('canvas'); dbgCanvas.width = 420; dbgCanvas.height = 110;
+  dbgPre = document.createElement('pre');
+  box.append(dbgCanvas, dbgPre); document.body.appendChild(box);
+  const btns = document.createElement('div'); btns.id = 'btns';
+  EVENTS.forEach((n, i) => { const b = document.createElement('button'); b.textContent = (i + 1) + ' ' + n; b.onclick = () => api.trigger(n); btns.appendChild(b); });
+  document.body.appendChild(btns);
+}
+const PH = { b: '#d9a441', s: '#d0473a', f: '#d98a4e', r: '#4c9a6a' };
+function drawDebug() {
+  if (!director || !dbgCanvas) return;
+  const g = dbgCanvas.getContext('2d'), w = dbgCanvas.width, h = dbgCanvas.height;
+  g.clearRect(0, 0, w, h);
+  const tr = director.trace, span = 120, t1 = tr.length ? tr[tr.length - 1][0] : 0;
+  for (let i = 0; i < tr.length - 1; i++) {
+    const [ta, Ia, pa] = tr[i], tb = tr[i + 1][0];
+    if (ta < t1 - span) continue;
+    const xa = w - ((t1 - ta) / span) * w, xb = w - ((t1 - tb) / span) * w;
+    g.fillStyle = PH[pa]; g.globalAlpha = 0.35; g.fillRect(xa, 0, xb - xa + 1, h); g.globalAlpha = 1;
+    g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(xa, h - Ia * h); g.lineTo(xb, h - tr[i + 1][1] * h); g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([3, 3]);
+  for (const v of [0.35, 0.75]) { g.beginPath(); g.moveTo(0, h - v * h); g.lineTo(w, h - v * h); g.stroke(); }
+  g.setLineDash([]);
+  const s = director.state();
+  dbgPre.textContent = `fas ${s.phase}  I ${s.I}  p ${s.p}  musik ${s.music}  nästa ${s.nextArrival} s (mellanrum ${s.interval})\n`
+    + `levande ${s.alive}  inom 120 m ${s.near}/${s.cap.near}  kroppar ${s.bodies}  ankomster ${s.arrivals.length}  väntar ${s.pending ? s.pending.type + ' x' + s.pending.n : '-'}  campar ${s.camp ?? '-'}\n`
+    + `händelser ${s.events.slice(-4).map((e) => e.name).join(', ')}  hukad ${hide.crouch}  inne ${hide.inside ? hide.inside.id : '-'}`;
+}
+
+// ---------------------------------------------------------------- test hooks
+const r2 = (x) => Math.round(x * 100) / 100;
+const pct = (a, p) => { const b = [...a].sort((x, y) => x - y); return b.length ? +b[Math.min(b.length - 1, Math.floor(b.length * p))].toFixed(3) : null; };
+const api = window.__regi = {
+  ready: true, city: CITY, ring,
+  dbg: { scene, renderer, camera, THREE, level, director, dinos, crowd, hero, hide, fx, env, kinds, pool },
+  state() {
+    const info = renderer.info;
+    return {
+      t: r2(G.t), hero: { x: r2(hero.pos.x), z: r2(hero.pos.z), heading: r2(((heading / DEG) % 360 + 360) % 360), health: r2(hero.health), inside: hide.inside ? hide.inside.id : null, crouch: hide.crouch },
+      camera: camera.position.toArray().map(r2), threat: r2(G.threat),
+      director: director ? { ...director.state(), trace: undefined } : null,
+      dinos: dinos.map((d) => ({ id: d.id, type: d.type, x: r2(d.pos.x), z: r2(d.pos.z), state: d.state, dead: d.dead, arrival: !!d.arrival, leader: !!d.leader, boss: !!d.boss, br: d.br ? { phase: d.br.phase, headIn: d.br.headIn, bodyIn: d.br.bodyIn, it: d.br.it.id } : null, onScreen: dinoOnScreen(d) })),
+      pool: pool.length,
+      people: crowd ? crowd.state().people.map((p) => ({ id: p.id, state: p.state, inside: p.inside })) : null,
+      renderer: { calls: info.render.calls, triangles: info.render.triangles, programs: info.programs ? info.programs.length : null },
+      popins: G.popins.filter((p) => p.seen).map((p) => ({ id: p.id, type: p.d.type, seen: p.seen, frames: p.frames, kind: p.kind, at: [p.x, p.z], cam: p.cam, hero: p.hero, losCam: p.losCam, losHero: p.losHero })),
+    };
+  },
+  trace() { return director ? director.trace : []; },
+  step(n = 1, dt = 1 / 60) { G.manual = true; for (let i = 0; i < n; i++) update(dt); render(); return n; },
+  run() { G.manual = false; last = performance.now(); },
+  input(o) { override = o ? { ...o } : null; },
+  teleport(x, z, deg) {
+    hero.pos.set(x, 0, z);
+    if (deg !== undefined) { heading = deg * DEG; hero.heading = heading; }
+    hero._place(); cam.snap = true;
+    if (level.setFocus) level.setFocus(x, z, x, z);
+    if (level.nav.recentre) level.nav.recentre(x, z);
+    G.fieldT = -99;
+  },
+  cam(m) { if (typeof m === 'string') { cam.mode = m; cam.snap = true; } else { cam.mode = 'fixed'; cam.fixed = m; } placeCamera(0); render(); },
+  trigger(name, o = {}) {
+    if (name === 'fill') return api.fill('raptor', 6, [15, 40]).length;
+    if (!director) return false;
+    const r = director.request(name, o);
+    log({ type: 'test', name: 'trigger', event: name, ok: !!r });
+    return !!r;
+  },
+  fill(type, n, ringF = [15, 40]) { return director ? director.debugFill(type, n, ringF).map((d) => d.id) : []; },
+  spawn(type, x, z, o = {}) { const d = spawnDino(type, x, z, o); return d ? d.id : null; },
+  dino(id) { return dinos.find((d) => d.id === id) || pool.find((d) => d.id === id) || null; },
+  breach(id, itId) { const d = api.dino(id); const it = level.interiors.find((x) => x.id === itId); return d && it ? d.breach(it, G.t) : false; },
+  shoot() { shoot(); },
+  crouch(on) { return hide.setCrouch(on); },
+  immortal(on) { G.immortal = !!on; },
+  fight(on) { G.fight = !!on; },
+  // the house she is in cut away (as the game does) or not (to see its facade from the street)
+  cutaway(on) { G.noCut = !on; if (level.setInside) level.setInside(on && hide.inside ? hide.inside : null, true); },
+  heal() { hero.health = 100; },
+  auto(pts, o = {}) { G.auto = pts ? { pts, i: 0, loop: !!o.loop, sprint: !!o.sprint } : null; },
+  missions(m) { if (director) director.setMission(m); },
+  reset(kind) { if (director) director.reset(kind); },
+  interiors() {
+    return (level.interiors || []).map((it) => { const D = doorOf(it); return { id: it.id, name: it.name, house: it.house, mid: [r2(D.mid.x), r2(D.mid.z)], inward: it.inward, out: [r2(D.mid.x - D.inw.x * 1.5), r2(D.mid.z - D.inw.z * 1.5)], heading: r2(((Math.atan2(D.inw.x, -D.inw.z) / DEG) % 360 + 360) % 360), broken: it._broken || null }; });
+  },
+  navOk(x, z, type) { return level.nav.ok(x, z, BITS[type]); },
+  // CPU per part over k frames (manual steps): AI with the mixers, the
+  // mixers alone, director, crowd, render (CPU) and render plus gl.finish
+  // (the GPU's work, roughly); and the draw calls.
+  perf(k = 300, dt = 1 / 60) {
+    G.manual = true;
+    const mixT = { v: 0 };
+    for (const d of dinos.concat(pool)) {
+      if (d._perfWrapped) continue;
+      d._perfWrapped = true;
+      const m = d.mixer, up = m.update;
+      m.update = function (x) { const a = performance.now(); const r = up.call(m, x); mixT.v += performance.now() - a; return r; };
+    }
+    const S = { ai: [], mix: [], dir: [], crowd: [], render: [], gpu: [], cpu: [], calls: [], tris: [] };
+    for (let i = 0; i < k; i++) {
+      mixT.v = 0;
+      const a = performance.now();
+      update(dt);
+      const b = performance.now();
+      render();
+      const c = performance.now();
+      renderer.getContext().finish();
+      const e = performance.now();
+      S.ai.push(perfOn.ai - mixT.v); S.mix.push(mixT.v); S.dir.push(perfOn.dir); S.crowd.push(perfOn.crowd || 0);
+      S.render.push(c - b); S.gpu.push(e - b); S.cpu.push(c - a);
+      S.calls.push(renderer.info.render.calls); S.tris.push(renderer.info.render.triangles);
+    }
+    const out = {};
+    for (const [n, a] of Object.entries(S)) out[n] = { mean: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3), p95: pct(a, 0.95), max: pct(a, 1) };
+    out.alive = dinos.filter((d) => !d.dead).length; out.visible = dinos.filter((d) => d.model.visible).length;
+    return out;
+  },
+  // real frames: rAF intervals over n frames while the game runs by itself
+  async frames(n = 600) {
+    G.manual = false; intervals.length = 0; last = performance.now();
+    const cpu = [];
+    await new Promise((res) => { const tick = () => { if (intervals.length >= n) res(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    const a = intervals.slice(1);
+    return { n: a.length, mean: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3), p50: pct(a, 0.5), p95: pct(a, 0.95), p99: pct(a, 0.99), max: pct(a, 1) };
+  },
+  setLod(on) { env.lod = !!on; },
+  setCull(on) { env.cull = !!on; if (!on) for (const d of dinos) d.model.visible = true; },
+  events() { const out = events.splice(0); for (const a of sound.engineEvents()) out.push({ src: 'audio', ...a }); return out; },
+};
+</script>
+</body>
+</html>

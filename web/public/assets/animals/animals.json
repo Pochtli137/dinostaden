@@ -1,0 +1,138 @@
+{
+ "ko": {
+  "name": "ko",
+  "file": "ko.glb",
+  "height": 1.45,
+  "source": "Quaternius, ultimate-animated-animal-pack/Cow.glb (CC0)",
+  "clips": [
+   "headbutt",
+   "kick",
+   "death",
+   "eating",
+   "gallop",
+   "gallop_jump",
+   "hit_left",
+   "hit_right",
+   "jump",
+   "walk",
+   "idle_headlow",
+   "idle_2",
+   "idle"
+  ]
+ },
+ "hast": {
+  "name": "häst",
+  "file": "hast.glb",
+  "height": 1.7,
+  "source": "Quaternius, ultimate-animated-animal-pack/Horse.glb (CC0)",
+  "clips": [
+   "headbutt",
+   "kick",
+   "death",
+   "eating",
+   "gallop_jump",
+   "gallop",
+   "hit_left",
+   "hit_right",
+   "jump",
+   "walk",
+   "idle_headlow",
+   "idle_2",
+   "idle"
+  ]
+ },
+ "hund": {
+  "name": "hund",
+  "file": "hund.glb",
+  "height": 0.62,
+  "source": "Quaternius, ultimate-animated-animal-pack/ShibaInu.glb (CC0)",
+  "clips": [
+   "attack",
+   "death",
+   "eating",
+   "gallop",
+   "gallop_jump",
+   "hit_left",
+   "hit_right",
+   "jump",
+   "walk",
+   "idle_headlow",
+   "idle_2",
+   "idle"
+  ]
+ },
+ "gris": {
+  "name": "gris",
+  "file": "gris.glb",
+  "height": 0.75,
+  "source": "Quaternius, cube-world-kit/Pig.glb (CC0)",
+  "clips": [
+   "death",
+   "headbutt",
+   "idle",
+   "eating",
+   "jump_loop",
+   "jump_start",
+   "gallop",
+   "walk"
+  ]
+ },
+ "far": {
+  "name": "får",
+  "file": "far.glb",
+  "height": 0.85,
+  "source": "Quaternius, cube-world-kit/Sheep.glb (CC0)",
+  "clips": [
+   "death",
+   "headbutt",
+   "idle",
+   "eating",
+   "jump_loop",
+   "jump_start",
+   "gallop",
+   "walk"
+  ]
+ },
+ "hona": {
+  "name": "höna",
+  "file": "hona.glb",
+  "height": 0.5,
+  "source": "Quaternius, cube-world-kit/Chicken.glb (CC0)",
+  "clips": [
+   "attack",
+   "death",
+   "idle",
+   "peck",
+   "gallop"
+  ]
+ },
+ "kyckling": {
+  "name": "kyckling",
+  "file": "kyckling.glb",
+  "height": 0.24,
+  "source": "Quaternius, cube-world-kit/Chick.glb (CC0)",
+  "clips": [
+   "attack",
+   "death",
+   "idle",
+   "peck",
+   "gallop"
+  ]
+ },
+ "katt": {
+  "name": "katt",
+  "file": "katt.glb",
+  "height": 0.32,
+  "source": "Quaternius, cube-world-kit/Cat.glb (CC0)",
+  "clips": [
+   "death",
+   "headbutt",
+   "idle",
+   "eating",
+   "jump_loop",
+   "jump_start",
+   "gallop",
+   "walk"
+  ]
+ }
+}

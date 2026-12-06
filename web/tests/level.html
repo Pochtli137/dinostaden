@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nivåtest</title>
+<style>
+  :root { --bg: #c9ced6; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/",
+  "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// Minimal check of the level export: the GLB, its variants and the baked lightmaps, seen from the pilot pose.
+//   /tests/level.html?variant=puts|foto&lighting=sol|mulet&view=lm   (view=lm: grey materials, lightmap only)
+//   &cam=x,y,z&look=x,y,z   any camera (Three.js frame)
+//   &inside=<interior id>   cut that house away as level.js setInside does, camera above and behind its door
+//                           unless cam is given (docs/slice-interiorer.md)
+// window.__level = { ready, info } for the screenshot script.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { addDitherHole, cutUniforms, syncCutTex } from '/src/level.js';
+
+// ?stad=hela: the whole island through city.js (streamed tiles), as the game loads it (docs/stan-stromning.md).
+//   &plats=<name>     one of PLATSER below (x, z, heading), or &pose=x,z,heading
+//   &kamera=re4|spel  re4: 2.6 m behind, 0.6 m right of and 1.75 m above her feet (docs/re4-kamera.md, estimated);
+//                     spel: the slice's 7 m behind, 4.5 m up (default re4)
+//   &inside=<id>      cut that interior's house away, camera above and behind its door
+//   &facade=foto      the photo facade
+// window.__city = { level, camera, renderer, scene, setPose(x, z, heading), step(dt), settle(ms), render() }
+// window.__level = { ready, info } once every tile within LOAD_R of the pose is shown.
+const PLATSER = {   // x, z (three.js frame), heading; from the street centre lines in city.json
+  stortorget: [-12.0, -3.2, 251.8],         // the pilot's Stortorget view, towards the west row (14 to 22)
+  jarntorget: [147.2, 254.0, 180],          // north of Evert Taube, looking south over the square
+  trotzig: [107.05, 239.14, 17.7],          // the mouth of Mårten Trotzigs gränd (pilot view)
+  osterlanggatan: [180.6, 53.6, 177.1],
+  skeppsbron: [287.2, 1.7, 4.7],
+  slottsbacken: [40.8, -89.5, 15],          // by the obelisk, up towards the palace
+  storkyrkoskolan: [0, 0, 0],               // inside, from the interior
+  kopmangatan: [88.7, -9.7, 91.5],
+  prastgatan: [-14.8, 73.5, 137.8],
+  kornhamnstorg: [14.3, 263.2, 276.2],
+  vasterlanggatan: [-80.53, 3.03, 154.3],   // the slice's pilot pose
+};
+async function cityView() {
+  // three.js from city.js: the importmap's copy is another instance (Vite serves the source files its own)
+  const { CityLevel, THREE } = await import('/src/city.js');
+  const { cutUniforms: CU } = await import('/src/level.js');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const SKY = new THREE.Color().setRGB(223 / 255, 215 / 255, 203 / 255, THREE.SRGBColorSpace);   // main.js applyVariantLight
+  scene.background = SKY;
+  scene.fog = new THREE.Fog(SKY, 60, 210);
+  const camera = new THREE.PerspectiveCamera(q.get('kamera') === 'spel' ? 50 : 55, W / H, 0.1, 2500);
+  // the sky for the glass, as the game builds it (RoomEnvironment)
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const t0 = performance.now();
+  const level = await new CityLevel().load(renderer, env);
+  const tLoad = performance.now() - t0;
+  scene.add(level.group);
+  const L = level.lighting();
+  renderer.toneMappingExposure = (L.toneMappingExposure || 1) * 0.82;   // EXPOSURE_TRIM_PUTS in main.js
+  if (level.manifest.fog) { scene.fog.near = level.manifest.fog.near; scene.fog.far = level.manifest.fog.far; }
+  const sun = new THREE.DirectionalLight(0xffffff, 0);
+  if (L.sun) { sun.color.fromArray(L.sun.color); sun.intensity = L.sun.intensity; }
+  scene.add(sun, sun.target);
+  const hemi = new THREE.HemisphereLight(0xdfe8f2, 0x8a7560, 1.25);
+  scene.add(hemi);
+  const sd = level.sunDir();
+  await level.setFacade(q.get('facade') === 'foto' ? 'foto' : 'puts');
+  const hero = new THREE.Vector3();
+  function setPose(x, z, hd) {
+    hero.set(x, 0, z);
+    const h = THREE.MathUtils.degToRad(hd);
+    const fwd = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)), right = new THREE.Vector3(Math.cos(h), 0, Math.sin(h));
+    if (q.get('kamera') === 'spel') {
+      camera.position.copy(hero).addScaledVector(fwd, -7).add(new THREE.Vector3(0, 4.5, 0));
+      camera.lookAt(hero.clone().add(new THREE.Vector3(0, 1.2, 0)));
+    } else {
+      camera.position.copy(hero).addScaledVector(fwd, -2.6).addScaledVector(right, 0.6).add(new THREE.Vector3(0, 1.75, 0));
+      camera.lookAt(hero.clone().addScaledVector(fwd, 10).addScaledVector(right, 0.3).add(new THREE.Vector3(0, 1.3, 0)));
+    }
+    level.setFocus(x, z, camera.position.x, camera.position.z);
+    sun.position.copy(hero).addScaledVector(sd, 60);
+    sun.target.position.copy(hero);
+  }
+  let pose = (q.get('pose') || '').split(',').map(Number);
+  const plats = q.get('plats');
+  if (plats && PLATSER[plats]) pose = PLATSER[plats];
+  if (pose.length < 3 || pose.some(isNaN)) pose = PLATSER.vasterlanggatan;
+  setPose(...pose);
+  const insideId = q.get('inside') || (plats === 'storkyrkoskolan' ? 'storkyrkoskolan' : null);
+  if (insideId) {
+    const it = level.interiors.find((i) => i.id === insideId);
+    if (it) {
+      const [a, b] = it.door, n = it.inward;
+      const c = new THREE.Vector3((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
+      level.setFocus(c.x, c.z);
+      level.setInside(it);
+      const tgt = c.clone().add(new THREE.Vector3(n[0], 0, n[1]).multiplyScalar(3.5));
+      camera.position.copy(c).add(new THREE.Vector3(-n[0], 0, -n[1]).multiplyScalar(2.2)).add(new THREE.Vector3(0, 4.2, 0));
+      camera.lookAt(tgt.x, 0.6, tgt.z);
+      hero.copy(c);
+    }
+  }
+  const frames = [];
+  let last = performance.now();
+  function render() { renderer.render(scene, camera); }
+  function step(dt = 1 / 60) {
+    const a = performance.now();
+    level.update(dt);
+    render();
+    const b = performance.now();
+    frames.push({ cpu: b - a, at: b, gap: b - last });
+    last = b;
+  }
+  async function settle(maxMs = 60000) {
+    const s = performance.now();
+    while (performance.now() - s < maxMs) {
+      step(1 / 60);
+      await new Promise((r) => requestAnimationFrame(r));
+      const near = level.tiles.filter((t) => t.dist < 150);
+      if (near.length && near.every((t) => t.state === 'shown' || t.state === 'failed') && !level._reveal.length && !level._uploads.length) break;
+    }
+    return performance.now() - s;
+  }
+  window.__city = { level, camera, renderer, scene, setPose, step, settle, render, frames, hero };
+  const settleMs = await settle();
+  render();
+  const info = {
+    loadMs: Math.round(tLoad), settleMs: Math.round(settleMs), stats: level.stats,
+    tiles: { shown: level.tiles.filter((t) => t.state === 'shown').length, total: level.tiles.length, failed: level.tiles.filter((t) => t.state === 'failed').map((t) => t.id) },
+    renderer: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries },
+    pose, plats, inside: insideId, facade: level.facade,
+  };
+  window.__level = { ready: true, info };
+}
+
+async function slice() {
+
+const BASE = '/public/assets/level/';
+const man = await (await fetch(BASE + 'manifest.json')).json();
+const variant = q.get('variant') || 'puts';
+const lighting = q.get('lighting') || man.variants[variant].default_lighting;
+const lmOnly = q.get('view') === 'lm';
+const L = man.lighting[lighting];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = L.toneMappingExposure;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const fogCol = new THREE.Color().fromArray(lighting === 'sol' ? man.fog.color_sol : man.fog.color_mulet);
+scene.background = fogCol;
+scene.fog = new THREE.Fog(fogCol, man.fog.near, man.fog.far);
+
+// pilot pose: hero at (-80.53, 0, 3.03), heading 154.3 deg; camera 7 m behind, 4.5 m up, aimed 1.2 m above the hero
+const pose = (q.get('pose') || '-80.53,3.03,154.3').split(',').map(Number);   // x, z, heading (deg)
+const hero = new THREE.Vector3(pose[0], 0, pose[1]), h = THREE.MathUtils.degToRad(pose[2]);
+const fwd = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h));
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 2000);
+camera.position.copy(hero).addScaledVector(fwd, -7).add(new THREE.Vector3(0, 4.5, 0));
+camera.lookAt(hero.clone().add(new THREE.Vector3(0, 1.2, 0)));
+const insideId = q.get('inside');
+let inside = null;
+if (insideId) {
+  const LV = await (await fetch(BASE + 'vasterlanggatan.json')).json();
+  inside = (LV.interiors || []).find((i) => i.id === insideId);
+  if (inside) {
+    const hp = inside.hide_poly;
+    hp.forEach((p, i) => cutUniforms.uCutPoly.value[i].set(p[0], p[1]));
+    cutUniforms.uCutN.value = hp.length;
+    inside.front.forEach((f, i) => cutUniforms.uFront.value[i].set(...f));
+    cutUniforms.uFrontN.value = inside.front.length;
+    cutUniforms.uCutY.value = inside.ceiling + 0.05;
+    cutUniforms.uWallT.value = inside.wall_t;
+    cutUniforms.uCutOn.value = 1;
+    syncCutTex();
+    // above and behind the doorway, looking at a point 2.5 m into the room
+    const [a, b] = inside.door, n = inside.inward;
+    const c = new THREE.Vector3((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
+    const tgt = c.clone().add(new THREE.Vector3(n[0], 0, n[1]).multiplyScalar(3.5));
+    camera.position.copy(c).add(new THREE.Vector3(-n[0], 0, -n[1]).multiplyScalar(2.2)).add(new THREE.Vector3(0, 4.2, 0));
+    camera.lookAt(tgt.x, 0.6, tgt.z);
+  }
+}
+if (q.get('cam')) {
+  camera.position.fromArray(q.get('cam').split(',').map(Number));
+  camera.lookAt(new THREE.Vector3().fromArray((q.get('look') || '0,0,0').split(',').map(Number)));
+}
+
+function flipRows(t) {   // EXRLoader returns rows bottom-up; glTF V runs top-down
+  const { width: w, height: hh, data: D } = t.image;
+  const row = w * 4, tmp = new D.constructor(row);
+  for (let y = 0; y < hh >> 1; y++) {
+    const a = y * row, b = (hh - 1 - y) * row;
+    tmp.set(D.subarray(a, a + row)); D.copyWithin(a, b, b + row); D.set(tmp, b);
+  }
+  t.flipY = false;
+}
+
+// lightmaps for this lighting and variant: same variant first, then variant null
+const pick = {};
+for (const e of man.lightmaps.maps) {
+  if (e.lighting !== lighting) continue;
+  if (e.variant === variant) pick[e.mesh] = e;
+  else if (e.variant === null && !(e.mesh in pick)) pick[e.mesh] = e;
+}
+const exr = new EXRLoader();
+exr.setDataType(THREE.HalfFloatType);
+const lms = {};
+await Promise.all(Object.entries(pick).map(async ([mesh, e]) => {
+  const t = await exr.loadAsync(BASE + e.file);
+  t.channel = 1; flipRows(t);
+  t.colorSpace = THREE.LinearSRGBColorSpace;
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  lms[mesh] = t;
+}));
+
+// the sky as a tiny equirect for the glass reflections
+const sky = L.sky, zen = new THREE.Color().fromArray(sky.zenith || [0.5, 0.6, 0.8]), hor = new THREE.Color().fromArray(sky.horizon || [0.8, 0.8, 0.8]);
+const ew = 64, eh = 32, ed = new Float32Array(ew * eh * 4);
+for (let y = 0; y < eh; y++) for (let x = 0; x < ew; x++) {
+  const el = (0.5 - (y + 0.5) / eh) * Math.PI, c = el > 0 ? hor.clone().lerp(zen, Math.sin(el)) : new THREE.Color(0.08, 0.075, 0.07);
+  ed.set([c.r, c.g, c.b, 1], (y * ew + x) * 4);
+}
+const eq = new THREE.DataTexture(ed, ew, eh, THREE.RGBAFormat, THREE.FloatType);
+eq.mapping = THREE.EquirectangularReflectionMapping; eq.needsUpdate = true;
+const env = new THREE.PMREMGenerator(renderer).fromEquirectangular(eq).texture;
+
+const gltf = await new GLTFLoader().loadAsync(BASE + man.glb);
+const root = gltf.scene;
+scene.add(root);
+const info = { meshes: 0, lightmapped: 0, realtime: 0, hidden: 0, missing: [] };
+const grey = new THREE.Color(0.6, 0.6, 0.6);
+root.traverse((o) => {
+  const v = o.userData && o.userData.variant;
+  if (v && v !== variant) { o.visible = false; info.hidden++; }
+});
+root.traverse((o) => {
+  if (!o.isMesh) return;
+  info.meshes++;
+  let n = o, key = null;
+  while (n && !key) { if (n.name in lms) key = n.name; else if (n.name && man.lightmaps.plan[n.name]) key = n.name; n = n.parent; }
+  const src = o.material;
+  const lm = key && lms[key];
+  if (lm) {
+    const m = lmOnly ? new THREE.MeshStandardMaterial({ color: grey, roughness: 1 }) : src.clone();
+    m.lightMap = lm;
+    m.lightMapIntensity = Math.PI * (lmOnly ? 1 : (man.lightmaps.albedo_scale[src.name] || 1));
+    if (!lmOnly && man.materials.envmap.includes(src.name)) { m.envMap = env; m.envMapIntensity = 0.05; }
+    if (inside && m.isMaterial) addDitherHole(m);
+    o.material = m; info.lightmapped++;
+  } else {
+    // no lightmap (above the camera's reach): flat sky + sun approximation, never in the game view
+    const c = lmOnly ? grey.clone() : (src.color ? src.color.clone() : grey.clone());
+    const m = new THREE.MeshBasicMaterial({ color: c, map: lmOnly ? null : src.map, vertexColors: !lmOnly && src.vertexColors });
+    m.color.multiplyScalar(lighting === 'sol' ? 0.9 : 0.5);
+    if (inside) addDitherHole(m);
+    o.material = m; info.realtime++;
+    let vis = true; for (let p = o; p; p = p.parent) vis = vis && p.visible;
+    if (vis && key && man.lightmaps.plan[key] && man.lightmaps.plan[key].size && !info.missing.includes(key)) info.missing.push(key);
+  }
+});
+renderer.render(scene, camera);
+info.renderer = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
+info.variant = variant; info.lighting = lighting; info.view = lmOnly ? 'lm' : 'full';
+window.__level = { ready: true, info };
+}
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 1280), H = +(q.get('h') || 720);
+if (q.get('stad') === 'hela') await cityView(); else await slice();
+</script>
+</body>
+</html>

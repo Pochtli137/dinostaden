@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Pilot: Google</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}#c{display:block;width:100%;height:100%}
+#attr{position:fixed;left:8px;bottom:6px;right:8px;font:12px/1.35 -apple-system,Helvetica,Arial,sans-serif;color:#fff;
+  text-shadow:0 0 3px #000,0 0 2px #000;display:flex;gap:10px;align-items:flex-end;pointer-events:none}
+#attr .g{font:600 16px/1 Arial,Helvetica,sans-serif;letter-spacing:-.2px}
+#attr img{height:16px}
+</style></head>
+<body><canvas id="c"></canvas><div id="attr"><span class="g">Google</span><span id="attrtxt"></span><span>· Cesium ion</span></div>
+<!-- Pilot (2026-10-28): Google Photorealistic 3D Tiles from the game camera, for tools/pilot/google_shots.cjs.
+     Streams through Cesium ion with stockholmwipeout's token (read from that repo at runtime, never copied here), so
+     serve ~/Projects as the root. Nothing is stored: the tiles live in the page, the script keeps only screenshots for the
+     side-by-side. One page load is one ion session for every view. Poses come from views.json (tools/pilot/views.py,
+     shared with the Blender pilot and the Mapillary photos). window.__pilot.shoot(name) parks the camera, waits until
+     the tiles have settled and resolves; the script then takes the screenshot. Google's and the data providers'
+     attribution stays on screen (bottom left). -->
+<script src="/wipeout/stockholmwipeout/config.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+  "3d-tiles-renderer": "https://unpkg.com/3d-tiles-renderer@0.4.28/build/index.js",
+  "3d-tiles-renderer/plugins": "https://unpkg.com/3d-tiles-renderer@0.4.28/build/index.plugins.js"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { TilesRenderer } from '3d-tiles-renderer';
+import { CesiumIonAuthPlugin, GLTFExtensionsPlugin, ReorientationPlugin } from '3d-tiles-renderer/plugins';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const D2R=Math.PI/180;
+const V=await (await fetch('views.json')).json();
+const VIEWS=Object.fromEntries(V.views.map(v=>[v.name,v]));
+const C=V.camera;
+const token=new URLSearchParams(location.search).get('ion')||window.ION_TOKEN;
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1); renderer.toneMapping=THREE.NeutralToneMapping; renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b2b2b);   // anything not covered by tiles shows as dark grey
+const camera=new THREE.PerspectiveCamera(C.vfov,1,0.3,20000);
+function resize(){ renderer.setSize(innerWidth,innerHeight,false); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); } resize();
+const tiles=new TilesRenderer();
+tiles.registerPlugin(new CesiumIonAuthPlugin({ apiToken:token, assetId:'2275207', autoRefreshToken:true }));
+tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader:new DRACOLoader().setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/') }));
+tiles.registerPlugin(new ReorientationPlugin({ lat:V.origin.lat*D2R, lon:V.origin.lon*D2R, height:0 }));
+tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera,renderer); tiles.errorTarget=2;
+if(tiles.lruCache){ tiles.lruCache.maxSize=12000; if('maxBytesSize' in tiles.lruCache) tiles.lruCache.maxBytesSize=3e9; }
+// the tiles are photos with the light baked in: show their colours as they are, only the hero goes through the tone map
+tiles.addEventListener('load-model',({scene:s})=>s.traverse(o=>{ if(o.material) for(const m of [].concat(o.material)) m.toneMapped=false; }));
+scene.add(tiles.group);
+// the hero for scale, same file and pose as the Blender render: lit on its own (the tiles are unlit photogrammetry)
+scene.add(new THREE.HemisphereLight(0xdfeeff,0x8a7a66,1.6)); const sun=new THREE.DirectionalLight(0xfff1dc,2.2); sun.position.set(-40,30,-30); scene.add(sun);
+const hero=(await new GLTFLoader().loadAsync('/dinostaden/blender/cache/hero_girl_clips.glb'));
+const heroObj=hero.scene; scene.add(heroObj);
+const mixer=new THREE.AnimationMixer(heroObj); const clip=hero.animations.find(a=>a.name==='Pistol_Idle_Loop');
+if(clip){ mixer.clipAction(clip).play(); mixer.update(0); }
+// geographic position to the local frame, through the tileset's own ellipsoid and the reorientation: no axis guesses
+const tmp=new THREE.Vector3();
+function geo(lat,lon,h=0){ tiles.ellipsoid.getCartographicToPosition(lat*D2R,lon*D2R,h,tmp); return tmp.clone().applyMatrix4(tiles.group.matrixWorld); }
+let UPV=new THREE.Vector3(0,1,0);
+const ray=new THREE.Raycaster();
+function groundAt(p){   // highest surface under p, from 300 m up along the local up
+  ray.set(p.clone().addScaledVector(UPV,300),UPV.clone().negate()); ray.far=600;
+  const h=ray.intersectObject(tiles.group,true).filter(h=>!heroObj.getObjectById(h.object.id)); return h.length?h[0].point:null; }
+const idle=()=>{ const s=tiles.stats||{}; return (s.downloading||0)===0&&(s.parsing||0)===0&&(s.queued||0)===0; };
+let lastAttr=0;
+function attribution(now){ if(now-lastAttr<1000) return; lastAttr=now;
+  const a=tiles.getAttributions?.()||[]; const el=document.getElementById('attrtxt'); el.textContent='';
+  for(const x of a){ if(x.type==='image'){ const i=document.createElement('img'); i.src=x.value; el.appendChild(i); }
+    else if(x.type==='html'){ const s=document.createElement('span'); s.innerHTML=x.value; el.appendChild(s); }
+    else { const s=document.createElement('span'); s.textContent=' '+x.value; el.appendChild(s); } } }
+function frame(now){ requestAnimationFrame(frame); camera.updateMatrixWorld(); tiles.setResolutionFromRenderer(camera,renderer); tiles.update(); renderer.render(scene,camera); attribution(now); }
+requestAnimationFrame(frame);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function settle(maxMs=90000){ const t0=performance.now(); await sleep(800);
+  while(performance.now()-t0<maxMs){ if(idle()){ await sleep(1500); if(idle()) return true; } await sleep(200); } return false; }
+const P=window.__pilot={ phase:'boot', log:[] };
+// boot: look down on the origin from 1 km until the root is in
+camera.position.set(0,1000,1); camera.lookAt(0,0,0);
+for(let i=0;i<300&&!tiles.root;i++) await sleep(100);
+await settle(30000); tiles.group.updateMatrixWorld(true);
+UPV=geo(V.origin.lat,V.origin.lon,1).sub(geo(V.origin.lat,V.origin.lon,0)).normalize();
+P.phase='ready';
+P.shoot=async(name)=>{
+  const v=VIEWS[name];
+  const h0=geo(v.lat,v.lon,0), north=geo(v.lat+1e-4,v.lon,0).sub(h0).normalize(), east=geo(v.lat,v.lon+1e-4,0).sub(h0).normalize();
+  const fwd=north.clone().multiplyScalar(Math.cos(v.heading*D2R)).addScaledVector(east,Math.sin(v.heading*D2R)).normalize();
+  // stream the finest tiles under the hero first, from just above
+  camera.near=0.3; camera.updateProjectionMatrix();
+  camera.position.copy(h0).addScaledVector(UPV,60).addScaledVector(fwd,-20); camera.up.copy(UPV); camera.lookAt(h0); await settle(45000);
+  // ground: the lowest of the surfaces within 1.2 m of the hero (a narrow lane may be roofed over in the mesh)
+  let g=null; const side=new THREE.Vector3().crossVectors(fwd,UPV);
+  for(const [a,b] of [[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[0.6,0.6],[-0.6,-0.6]]){
+    const q=groundAt(h0.clone().addScaledVector(fwd,a).addScaledVector(side,b)); if(q&&(!g||q.dot(UPV)<g.dot(UPV))) g=q; }
+  if(!g) g=h0;
+  const groundH=g.clone().sub(h0).dot(UPV); const base=h0.clone().addScaledVector(UPV,groundH);
+  heroObj.position.copy(base).addScaledVector(UPV,0.055); heroObj.up.copy(UPV);
+  heroObj.lookAt(heroObj.position.clone().add(fwd));   // glTF faces +Z: lookAt points +Z at the target for non-cameras
+  camera.position.copy(base).addScaledVector(fwd,-v.back).addScaledVector(UPV,v.up);
+  camera.near=v.near; camera.updateProjectionMatrix(); camera.up.copy(UPV);
+  let target=base.clone().addScaledVector(UPV,v.lookZ);
+  if(v.lookAt){ target=geo(v.lookAt.lat,v.lookAt.lon,0).addScaledVector(UPV,groundH+v.lookAt.aboveHero); }
+  camera.lookAt(target);
+  const ok=await settle(90000);
+  const r={ name, groundEllipsoidH:+groundH.toFixed(2), settled:ok, tilesVisible:tiles.visibleTiles?.size,
+    attributions:(tiles.getAttributions?.()||[]).map(a=>a.type+':'+String(a.value).slice(0,80)), stats:{...tiles.stats} };
+  P.log.push(r); return r; };
+</script></body></html>

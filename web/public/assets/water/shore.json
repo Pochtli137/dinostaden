@@ -1,0 +1,18 @@
+{
+ "file": "shore.png",
+ "x0": -1722.9588095196136,
+ "z0": -1528.4963503631893,
+ "x1": 1747.0411904803864,
+ "z1": 1531.5036496368107,
+ "cell": 2.0,
+ "r": {
+  "lo": -8.0,
+  "hi": 56.0
+ },
+ "size": [
+  1735,
+  1530
+ ],
+ "note": "R: signed distance to the shore (lo..hi m, negative on land), G: distance to the shore in m (0..255), B: distance in from the shore on land in m (0..255). Row 0 is z0 (north), column 0 is x0. Built by tools/water/build_shore.py from OSM (ODbL) and the areas' city.json.",
+ "source": "OpenStreetMap-bidragsgivare (ODbL 1.0): natural=water, waterway=riverbank, natural=coastline"
+}

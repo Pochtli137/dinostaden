@@ -1,0 +1,210 @@
+{
+ "pieces": {
+  "sarabande": {
+   "build": {
+    "source_s": 252.29,
+    "music_on_s": 0.75,
+    "music_end_s": 242.3,
+    "floor_lufs": -59.3,
+    "loop": "dacapo",
+    "start_s": 0.63,
+    "end_s": 243.5,
+    "folded_s": 2.3,
+    "leveller_db": [
+     -4.3,
+     5.9
+    ],
+    "lra_before": 14.8
+   },
+   "loop_points": [
+    0.75,
+    243.62
+   ],
+   "file_s": 244.39,
+   "loop_s": 242.87,
+   "bytes": 3960661,
+   "lufs": -25.0,
+   "lra": 8.4,
+   "true_peak_dbfs": -9.6,
+   "seam": [
+    {
+     "decoder_delay_samples": 0,
+     "seam_rms_dbfs": -49.8,
+     "jump_ratio": 0.003,
+     "rms_step_db": 3.7300000190734863,
+     "rms_step_pct": 96.2,
+     "flux": 14.9,
+     "flux_pct": 62.7,
+     "median_rms_step_db": 1.07,
+     "median_flux": 13.3
+    },
+    {
+     "decoder_delay_samples": 2112,
+     "seam_rms_dbfs": -46.1,
+     "jump_ratio": 0.049,
+     "rms_step_db": 4.400000095367432,
+     "rms_step_pct": 98.2,
+     "flux": 11.1,
+     "flux_pct": 27.3,
+     "median_rms_step_db": 1.04,
+     "median_flux": 13.2
+    }
+   ]
+  },
+  "notturno": {
+   "build": {
+    "source_s": 547.36,
+    "music_on_s": 0.2,
+    "music_end_s": 546.1,
+    "floor_lufs": -70.0,
+    "loop": "dacapo",
+    "start_s": 0.08,
+    "end_s": 547.6,
+    "folded_s": -0.24,
+    "leveller_db": [
+     -5.1,
+     6.0
+    ],
+    "lra_before": 10.1
+   },
+   "loop_points": [
+    0.75,
+    548.030045
+   ],
+   "file_s": 548.8,
+   "loop_s": 547.28,
+   "bytes": 8884387,
+   "lufs": -25.0,
+   "lra": 5.4,
+   "true_peak_dbfs": -8.9,
+   "seam": [
+    {
+     "decoder_delay_samples": 0,
+     "seam_rms_dbfs": -110.4,
+     "jump_ratio": 0.0,
+     "rms_step_db": 58.790000915527344,
+     "rms_step_pct": 100.0,
+     "flux": 0.1,
+     "flux_pct": 0.0,
+     "median_rms_step_db": 1.04,
+     "median_flux": 13.6
+    },
+    {
+     "decoder_delay_samples": 2112,
+     "seam_rms_dbfs": -148.7,
+     "jump_ratio": 0.0,
+     "rms_step_db": 4.559999942779541,
+     "rms_step_pct": 98.2,
+     "flux": 0.0,
+     "flux_pct": 0.0,
+     "median_rms_step_db": 1.04,
+     "median_flux": 13.7
+    }
+   ]
+  },
+  "air_bach": {
+   "build": {
+    "source_s": 183.3,
+    "music_on_s": 4.15,
+    "music_end_s": 178.55,
+    "floor_lufs": -69.9,
+    "loop": "dacapo",
+    "start_s": 4.03,
+    "end_s": 179.55,
+    "folded_s": 2.5,
+    "leveller_db": [
+     -2.5,
+     6.0
+    ],
+    "lra_before": 10.0
+   },
+   "loop_points": [
+    0.75,
+    176.27
+   ],
+   "file_s": 177.03,
+   "loop_s": 175.52,
+   "bytes": 2870650,
+   "lufs": -25.0,
+   "lra": 5.9,
+   "true_peak_dbfs": -12.6,
+   "seam": [
+    {
+     "decoder_delay_samples": 0,
+     "seam_rms_dbfs": -86.5,
+     "jump_ratio": 0.001,
+     "rms_step_db": 2.1600000858306885,
+     "rms_step_pct": 86.5,
+     "flux": 0.9,
+     "flux_pct": 0.2,
+     "median_rms_step_db": 0.98,
+     "median_flux": 13.1
+    },
+    {
+     "decoder_delay_samples": 2112,
+     "seam_rms_dbfs": -87.0,
+     "jump_ratio": 0.002,
+     "rms_step_db": 1.0399999618530273,
+     "rms_step_pct": 55.8,
+     "flux": 0.9,
+     "flux_pct": 0.2,
+     "median_rms_step_db": 0.9,
+     "median_flux": 13.2
+    }
+   ]
+  },
+  "holberg_air": {
+   "build": {
+    "source_s": 316.88,
+    "music_on_s": 0.2,
+    "music_end_s": 306.7,
+    "floor_lufs": -57.9,
+    "loop": "dacapo",
+    "start_s": 0.55,
+    "end_s": 308.1,
+    "folded_s": 2.1,
+    "leveller_db": [
+     -4.5,
+     6.0
+    ],
+    "lra_before": 16.3
+   },
+   "loop_points": [
+    0.75,
+    308.299977
+   ],
+   "file_s": 309.06,
+   "loop_s": 307.55,
+   "bytes": 5007028,
+   "lufs": -23.5,
+   "lra": 8.7,
+   "true_peak_dbfs": -8.4,
+   "seam": [
+    {
+     "decoder_delay_samples": 0,
+     "seam_rms_dbfs": -40.0,
+     "jump_ratio": 0.003,
+     "rms_step_db": 12.729999542236328,
+     "rms_step_pct": 99.8,
+     "flux": 14.4,
+     "flux_pct": 52.0,
+     "median_rms_step_db": 0.92,
+     "median_flux": 14.2
+    },
+    {
+     "decoder_delay_samples": 2112,
+     "seam_rms_dbfs": -38.1,
+     "jump_ratio": 0.053,
+     "rms_step_db": 1.6699999570846558,
+     "rms_step_pct": 73.0,
+     "flux": 11.0,
+     "flux_pct": 13.5,
+     "median_rms_step_db": 1.01,
+     "median_flux": 13.9
+    }
+   ]
+  }
+ },
+ "pad_s": 0.75,
+ "aac_bps": 128000
+}

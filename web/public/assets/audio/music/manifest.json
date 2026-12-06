@@ -1,0 +1,562 @@
+{
+ "candidates": [
+  {
+   "id": "dovregubben",
+   "title": "Dovregubben",
+   "kind": "sequence",
+   "bpm": 84,
+   "bpmRange": [
+    84,
+    172
+   ],
+   "beatsPerBar": 4,
+   "loopBars": 8,
+   "description": "Griegs tema spelat live: smygande pizzicato som lugn, hela orkestern och dubbla tempot vid attack.",
+   "layers": {},
+   "score": "dovregubben/score.json",
+   "stingers": {
+    "stjarna": "dovregubben/stjarna.wav",
+    "dod": "dovregubben/dod.wav"
+   },
+   "lufs": -20,
+   "credits": [
+    {
+     "title": "I Dovregubbens hall, Peer Gynt op. 23/46 (1875)",
+     "author": "Edvard Grieg",
+     "url": "https://en.wikipedia.org/wiki/In_the_Hall_of_the_Mountain_King",
+     "license": "Public domain"
+    },
+    {
+     "title": "VSCO 2 Community Edition",
+     "author": "Versilian Studios (Sam Gossner m.fl.)",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0"
+    },
+    {
+     "title": "Arrangemang, sampler och mix",
+     "author": "Dinostaden (Claude för Kimpas AB)",
+     "url": "tools/audio/music/dovregubben.py",
+     "license": "CC0 1.0"
+    }
+   ],
+   "license": "Verket public domain; samplingar CC0; arrangemanget CC0",
+   "demo": "dovregubben/demo.wav",
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -11.5
+    },
+    "0.5": {
+     "lufs": -23.6,
+     "true_peak_dbfs": -7.9
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -6.0
+    }
+   }
+  },
+  {
+   "id": "hybrid",
+   "title": "Hybridorkester",
+   "kind": "stems",
+   "bpm": 140,
+   "beatsPerBar": 4,
+   "loopBars": 16,
+   "description": "Eget spiccato-ostinato i d-moll med taiko och mässingsstötar, filmtrailerns maskineri.",
+   "layers": {
+    "lugn": "hybrid/lugn.flac",
+    "hot": "hybrid/hot.flac",
+    "jakt": "hybrid/jakt.flac"
+   },
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "hot": [
+     [
+      0.15,
+      0
+     ],
+     [
+      0.5,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "jakt": [
+     [
+      0.55,
+      0
+     ],
+     [
+      0.95,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "hybrid/stjarna.wav",
+    "dod": "hybrid/dod.wav"
+   },
+   "lufs": -20,
+   "credits": [
+    {
+     "title": "VSCO 2 Community Edition",
+     "author": "Versilian Studios (Sam Gossner m.fl.)",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0"
+    },
+    {
+     "title": "Komposition, sampler och mix",
+     "author": "Dinostaden (Claude för Kimpas AB)",
+     "url": "tools/audio/music/hybrid.py",
+     "license": "CC0 1.0"
+    }
+   ],
+   "license": "CC0 (samplingar och komposition)",
+   "demo": "hybrid/demo.wav",
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -13.3
+    },
+    "0.5": {
+     "lufs": -23.5,
+     "true_peak_dbfs": -6.6
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -5.1
+    }
+   }
+  },
+  {
+   "id": "macleod",
+   "title": "Kevin MacLeod: Prelude and Action",
+   "kind": "stems",
+   "bpm": 131,
+   "beatsPerBar": 4,
+   "loopBars": 16,
+   "description": "Färdig CC BY-låt som måttstock: förspelet som lugn, actiondelen som jakt, dämpad action däremellan.",
+   "layers": {
+    "lugn": "macleod/lugn.flac",
+    "hot": "macleod/hot.flac",
+    "jakt": "macleod/jakt.flac"
+   },
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      0.3,
+      1
+     ],
+     [
+      0.55,
+      0
+     ]
+    ],
+    "hot": [
+     [
+      0.25,
+      0
+     ],
+     [
+      0.5,
+      1
+     ],
+     [
+      0.7,
+      1
+     ],
+     [
+      0.95,
+      0
+     ]
+    ],
+    "jakt": [
+     [
+      0.6,
+      0
+     ],
+     [
+      0.95,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "macleod/stjarna.wav",
+    "dod": "macleod/dod.wav"
+   },
+   "lufs": -20,
+   "credits": [
+    {
+     "title": "Prelude and Action",
+     "author": "Kevin MacLeod",
+     "url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100887",
+     "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+     "attribution": "\"Prelude and Action\" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "First Call",
+     "author": "Kevin MacLeod",
+     "url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100862",
+     "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+     "attribution": "\"First Call\" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+     "title": "Danse Macabre - Big Hit 1",
+     "author": "Kevin MacLeod",
+     "url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100558",
+     "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+     "attribution": "\"Danse Macabre - Big Hit 1\" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/"
+    }
+   ],
+   "license": "CC BY 4.0, kräver erkännande i spelet",
+   "demo": "macleod/demo.wav",
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -10.9
+    },
+    "0.5": {
+     "lufs": -23.2,
+     "true_peak_dbfs": -9.1
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -6.1
+    }
+   }
+  },
+  {
+   "id": "synth",
+   "title": "Mörk synt",
+   "kind": "stems",
+   "bpm": 108,
+   "beatsPerBar": 4,
+   "loopBars": 16,
+   "description": "Eget pulserande arpeggio, bas och elektroniska trummor i e-moll, helt syntetiserat.",
+   "layers": {
+    "lugn": "synth/lugn.flac",
+    "hot": "synth/hot.flac",
+    "jakt": "synth/jakt.flac"
+   },
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "hot": [
+     [
+      0.15,
+      0
+     ],
+     [
+      0.5,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "jakt": [
+     [
+      0.55,
+      0
+     ],
+     [
+      0.95,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "synth/stjarna.wav",
+    "dod": "synth/dod.wav"
+   },
+   "lufs": -20,
+   "credits": [
+    {
+     "title": "Komposition och syntes (numpy)",
+     "author": "Dinostaden (Claude för Kimpas AB)",
+     "url": "tools/audio/music/synth.py",
+     "license": "CC0 1.0"
+    }
+   ],
+   "license": "CC0",
+   "demo": "synth/demo.wav",
+   "states": {
+    "0": {
+     "lufs": -28.0,
+     "true_peak_dbfs": -15.5
+    },
+    "0.5": {
+     "lufs": -23.5,
+     "true_peak_dbfs": -8.8
+    },
+    "1": {
+     "lufs": -20.0,
+     "true_peak_dbfs": -4.4
+    }
+   }
+  },
+  {
+   "id": "sarabande",
+   "title": "Grieg: Sarabande ur Holbergsviten",
+   "kind": "stems",
+   "region": "skeppsholmen",
+   "role": "day",
+   "bpm": 60,
+   "beatsPerBar": 4,
+   "loopBars": 0,
+   "description": "Andante i G-dur för stråkorkester, en lugn och ljus dans. Hela satsen, sista ackordet klingar in i början.",
+   "layers": {
+    "lugn": "strakar/sarabande.m4a"
+   },
+   "loop": [
+    0.75,
+    243.62
+   ],
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "dovregubben/stjarna.wav"
+   },
+   "lufs": -25.0,
+   "credits": [
+    {
+     "title": "Fra Holbergs tid (Holbergsviten) op. 40, II. Sarabande (1884)",
+     "author": "Edvard Grieg (1843–1907)",
+     "url": "https://en.wikipedia.org/wiki/Holberg_Suite",
+     "license": "Public domain"
+    },
+    {
+     "author": "United States Marine Band (Marine Chamber Orchestra), Maj Jason K. Fettig",
+     "license": "Public domain (verk av USA:s federala regering, PD-USGov-Military-Marines)",
+     "title": "Inspelning 17 augusti 2013, Schlesinger Concert Hall, Alexandria, Virginia",
+     "url": "https://commons.wikimedia.org/wiki/File:Grieg's_Suite_for_Strings,_Op._40,_%22From_Holberg%E2%80%99s_Time%22_-_II._Sarabande_-_Chamber_Orchestra_-_United_States_Marine_Band.mp3"
+    }
+   ],
+   "license": "Verket och inspelningen public domain",
+   "demo": "strakar/sarabande.m4a",
+   "seam": "strakar/sarabande_skarv.m4a",
+   "states": {
+    "0": {
+     "lufs": -25.0,
+     "true_peak_dbfs": -9.6
+    }
+   }
+  },
+  {
+   "id": "notturno",
+   "title": "Borodin: Notturno ur stråkkvartett nr 2",
+   "kind": "stems",
+   "region": "skeppsholmen",
+   "role": "day",
+   "bpm": 60,
+   "beatsPerBar": 4,
+   "loopBars": 0,
+   "description": "Andante i A-dur, cellon och sedan violinen sjunger samma sång. Kvartett, närmare och mjukare än orkestern; hela satsen, nio minuter.",
+   "layers": {
+    "lugn": "strakar/notturno.m4a"
+   },
+   "loop": [
+    0.75,
+    548.030045
+   ],
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "dovregubben/stjarna.wav"
+   },
+   "lufs": -25.0,
+   "credits": [
+    {
+     "title": "Stråkkvartett nr 2 i D-dur, III. Notturno: Andante (1881)",
+     "author": "Aleksandr Borodin (1833–1887)",
+     "url": "https://en.wikipedia.org/wiki/String_Quartet_No._2_(Borodin)",
+     "license": "Public domain"
+    },
+    {
+     "title": "Musopen Kickstarter-projektet (2012)",
+     "author": "Musopen String Quartet",
+     "url": "https://commons.wikimedia.org/wiki/File:Borodin_-_String_Quartet_No._2_in_D_major_-_III._Notturno._Andante_(Musopen_String_Quartet).flac",
+     "license": "Public domain (Musopen släppte inspelningen som public domain, PD-author)"
+    }
+   ],
+   "license": "Verket och inspelningen public domain",
+   "demo": "strakar/notturno.m4a",
+   "seam": "strakar/notturno_skarv.m4a",
+   "states": {
+    "0": {
+     "lufs": -25.0,
+     "true_peak_dbfs": -8.9
+    }
+   }
+  },
+  {
+   "id": "air_bach",
+   "title": "Bach: Air ur orkestersvit nr 3",
+   "kind": "stems",
+   "region": "skeppsholmen",
+   "role": "day",
+   "bpm": 60,
+   "beatsPerBar": 4,
+   "loopBars": 0,
+   "description": "Den kända Air i D-dur, långa toner över en gående bas. Studioinspelning, jämnast av de tre.",
+   "layers": {
+    "lugn": "strakar/air_bach.m4a"
+   },
+   "loop": [
+    0.75,
+    176.27
+   ],
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "dovregubben/stjarna.wav"
+   },
+   "lufs": -25.0,
+   "credits": [
+    {
+     "title": "Orkestersvit nr 3 i D-dur BWV 1068, II. Air",
+     "author": "Johann Sebastian Bach (1685–1750)",
+     "url": "https://en.wikipedia.org/wiki/Air_on_the_G_String",
+     "license": "Public domain"
+    },
+    {
+     "title": "Ur albumet Collage (2000)",
+     "author": "United States Air Force Band, Air Force Strings",
+     "url": "https://commons.wikimedia.org/wiki/File:Air_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3",
+     "license": "Public domain (verk av USA:s federala regering, music.af.mil Public Domain Music)"
+    }
+   ],
+   "license": "Verket och inspelningen public domain",
+   "demo": "strakar/air_bach.m4a",
+   "seam": "strakar/air_bach_skarv.m4a",
+   "states": {
+    "0": {
+     "lufs": -25.0,
+     "true_peak_dbfs": -12.6
+    }
+   }
+  },
+  {
+   "id": "holberg_air",
+   "title": "Grieg: Air ur Holbergsviten (skymningen)",
+   "kind": "stems",
+   "region": "skeppsholmen",
+   "role": "dusk",
+   "bpm": 60,
+   "beatsPerBar": 4,
+   "loopBars": 0,
+   "description": "Andante religioso i g-moll, samma orkester och sal som Sarabanden: mörkare, längtande och spänd, men inte otäck. Spelas i gårdens skymning.",
+   "layers": {
+    "lugn": "strakar/holberg_air.m4a"
+   },
+   "loop": [
+    0.75,
+    308.299977
+   ],
+   "mix": {
+    "lugn": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "stingers": {
+    "stjarna": "dovregubben/stjarna.wav"
+   },
+   "lufs": -23.5,
+   "credits": [
+    {
+     "title": "Fra Holbergs tid (Holbergsviten) op. 40, IV. Air (1884)",
+     "author": "Edvard Grieg (1843–1907)",
+     "url": "https://en.wikipedia.org/wiki/Holberg_Suite",
+     "license": "Public domain"
+    },
+    {
+     "author": "United States Marine Band (Marine Chamber Orchestra), Maj Jason K. Fettig",
+     "license": "Public domain (verk av USA:s federala regering, PD-USGov-Military-Marines)",
+     "title": "Inspelning 17 augusti 2013, Schlesinger Concert Hall, Alexandria, Virginia",
+     "url": "https://commons.wikimedia.org/wiki/File:Grieg's_Suite_for_Strings,_Op._40,_%22From_Holberg%E2%80%99s_Time%22_-_IV._Air_-_Chamber_Orchestra_-_United_States_Marine_Band.mp3"
+    }
+   ],
+   "license": "Verket och inspelningen public domain",
+   "demo": "strakar/holberg_air.m4a",
+   "seam": "strakar/holberg_air_skarv.m4a",
+   "states": {
+    "0": {
+     "lufs": -23.5,
+     "true_peak_dbfs": -8.4
+    }
+   }
+  }
+ ],
+ "default": "dovregubben",
+ "notes": "mix = gain per layer over threat (piecewise linear); lugn/hot/jakt are equally long and start together. kind=sequence is played by web/src/audio/sequencer.js and has no layer files. Candidates with region/role belong to that area (web/src/regionmusic.js): regions.<area>.day is its default, .dusk the farm's dusk; loop = [start, end] s inside the file, which has the loop's own audio either side (tools/audio/music/strings.py).",
+ "regions": {
+  "skeppsholmen": {
+   "day": "sarabande",
+   "dusk": "holberg_air"
+  }
+ }
+}

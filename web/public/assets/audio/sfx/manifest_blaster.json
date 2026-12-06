@@ -1,0 +1,239 @@
+{
+ "foam_pfft": {
+  "files": [
+   "foam_pfft_1.wav",
+   "foam_pfft_2.wav",
+   "foam_pfft_3.wav",
+   "foam_pfft_4.wav",
+   "foam_pfft_5.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 0,
+  "radius_m": 60,
+  "ref_m": 2.0,
+  "category": "weapon",
+  "notes": "Leksaksblasterns skott: plastklick, en ihålig duns av kolven och ett mjukt pfft av luft. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/blaster_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "foam_pfft_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_pfft_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_pfft_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_pfft_4.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_pfft_5.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -17.0,
+   "lufs": [
+    -18.0,
+    -18.8,
+    -18.5,
+    -18.5,
+    -18.6
+   ],
+   "true_peak_db": [
+    -1.5,
+    -1.6,
+    -1.5,
+    -1.6,
+    -1.5
+   ],
+   "duration_s": [
+    0.34,
+    0.34,
+    0.34,
+    0.34,
+    0.34
+   ]
+  }
+ },
+ "foam_hit": {
+  "files": [
+   "foam_hit_1.wav",
+   "foam_hit_2.wav",
+   "foam_hit_3.wav",
+   "foam_hit_4.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 0,
+  "radius_m": 40,
+  "ref_m": 2.0,
+  "category": "weapon",
+  "notes": "Skumpil som träffar en dinosaurie: en mjuk, lite gummiaktig duns. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/blaster_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "foam_hit_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_hit_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_hit_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_hit_4.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -21.5,
+    -20.9,
+    -20.1,
+    -19.6
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.22,
+    0.22,
+    0.22,
+    0.22
+   ]
+  }
+ },
+ "foam_wall": {
+  "files": [
+   "foam_wall_1.wav",
+   "foam_wall_2.wav",
+   "foam_wall_3.wav",
+   "foam_wall_4.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 0,
+  "radius_m": 40,
+  "ref_m": 2.0,
+  "category": "weapon",
+  "notes": "Skumpil mot sten: ett lätt plastknäpp och en liten studs. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/blaster_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "foam_wall_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_wall_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_wall_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_wall_4.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -25.5,
+    -24.3,
+    -24.0,
+    -26.2
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.2,
+    -1.5
+   ],
+   "duration_s": [
+    0.36,
+    0.36,
+    0.36,
+    0.36
+   ]
+  }
+ },
+ "foam_pump": {
+  "files": [
+   "foam_pump_1.wav",
+   "foam_pump_2.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "ref_m": 2.0,
+  "category": "weapon",
+  "notes": "Blastern spänns: ett klick bak, ett glid och ett klick fram. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/blaster_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "foam_pump_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ],
+   "foam_pump_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/blaster_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.5
+   ],
+   "true_peak_db": [
+    -3.5,
+    -1.5
+   ],
+   "duration_s": [
+    0.42,
+    0.42
+   ]
+  }
+ }
+}

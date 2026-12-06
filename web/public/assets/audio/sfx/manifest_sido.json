@@ -1,0 +1,56 @@
+{
+ "apple_bite": {
+  "files": [
+   "apple_bite_1.wav",
+   "apple_bite_2.wav",
+   "apple_bite_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 200,
+  "radius_m": 14,
+  "ref_m": 1.2,
+  "category": "world",
+  "notes": "En tugga på ett krispigt äpple: skalet som brister, ett kort knaster och ett mjukt slut. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/apple_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/apple_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "apple_bite_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/apple_sfx.py)"
+   ],
+   "apple_bite_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/apple_sfx.py)"
+   ],
+   "apple_bite_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/apple_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -21.0,
+   "lufs": [
+    -24.6,
+    -23.3,
+    -24.1
+   ],
+   "true_peak_db": [
+    -1.2,
+    -1.2,
+    -1.6
+   ],
+   "duration_s": [
+    0.34,
+    0.34,
+    0.34
+   ]
+  }
+ }
+}

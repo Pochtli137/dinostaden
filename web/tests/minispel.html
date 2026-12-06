@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Minispel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #9cc4e4; overflow: hidden; font-family: "Avenir Next", Avenir, "Segoe UI", Arial, sans-serif; color: #fff8ea; overscroll-behavior: none; }
+  canvas { display: block; touch-action: none; }
+  #menu { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; grid-template-columns: repeat(3, minmax(120px, 210px)); background: linear-gradient(#7fb2dc, #e9d7b0); }
+  #menu[hidden] { display: none; }
+  #menu a { display: grid; place-items: center; gap: 10px; padding: 20px 10px; border-radius: 22px; background: rgba(40, 26, 14, .45); color: #fff8ea; text-decoration: none; font-weight: 800; font-size: 20px; }
+  #menu a svg { width: 84px; height: 84px; }
+  #again { position: fixed; right: 18px; bottom: 18px; width: 84px; height: 84px; border-radius: 50%; border: 4px solid rgba(255,248,234,.7); background: rgba(40,26,14,.45); display: none; place-items: center; cursor: pointer; z-index: 30; }
+  #again svg { width: 54px; height: 54px; }
+  #again.on { display: grid; }
+</style>
+</head>
+<body>
+<div id="menu" hidden></div>
+<div id="again"><svg viewBox="0 0 100 100"><path d="M78 50 A28 28 0 1 1 64 26" fill="none" stroke="#fff8ea" stroke-width="10" stroke-linecap="round"/><path d="M58 10 L74 28 L52 36 Z" fill="#fff8ea"/></svg></div>
+<script type="module">
+// One minigame on its own, before the farm exists (served by Vite: /tests/minispel.html).
+//   ?spel=baka|agg|mjolka|ploja|valla|gris    the game (no spel: a menu)
+//   ?spel=djur                               the farm's animals and their clips side by side
+//   ?bot=bra|dalig                           a bot plays it (a good one and a bad one)
+//   ?manuell=1                               no own loop: window.__mg.step(n) drives it (headless)
+//   ?w=1280&h=720&seed=1
+// window.__mg: ready, state(), step(n, dt), result, game, runner, camera
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { MinigameRunner, GAMES } from '../src/minigames/index.js';
+import { ICON, loadAnimal } from '../src/minigames/kit.js';
+import { mulberry32 } from '../src/util.js';
+
+const q = new URLSearchParams(location.search);
+const spel = q.get('spel');
+const MANUAL = q.get('manuell') === '1';
+const W = +(q.get('w') || innerWidth), H = +(q.get('h') || innerHeight);
+
+const menu = document.getElementById('menu');
+if (!spel) {
+  const icons = { baka: ICON.oven(), agg: ICON.egg(), mjolka: ICON.drop(), ploja: ICON.flag(), valla: ICON.sheep(), gris: ICON.pig() };
+  menu.innerHTML = Object.entries(GAMES).map(([id, g]) => `<a href="?spel=${id}">${icons[id]}<span>${g.name}</span></a>`).join('');
+  menu.hidden = false;
+  window.__mg = { ready: true, menu: true };
+} else start();
+
+async function start() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setSize(W, H);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9cc4e4);
+  scene.fog = new THREE.Fog(0xb9d3e6, 40, 160);
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.35;
+  const hemi = new THREE.HemisphereLight(0xdfeeff, 0x7a6a4a, 1.1);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+  sun.position.set(-8, 14, 6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  scene.add(sun, sun.target);
+
+  const camera = new THREE.PerspectiveCamera(50, W / H, 0.05, 300);
+  camera.position.set(0, 3, 6); camera.lookAt(0, 0.5, 0);
+  addEventListener('resize', () => { if (q.get('w')) return; renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+  const api = window.__mg = { ready: false, camera, scene, renderer };
+  let T = 0;
+  let frame = null;
+
+  if (spel === 'djur') {
+    frame = await animalSheet(scene, camera);
+  } else {
+    let runner;
+    const again = document.getElementById('again');
+    const begin = async () => {
+      again.classList.remove('on');
+      runner = new MinigameRunner({ scene, camera, origin: new THREE.Vector3(), heading: 0, full: true, parent: document.body, inputEl: renderer.domElement, bot: q.get('bot'), rng: mulberry32(+(q.get('seed') || 1)) });
+      api.runner = runner;
+      await runner.start(spel);
+      api.game = runner.game;
+    };
+    again.onclick = () => { if (runner && runner.finished) begin(); };
+    await begin();
+    frame = (dt) => {
+      runner.update(dt);
+      if (runner.finished && !again.classList.contains('on')) { api.result = runner.result; again.classList.add('on'); console.log('minispel klart', JSON.stringify(runner.result)); }
+    };
+    api.state = () => ({ t: +T.toFixed(2), runner: runner.state, result: runner.result, game: runner.game && runner.game.state ? runner.game.state() : null });
+  }
+
+  const render = () => renderer.render(scene, camera);
+  api.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { T += dt; frame(dt); } render(); return api.state ? api.state() : null; };
+  api.ready = true;
+  if (!MANUAL) {
+    let last = performance.now();
+    const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; frame(dt); render(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+}
+
+// Every animal with its clips, one row per animal, the clip cycling every 2 s.
+async function animalSheet(scene, camera) {
+  const idx = await fetch('/assets/animals/animals.json').then((r) => r.json());
+  const ids = Object.keys(idx);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x86a25a, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const figs = [];
+  let x = -((ids.length - 1) * 1.6) / 2;
+  for (const id of ids) {
+    const f = await loadAnimal(id);
+    f.root.position.set(x, 0, 0); f.root.rotation.y = +(q.get('rot') || 0.6);
+    scene.add(f.root); figs.push(f); x += 1.6;
+  }
+  const clip = q.get('klipp');
+  camera.position.set(0, 2.4, 9.5); camera.lookAt(0, 0.6, 0); camera.fov = 45; camera.updateProjectionMatrix();
+  let t = 0;
+  window.__mg.figs = figs;
+  window.__mg.state = () => ({ animals: figs.map((f) => ({ id: f.id, clip: f.currentName, length: +f.length.toFixed(2), width: +f.width.toFixed(2) })) });
+  return (dt) => {
+    t += dt;
+    for (const f of figs) {
+      const names = Object.keys(f.actions);
+      const want = clip && f.has(clip) ? clip : names[Math.floor(t / 2) % names.length];
+      f.play(want); f.update(dt);
+    }
+  };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+# Dinostaden
+
+Webbspel i Three.js och Blender. Man väljer en 15-årig tjej eller kille och blir jagad av dinosaurier i Gamla stan i Stockholm, går in i hus, skjuter skumpilar med en leksaksblaster och letar efter en guldstjärna på verkliga platser. Fem uppdrag i Gamla stan, sidouppdrag med minispel, färjan till Kims gård på Skeppsholmen med sju uppdrag till. Spelas mest av barn, troligen på iPad. Live på https://dinostaden.vercel.app.
+
+Läget och nästa steg står i `TODO.md`. Läs dess första avsnitt, inte hela filen.
+
+## Kims beslut som gäller
+
+- Gamla stan på riktigt, med högsta trohet; rutnätsstaden är ersatt (2026-10-28). Gömställen och stjärnans platser är verkliga platser.
+- 3D som känns premium, Blender används, lokalt först och sedan Vercel.
+- Inga vapen (2026-11-21): leksaksblaster med skumpilar, en träffad dinosaurie springer bort för gott, ingen dör. `?vapen=pistol` ger den gamla pistolen.
+- Hjältarna är vanliga 15-åringar, inte heroiska; löpningen är ett barns (ICO) och farterna sänks inte.
+- Få dinosaurier och lätt (2026-11-22): högst 4 nära henne, 5 på ön; se `docs/regi.md`.
+- Ingen dimma, någonstans (2026-11-22).
+- Blastern hålls nere tills hon skjuter.
+- Berättelsen med mormor och telefonen: ja (2026-11-22, `docs/berattelse.md`).
+- Färjan till Skeppsholmen går hela tiden efter tidtabell, från första uppdraget, inget låses upp (2026-12-06; förut först efter de fem uppdragen).
+- Sidouppdragen: tio, inga vapen, varje slutar med en sann bit historia och ett vykort (`docs/sidouppdrag.md`).
+- Ingen flygning över riktiga Stockholm; innerstaden väntar.
+- Inga dinosaurier på Skeppsholmen (2026-11-30): Skymningen är bara djuren in i ladan.
+- Dinosaurier per ö (2026-12-01): gården och resten av Skeppsholmen utan; på Kastellholmen bara medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande. Ingen blaster på Skeppsholmen.
+- Kastellholmens tre äventyr låses upp i ordningen A, C, B efter gårdens dag (2026-12-01, `docs/kastellholmen.md`); svanödlan vid färjan (`docs/skargarden.md`).
+- Radion i Gamla stan får kräva att man skjuter (2026-11-30: "det är okej om man skjuter inne i gamla stan").
+
+## Var saker ligger
+
+En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla strukturtabellen) och kodens lager i `docs/kod.md`.
+
+| Var | Vad |
+|---|---|
+| `web/` | Spelet: Vite och Three.js, `index.html` och `krediter.html` |
+| `web/src/main.js` | Startar bara spelet |
+| `web/src/game/` | Spelets kärna, en fil per ansvar, beroendena åt ett håll (`docs/kod.md`) |
+| `web/src/game/update.js` | En bildruta och loopen; testbotarnas styrning |
+| `web/src/game/hooks.js` | `window.__game` (testkrokarna, snabbläget `run()`) och `window.__dbg` |
+| `web/src/game/area.js` | Ett område byggt och rivet; bara den skriver i `A` |
+| `web/src/city.js`, `region.js` | Ön i strömmade delar och navfönstret; områdena (`docs/stan-stromning.md`) |
+| `web/src/missions.js`, `gamla_missions.js` | Uppdragens motor och Gamla stans fem (`docs/uppdrag.md`) |
+| `web/src/farm.js`, `farm_missions.js` | Gården på Skeppsholmen (`docs/gard.md`) |
+| `web/src/sido/`, `web/src/minigames/` | Sidouppdragen och minispelen (`docs/sidouppdrag.md`, `docs/minispel.md`) |
+| `web/src/kastellholmen.js` | Kastellholmens saker i kod: flaggan, vraket, kanonerna, tavlan (`docs/kastellholmen.md`) |
+| `web/src/ferry.js`, `game/ferryflow.js`, `svanodla.js` | Djurgårdsfärjan, gången på däck och svanödlan som matas med tårta (`docs/skargarden.md`) |
+| `tools/slice/tunnelbanan.py`, `blender/landmarks/tunnelbanan.py` | Tunnelbanestationen Gamla stan (stängd) och Munkbroleden: taket som var ett hus, kedjan i `tools/slice/tunnelbanan_bygg.sh` (`docs/tunnelbanan.md`) |
+| `tools/slice/munkbro_slussen.py`, `blender/landmarks/munkbro_slussen.py` | Munkbroleden, Centralbrons viadukt och Slussen ur färsk OSM: markeringar, möbler, bassängen, Slussbron; kedjan i `tools/slice/munkbro_slussen_bygg.sh` (`docs/munkbroleden-slussen.md`) |
+| `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
+| `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
+| `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |
+| `web/src/audio/`, `sound.js` | Ljudmotorn och bryggan till den (`docs/slice-ljud.md`) |
+| `web/src/backdrop.js`, `tools/backdrop/` | Kulissen runt ön och stränderna man ser från färjan (`docs/kulissen.md`) |
+| `web/src/pvs.js`, `occlusion.js` | Förberäknad synlighet (`scripts/pvs_bake.mjs`, baka om efter varje ombyggnad av delarna eller kulissen) och ocklusionsfrågorna där bakningen inte gäller (`docs/kod.md`) |
+| `web/src/water.js`, `look.js`, `dressing.js` | Vattnet, himlen och efterbehandlingen, gatulivet |
+| `web/src/obstacles.js`, `web/scripts/kollision*.mjs` | Det som står i gatan: den enda plats där en sak anmäler sitt fotavtryck (navet planerar runt den och den är fast), det bakade `things.json` per område, och domaren som räknar figurer i saker (`docs/kod.md` Kollisioner) |
+| `web/src/save.js`, `supabase/` | Profiler, IndexedDB och molnkopian |
+| `web/src/tests/` | Skyddsnätets kontroller och `klocka.mjs` (snabbläget) |
+| `web/scripts/` | Verktyg: skyddsnätet, deploy, bilder, mätning |
+| `web/tests/` | Testsidor utan spelet |
+| `web/public/assets/` | Byggda tillgångar: `city/`, `regions/skeppsholmen/`, figurer, ljud |
+| `blender/` | Hjältar, dinosaurier, staden, interiörer, folk |
+| `tools/` | Byggkedjorna i Python: staden, texturer, ljud, vatten, animationer |
+| `docs/` | Rapporter och planer, en per del |
+| `src_assets/`, `blender/cache/` | Källor och mellanfiler, gitignorerat |
+
+## Köra
+
+```
+cd web && npm run dev                                                  # http://127.0.0.1:5173, bara loopback
+cd web && npx vite --config src/tests/vite.test.config.mjs --port 5195  # testservern, utan HMR
+```
+
+URL-växlarna (`?stad=prov`, `?uppdrag=0`, `?farja=fri` och resten) står i `docs/struktur.md`.
+
+## Skyddsnätet
+
+Före och efter varje ändring i koden, mot testservern:
+
+```
+cd web && node scripts/skyddsnat.mjs --url http://127.0.0.1:5195
+```
+
+Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna i snabbläge, parallellt i maskinens platser, och skriver en rad per kontroll. `REALTID=1` spelar i realtid. Vad som ingår och hur snabbläget fungerar: `docs/kod.md` avsnitten Skyddsnätet och Snabbläget.
+
+## Deploy
+
+`web/scripts/deploy.sh` (`DRY=1` räknar bara). Deploya bara när Kim ber om det. Cachen och laddningen: `docs/kod.md` avsnittet Laddningen.
+
+## Regler för agenter
+
+- Arbeta i en egen git-worktree av repot. Förbered den med länkar, inte kopior av det stora:
+  `ln -s ~/Projects/dinostaden/src_assets src_assets` och `ln -s ~/Projects/dinostaden/web/node_modules web/node_modules`, och kopiera de gitignorerade tillgångarna under `web/public` ur huvudkatalogen (utom `city_next/`).
+- **Committa aldrig länkarna `web/node_modules` eller `src_assets`.**
+- Headless-webbläsare går genom `web/scripts/slot.sh` (platser för flera agenter); mätningar av bildtid med `SLOT_EXCLUSIVE=1`.
+- Lokala servrar binds till 127.0.0.1, aldrig till nätet.
+- Ett avslutat steg uppdaterar `TODO.md`:s läge i samma commit.
+- Svenska med å ä ö i dokumenten, engelska i koden och dess kommentarer.
+
+## Mer
+
+- `docs/kod.md`: kodens lager, skyddsnätet, snabbläget, farten, laddningen.
+- `docs/struktur.md`: varje katalog och modul i detalj, animationerna, licenserna.
+- `docs/uppdrag.md`, `docs/regi.md`, `docs/gard.md`, `docs/skargarden.md`, `docs/sidouppdrag.md`, `docs/cykel.md`: spelets innehåll.
+- `docs/stan-bygget.md`, `docs/stan-stromning.md`, `docs/skeppsholmen.md`: hur ön byggs och strömmas.
+- Licenser: Quaternius, Poly Pizza och Poly Haven är CC0; kartdatan i `docs/gamla-stan-data.md`.

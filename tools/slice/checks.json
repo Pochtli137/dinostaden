@@ -1,0 +1,682 @@
+{
+ "hero_start_walkable": true,
+ "hero_start_clearance_m": 2.71,
+ "hero_area_m2": 1985.9,
+ "stars": [
+  {
+   "id": "runstenen",
+   "reachable": true,
+   "from_target_m": 0.55,
+   "from_osm_node_m": 0.94,
+   "clearance": 0.43,
+   "dist_hero": 45.9
+  },
+  {
+   "id": "7-eleven-bedoirsgrand",
+   "reachable": true,
+   "from_target_m": 0.55,
+   "from_osm_node_m": 3.9,
+   "clearance": 0.53,
+   "dist_hero": 54.9
+  },
+  {
+   "id": "kryp-in",
+   "reachable": true,
+   "from_target_m": 2.24,
+   "from_osm_node_m": 2.24,
+   "clearance": 0.76,
+   "dist_hero": 54.6
+  },
+  {
+   "id": "sol-art",
+   "reachable": true,
+   "from_target_m": 2.85,
+   "from_osm_node_m": 2.85,
+   "clearance": 0.42,
+   "dist_hero": 58.1
+  },
+  {
+   "id": "pane-fresco",
+   "reachable": true,
+   "from_target_m": 2.68,
+   "from_osm_node_m": 2.68,
+   "clearance": 0.91,
+   "dist_hero": 76.1
+  },
+  {
+   "id": "sol-art-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "from_osm_node_m": 14.41,
+   "clearance": 0.74,
+   "dist_hero": 69.2,
+   "indoor": "sol-art",
+   "seen_from_door": false,
+   "steps_from_door": 99
+  },
+  {
+   "id": "7-eleven-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "from_osm_node_m": 17.16,
+   "clearance": 1.23,
+   "dist_hero": 72.1,
+   "indoor": "7-eleven",
+   "seen_from_door": false,
+   "steps_from_door": 105
+  },
+  {
+   "id": "kryp-in-inne",
+   "reachable": true,
+   "from_target_m": 0.0,
+   "from_osm_node_m": 15.11,
+   "clearance": 0.56,
+   "dist_hero": 60.9,
+   "indoor": "kryp-in",
+   "seen_from_door": false,
+   "steps_from_door": 198
+  }
+ ],
+ "interiors": [
+  {
+   "id": "theodore-s-home",
+   "kind": "souvenir",
+   "house": 40287801,
+   "door": "shop node",
+   "room_m2": 121.7,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 17,
+   "hero_m2": 72.6,
+   "raptor_m2": 51.8,
+   "trike_trex_cells": 0,
+   "hero_share": 0.69,
+   "back_m2": 59.8,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "germania",
+   "kind": "clothes",
+   "house": 40287803,
+   "door": "shop node",
+   "room_m2": 235.1,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 35,
+   "hero_m2": 152.4,
+   "raptor_m2": 120.8,
+   "trike_trex_cells": 0,
+   "hero_share": 0.76,
+   "back_m2": 84.9,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "7-eleven",
+   "kind": "convenience",
+   "house": 41075898,
+   "door": "shop node",
+   "room_m2": 245.5,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 28,
+   "hero_m2": 158.1,
+   "raptor_m2": 134.3,
+   "trike_trex_cells": 0,
+   "hero_share": 0.76,
+   "back_m2": 132.7,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "kryp-in",
+   "kind": "restaurant",
+   "house": 41078582,
+   "door": "shop node",
+   "room_m2": 202.3,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 25,
+   "hero_m2": 101.1,
+   "raptor_m2": 47.6,
+   "trike_trex_cells": 0,
+   "hero_share": 0.63,
+   "back_m2": 81.2,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "giovanni",
+   "kind": "clothes",
+   "house": 41078584,
+   "door": "shop node",
+   "room_m2": 66.8,
+   "depth_m": 12.5,
+   "door_w_m": 1.4,
+   "furniture": 10,
+   "hero_m2": 35.6,
+   "raptor_m2": 26.5,
+   "trike_trex_cells": 0,
+   "hero_share": 0.62,
+   "back_m2": 32.8,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "runsten",
+   "kind": "cafe",
+   "house": 406181937,
+   "door": "shop node",
+   "room_m2": 240.2,
+   "depth_m": 16.1,
+   "door_w_m": 1.4,
+   "furniture": 26,
+   "hero_m2": 154.2,
+   "raptor_m2": 136.5,
+   "trike_trex_cells": 0,
+   "hero_share": 0.76,
+   "back_m2": 135.7,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "art-and-craft",
+   "kind": "gallery",
+   "house": 1097711779,
+   "door": "shop node",
+   "room_m2": 92.0,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 20,
+   "hero_m2": 60.2,
+   "raptor_m2": 49.9,
+   "trike_trex_cells": 0,
+   "hero_share": 0.72,
+   "back_m2": 51.8,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "sara-s-art-and-coffee",
+   "kind": "cafe",
+   "house": 1097711799,
+   "door": "shop node",
+   "room_m2": 43.2,
+   "depth_m": 12.9,
+   "door_w_m": 1.4,
+   "furniture": 4,
+   "hero_m2": 25.6,
+   "raptor_m2": 20.5,
+   "trike_trex_cells": 0,
+   "hero_share": 0.67,
+   "back_m2": 22.5,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "sol-art",
+   "kind": "gallery",
+   "house": 1097711799,
+   "door": "shop node",
+   "room_m2": 172.9,
+   "depth_m": 12.7,
+   "door_w_m": 1.4,
+   "furniture": 34,
+   "hero_m2": 122.9,
+   "raptor_m2": 106.9,
+   "trike_trex_cells": 0,
+   "hero_share": 0.77,
+   "back_m2": 88.1,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "epall",
+   "kind": "souvenir",
+   "house": 1097711805,
+   "door": "shop node",
+   "room_m2": 109.5,
+   "depth_m": 12.7,
+   "door_w_m": 1.4,
+   "furniture": 11,
+   "hero_m2": 67.9,
+   "raptor_m2": 55.1,
+   "trike_trex_cells": 0,
+   "hero_share": 0.7,
+   "back_m2": 54.8,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "pane-fresco",
+   "kind": "restaurant",
+   "house": 1097711807,
+   "door": "shop node",
+   "room_m2": 206.2,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 22,
+   "hero_m2": 84.8,
+   "raptor_m2": 34.8,
+   "trike_trex_cells": 0,
+   "hero_share": 0.54,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "brunos-bildverkstad",
+   "kind": "gallery",
+   "house": 1097711816,
+   "door": "shop node",
+   "room_m2": 60.7,
+   "depth_m": 13.7,
+   "door_w_m": 1.4,
+   "furniture": 19,
+   "hero_m2": 33.6,
+   "raptor_m2": 26.1,
+   "trike_trex_cells": 0,
+   "hero_share": 0.64,
+   "back_m2": 31.4,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "vaxlingskontor-1097711820",
+   "kind": "exchange",
+   "house": 1097711820,
+   "door": "shop node",
+   "room_m2": 51.9,
+   "depth_m": 12.5,
+   "door_w_m": 1.4,
+   "furniture": 8,
+   "hero_m2": 29.3,
+   "raptor_m2": 22.6,
+   "trike_trex_cells": 0,
+   "hero_share": 0.65,
+   "back_m2": 25.1,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "poizen",
+   "kind": "souvenir",
+   "house": 1097711820,
+   "door": "shop node",
+   "room_m2": 51.1,
+   "depth_m": 12.1,
+   "door_w_m": 1.4,
+   "furniture": 10,
+   "hero_m2": 23.7,
+   "raptor_m2": 17.1,
+   "trike_trex_cells": 0,
+   "hero_share": 0.57,
+   "back_m2": 27.6,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "krans",
+   "kind": "cafe",
+   "house": 1097711825,
+   "door": "shop node",
+   "room_m2": 75.1,
+   "depth_m": 18.0,
+   "door_w_m": 1.4,
+   "furniture": 16,
+   "hero_m2": 39.2,
+   "raptor_m2": 8.0,
+   "trike_trex_cells": 0,
+   "hero_share": 0.66,
+   "back_m2": 41.4,
+   "back_hero": true,
+   "back_raptor": false,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "kakbrinken",
+   "kind": "cafe",
+   "house": 1097711831,
+   "door": "shop node",
+   "room_m2": 84.4,
+   "depth_m": 12.5,
+   "door_w_m": 1.4,
+   "furniture": 5,
+   "hero_m2": 58.5,
+   "raptor_m2": 50.6,
+   "trike_trex_cells": 0,
+   "hero_share": 0.76,
+   "back_m2": 44.0,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "ewa-i-walla",
+   "kind": "clothes",
+   "house": 1097711832,
+   "door": "shop node",
+   "room_m2": 105.3,
+   "depth_m": 12.7,
+   "door_w_m": 1.4,
+   "furniture": 23,
+   "hero_m2": 52.2,
+   "raptor_m2": 30.8,
+   "trike_trex_cells": 0,
+   "hero_share": 0.63,
+   "back_m2": 55.6,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "presentbutik-1097711834",
+   "kind": "souvenir",
+   "house": 1097711834,
+   "door": "shop node",
+   "room_m2": 46.2,
+   "depth_m": 12.5,
+   "door_w_m": 1.4,
+   "furniture": 8,
+   "hero_m2": 22.8,
+   "raptor_m2": 17.8,
+   "trike_trex_cells": 0,
+   "hero_share": 0.6,
+   "back_m2": 23.1,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "money-change",
+   "kind": "exchange",
+   "house": 1097711835,
+   "door": "shop node",
+   "room_m2": 118.1,
+   "depth_m": 11.8,
+   "door_w_m": 1.4,
+   "furniture": 20,
+   "hero_m2": 71.8,
+   "raptor_m2": 59.4,
+   "trike_trex_cells": 0,
+   "hero_share": 0.72,
+   "back_m2": 60.9,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  },
+  {
+   "id": "le-mirage",
+   "kind": "souvenir",
+   "house": 1097711836,
+   "door": "shop node",
+   "room_m2": 91.6,
+   "depth_m": 12.1,
+   "door_w_m": 1.4,
+   "furniture": 23,
+   "hero_m2": 40.9,
+   "raptor_m2": 22.8,
+   "trike_trex_cells": 0,
+   "hero_share": 0.58,
+   "back_m2": 46.8,
+   "back_hero": true,
+   "back_raptor": true,
+   "walls_into_room_m": 0.0
+  }
+ ],
+ "street_nav_changed": {
+  "cells": 80,
+  "farthest_from_a_door_m": 0.7,
+  "trike_trex_cells_changed": 0
+ },
+ "dinos": [
+  {
+   "type": "raptor",
+   "pos": [
+    -42.625,
+    36.375
+   ],
+   "dist_hero": 50.5,
+   "reachable_area_m2": 1571.4,
+   "reaches_hero_within_m": 0.13,
+   "clearance": 1.83
+  },
+  {
+   "type": "raptor",
+   "pos": [
+    -46.375,
+    61.625
+   ],
+   "dist_hero": 67.8,
+   "reachable_area_m2": 1571.4,
+   "reaches_hero_within_m": 0.13,
+   "clearance": 2.51
+  },
+  {
+   "type": "raptor",
+   "pos": [
+    -53.125,
+    19.375
+   ],
+   "dist_hero": 31.9,
+   "reachable_area_m2": 1571.4,
+   "reaches_hero_within_m": 0.13,
+   "clearance": 1.37
+  },
+  {
+   "type": "trex",
+   "pos": [
+    -57.375,
+    46.125
+   ],
+   "dist_hero": 48.9,
+   "reachable_area_m2": 192.8,
+   "reaches_hero_within_m": 0.13,
+   "clearance": 2.61
+  },
+  {
+   "type": "trike",
+   "pos": [
+    -53.375,
+    33.625
+   ],
+   "dist_hero": 40.9,
+   "reachable_area_m2": 337.5,
+   "reaches_hero_within_m": 0.13,
+   "clearance": 1.56
+  }
+ ],
+ "walls_crossing_walkable": 0,
+ "boundary_crossing_walkable": [],
+ "photo_walls_in_play": 31,
+ "photo_wall_max_dev_m": 0.0,
+ "rune": {
+  "osm_node": "1949938879",
+  "osm_xy": [
+   -45.045,
+   31.649
+  ],
+  "osm_to_junction_m": 3.03,
+  "todo_xy": [
+   -32.964,
+   -9.915
+  ],
+  "todo_to_junction_m": 42.43,
+  "todo_to_osm_m": 43.28,
+  "todo_nearest_named": [
+   [
+    0.0,
+    "Runstenen",
+    "4942564399",
+    "gift"
+   ]
+  ]
+ },
+ "files": {
+  "hero_bits": 15,
+  "hero_walkable": true,
+  "stars_reachable": {
+   "runstenen": true,
+   "7-eleven-bedoirsgrand": true,
+   "kryp-in": true,
+   "sol-art": true,
+   "pane-fresco": true,
+   "sol-art-inne": true,
+   "7-eleven-inne": true,
+   "kryp-in-inne": true
+  },
+  "dinos": {
+   "raptor_0": {
+    "bit_set": true,
+    "area_m2": 1571.4,
+    "nearest_to_hero_m": 0.13,
+    "dist_hero_m": 50.5
+   },
+   "raptor_1": {
+    "bit_set": true,
+    "area_m2": 1571.4,
+    "nearest_to_hero_m": 0.13,
+    "dist_hero_m": 67.8
+   },
+   "raptor_2": {
+    "bit_set": true,
+    "area_m2": 1571.4,
+    "nearest_to_hero_m": 0.13,
+    "dist_hero_m": 31.9
+   },
+   "trex_3": {
+    "bit_set": true,
+    "area_m2": 192.8,
+    "nearest_to_hero_m": 0.13,
+    "dist_hero_m": 48.9
+   },
+   "trike_4": {
+    "bit_set": true,
+    "area_m2": 337.5,
+    "nearest_to_hero_m": 0.13,
+    "dist_hero_m": 40.9
+   }
+  },
+  "walkable_valid": true,
+  "walls_into_walkable_m": 0.0,
+  "boundary_into_walkable_m": 0.0,
+  "photo_walls_on_level_walls": 31,
+  "interiors": {
+   "theodore-s-home": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "germania": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "7-eleven": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "kryp-in": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "giovanni": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "runsten": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "art-and-craft": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "sara-s-art-and-coffee": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "sol-art": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "epall": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "pane-fresco": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "brunos-bildverkstad": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "vaxlingskontor-1097711820": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "poizen": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "krans": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "kakbrinken": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "ewa-i-walla": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "presentbutik-1097711834": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "money-change": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   },
+   "le-mirage": {
+    "hero": true,
+    "raptor": true,
+    "trike_trex": 0
+   }
+  },
+  "interiors_hero_and_raptor_in": 20,
+  "interiors_with_big_dinos": 0,
+  "photo_wall_max_dev_m": 0.006
+ }
+}

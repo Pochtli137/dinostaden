@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>Dinostaden</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2l4 9 10 1-7.5 7 2 10L16 24l-8.5 5 2-10L2 12l10-1z%22 fill=%22%23e9a23b%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+  <!-- The loading screen, drawn before any script (src/loadscreen.js fills the bar):
+       the name where the title screen has it, Stortorget in the evening (a frame from
+       the game, 67 kB, preloaded first, a 130-byte copy inline until it is in) -->
+  <link rel="preload" href="/assets/load/stortorget_kvall.webp" as="image" type="image/webp" fetchpriority="high">
+  <style>
+    #loading {
+      position: fixed; inset: 0; z-index: 20; overflow: hidden;
+      background-color: #262c3a;
+      background-image:
+        linear-gradient(180deg, rgba(16, 18, 26, 0.5) 0%, rgba(16, 18, 26, 0) 32%, rgba(16, 18, 26, 0) 52%, rgba(18, 14, 10, 0.78) 100%),
+        url(/assets/load/stortorget_kvall.webp),
+        url(data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAACQAwCdASoYAA4APu1iqU2ppaOiMAgBMB2JZQC+SBd5W7cM8IaQAP7l2yg76YyTpgT+sbiCXx94wcYxuIWfly8m+ljA5eEo943eZgZRCNNZxeMUML/VtyZcqNbTj4whT7zAFTpPs+UaswYzRK6IAA==);
+      background-size: cover; background-position: center 30%;
+      font-family: "Avenir Next", "Avenir", "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #fbf3e4;
+      transition: opacity 0.9s ease;
+    }
+    #loading[hidden] { display: none; }
+    #loading.out { opacity: 0; pointer-events: none; }
+    /* as #title h1 in style.css: the name stays where it is when the title comes up under it */
+    #loading h1 {
+      position: absolute; left: 0; right: 0; top: 7vh; margin: 0; text-align: center;
+      font-size: clamp(44px, 9vw, 112px); font-weight: 800; letter-spacing: -0.035em; line-height: 0.9;
+      color: #fbf3e4; text-shadow: 0 2px 0 #b8452a, 0 10px 40px rgba(0, 0, 0, 0.45);
+    }
+    #loading .foot {
+      position: absolute; left: 16px; right: 16px; bottom: clamp(30px, 8vh, 72px);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    /* the hero labels' ochre underline, filling as the boot goes */
+    #loading .bar { width: min(420px, 72vw); height: 3px; background: rgba(251, 243, 228, 0.2); overflow: hidden; }
+    #loading .bar i { display: block; height: 100%; background: #e9a23b; transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.4s ease-out; }
+    #loading .what { margin: 0; min-height: 1.3em; font-size: 15px; text-align: center; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+    #loading.nobar .bar { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="health" hidden><i></i></div>
+  <div id="loading" role="progressbar" aria-label="Laddar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <h1>Dinostaden</h1>
+    <div class="foot">
+      <div class="bar"><i></i></div>
+      <p class="what">Hämtar spelet</p>
+    </div>
+  </div>
+  <div id="title" hidden>
+    <h1>Dinostaden</h1>
+    <button class="pick" data-hero="tjej">Tjej</button>
+    <button class="pick" data-hero="kille">Kille</button>
+    <div class="foot">
+      <div id="menu" class="menu" hidden>
+        <p id="who" class="who" hidden></p>
+        <input id="name-in" class="name" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ditt namn" aria-label="Ditt namn" enterkeyhint="go" hidden>
+        <div id="menu-items" class="row">
+          <button class="item on" type="button" data-act="continue">Fortsätt</button>
+          <button class="item" type="button" data-act="new">Nytt spel</button>
+          <button class="item" type="button" data-act="switch">Byt profil</button>
+        </div>
+        <div id="plist" class="row" hidden></div>
+        <form id="codeform" class="row code" hidden>
+          <input id="code-in" class="name" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DINO-…" aria-label="Profilkod">
+          <button class="item small" type="submit">Hämta</button>
+        </form>
+        <div class="row">
+          <button id="menu-tocode" class="item small" type="button" hidden>Har du en profilkod?</button>
+          <button id="menu-back" class="item small" type="button" hidden>Tillbaka</button>
+        </div>
+        <p id="pcode" class="pcode" hidden></p>
+      </div>
+      <p class="how">Välj med musen eller ← → och Enter</p>
+      <p class="credits" id="credits"></p>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <p id="keys" hidden><span id="goal" hidden></span><span><kbd>W</kbd><kbd>S</kbd> gå</span> <span><kbd>A</kbd><kbd>D</kbd> vrid</span> <span><kbd>Shift</kbd> spring</span> <span><kbd>Q</kbd> vänd</span> <span><kbd>E</kbd><kbd>Högerklick</kbd> sikta</span> <span><kbd>Klick</kbd><kbd>Mellanslag</kbd> skjut</span> <span><kbd>Mus</kbd><kbd>Pilar</kbd><kbd>Två fingrar</kbd> titta</span> <span><kbd>C</kbd> huka</span> <span><kbd>R</kbd> dörr</span> <span><kbd>P</kbd><kbd>Esc</kbd> paus</span> <span><kbd>F</kbd> fasad</span> <span><kbd>M</kbd> musik</span> <span><kbd>L</kbd> eko</span></p>
+  <!-- touch controls (game/touch.js), only on a touch screen -->
+  <div id="touch" hidden>
+    <div id="t-zone"></div>
+    <div id="t-stick"><i id="t-knob"></i></div>
+    <p id="t-hint-l" class="t-hint">Tummen här: gå<br><small>längre ut: spring</small></p>
+    <p id="t-hint-r" class="t-hint"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M4 12h40M4 12l6-6M4 12l6 6M44 12l-6-6M44 12l-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Dra här: titta</p>
+    <div id="t-fire" class="t-btn big" role="button" aria-label="Skjut"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 4v9M24 35v9M4 24h9M35 24h9" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="currentColor"/></svg><span id="t-fire-label">Skjut</span></div>
+    <div id="t-crouch" class="t-btn" role="button" aria-label="Huka"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="29" cy="10" r="5" fill="currentColor"/><path d="M26 18c-3 4-5 8-6 12l11 3-2 10M20 30l-6 3 2 10M25 21l8 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Huka</span></div>
+    <div id="t-door" class="t-btn ctx" role="button" aria-label="Dörren" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 43V7h22v36M8 43h32" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="26" r="2.6" fill="currentColor"/></svg><span id="t-door-label">Stäng</span></div>
+    <div id="t-bike" class="t-btn ctx" role="button" aria-label="Cykeln" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="12" cy="31" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="36" cy="31" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M12 31l7-14h12l5 14M19 17l6 14h-13M31 17l-6 14M16 13h6M29 12h5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="t-bike-label">Cykla</span></div>
+    <div id="t-take" class="t-btn ctx" role="button" aria-label="Ta" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 15c-5-4-14-2-14 9 0 9 7 17 10 17 2 0 2-1 4-1s2 1 4 1c3 0 10-8 10-17 0-11-9-13-14-9z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><path d="M24 15c0-4 2-7 5-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span id="t-take-label">Ta</span></div>
+    <div id="t-pause" class="t-btn small" role="button" aria-label="Paus"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 13v22M31 13v22" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/></svg></div>
+  </div>
+  <div id="rotate" hidden><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="8" y="22" width="28" height="46" rx="4" fill="none" stroke="currentColor" stroke-width="3.5" opacity="0.55"/><rect x="66" y="32" width="46" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M28 14C40 4 62 4 76 18m0 0l-1-9m1 9l-9 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Vrid iPaden</p></div>
+  <div id="paused" class="screen" hidden>
+    <h2>Paus</h2>
+    <button id="resume">Fortsätt</button>
+  </div>
+  <div id="dead" class="screen" hidden>
+    <button id="retry">Försök igen</button>
+    <a class="credits-link" href="/krediter.html" target="_blank" rel="noopener">Erkännanden</a>
+  </div>
+  <div id="won" class="screen" hidden>
+    <h2>Stjärnan!</h2>
+    <p id="won-where"></p>
+    <p id="won-hint" class="small"></p>
+    <button id="again">Spela igen</button>
+    <a class="credits-link" href="/krediter.html" target="_blank" rel="noopener">Erkännanden</a>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

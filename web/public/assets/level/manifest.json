@@ -1,0 +1,1209 @@
+{
+ "glb": "vasterlanggatan.glb",
+ "frame": {
+  "origin": [
+   59.32501,
+   18.07079
+  ],
+  "axes": "x east, y up, z south",
+  "units": "m"
+ },
+ "built": "2026-10-29 12:38",
+ "build_seconds": 209,
+ "variants": {
+  "puts": {
+   "desc": "Blender-puts: pilotens procedurella bottenvåningar, sockel, lyktor, skyltar och markiser",
+   "lighting": [
+    "sol"
+   ],
+   "default_lighting": "sol",
+   "meshes": 26,
+   "triangles": 881247,
+   "drawcalls": 248,
+   "texture_mb": 18.2,
+   "lightmap_mb": {
+    "sol": 108.9
+   },
+   "gpu_mb_total": 127.1
+  },
+  "foto": {
+   "desc": "Fototextur ur Mapillary på bottenvåningarna",
+   "lighting": [
+    "mulet",
+    "sol"
+   ],
+   "default_lighting": "mulet",
+   "meshes": 26,
+   "triangles": 848870,
+   "drawcalls": 271,
+   "texture_mb": 37.2,
+   "lightmap_mb": {
+    "sol": 91.8,
+    "mulet": 91.8
+   },
+   "gpu_mb_total": 129.0
+  }
+ },
+ "variant_rule": "en nod med extras.variant visas bara i den varianten; noder utan variant visas alltid",
+ "lightmaps": {
+  "uv": "TEXCOORD_1 (texture.channel = 1)",
+  "format": "OpenEXR, half float, DWAA; läs med EXRLoader (HalfFloatType) och vänd raderna: EXRLoader ger dem nedifrån och upp, glTF:s V går uppifrån och ned",
+  "colorSpace": "linear",
+  "filter": "LinearFilter, inga mipmaps",
+  "intensity": "Math.PI * albedo_scale[materialnamn] (1 om namnet saknas)",
+  "rule": "för en mesh: välj posten med samma lighting och variant, annars samma lighting och variant null",
+  "albedo_scale": {
+   "plaster": 1.38,
+   "trim": 1.38,
+   "rustic": 1.38,
+   "plinth": 1.4,
+   "stone": 1.4,
+   "door": 1.3
+  },
+  "maps": [
+   {
+    "mesh": "k0_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k0_puts.exr",
+    "size": 1088
+   },
+   {
+    "mesh": "k10_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k10_puts.exr",
+    "size": 704
+   },
+   {
+    "mesh": "k11_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k11_puts.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k12",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k12.exr",
+    "size": 832
+   },
+   {
+    "mesh": "k12_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k12_puts.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k13",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k13.exr",
+    "size": 384
+   },
+   {
+    "mesh": "k16_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k16_puts.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k17",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k17.exr",
+    "size": 768
+   },
+   {
+    "mesh": "k19",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k19.exr",
+    "size": 768
+   },
+   {
+    "mesh": "k2",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k2.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k4_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k4_puts.exr",
+    "size": 704
+   },
+   {
+    "mesh": "k5",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k5.exr",
+    "size": 384
+   },
+   {
+    "mesh": "k8",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_k8.exr",
+    "size": 384
+   },
+   {
+    "mesh": "k8_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_k8_puts.exr",
+    "size": 1216
+   },
+   {
+    "mesh": "lanterns",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_lanterns.exr",
+    "size": 320
+   },
+   {
+    "mesh": "lanterns_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_lanterns_puts.exr",
+    "size": 640
+   },
+   {
+    "mesh": "mid",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_mid.exr",
+    "size": 1600
+   },
+   {
+    "mesh": "mid_puts",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_mid_puts.exr",
+    "size": 576
+   },
+   {
+    "mesh": "ground",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_ground_puts.exr",
+    "size": 960
+   },
+   {
+    "mesh": "ground_mid",
+    "lighting": "sol",
+    "variant": "puts",
+    "file": "lightmaps/lm_sol_ground_mid_puts.exr",
+    "size": 704
+   },
+   {
+    "mesh": "interiors",
+    "lighting": "sol",
+    "variant": null,
+    "file": "lightmaps/lm_sol_interiors.exr",
+    "size": 1088
+   },
+   {
+    "mesh": "k0_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k0_foto.exr",
+    "size": 768
+   },
+   {
+    "mesh": "k10_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k10_foto.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k11_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k11_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "k12_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k12_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "k16_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k16_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "k4_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k4_foto.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k8_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_k8_foto.exr",
+    "size": 960
+   },
+   {
+    "mesh": "lanterns_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_lanterns_foto.exr",
+    "size": 320
+   },
+   {
+    "mesh": "mid_foto",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_mid_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "ground",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_ground_foto.exr",
+    "size": 960
+   },
+   {
+    "mesh": "ground_mid",
+    "lighting": "sol",
+    "variant": "foto",
+    "file": "lightmaps/lm_sol_ground_mid_foto.exr",
+    "size": 704
+   },
+   {
+    "mesh": "k0_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k0_foto.exr",
+    "size": 768
+   },
+   {
+    "mesh": "k10_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k10_foto.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k11_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k11_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "k12",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k12.exr",
+    "size": 832
+   },
+   {
+    "mesh": "k12_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k12_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "k13",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k13.exr",
+    "size": 384
+   },
+   {
+    "mesh": "k16_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k16_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "k17",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k17.exr",
+    "size": 768
+   },
+   {
+    "mesh": "k19",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k19.exr",
+    "size": 768
+   },
+   {
+    "mesh": "k2",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k2.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k4_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k4_foto.exr",
+    "size": 640
+   },
+   {
+    "mesh": "k5",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k5.exr",
+    "size": 384
+   },
+   {
+    "mesh": "k8",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k8.exr",
+    "size": 384
+   },
+   {
+    "mesh": "k8_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_k8_foto.exr",
+    "size": 960
+   },
+   {
+    "mesh": "lanterns",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_lanterns.exr",
+    "size": 320
+   },
+   {
+    "mesh": "lanterns_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_lanterns_foto.exr",
+    "size": 320
+   },
+   {
+    "mesh": "mid",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_mid.exr",
+    "size": 1600
+   },
+   {
+    "mesh": "mid_foto",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_mid_foto.exr",
+    "size": 512
+   },
+   {
+    "mesh": "ground",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_ground.exr",
+    "size": 960
+   },
+   {
+    "mesh": "ground_mid",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_ground_mid.exr",
+    "size": 704
+   },
+   {
+    "mesh": "interiors",
+    "lighting": "mulet",
+    "variant": "foto",
+    "file": "lightmaps/lm_mulet_interiors.exr",
+    "size": 1088
+   }
+  ],
+  "stats": {
+   "sol_k0_puts": {
+    "mean": 0.1423,
+    "median": 0.0762,
+    "max": 2.795,
+    "nan": 0,
+    "used": 0.558
+   },
+   "sol_k10_puts": {
+    "mean": 0.1191,
+    "median": 0.09,
+    "max": 2.63,
+    "nan": 0,
+    "used": 0.673
+   },
+   "sol_k11_puts": {
+    "mean": 0.1282,
+    "median": 0.0836,
+    "max": 2.315,
+    "nan": 0,
+    "used": 0.631
+   },
+   "sol_k12": {
+    "mean": 0.1153,
+    "median": 0.0476,
+    "max": 2.913,
+    "nan": 0,
+    "used": 0.672
+   },
+   "sol_k12_puts": {
+    "mean": 0.065,
+    "median": 0.0329,
+    "max": 13.8,
+    "nan": 0,
+    "used": 0.682
+   },
+   "sol_k13": {
+    "mean": 0.0283,
+    "median": 0.0215,
+    "max": 0.862,
+    "nan": 0,
+    "used": 0.804
+   },
+   "sol_k16_puts": {
+    "mean": 0.2298,
+    "median": 0.1159,
+    "max": 4.864,
+    "nan": 0,
+    "used": 0.628
+   },
+   "sol_k17": {
+    "mean": 0.0309,
+    "median": 0.0247,
+    "max": 1.169,
+    "nan": 0,
+    "used": 0.612
+   },
+   "sol_k19": {
+    "mean": 0.032,
+    "median": 0.0207,
+    "max": 1.368,
+    "nan": 0,
+    "used": 0.678
+   },
+   "sol_k2": {
+    "mean": 0.115,
+    "median": 0.0949,
+    "max": 5.201,
+    "nan": 0,
+    "used": 0.628
+   },
+   "sol_k4_puts": {
+    "mean": 0.1347,
+    "median": 0.093,
+    "max": 2.725,
+    "nan": 0,
+    "used": 0.616
+   },
+   "sol_k5": {
+    "mean": 0.1135,
+    "median": 0.1171,
+    "max": 1.324,
+    "nan": 0,
+    "used": 0.641
+   },
+   "sol_k8": {
+    "mean": 0.2818,
+    "median": 0.1471,
+    "max": 3.328,
+    "nan": 0,
+    "used": 0.48
+   },
+   "sol_k8_puts": {
+    "mean": 0.0646,
+    "median": 0.0368,
+    "max": 4.352,
+    "nan": 0,
+    "used": 0.495
+   },
+   "sol_lanterns": {
+    "mean": 0.091,
+    "median": 0.039,
+    "max": 1.697,
+    "nan": 0,
+    "used": 0.464
+   },
+   "sol_lanterns_puts": {
+    "mean": 0.1351,
+    "median": 0.0631,
+    "max": 2.591,
+    "nan": 0,
+    "used": 0.353
+   },
+   "sol_mid": {
+    "mean": 0.2181,
+    "median": 0.089,
+    "max": 3.383,
+    "nan": 0,
+    "used": 0.317
+   },
+   "sol_mid_puts": {
+    "mean": 0.378,
+    "median": 0.1973,
+    "max": 3.621,
+    "nan": 0,
+    "used": 0.601
+   },
+   "sol_ground_puts": {
+    "mean": 0.2201,
+    "median": 0.1654,
+    "max": 1.262,
+    "nan": 0,
+    "used": 0.754
+   },
+   "sol_ground_mid_puts": {
+    "mean": 0.6345,
+    "median": 0.4553,
+    "max": 2.311,
+    "nan": 0,
+    "used": 0.776
+   },
+   "sol_interiors": {
+    "mean": 0.2353,
+    "median": 0.1928,
+    "max": 4.767,
+    "nan": 0,
+    "used": 0.819
+   },
+   "sol_k0_foto": {
+    "mean": 0.1717,
+    "median": 0.1077,
+    "max": 3.084,
+    "nan": 0,
+    "used": 0.761
+   },
+   "sol_k10_foto": {
+    "mean": 0.1335,
+    "median": 0.1213,
+    "max": 1.958,
+    "nan": 0,
+    "used": 0.47
+   },
+   "sol_k11_foto": {
+    "mean": 0.1364,
+    "median": 0.0962,
+    "max": 1.961,
+    "nan": 0,
+    "used": 0.732
+   },
+   "sol_k12_foto": {
+    "mean": 0.0885,
+    "median": 0.0477,
+    "max": 1.421,
+    "nan": 0,
+    "used": 0.79
+   },
+   "sol_k16_foto": {
+    "mean": 0.1983,
+    "median": 0.0993,
+    "max": 3.658,
+    "nan": 0,
+    "used": 0.686
+   },
+   "sol_k4_foto": {
+    "mean": 0.1338,
+    "median": 0.0938,
+    "max": 1.753,
+    "nan": 0,
+    "used": 0.665
+   },
+   "sol_k8_foto": {
+    "mean": 0.0809,
+    "median": 0.0506,
+    "max": 2.116,
+    "nan": 0,
+    "used": 0.612
+   },
+   "sol_lanterns_foto": {
+    "mean": 0.1888,
+    "median": 0.0707,
+    "max": 2.013,
+    "nan": 0,
+    "used": 0.471
+   },
+   "sol_mid_foto": {
+    "mean": 0.3873,
+    "median": 0.215,
+    "max": 3.273,
+    "nan": 0,
+    "used": 0.626
+   },
+   "sol_ground_foto": {
+    "mean": 0.229,
+    "median": 0.1922,
+    "max": 1.256,
+    "nan": 0,
+    "used": 0.755
+   },
+   "sol_ground_mid_foto": {
+    "mean": 0.6344,
+    "median": 0.4554,
+    "max": 2.305,
+    "nan": 0,
+    "used": 0.776
+   },
+   "mulet_k0_foto": {
+    "mean": 0.0669,
+    "median": 0.0587,
+    "max": 3.543,
+    "nan": 0,
+    "used": 0.759
+   },
+   "mulet_k10_foto": {
+    "mean": 0.0618,
+    "median": 0.057,
+    "max": 1.138,
+    "nan": 0,
+    "used": 0.47
+   },
+   "mulet_k11_foto": {
+    "mean": 0.077,
+    "median": 0.0619,
+    "max": 1.202,
+    "nan": 0,
+    "used": 0.73
+   },
+   "mulet_k12": {
+    "mean": 0.0672,
+    "median": 0.0554,
+    "max": 2.064,
+    "nan": 0,
+    "used": 0.672
+   },
+   "mulet_k12_foto": {
+    "mean": 0.0508,
+    "median": 0.0403,
+    "max": 1.23,
+    "nan": 0,
+    "used": 0.791
+   },
+   "mulet_k13": {
+    "mean": 0.0498,
+    "median": 0.0277,
+    "max": 1.146,
+    "nan": 0,
+    "used": 0.804
+   },
+   "mulet_k16_foto": {
+    "mean": 0.0685,
+    "median": 0.0685,
+    "max": 0.794,
+    "nan": 0,
+    "used": 0.686
+   },
+   "mulet_k17": {
+    "mean": 0.034,
+    "median": 0.0249,
+    "max": 1.141,
+    "nan": 0,
+    "used": 0.612
+   },
+   "mulet_k19": {
+    "mean": 0.0263,
+    "median": 0.02,
+    "max": 0.909,
+    "nan": 0,
+    "used": 0.678
+   },
+   "mulet_k2": {
+    "mean": 0.0528,
+    "median": 0.0495,
+    "max": 0.976,
+    "nan": 0,
+    "used": 0.627
+   },
+   "mulet_k4_foto": {
+    "mean": 0.0474,
+    "median": 0.036,
+    "max": 0.908,
+    "nan": 0,
+    "used": 0.666
+   },
+   "mulet_k5": {
+    "mean": 0.0709,
+    "median": 0.0602,
+    "max": 1.126,
+    "nan": 0,
+    "used": 0.64
+   },
+   "mulet_k8": {
+    "mean": 0.0829,
+    "median": 0.0803,
+    "max": 1.053,
+    "nan": 0,
+    "used": 0.481
+   },
+   "mulet_k8_foto": {
+    "mean": 0.0559,
+    "median": 0.0416,
+    "max": 1.169,
+    "nan": 0,
+    "used": 0.613
+   },
+   "mulet_lanterns": {
+    "mean": 0.0393,
+    "median": 0.0266,
+    "max": 0.749,
+    "nan": 0,
+    "used": 0.462
+   },
+   "mulet_lanterns_foto": {
+    "mean": 0.038,
+    "median": 0.0282,
+    "max": 0.897,
+    "nan": 0,
+    "used": 0.468
+   },
+   "mulet_mid": {
+    "mean": 0.0886,
+    "median": 0.0484,
+    "max": 1.029,
+    "nan": 0,
+    "used": 0.317
+   },
+   "mulet_mid_foto": {
+    "mean": 0.0998,
+    "median": 0.0675,
+    "max": 0.816,
+    "nan": 0,
+    "used": 0.624
+   },
+   "mulet_ground": {
+    "mean": 0.1251,
+    "median": 0.1273,
+    "max": 0.877,
+    "nan": 0,
+    "used": 0.755
+   },
+   "mulet_ground_mid": {
+    "mean": 0.2569,
+    "median": 0.1741,
+    "max": 0.729,
+    "nan": 0,
+    "used": 0.776
+   },
+   "mulet_interiors": {
+    "mean": 0.2384,
+    "median": 0.1946,
+    "max": 4.29,
+    "nan": 0,
+    "used": 0.832
+   },
+   "vertex_int_props": {
+    "mean": 0.2419,
+    "median": 0.0625,
+    "max": 68.525,
+    "seconds": 2.0
+   }
+  },
+  "plan": {
+   "k0_foto": {
+    "size": 768,
+    "area_m2": 643.1,
+    "px_per_m": 20.9,
+    "uv_fill": 0.476,
+    "tier": "lo"
+   },
+   "k0_puts": {
+    "size": 1088,
+    "area_m2": 551.2,
+    "px_per_m": 21.2,
+    "uv_fill": 0.209,
+    "tier": "lo"
+   },
+   "k10_foto": {
+    "size": 640,
+    "area_m2": 224.7,
+    "px_per_m": 20.5,
+    "uv_fill": 0.231,
+    "tier": "lo"
+   },
+   "k10_puts": {
+    "size": 704,
+    "area_m2": 270.2,
+    "px_per_m": 20.5,
+    "uv_fill": 0.229,
+    "tier": "lo"
+   },
+   "k11_foto": {
+    "size": 512,
+    "area_m2": 173.0,
+    "px_per_m": 21.3,
+    "uv_fill": 0.299,
+    "tier": "lo"
+   },
+   "k11_puts": {
+    "size": 640,
+    "area_m2": 196.5,
+    "px_per_m": 21.4,
+    "uv_fill": 0.22,
+    "tier": "lo"
+   },
+   "k12": {
+    "size": 832,
+    "area_m2": 429.1,
+    "px_per_m": 20.3,
+    "uv_fill": 0.257,
+    "tier": "lo"
+   },
+   "k12_foto": {
+    "size": 512,
+    "area_m2": 318.6,
+    "px_per_m": 20.3,
+    "uv_fill": 0.503,
+    "tier": "lo"
+   },
+   "k12_puts": {
+    "size": 640,
+    "area_m2": 260.2,
+    "px_per_m": 20.7,
+    "uv_fill": 0.272,
+    "tier": "lo"
+   },
+   "k13": {
+    "size": 384,
+    "area_m2": 108.3,
+    "px_per_m": 23.6,
+    "uv_fill": 0.41,
+    "tier": "lo"
+   },
+   "k16_foto": {
+    "size": 512,
+    "area_m2": 211.5,
+    "px_per_m": 21.6,
+    "uv_fill": 0.376,
+    "tier": "lo"
+   },
+   "k16_puts": {
+    "size": 640,
+    "area_m2": 240.2,
+    "px_per_m": 21.7,
+    "uv_fill": 0.276,
+    "tier": "lo"
+   },
+   "k17": {
+    "size": 768,
+    "area_m2": 329.2,
+    "px_per_m": 20.5,
+    "uv_fill": 0.235,
+    "tier": "lo"
+   },
+   "k19": {
+    "size": 768,
+    "area_m2": 311.9,
+    "px_per_m": 21.7,
+    "uv_fill": 0.25,
+    "tier": "lo"
+   },
+   "k2": {
+    "size": 640,
+    "area_m2": 227.0,
+    "px_per_m": 21.0,
+    "uv_fill": 0.244,
+    "tier": "lo"
+   },
+   "k4_foto": {
+    "size": 640,
+    "area_m2": 273.2,
+    "px_per_m": 20.8,
+    "uv_fill": 0.288,
+    "tier": "lo"
+   },
+   "k4_puts": {
+    "size": 704,
+    "area_m2": 262.5,
+    "px_per_m": 20.8,
+    "uv_fill": 0.229,
+    "tier": "lo"
+   },
+   "k5": {
+    "size": 384,
+    "area_m2": 111.9,
+    "px_per_m": 22.1,
+    "uv_fill": 0.371,
+    "tier": "lo"
+   },
+   "k8": {
+    "size": 384,
+    "area_m2": 108.6,
+    "px_per_m": 20.1,
+    "uv_fill": 0.297,
+    "tier": "lo"
+   },
+   "k8_foto": {
+    "size": 960,
+    "area_m2": 734.1,
+    "px_per_m": 20.3,
+    "uv_fill": 0.328,
+    "tier": "lo"
+   },
+   "k8_puts": {
+    "size": 1216,
+    "area_m2": 649.3,
+    "px_per_m": 20.8,
+    "uv_fill": 0.191,
+    "tier": "lo"
+   },
+   "lanterns": {
+    "size": 320,
+    "area_m2": 21.7,
+    "px_per_m": 20.1,
+    "uv_fill": 0.086,
+    "tier": "lo"
+   },
+   "lanterns_foto": {
+    "size": 320,
+    "area_m2": 21.7,
+    "px_per_m": 20.1,
+    "uv_fill": 0.086,
+    "tier": "lo"
+   },
+   "lanterns_puts": {
+    "size": 640,
+    "area_m2": 48.5,
+    "px_per_m": 20.8,
+    "uv_fill": 0.051,
+    "tier": "lo"
+   },
+   "hi": {
+    "size": 0,
+    "area_m2": 65851.3,
+    "lightmap": false
+   },
+   "hi_foto": {
+    "size": 0,
+    "area_m2": 14774.5,
+    "lightmap": false
+   },
+   "hi_puts": {
+    "size": 0,
+    "area_m2": 14835.9,
+    "lightmap": false
+   },
+   "mid": {
+    "size": 1600,
+    "area_m2": 6523.7,
+    "px_per_m": 6.0,
+    "uv_fill": 0.092,
+    "tier": "mid"
+   },
+   "mid_foto": {
+    "size": 512,
+    "area_m2": 1407.3,
+    "px_per_m": 6.5,
+    "uv_fill": 0.225,
+    "tier": "mid"
+   },
+   "mid_puts": {
+    "size": 576,
+    "area_m2": 1417.2,
+    "px_per_m": 6.5,
+    "uv_fill": 0.182,
+    "tier": "mid"
+   },
+   "ground": {
+    "size": 960,
+    "area_m2": 1353.5,
+    "px_per_m": 20.6,
+    "uv_fill": 0.623,
+    "tier": "lo"
+   },
+   "ground_mid": {
+    "size": 704,
+    "area_m2": 5043.7,
+    "px_per_m": 6.4,
+    "uv_fill": 0.417,
+    "tier": "mid"
+   },
+   "ground_hi": {
+    "size": 0,
+    "area_m2": 44497.7,
+    "lightmap": false
+   },
+   "interiors": {
+    "size": 1088,
+    "area_m2": 6135.1,
+    "px_per_m": 12.1,
+    "uv_fill": 0.761,
+    "tier": "lo"
+   },
+   "int_props": {
+    "size": 0,
+    "area_m2": 4625.9,
+    "lightmap": false
+   },
+   "int_caps": {
+    "size": 0,
+    "area_m2": 979.7,
+    "lightmap": false
+   }
+  }
+ },
+ "materials": {
+  "note": "Statiska ytor får allt ljus från ljuskartan: inga realtidsljus på dem, metalness 0. Figurerna får solen och himlen nedan. GLB:n har inga normaler (alla ytor är plana): GLTFLoader sätter då flatShading. Noder utan ljuskarta (hi, ground_hi) ligger över kamerans räckvidd eller bakom husen och får realtidsljus.",
+  "envmap": [
+   "glass",
+   "shopglass"
+  ],
+  "photo_emissive": 0.55
+ },
+ "lighting": {
+  "sol": {
+   "sun": {
+    "direction_to_sun": [
+     -0.7417,
+     0.4848,
+     0.4635
+    ],
+    "azimuth_deg": 238.0,
+    "elevation_deg": 29.0,
+    "color": [
+     1.0,
+     0.86,
+     0.7
+    ],
+    "intensity": 4.2,
+    "note": "DirectionalLight: position = target + direction_to_sun * d. Blenders solstyrka i W/m2 = Three.js intensity (physically correct lights)"
+   },
+   "sky": {
+    "kind": "Blender Sky Texture, multiple scattering, styrka 0.32",
+    "zenith": [
+     0.3156,
+     0.6076,
+     1.2241
+    ],
+    "horizon": [
+     2.9541,
+     3.6754,
+     4.2066
+    ],
+    "ground_irradiance_from_sky": 4.5348
+   },
+   "exposure_stops": 0.9,
+   "toneMapping": "AgX",
+   "toneMappingExposure": 1.866
+  },
+  "mulet": {
+   "sun": null,
+   "sky": {
+    "kind": "jämn mulen himmel",
+    "color": [
+     0.8,
+     0.82,
+     0.86
+    ],
+    "strength": 1.0,
+    "zenith": [
+     0.8,
+     0.82,
+     0.86
+    ],
+    "horizon": [
+     0.8,
+     0.82,
+     0.86
+    ],
+    "ground_irradiance_from_sky": 2.6012
+   },
+   "exposure_stops": 1.49,
+   "toneMapping": "AgX",
+   "toneMappingExposure": 2.809,
+   "figures": {
+    "hemisphere_sky": [
+     0.8,
+     0.82,
+     0.86
+    ],
+    "hemisphere_ground": [
+     0.35,
+     0.34,
+     0.32
+    ],
+    "intensity": 3.142
+   }
+  }
+ },
+ "fog": {
+  "type": "Fog (linjär)",
+  "color_sol": [
+   2.9541,
+   3.6754,
+   4.2066
+  ],
+  "color_mulet": [
+   0.8,
+   0.82,
+   0.86
+  ],
+  "near": 30,
+  "far": 75,
+  "note": "far = kortaste sträckan från spelytans kant till där de byggda husen tar slut längs gatorna (cirka 45 m) plus kamerans 7 m och marginal"
+ },
+ "credits": [
+  {
+   "title": "Fasadfoton (bottenvåningar)",
+   "author": "bruno360 2026, graharg 2023",
+   "url": "https://www.mapillary.com",
+   "license": "CC BY-SA 4.0",
+   "note": "Texturerna i phototex/ är härledda ur Mapillary-bilderna och delas under samma licens"
+  },
+  {
+   "title": "Husens fotavtryck, höjder, butiker och entréer",
+   "author": "OpenStreetMap-bidragsgivare",
+   "url": "https://www.openstreetmap.org/copyright",
+   "license": "ODbL 1.0"
+  },
+  {
+   "title": "Texturer: rock_tile_floor, cobblestone_floor_08, painted_plaster_wall, plastered_wall, granite_tile_03, rough_pine_door, clay_roof_tiles",
+   "author": "Charlotte Baglioni, Rob Tuytel, Amal Kumar, Dimitrios Savva (Poly Haven)",
+   "url": "https://polyhaven.com",
+   "license": "CC0"
+  }
+ ],
+ "photo_houses": [
+  40287801,
+  40287803,
+  41075897,
+  41075898,
+  41078584,
+  1097711805,
+  1097711807,
+  1097711816,
+  1097711820,
+  1097711831,
+  1097711832,
+  1097711833,
+  1097711834,
+  1097711835
+ ],
+ "interiors": {
+  "meshes": [
+   "interiors",
+   "int_props",
+   "int_caps"
+  ],
+  "count": 20,
+  "rooms": 20,
+  "faces": 530,
+  "prop_faces": 32082,
+  "cap_faces": 353,
+  "lamps": 121,
+  "note": "interiors: rummens golv och väggar i en mesh med ljuskarta (delad av båda fasaderna). int_props: möbler, dörrblad och lampor, ljuset bakat i vertexfärgerna (COLOR_0 = färg x irradians x albedo_scale), visas oupplyst. int_caps: väggarnas snittyta i takhöjd, ingen ljuskarta, syns bara när huset är bortskuret (level.js setInside). Taken och lamporna finns bara i bakningen."
+ }
+}

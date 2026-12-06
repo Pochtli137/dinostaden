@@ -1,0 +1,390 @@
+// The island's hills (Kim 2026-10-31: "backar och kullar som i Gamla stan").
+//
+// The game stays flat: nav, walls, hiding, the camera's rules and every
+// position live on y = 0 as before. Only the picture rises. Every vertex is
+// lifted in the vertex shader by the ground under it, read from a small
+// two-channel texture built by tools/terrain/build_terrain.py:
+//   r  the ground: the street surface, under the houses too;
+//   g  the house: in and near a house one height for it (the median street
+//      in front of it), away from houses the ground.
+// City meshes (the materials addDitherHole patched) blend from r at street
+// level to g by 3.5 m up, so a facade's foot follows the slope of the street
+// and its windows stay level. Everything else (people, dinosaurs, effects)
+// rides on r. At render the camera and the lights are lifted the same way
+// (lift/unlift round renderer.render in main.js), so near her the view is
+// what it was on the flat island and the streets climb away from her.
+import * as THREE from 'three';
+import { versioned } from './versions.js';
+
+// The pavements' kerbs (Kim 2026-11-21, tools/utseende/build_sidewalks.py):
+// a signed distance to the pavement's edge, 0.5 m a texel. What rides on the
+// ground (her, the people, the dinosaurs, beacons) steps up uCurbH on it;
+// the city's meshes do not (the pavement is its own mesh in dressing.js).
+const _curb0 = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
+_curb0.needsUpdate = true;
+export const TERRAIN = {
+  uTerr: { value: null },
+  uTerrXf: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uCurb: { value: _curb0 },
+  uCurbXf: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uCurbH: { value: 0 },
+};
+// Flat ground: what the shader samples on an area without a height model
+// (TERRAIN.uTerr is global, and a texture left from the last area clamps
+// to its edge texels: the same fault put the water through the streets,
+// 2026-11-20).
+const _flat = new THREE.DataTexture(new Uint16Array([0, 0]), 1, 1, THREE.RGFormat, THREE.HalfFloatType);
+_flat.needsUpdate = true;
+TERRAIN.uTerr.value = _flat;
+let data = null;   // { x0, z0, cell, w, h, base: Float32Array, top: Float32Array, max }
+let curb = null;   // { x0, z0, cell, w, h, v: Uint8Array, zero, per, h: kerb height }
+
+// ------------------------------------------------------------ the shader side
+const LIFT_GLSL = `
+#ifdef TERRAIN
+uniform sampler2D uTerr;
+uniform vec4 uTerrXf;
+uniform sampler2D uCurb;
+uniform vec4 uCurbXf;
+uniform float uCurbH;
+float terrainLift(vec3 w) {
+  vec2 bt = textureLod(uTerr, (w.xz - uTerrXf.xy) * uTerrXf.zw, 0.0).rg;
+#ifdef TERRAIN_CITY
+  return mix(bt.r, bt.g, smoothstep(0.15, 3.5, w.y));
+#else
+  float sd = (textureLod(uCurb, (w.xz - uCurbXf.xy) * uCurbXf.zw, 0.0).r * 255.0 - 128.0) / 100.0;
+  return bt.r + uCurbH * smoothstep(-0.05, 0.05, sd);
+#endif
+}
+#endif
+`;
+let chunksPatched = false;
+function patchChunks() {
+  if (chunksPatched) return;
+  chunksPatched = true;
+  const C = THREE.ShaderChunk;
+  C.common = C.common + LIFT_GLSL;
+  C.project_vertex = C.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',
+    '#ifdef TERRAIN\n\t{ vec4 tw = modelMatrix * mvPosition; tw.y += terrainLift(tw.xyz); mvPosition = viewMatrix * tw; }\n#else\n\tmvPosition = modelViewMatrix * mvPosition;\n#endif');
+  C.worldpos_vertex = C.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;',
+    'worldPosition = modelMatrix * worldPosition;\n\t#ifdef TERRAIN\n\tworldPosition.y += terrainLift(worldPosition.xyz);\n\t#endif');
+  const S = THREE.ShaderLib.sprite;
+  S.vertexShader = S.vertexShader.replace('vec4 mvPosition = modelViewMatrix[ 3 ];',
+    '#ifdef TERRAIN\n\tvec4 mvPosition = viewMatrix * vec4(modelMatrix[3].xyz + vec3(0.0, terrainLift(modelMatrix[3].xyz), 0.0), 1.0);\n#else\n\tvec4 mvPosition = modelViewMatrix[ 3 ];\n#endif');
+}
+patchChunks();
+
+// City materials: the ones addDitherHole patched, and the street signs.
+const isCity = (m) => !!(m.userData.dither || m.userData.terrCity);
+
+// A material drawn on the hills: its program gets TERRAIN (and TERRAIN_CITY
+// when addDitherHole has marked it, read at compile so the order of the two
+// patches does not matter) and the shared uniforms.
+// (a WeakSet, not userData: a clone copies userData but not the hook)
+const done = new WeakSet();
+export function terrainize(mat) {
+  if (!mat || done.has(mat)) return;
+  done.add(mat);
+  const prev = mat.onBeforeCompile;
+  const hook = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    sh.uniforms.uTerr = TERRAIN.uTerr;
+    sh.uniforms.uTerrXf = TERRAIN.uTerrXf;
+    sh.uniforms.uCurb = TERRAIN.uCurb;
+    sh.uniforms.uCurbXf = TERRAIN.uCurbXf;
+    sh.uniforms.uCurbH = TERRAIN.uCurbH;
+    let vs = sh.vertexShader;
+    if (mat.isShaderMaterial && !mat.isRawShaderMaterial) {
+      // a hand-written shader: its model-view product through the lift
+      const helper = '#ifdef TERRAIN\nvec4 tLiftMV(vec3 p) { vec4 w = modelMatrix * vec4(p, 1.0); w.y += terrainLift(w.xyz); return viewMatrix * w; }\n#endif\n';
+      vs = vs.replace(/modelViewMatrix\s*\*\s*vec4\(\s*position\s*,\s*1\.0\s*\)/g, 'tLiftMV(position)');
+      vs = vs.includes('#include <common>') ? vs.replace('#include <common>', '#include <common>\n' + helper) : LIFT_GLSL + helper + vs;
+    }
+    sh.vertexShader = '#define TERRAIN\n' + (isCity(mat) ? '#define TERRAIN_CITY\n' : '') + vs;
+  };
+  if (prev && prev.__dither) hook.__dither = true;
+  mat.onBeforeCompile = hook;
+  const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.customProgramCacheKey = () => prevKey() + (isCity(mat) ? '|terrC' : '|terr');
+  mat.needsUpdate = true;
+}
+
+// Shadow casters draw their depth with a lifted depth material (three's own
+// is internal and would cast from the flat island).
+const depthMats = new Map();
+function depthFor(m) {
+  const key = m && m.alphaTest > 0 && m.map ? m.uuid : '';
+  let d = depthMats.get(key);
+  if (!d) {
+    d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    if (key) { d.map = m.map; d.alphaTest = m.alphaTest; }
+    terrainize(d);
+    depthMats.set(key, d);
+  }
+  return d;
+}
+
+// Every material in the scene onto the hills. Subtrees marked
+// userData.terrSkip (the city's tiles, patched as they load) are passed by.
+export function sweep(o) {
+  if (!data || o.userData.terrSkip) return;   // flat island (?backar=0, no terrain.json): materials untouched
+  const m = o.material;
+  if (m) {
+    if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
+    if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
+  }
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) sweep(c[i]);
+}
+
+// ------------------------------------------------------------ the CPU side
+// Back to flat, the kerbs too: before another area's height model, and for an
+// area without one (city.js CityLevel.dispose and load).
+export function resetTerrain() {
+  const t = TERRAIN.uTerr.value;
+  if (t && t !== _flat) t.dispose();
+  TERRAIN.uTerr.value = _flat;
+  TERRAIN.uTerrXf.value.set(0, 0, 0, 0);
+  const c = TERRAIN.uCurb.value;
+  if (c && c !== _curb0) c.dispose();
+  TERRAIN.uCurb.value = _curb0;
+  TERRAIN.uCurbXf.value.set(0, 0, 1, 1);
+  TERRAIN.uCurbH.value = 0;
+  data = null;
+  curb = null;
+}
+
+export async function loadTerrain(base) {
+  resetTerrain();
+  const meta = await fetch(base + 'terrain.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!meta) return null;
+  const buf = await fetch(base + meta.bin).then((r) => r.arrayBuffer());
+  const raw = new Uint16Array(buf);
+  const n = meta.w * meta.h, s = meta.scale, o = meta.offset;
+  const base_ = new Float32Array(n), top = new Float32Array(n);
+  const half = new Uint16Array(2 * n);
+  let max = 0;
+  for (let i = 0; i < n; i++) {
+    const b = raw[2 * i] * s + o, t = raw[2 * i + 1] * s + o;
+    base_[i] = b; top[i] = t;
+    half[2 * i] = THREE.DataUtils.toHalfFloat(b);
+    half[2 * i + 1] = THREE.DataUtils.toHalfFloat(t);
+    if (b > max) max = b;
+    if (t > max) max = t;
+  }
+  const tex = new THREE.DataTexture(half, meta.w, meta.h, THREE.RGFormat, THREE.HalfFloatType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  // texel centres: cell i covers [x0 + i*cell, x0 + (i+1)*cell)
+  const W = meta.w * meta.cell, H = meta.h * meta.cell;
+  TERRAIN.uTerr.value = tex;
+  TERRAIN.uTerrXf.value.set(meta.x0, meta.z0, 1 / W, 1 / H);
+  data = { x0: meta.x0, z0: meta.z0, cell: meta.cell, w: meta.w, h: meta.h, base: base_, top, max, source: meta.source };
+  return data;
+}
+
+export const terrainData = () => data;
+
+function bilinear(a, x, z) {
+  if (!data) return 0;
+  const fx = (x - data.x0) / data.cell - 0.5, fz = (z - data.z0) / data.cell - 0.5;
+  const i0 = Math.max(0, Math.min(data.w - 1, Math.floor(fx))), j0 = Math.max(0, Math.min(data.h - 1, Math.floor(fz)));
+  const i1 = Math.min(data.w - 1, i0 + 1), j1 = Math.min(data.h - 1, j0 + 1);
+  const tx = Math.max(0, Math.min(1, fx - i0)), tz = Math.max(0, Math.min(1, fz - j0));
+  const w = data.w;
+  const a0 = a[j0 * w + i0] * (1 - tx) + a[j0 * w + i1] * tx;
+  const a1 = a[j1 * w + i0] * (1 - tx) + a[j1 * w + i1] * tx;
+  return a0 * (1 - tz) + a1 * tz;
+}
+// The ground under (x, z).
+export const groundAt = (x, z) => bilinear(data ? data.base : null, x, z);
+
+// The kerbs: meta is sidewalks.json's sdf with kerb_h. On the flat island
+// (?backar=0) nothing is lifted, so the pavements are not either.
+export async function loadCurb(base, meta, kerbH) {
+  if (!data || !meta) return null;
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = versioned(base + meta.file); });
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const rgba = g.getImageData(0, 0, img.width, img.height).data;
+  const v = new Uint8Array(img.width * img.height);
+  for (let i = 0; i < v.length; i++) v[i] = rgba[4 * i];
+  const tex = new THREE.DataTexture(v, img.width, img.height, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  curb = { x0: meta.x0, z0: meta.z0, cell: meta.cell, w: img.width, h: img.height, v, zero: meta.zero ?? 128, per: meta.per_m ?? 100, kh: kerbH };
+  TERRAIN.uCurb.value = tex;
+  TERRAIN.uCurbXf.value.set(meta.x0, meta.z0, 1 / (img.width * meta.cell), 1 / (img.height * meta.cell));
+  TERRAIN.uCurbH.value = kerbH;
+  return curb;
+}
+// How far what walks at (x, z) is lifted by a kerb (0 off the pavements).
+export function curbAt(x, z) {
+  const c = curb;
+  if (!c) return 0;
+  const fx = (x - c.x0) / c.cell - 0.5, fz = (z - c.z0) / c.cell - 0.5;
+  const i0 = Math.floor(fx), j0 = Math.floor(fz);
+  if (i0 < 0 || j0 < 0 || i0 + 1 >= c.w || j0 + 1 >= c.h) return 0;
+  const tx = fx - i0, tz = fz - j0, w = c.w, v = c.v;
+  const a = (v[j0 * w + i0] * (1 - tx) + v[j0 * w + i0 + 1] * tx) * (1 - tz) + (v[(j0 + 1) * w + i0] * (1 - tx) + v[(j0 + 1) * w + i0 + 1] * tx) * tz;
+  const sd = (a - c.zero) / c.per, k = Math.max(0, Math.min(1, (sd + 0.05) / 0.1));
+  return c.kh * k * k * (3 - 2 * k);
+}
+// What a city vertex at flat height y is lifted by (the shader's rule).
+export function liftAt(x, y, z) {
+  if (!data) return 0;
+  const b = bilinear(data.base, x, z), t = bilinear(data.top, x, z);
+  const k = Math.max(0, Math.min(1, (y - 0.15) / 3.35));
+  return b + (t - b) * k * k * (3 - 2 * k);
+}
+
+// ------------------------------------------------------------ render time
+// Lift the camera by `by` (the ground under her, smoothed) and every light by
+// the ground under it; unlift() puts them back so the game's logic keeps the
+// flat positions. Three culls an object by its flat bounds, which on a hill
+// lie under the lifted camera's view (the floodlight by Storkyrkan vanished,
+// 2026-10-31): every object outside the city's tiles is tested here with its
+// bounds lifted, and one in view is drawn without three's own test.
+const saved = [], unculled = [];
+const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sphere = new THREE.Sphere();
+function cullLifted(o) {
+  if (!o.visible || o.userData.terrSkip) return;
+  if (o.isLight && !o.isHemisphereLight && !o.isAmbientLight) {
+    const d = o.isDirectionalLight ? saved[0][1] : groundAt(o.position.x, o.position.z);
+    o.position.y += d;
+    saved.push([o, d]);
+    if (o.target && o.target.parent == null) { o.target.position.y += d; o.target.updateMatrixWorld(); saved.push([o.target, d]); }
+    o.updateMatrixWorld();
+  } else if (o.frustumCulled && o.geometry) {
+    // the sphere three's Frustum.intersectsObject would use
+    if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); _sphere.copy(o.boundingSphere); }
+    else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); _sphere.copy(o.geometry.boundingSphere); }
+    _sphere.applyMatrix4(o.matrixWorld);
+    _sphere.center.y += groundAt(_sphere.center.x, _sphere.center.z);
+    if (_frustum.intersectsSphere(_sphere)) { o.frustumCulled = false; unculled.push(o); }
+  }
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) cullLifted(c[i]);
+}
+// (true when it made the scene's matrices: game/render.js then keeps the draws from making them again)
+export function lift(scene, camera, by) {
+  saved.length = 0;
+  unculled.length = 0;
+  if (!data) return false;
+  camera.position.y += by;
+  camera.updateMatrixWorld();
+  saved.push([camera, by]);
+  scene.updateMatrixWorld();
+  _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  cullLifted(scene);
+  return true;
+}
+export function unlift() {
+  for (const [o, d] of saved) { o.position.y -= d; o.updateMatrixWorld(); }
+  for (const o of unculled) o.frustumCulled = true;
+  saved.length = 0;
+  unculled.length = 0;
+}
+
+// ------------------------------------------------------------ city geometry
+// A city mesh's long triangles split until no edge is over `max` metres in
+// the world (a 50 m street triangle cannot follow a hill, and a facade needs
+// a vertex at the 3.5 m where the blend ends). Edges are cut at their
+// midpoints only, so two triangles sharing an edge cut it at the same points.
+export function subdivideLong(mesh, max = 2.0) {
+  const g = mesh.geometry, pos = g.attributes.position;
+  // (the city's meshes carry one material each, one per glTF primitive)
+  if (g.groups.length > 1 || g.morphAttributes.position) return false;
+  const e = mesh.matrixWorld.elements;
+  const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
+  const idx = g.index ? g.index.array : null;
+  const nt = idx ? idx.length / 3 : pos.count / 3;
+  const m2 = max * max;
+  // positions in metres, as floats (the tiles are quantised)
+  const n0 = pos.count;
+  let P = new Float32Array(n0 * 3);
+  for (let i = 0; i < n0; i++) { P[3 * i] = pos.getX(i) * sx; P[3 * i + 1] = pos.getY(i) * sy; P[3 * i + 2] = pos.getZ(i) * sz; }
+  const d2 = (a, b) => { const x = P[3 * a] - P[3 * b], y = P[3 * a + 1] - P[3 * b + 1], z = P[3 * a + 2] - P[3 * b + 2]; return x * x + y * y + z * z; };
+  let any = false;
+  for (let t = 0; t < nt && !any; t++) {
+    const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2;
+    if (d2(a, b) > m2 || d2(b, c) > m2 || d2(c, a) > m2) any = true;
+  }
+  if (!any) return false;
+  // every attribute as plain floats in growable typed arrays
+  const names = Object.keys(g.attributes);
+  const comps = names.map((n) => g.attributes[n].itemSize);
+  let cap = n0 * 2 + 64;
+  let cols = names.map((n, q) => {
+    const a = g.attributes[n], k = comps[q], out = new Float32Array(cap * k);
+    for (let i = 0; i < n0; i++) for (let j = 0; j < k; j++) out[i * k + j] = a.getComponent(i, j);
+    return out;
+  });
+  { const np = new Float32Array(cap * 3); np.set(P); P = np; }
+  const grow = () => {
+    cap *= 2;
+    cols = cols.map((c) => { const o = new Float32Array(cap * (c.length / (cap / 2))); o.set(c); return o; });
+    const np = new Float32Array(cap * 3); np.set(P); P = np;
+  };
+  let count = n0;
+  const mid = new Map();
+  const midpoint = (i, j) => {
+    const key = i < j ? i * 67108864 + j : j * 67108864 + i;
+    let r = mid.get(key);
+    if (r === undefined) {
+      if (count >= cap) grow();
+      r = count++;
+      for (let q = 0; q < cols.length; q++) { const c = cols[q], k = comps[q]; for (let j2 = 0; j2 < k; j2++) c[r * k + j2] = (c[i * k + j2] + c[j * k + j2]) / 2; }
+      for (let j2 = 0; j2 < 3; j2++) P[3 * r + j2] = (P[3 * i + j2] + P[3 * j + j2]) / 2;
+      mid.set(key, r);
+    }
+    return r;
+  };
+  let out = new Uint32Array(Math.max(64, nt * 3 * 2)), on = 0;
+  const push = (a, b, c) => { if (on + 3 > out.length) { const o = new Uint32Array(out.length * 2); o.set(out); out = o; } out[on++] = a; out[on++] = b; out[on++] = c; };
+  const split = (a, b, c, depth) => {
+    const ab = d2(a, b), bc = d2(b, c), ca = d2(c, a);
+    const L = Math.max(ab, bc, ca);
+    if (L <= m2 || depth > 12) { push(a, b, c); return; }
+    if (L === ab) { const d = midpoint(a, b); split(a, d, c, depth + 1); split(d, b, c, depth + 1); }
+    else if (L === bc) { const d = midpoint(b, c); split(a, b, d, depth + 1); split(a, d, c, depth + 1); }
+    else { const d = midpoint(c, a); split(a, b, d, depth + 1); split(d, b, c, depth + 1); }
+  };
+  for (let t = 0; t < nt; t++) split(idx ? idx[3 * t] : 3 * t, idx ? idx[3 * t + 1] : 3 * t + 1, idx ? idx[3 * t + 2] : 3 * t + 2, 0);
+  const ng = new THREE.BufferGeometry();
+  names.forEach((n, q) => ng.setAttribute(n, new THREE.BufferAttribute(cols[q].slice(0, count * comps[q]), comps[q])));
+  ng.setIndex(new THREE.BufferAttribute(count > 65535 ? out.slice(0, on) : Uint16Array.from(out.subarray(0, on)), 1));
+  ng.userData = g.userData;
+  mesh.geometry = ng;
+  g.dispose();
+  return true;
+}
+// The city mesh's bounding sphere moved up by the lift at its centre and
+// grown by how much the lift varies over it, so frustum culling holds with
+// the lifted picture.
+export function liftBounds(mesh) {
+  if (!data) return;
+  const g = mesh.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  const s = g.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
+  const r = s.radius, cx = s.center.x, cz = s.center.z;
+  let lo = Infinity, hi = -Infinity;
+  for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [0.7 * r, 0.7 * r], [-0.7 * r, 0.7 * r], [0.7 * r, -0.7 * r], [-0.7 * r, -0.7 * r]]) {
+    for (const v of [groundAt(cx + dx, cz + dz), bilinear(data.top, cx + dx, cz + dz)]) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  }
+  // back into the mesh's own frame (the tiles' nodes carry the quantisation scale)
+  const inv = mesh.matrixWorld.clone().invert();
+  const c = s.center.clone(); c.y += (lo + hi) / 2;
+  c.applyMatrix4(inv);
+  const e = mesh.matrixWorld.elements;
+  const scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
+  g.boundingSphere.center.copy(c);
+  g.boundingSphere.radius = (r + (hi - lo) / 2 + 0.5) / scale;
+}

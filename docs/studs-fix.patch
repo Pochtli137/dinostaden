@@ -1,0 +1,191 @@
+diff --git a/tools/anims/build_clips.py b/tools/anims/build_clips.py
+index ca24abc..0215c2d 100644
+--- a/tools/anims/build_clips.py
++++ b/tools/anims/build_clips.py
+@@ -241,6 +241,119 @@ def ik_lift(hero, chans, shoes, loop):
+     return lifts
+ 
+ 
++# Running reshaped (docs/studs.md). UAL1's Jog_Fwd_Loop is a bound: the hips travel 24.5 cm up and down, both
++# feet are off the ground most of the cycle and each step is 2.85 m long (ground speed 6.1 m/s at 129 steps/min).
++# The game runs her at 5 m/s, so it played the clip at 0.82: 105 steps/min with a 25 cm bounce, which reads as
++# hopping, not running. Sprint_Loop is the same in kind (14.6 cm, 3.1 m steps, played at 0.81). Each is reshaped
++# here into a run that fits the game's speeds: the feet keep their heights, their path relative to the hips is
++# shortened along the run by `stride` (the leg bent to it with two-bone IK, the foot's rotation kept), and the
++# hips' vertical travel is scaled by `bob` around a height `anchor` of the way from its mean to its top (held low
++# enough that each leg still reaches its foot). measure.py then finds the new ground speeds and the game plays the
++# clips faster: jog at about 1.27 (164 steps/min, 1.8 m steps, 10 cm bounce), sprint at about 1.04
++# (187 steps/min, 2.4 m steps, 8.5 cm), both measured.
++RESHAPE = {'Jog_Fwd_Loop': {'stride': 0.6, 'bob': 0.36, 'anchor': 0.5},
++           'Sprint_Loop': {'stride': 0.765, 'bob': 0.55, 'anchor': 0.5}}
++
++
++def reshape_run(hero, chans, src, loop):
++    """Shorten the stride and flatten the hips' bounce of a running clip (RESHAPE), in place. Resamples pelvis
++    and legs at IK_RATE. Returns (bounce before, bounce after, longest leg reach used / leg length)."""
++    cfg = RESHAPE.get(src)
++    if not cfg:
++        return None
++    dur = max(float(v[0][-1]) for b in chans.values() for v in b.values())
++    td = np.linspace(0, dur, int(round(dur * IK_RATE)) + 1)
++    T, R, S = local_pose(hero, chans, td)
++    W = hero.world(T, R, S)
++    Rw = world_rotations(hero, R)
++    pel = hero.index['pelvis']
++    P = W[:, pel, :3, 3]
++    legs = {}
++    for side in ('l', 'r'):
++        th, ca, fo = (hero.index[f'{b}_{side}'] for b in ('thigh', 'calf', 'foot'))
++        legs[side] = (th, ca, fo, W[:, th, :3, 3].copy(), W[:, ca, :3, 3].copy(), W[:, fo, :3, 3].copy())
++    # the run's axis: the ankles' main horizontal sweep relative to the hips
++    rel = np.concatenate([legs[s][5] - P for s in legs])[:, [0, 2]]
++    rel = rel - rel.mean(0)
++    ax2 = np.linalg.svd(rel, full_matrices=False)[2][0]
++    fwd = np.array([ax2[0], 0.0, ax2[1]])
++    # ankle targets: same height, the along-run offset from the hips scaled by `stride`
++    tgt = {}
++    for s, (th, ca, fo, H, K, A) in legs.items():
++        along = np.sum((A - P) * fwd, 1, keepdims=True)
++        tgt[s] = A - (1 - cfg['stride']) * along * fwd
++    # the hips' height: the bounce scaled around its mean, but never so high that a leg cannot reach its target
++    y = P[:, 1]
++    c = y.mean() + cfg.get('anchor', 0.0) * (y.max() - y.mean())
++    want = c + cfg['bob'] * (y - c)
++    cap = np.full(len(td), np.inf)
++    for s, (th, ca, fo, H, K, A) in legs.items():
++        L = np.linalg.norm(K - H, axis=1) + np.linalg.norm(A - K, axis=1)
++        d = tgt[s] - H                      # hip to target at the original hip height
++        horiz2 = d[:, 0] ** 2 + d[:, 2] ** 2
++        reach = 0.985 * L
++        # largest hip rise dy with |d - (0, dy, 0)| <= reach:  dy <= d_y + sqrt(reach^2 - horiz^2)
++        cap = np.minimum(cap, y + d[:, 1] + np.sqrt(np.maximum(reach ** 2 - horiz2, 0)) - y)
++    lift = np.minimum(want - y, cap)
++    if loop:
++        lift[-1] = lift[0]
++    # smooth the lift (cyclic, ~25 ms) so a capped key does not jerk
++    k = max(1, int(0.025 * IK_RATE))
++    ker = np.ones(2 * k + 1) / (2 * k + 1)
++    if loop:
++        ext = np.concatenate([lift[-k - 1:-1], lift, lift[1:k + 1]])
++        lift = np.convolve(ext, ker, 'valid')
++        lift[-1] = lift[0]
++    lift = np.minimum(lift, cap)            # smoothing must not lift a hip past its standing leg's reach
++    dW = np.stack([np.zeros_like(lift), lift, np.zeros_like(lift)], 1)
++    # into the pelvis translation track (the parent's frame)
++    par = hero.parent[pel]
++    Minv = np.linalg.inv(W[:, par, :3, :3])
++    T[:, pel] = T[:, pel] + np.einsum('fij,fj->fi', Minv, dW)
++    chans['pelvis']['translation'] = (td.copy(), T[:, pel].copy())
++    if 'rotation' in chans['pelvis']:
++        chans['pelvis']['rotation'] = (td.copy(), qcontinuous(qnorm(R[:, pel])))
++    # legs: two-bone IK from the moved hip to the target, knee kept in its plane, foot's world rotation kept
++    worst = 0.0
++    for s, (th, ca, fo, H, K, A) in legs.items():
++        H2 = H + dW
++        A2 = tgt[s]
++        L1 = np.linalg.norm(K - H, axis=1)
++        L2 = np.linalg.norm(A - K, axis=1)
++        a = A2 - H2
++        dist = np.linalg.norm(a, axis=1)
++        worst = max(worst, float((dist / (L1 + L2)).max()))
++        d = np.clip(dist, np.abs(L1 - L2) + 1e-4, L1 + L2 - 1e-4)
++        ah = a / dist[:, None]
++        # the knee's side: its own bend where the leg is bent, the run's forward where it is nearly straight
++        # (there the bend is a few mm and its direction flips from key to key)
++        ao = (A - H) / np.linalg.norm(A - H, axis=1, keepdims=True)
++        bend = (K - H) - np.sum((K - H) * ao, 1, keepdims=True) * ao
++        bl = np.linalg.norm(bend, axis=1, keepdims=True)
++        wgt = np.clip(bl / 0.06, 0, 1)
++        kf = fwd if np.sum(bend @ fwd) >= 0 else -fwd          # knees bend forward
++        pole = wgt * bend / np.maximum(bl, 1e-9) + (1 - wgt) * kf
++        pole = pole - np.sum(pole * ah, 1, keepdims=True) * ah
++        ph = pole / np.linalg.norm(pole, axis=1, keepdims=True)
++        cos_a = np.clip((L1 ** 2 + d ** 2 - L2 ** 2) / (2 * L1 * d), -1, 1)
++        K2 = H2 + L1[:, None] * (cos_a[:, None] * ah + np.sqrt(1 - cos_a ** 2)[:, None] * ph)
++        A3 = H2 + d[:, None] * ah
++        q1 = qbetween(K - H, K2 - H2)
++        thigh_w = qmul(q1, Rw[:, th])
++        q2 = qbetween(qrotate(q1, A - K), A3 - K2)
++        calf_w = qmul(q2, qmul(q1, Rw[:, ca]))
++        R[:, th] = qmul(qinv(Rw[:, hero.parent[th]]), thigh_w)
++        R[:, ca] = qmul(qinv(thigh_w), calf_w)
++        R[:, fo] = qmul(qinv(calf_w), Rw[:, fo])
++        for b in (th, ca, fo):
++            vals = qcontinuous(qnorm(R[:, b]))
++            if loop:
++                vals[-1] = vals[0]
++            chans[hero.names[b]]['rotation'] = (td.copy(), vals)
++    y2 = y + lift
++    return float(y.max() - y.min()), float(y2.max() - y2.min()), worst
++
++
+ def lower_or_upper(hero, ue):
+     """'lower' for root, pelvis and legs, 'upper' for spine_01 and its descendants."""
+     i = hero.index[ue]
+@@ -365,6 +478,10 @@ def build(name):
+         else:
+             dy = c_idle
+         chans = retarget(hero, ual, src, loop, k, dy)
++        rs = reshape_run(hero, chans, src, loop)
++        if rs:
++            print(f'  {game:13s} reshaped: hips bounce {rs[0] * 100:.1f} -> {rs[1] * 100:.1f} cm, '
++                  f'longest reach {rs[2] * 100:.1f} % of the leg')
+         if src in IK_CLIPS:
+             lifts = ik_lift(hero, chans, shoes, loop)
+             print(f'  {game:13s} IK lift at 120/s: left {lifts["l"] * 100:.2f} cm, right {lifts["r"] * 100:.2f} cm')
+diff --git a/tools/anims/build_people_clips.py b/tools/anims/build_people_clips.py
+index 3c0f568..55f8b6e 100644
+--- a/tools/anims/build_people_clips.py
++++ b/tools/anims/build_people_clips.py
+@@ -65,6 +65,10 @@ def build(sex):
+         tp, c = corr[src]
+         dy = (lambda tp, c: (lambda times: np.interp(times, tp, c)))(tp, c)
+         chans = bc.retarget(hero, ual, src, loop, k, dy)
++        rs = bc.reshape_run(hero, chans, src, loop)          # the run without the bound (docs/studs.md)
++        if rs:
++            print(f'  {sex} {game:12s} reshaped: hips bounce {rs[0] * 100:.1f} -> {rs[1] * 100:.1f} cm, '
++                  f'longest reach {rs[2] * 100:.1f} % of the leg')
+         if src in bc.IK_CLIPS:
+             lifts = bc.ik_lift(hero, chans, shoes, loop)
+             print(f'  {sex} {game:12s} IK lift: left {lifts["l"] * 100:.2f} cm, right {lifts["r"] * 100:.2f} cm')
+diff --git a/web/src/hero.js b/web/src/hero.js
+index fc7cac0..de53ccb 100644
+--- a/web/src/hero.js
++++ b/web/src/hero.js
+@@ -209,8 +209,8 @@ export class Hero {
+     const ts = {
+       idle: 1,
+       walk: dir * clamp(s / this.sp.walk, 0.25, 1.8),
+-      jog: dir * clamp(s / this.sp.jog, 0.55, 1.2),
+-      sprint: dir * clamp(s / this.sp.sprint, 0.6, 1.1),
++      jog: dir * clamp(s / this.sp.jog, 0.55, 1.6),   // reshaped run clips play at about 1.27 (docs/studs.md)
++      sprint: dir * clamp(s / this.sp.sprint, 0.6, 1.4),
+     };
+     const hitW = this.hitT > 0 ? Math.min(1, this.hitT / 0.15) * 0.85 : 0;
+     const ov = Math.max(hitW, this.deathW, this.pickupW);
+diff --git a/web/src/people.js b/web/src/people.js
+index 2897621..d419943 100644
+--- a/web/src/people.js
++++ b/web/src/people.js
+@@ -916,8 +916,19 @@ class Person {
+     if (this.state === 'startle') clip = 'startle';
+     else if (this.state === 'cower' || this.state === 'hide') clip = 'crouch';
+     else if (this.speed > 0.3 || want > 0.3) {
+-      if (this.state === 'flee' && this.kind !== 'elderly') clip = this.speed > 6.5 ? 'sprint' : 'jog';
+-      else clip = this.walkClip;
++      // A flight starts walking and runs once the speed is past what the walk
++      // clip can show (timeScale 1.9 at this person's size: about 1.4 m/s for
++      // a child, 2.0 to 2.6 m/s for a grown-up); the jog clip at timeScale
++      // 0.15 to 0.6 was a slow hop on the spot. Once running, the flight
++      // decides, not the speed: a dodge that slows it under `top` does not
++      // flick back to the walk (only a near stop does, under 1.2 m/s or half
++      // of `top`). docs/studs.md
++      if (this.state === 'flee' && this.kind !== 'elderly') {
++        const top = Math.min(2.6, 1.9 * (this.kit.ground[this.walkClip] || 1.1) * this.scale);
++        if (!this.running) this.running = this.speed > top;
++        else if (this.speed < Math.min(1.2, 0.5 * top)) this.running = false;
++        clip = this.speed > 6.5 ? 'sprint' : this.running ? 'jog' : this.walkClip;
++      } else { this.running = false; clip = this.walkClip; }
+     } else clip = this.state === 'chat' || this.state === 'pause' || this.state === 'keep' || this.state === 'lineup' ? this.want || 'idle' : 'idle';
+     this._setClip(clip);
+   }

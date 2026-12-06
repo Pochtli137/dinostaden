@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Områdestest</title>
+<style>
+  :root { --bg: #c9ced6; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/",
+  "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+// Another island through city.js, as tests/level.html?stad=hela shows Gamla stan (docs/skeppsholmen.md).
+//   /tests/region.html?region=skeppsholmen&pose=x,z,heading[&kamera=re4|spel|oga|topp][&inside=<id>][&backar=0]
+//   kamera: re4 (default: 2.6 m behind, 0.6 m right, 1.75 m up), spel (7 m behind, 4.5 m up), oga (a person's eye,
+//   1.6 m, for the Mapillary photos), topp (a bird's view from 120 m)
+// city.js reads /assets/city/ by a fixed path; this page sends those requests to /assets/regions/<region>/ instead
+// (until CityLevel takes a base URL). window.__level = { ready, info } once the tiles within 150 m are shown.
+const q = new URLSearchParams(location.search);
+const REGION = q.get('region') || 'skeppsholmen';
+const FROM = '/assets/city/', TO = `/assets/regions/${REGION}/`;
+const _fetch = window.fetch.bind(window);
+window.fetch = (input, init) => {
+  if (typeof input === 'string' && input.includes(FROM)) input = input.replace(FROM, TO);
+  else if (input instanceof URL && input.pathname.includes(FROM)) input = new URL(input.href.replace(FROM, TO));
+  else if (input instanceof Request && input.url.includes(FROM)) input = new Request(input.url.replace(FROM, TO), input);
+  return _fetch(input, init);
+};
+const W = +(q.get('w') || 1280), H = +(q.get('h') || 720);
+
+const { CityLevel, THREE } = await import('/src/city.js');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SKY = new THREE.Color().setRGB(223 / 255, 215 / 255, 203 / 255, THREE.SRGBColorSpace);
+scene.background = SKY;
+scene.fog = new THREE.Fog(SKY, 60, 210);
+const kam = q.get('kamera') || 're4';
+const camera = new THREE.PerspectiveCamera(kam === 'spel' ? 50 : kam === 'oga' ? 70 : 55, W / H, 0.1, 2500);
+const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const t0 = performance.now();
+const level = await new CityLevel().load(renderer, env);
+const tLoad = performance.now() - t0;
+scene.add(level.group);
+const L = level.lighting();
+renderer.toneMappingExposure = (L.toneMappingExposure || 1) * 0.82;
+if (level.manifest.fog) { scene.fog.near = level.manifest.fog.near; scene.fog.far = level.manifest.fog.far; }
+if (kam === 'topp') { scene.fog.near = 400; scene.fog.far = 1500; }
+const sun = new THREE.DirectionalLight(0xffffff, 0);
+if (L.sun) { sun.color.fromArray(L.sun.color); sun.intensity = L.sun.intensity; }
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x8a7560, 1.25));
+const sd = level.sunDir();
+await level.setFacade('puts');
+const hero = new THREE.Vector3();
+const { groundAt } = await import('/src/terrain.js');   // the same module city.js lifts the island with
+const terrH = (x, z) => (level.terrain ? groundAt(x, z) || 0 : 0);
+function setPose(x, z, hd) {
+  hero.set(x, 0, z);
+  const h = THREE.MathUtils.degToRad(hd);
+  const fwd = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)), right = new THREE.Vector3(Math.cos(h), 0, Math.sin(h));
+  const y0 = +(q.get('y') || 0) + terrH(x, z);
+  if (kam === 'spel') {
+    camera.position.copy(hero).addScaledVector(fwd, -7).add(new THREE.Vector3(0, 4.5 + y0, 0));
+    camera.lookAt(hero.clone().add(new THREE.Vector3(0, 1.2 + y0, 0)));
+  } else if (kam === 'oga') {
+    camera.position.copy(hero).add(new THREE.Vector3(0, 1.6 + y0, 0));
+    camera.lookAt(hero.clone().addScaledVector(fwd, 20).add(new THREE.Vector3(0, 1.6 + y0 + (+(q.get('tilt') || 0)), 0)));
+  } else if (kam === 'topp') {
+    camera.position.copy(hero).addScaledVector(fwd, -90).add(new THREE.Vector3(0, 120, 0));
+    camera.lookAt(hero.clone().add(new THREE.Vector3(0, y0, 0)));
+  } else {
+    camera.position.copy(hero).addScaledVector(fwd, -2.6).addScaledVector(right, 0.6).add(new THREE.Vector3(0, 1.75 + y0, 0));
+    camera.lookAt(hero.clone().addScaledVector(fwd, 10).addScaledVector(right, 0.3).add(new THREE.Vector3(0, 1.3 + y0, 0)));
+  }
+  level.setFocus(x, z, camera.position.x, camera.position.z);
+  sun.position.copy(hero).addScaledVector(sd, 60);
+  sun.target.position.copy(hero);
+}
+let pose = (q.get('pose') || '').split(',').map(Number);
+if (pose.length < 3 || pose.some(isNaN)) pose = [level.data.spawn.hero.pos[0], level.data.spawn.hero.pos[1], level.data.spawn.hero.heading];
+setPose(...pose);
+const insideId = q.get('inside');
+if (insideId) {
+  const it = level.interiors.find((i) => i.id === insideId);
+  if (it) {
+    const [a, b] = it.door, n = it.inward;
+    const c = new THREE.Vector3((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
+    const gy = terrH(c.x, c.z);
+    level.setFocus(c.x, c.z);
+    level.setInside(it);
+    const tgt = c.clone().add(new THREE.Vector3(n[0], 0, n[1]).multiplyScalar(3.5));
+    camera.position.copy(c).add(new THREE.Vector3(-n[0], 0, -n[1]).multiplyScalar(2.2)).add(new THREE.Vector3(0, 4.2 + gy, 0));
+    camera.lookAt(tgt.x, 0.6 + gy, tgt.z);
+  }
+}
+function render() { renderer.render(scene, camera); }
+async function settle(maxMs = 90000) {
+  const s = performance.now();
+  while (performance.now() - s < maxMs) {
+    level.update(1 / 60);
+    render();
+    await new Promise((r) => requestAnimationFrame(r));
+    const near = level.tiles.filter((t) => t.dist < 150);
+    if (near.length && near.every((t) => t.state === 'shown' || t.state === 'failed') && !level._reveal.length && !level._uploads.length) break;
+  }
+  return performance.now() - s;
+}
+window.__city = { level, camera, renderer, scene, setPose, settle, render, hero };
+const settleMs = await settle();
+render();
+window.__level = { ready: true, info: {
+  loadMs: Math.round(tLoad), settleMs: Math.round(settleMs), pose, inside: insideId,
+  tiles: { shown: level.tiles.filter((t) => t.state === 'shown').length, total: level.tiles.length, failed: level.tiles.filter((t) => t.state === 'failed').map((t) => t.id) },
+  renderer: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles },
+} };
+</script>
+</body>
+</html>

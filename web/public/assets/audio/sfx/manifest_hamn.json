@@ -1,0 +1,138 @@
+{
+ "harbour_gull": {
+  "files": [
+   "harbour_gull_1.wav",
+   "harbour_gull_2.wav",
+   "harbour_gull_3.wav",
+   "harbour_gull_4.wav",
+   "harbour_gull_5.wav",
+   "harbour_gull_6.wav",
+   "harbour_gull_7.wav",
+   "harbour_gull_8.wav",
+   "harbour_gull_9.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 500,
+  "radius_m": 160,
+  "ref_m": 3.0,
+  "category": "world",
+  "notes": "Måsar över kajen vid Slussen i slutet av Båten: enskilda skrin ur Rango Mangos CC0-inspelningar.",
+  "credits": [
+   {
+    "title": "Solo Seagull Sound Effects",
+    "author": "Rango Mango (OpenGameArt)",
+    "url": "https://opengameart.org/content/solo-seagull-sound-effects",
+    "license": "CC0"
+   }
+  ],
+  "sources": {
+   "harbour_gull_1.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_1.wav"
+   ],
+   "harbour_gull_2.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_2.wav"
+   ],
+   "harbour_gull_3.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_3.wav"
+   ],
+   "harbour_gull_4.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_4.wav"
+   ],
+   "harbour_gull_5.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_5.wav"
+   ],
+   "harbour_gull_6.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_6.wav"
+   ],
+   "harbour_gull_7.wav": [
+    "Solo Seagull Sound Effects, Seagull_Ambient_7.wav"
+   ],
+   "harbour_gull_8.wav": [
+    "Solo Seagull Sound Effects, Seagull_Big_Ambient.wav"
+   ],
+   "harbour_gull_9.wav": [
+    "Solo Seagull Sound Effects, Seagull_Big_Ambient_2.wav"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0,
+    -20.0,
+    -20.0,
+    -20.0,
+    -20.0,
+    -20.0,
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -8.1,
+    -5.3,
+    -12.6,
+    -7.0,
+    -7.9,
+    -8.2,
+    -10.5,
+    -7.9,
+    -11.8
+   ],
+   "duration_s": [
+    3.0,
+    1.475,
+    1.082,
+    0.926,
+    1.448,
+    0.939,
+    0.847,
+    0.569,
+    3.0
+   ]
+  }
+ },
+ "harbour_water": {
+  "files": [
+   "harbour_water_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Vatten som kluckar mot kajstenen, svall och slag under kanten. Loop 8 s, egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/harbour_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/harbour_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "harbour_water_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/harbour_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -28.0,
+   "lufs": [
+    -28.0
+   ],
+   "true_peak_db": [
+    -3.8
+   ],
+   "duration_s": [
+    8.0
+   ]
+  }
+ }
+}

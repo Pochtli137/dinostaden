@@ -1,0 +1,1061 @@
+{
+ "generated": "2026-10-29T00:38:21.113Z",
+ "sampleRate": 48000,
+ "c": 343,
+ "places": {
+  "vasterlanggatan": {
+   "place": {
+    "street": "Västerlånggatan",
+    "x": -66.42,
+    "z": 32.19,
+    "offsetM": 1,
+    "closed": 0.8888888888888888,
+    "meanFree": 7.9
+   },
+   "engine": {
+    "zone": "gata",
+    "widthM": 5.31,
+    "flutterMs": 31,
+    "flutterAmount": 1,
+    "rt60": 1.53,
+    "earlyTaps": 4,
+    "closed": 0.89,
+    "threat": 0,
+    "acoustics": true,
+    "muted": false,
+    "unlocked": true,
+    "contextState": "suspended",
+    "music": {
+     "id": null,
+     "kind": null,
+     "playing": false,
+     "layers": {}
+    },
+    "voices": 1,
+    "stolen": [],
+    "drops": {
+     "interval": {},
+     "cap": {},
+     "budget": {}
+    },
+    "missing": []
+   },
+   "directLagMs": 17.17,
+   "flutter": {
+    "latticeAcfPeaks": [
+     {
+      "lagMs": 11.65,
+      "r": 0.194
+     },
+     {
+      "lagMs": 21.33,
+      "r": 0.124
+     },
+     {
+      "lagMs": 31.02,
+      "r": 0.028
+     }
+    ],
+    "latticeTop3Found": [
+     11.63,
+     21.27,
+     30.94
+    ],
+    "latticePredMs": 11.65,
+    "latticeErrorPct": 82.6,
+    "latticePass": false,
+    "mapWidthM": 5.32,
+    "engineWidthM": 5.31,
+    "a": 3.66,
+    "b": 1.66,
+    "predicted2wcMs": 31.02,
+    "predictedWcMs": 15.51,
+    "acfPeaks": [
+     {
+      "lagMs": 21.27,
+      "r": 0.292
+     },
+     {
+      "lagMs": 11.63,
+      "r": 0.197
+     },
+     {
+      "lagMs": 30.94,
+      "r": 0.132
+     },
+     {
+      "lagMs": 52.27,
+      "r": 0.107
+     },
+     {
+      "lagMs": 9.65,
+      "r": 0.093
+     },
+     {
+      "lagMs": 42.67,
+      "r": 0.056
+     }
+    ],
+    "acfPeaksWithLateReverb": [
+     {
+      "lagMs": 21.27,
+      "r": 0.29
+     },
+     {
+      "lagMs": 11.63,
+      "r": 0.195
+     },
+     {
+      "lagMs": 30.94,
+      "r": 0.131
+     }
+    ],
+    "mapWidthFrom": "samma hörn",
+    "measuredMs": 21.27,
+    "errorPct": -31.4,
+    "pass": false,
+    "peakAt2wc": {
+     "lagMs": 30.94,
+     "r": 0.132,
+     "relToStrongest": 0.45,
+     "errorPct": -0.3
+    },
+    "engineFlutterAmount": 1,
+    "peaksMs": [
+     [
+      8.23,
+      0.442
+     ],
+     [
+      19.83,
+      0.104
+     ],
+     [
+      29.48,
+      0.142
+     ],
+     [
+      39.12,
+      0.047
+     ],
+     [
+      50.81,
+      0.03
+     ],
+     [
+      60.48,
+      0.058
+     ],
+     [
+      72.87,
+      0.014
+     ],
+     [
+      94.21,
+      0.016
+     ]
+    ]
+   },
+   "masking": {
+    "windowsMs": [
+     "4-50",
+     "50-150",
+     "150-400"
+    ],
+    "flutter": [
+     -22.6,
+     -18,
+     -34.2
+    ],
+    "late": [
+     -300,
+     -48.1,
+     -17.4
+    ],
+    "flutterOverLate50to150": 30.1,
+    "applies": true,
+    "pass": true
+   },
+   "firstReflections": {
+    "fermat": [
+     {
+      "wall": 4,
+      "pathM": 3.346,
+      "predMs": 26.92,
+      "errMs": -0.07,
+      "matched": true
+     },
+     {
+      "wall": 54,
+      "pathM": 7.331,
+      "predMs": 38.54,
+      "errMs": -0.08,
+      "matched": true
+     }
+    ],
+    "engineFirstOrderPaths": [
+     3.346,
+     7.331
+    ],
+    "matched": 2,
+    "total": 2,
+    "engineTaps": 4
+   },
+   "reverb": {
+    "zone": "gata",
+    "measured": {
+     "edt": 0.08,
+     "t20": 2.41,
+     "t30": 1.98
+    },
+    "eyringMid": 1.53,
+    "zoneW": 5.31,
+    "irBlendMid": 1.53,
+    "eyringBands": [
+     1.75,
+     1.53,
+     1.18
+    ]
+   }
+  },
+  "kakbrinken": {
+   "place": {
+    "street": "Kåkbrinken",
+    "x": -54.65,
+    "z": 35,
+    "offsetM": 0.5,
+    "closed": 0.9583333333333334,
+    "meanFree": 5.9
+   },
+   "engine": {
+    "zone": "gränd",
+    "widthM": 3.15,
+    "flutterMs": 18.4,
+    "flutterAmount": 1,
+    "rt60": 1.38,
+    "earlyTaps": 5,
+    "closed": 0.96,
+    "threat": 0,
+    "acoustics": true,
+    "muted": false,
+    "unlocked": true,
+    "contextState": "suspended",
+    "music": {
+     "id": null,
+     "kind": null,
+     "playing": false,
+     "layers": {}
+    },
+    "voices": 1,
+    "stolen": [],
+    "drops": {
+     "interval": {},
+     "cap": {},
+     "budget": {}
+    },
+    "missing": []
+   },
+   "directLagMs": 17.17,
+   "flutter": {
+    "latticeAcfPeaks": [
+     {
+      "lagMs": 5.85,
+      "r": 0.258
+     },
+     {
+      "lagMs": 12.13,
+      "r": 0.146
+     },
+     {
+      "lagMs": 18.44,
+      "r": 0.033
+     }
+    ],
+    "latticeTop3Found": [
+     5.9,
+     12.02,
+     18.29
+    ],
+    "latticePredMs": 5.85,
+    "latticeErrorPct": 105.5,
+    "latticePass": false,
+    "mapWidthM": 3.16,
+    "engineWidthM": 3.15,
+    "a": 1.08,
+    "b": 2.07,
+    "predicted2wcMs": 18.43,
+    "predictedWcMs": 9.21,
+    "acfPeaks": [
+     {
+      "lagMs": 12.02,
+      "r": 0.378
+     },
+     {
+      "lagMs": 5.9,
+      "r": 0.369
+     },
+     {
+      "lagMs": 18.29,
+      "r": 0.175
+     },
+     {
+      "lagMs": 30.33,
+      "r": 0.129
+     },
+     {
+      "lagMs": 24.27,
+      "r": 0.095
+     },
+     {
+      "lagMs": 39.42,
+      "r": 0.054
+     }
+    ],
+    "acfPeaksWithLateReverb": [
+     {
+      "lagMs": 12.02,
+      "r": 0.376
+     },
+     {
+      "lagMs": 5.9,
+      "r": 0.366
+     },
+     {
+      "lagMs": 18.29,
+      "r": 0.172
+     }
+    ],
+    "mapWidthFrom": "samma hörn",
+    "measuredMs": 12.02,
+    "errorPct": -34.8,
+    "pass": false,
+    "peakAt2wc": {
+     "lagMs": 18.29,
+     "r": 0.175,
+     "relToStrongest": 0.46,
+     "errorPct": -0.7
+    },
+    "engineFlutterAmount": 1,
+    "peaksMs": [
+     [
+      4.98,
+      0.829
+     ],
+     [
+      10.65,
+      0.29
+     ],
+     [
+      16.92,
+      0.358
+     ],
+     [
+      23.19,
+      0.114
+     ],
+     [
+      28.98,
+      0.078
+     ],
+     [
+      35.27,
+      0.148
+     ],
+     [
+      44.31,
+      0.037
+     ],
+     [
+      50.12,
+      0.024
+     ],
+     [
+      56.42,
+      0.045
+     ],
+     [
+      64.21,
+      0.021
+     ],
+     [
+      65.46,
+      0.011
+     ],
+     [
+      77.54,
+      0.013
+     ]
+    ]
+   },
+   "masking": {
+    "windowsMs": [
+     "4-50",
+     "50-150",
+     "150-400"
+    ],
+    "flutter": [
+     -13.5,
+     -19.1,
+     -45.4
+    ],
+    "late": [
+     -300,
+     -27.7,
+     -13.8
+    ],
+    "flutterOverLate50to150": 8.6,
+    "applies": true,
+    "pass": true
+   },
+   "firstReflections": {
+    "fermat": [
+     {
+      "wall": 40,
+      "pathM": 2.221,
+      "predMs": 23.64,
+      "errMs": -0.04,
+      "matched": true
+     },
+     {
+      "wall": 56,
+      "pathM": 4.177,
+      "predMs": 29.34,
+      "errMs": -0.07,
+      "matched": true
+     },
+     {
+      "wall": 30,
+      "pathM": 22.553,
+      "predMs": 82.92,
+      "errMs": -0.09,
+      "matched": true
+     }
+    ],
+    "engineFirstOrderPaths": [
+     2.221,
+     4.177,
+     22.553
+    ],
+    "matched": 3,
+    "total": 3,
+    "engineTaps": 5
+   },
+   "reverb": {
+    "zone": "gränd",
+    "measured": {
+     "edt": 0.26,
+     "t20": 1.94,
+     "t30": 1.73
+    },
+    "eyringMid": 1.38,
+    "zoneW": 3.15,
+    "irBlendMid": 1.36,
+    "eyringBands": [
+     1.64,
+     1.38,
+     1.03
+    ]
+   }
+  },
+  "korsning": {
+   "place": {
+    "street": "Korsningen Prästgatan/Kåkbrinken",
+    "x": -46.9,
+    "z": 30.11,
+    "offsetM": 0,
+    "closed": 0.8472222222222222,
+    "meanFree": 10.7
+   },
+   "engine": {
+    "zone": "gata",
+    "widthM": 5.35,
+    "flutterMs": 31.2,
+    "flutterAmount": 0,
+    "rt60": 1.53,
+    "earlyTaps": 2,
+    "closed": 0.85,
+    "threat": 0,
+    "acoustics": true,
+    "muted": false,
+    "unlocked": true,
+    "contextState": "suspended",
+    "music": {
+     "id": null,
+     "kind": null,
+     "playing": false,
+     "layers": {}
+    },
+    "voices": 1,
+    "stolen": [],
+    "drops": {
+     "interval": {},
+     "cap": {},
+     "budget": {}
+    },
+    "missing": []
+   },
+   "directLagMs": 17.17,
+   "flutter": {
+    "latticeAcfPeaks": [
+     {
+      "lagMs": 11.13,
+      "r": 0.17
+     },
+     {
+      "lagMs": 22.27,
+      "r": 0.051
+     },
+     {
+      "lagMs": 33.4,
+      "r": 0.019
+     }
+    ],
+    "latticeTop3Found": [
+     null,
+     null,
+     null
+    ],
+    "latticePredMs": 11.13,
+    "latticeErrorPct": -30.4,
+    "latticePass": false,
+    "mapWidthM": 3.82,
+    "engineWidthM": 5.35,
+    "a": 3.1,
+    "b": 2.25,
+    "predicted2wcMs": 22.27,
+    "predictedWcMs": 11.14,
+    "acfPeaks": [
+     {
+      "lagMs": 7.75,
+      "r": 0.235
+     },
+     {
+      "lagMs": 99.63,
+      "r": 0.011
+     },
+     {
+      "lagMs": 107.35,
+      "r": 0.002
+     }
+    ],
+    "acfPeaksWithLateReverb": [
+     {
+      "lagMs": 7.75,
+      "r": 0.232
+     },
+     {
+      "lagMs": 99.63,
+      "r": 0.008
+     }
+    ],
+    "mapWidthFrom": "Prästgatan hörn 17, 1.0 m bort",
+    "measuredMs": 7.75,
+    "errorPct": -65.2,
+    "pass": false,
+    "peakAt2wc": null,
+    "engineFlutterAmount": 0,
+    "peaksMs": [
+     [
+      12.04,
+      0.238
+     ]
+    ]
+   },
+   "masking": {
+    "windowsMs": [
+     "4-50",
+     "50-150",
+     "150-400"
+    ],
+    "flutter": [
+     -300,
+     -300,
+     -300
+    ],
+    "late": [
+     -300,
+     -48.1,
+     -17.4
+    ],
+    "flutterOverLate50to150": -251.9,
+    "applies": false,
+    "pass": true
+   },
+   "firstReflections": {
+    "fermat": [
+     {
+      "wall": 30,
+      "pathM": 4.657,
+      "predMs": 30.74,
+      "errMs": -0.08,
+      "matched": true
+     }
+    ],
+    "engineFirstOrderPaths": [
+     4.657
+    ],
+    "matched": 1,
+    "total": 1,
+    "engineTaps": 2
+   },
+   "reverb": {
+    "zone": "gata",
+    "measured": {
+     "edt": 0.03,
+     "t20": 2.77,
+     "t30": 2.08
+    },
+    "eyringMid": 1.53,
+    "zoneW": 5.35,
+    "irBlendMid": 1.53,
+    "eyringBands": [
+     1.75,
+     1.53,
+     1.18
+    ]
+   }
+  },
+  "oppen": {
+   "place": {
+    "street": "Västerlånggatan (öppnaste punkten)",
+    "x": -73.85,
+    "z": 17.23,
+    "offsetM": null,
+    "closed": 0.8611111111111112,
+    "meanFree": 8.2
+   },
+   "engine": {
+    "zone": "gata",
+    "widthM": 5.15,
+    "flutterMs": 30,
+    "flutterAmount": 1,
+    "rt60": 1.52,
+    "earlyTaps": 4,
+    "closed": 0.86,
+    "threat": 0,
+    "acoustics": true,
+    "muted": false,
+    "unlocked": true,
+    "contextState": "suspended",
+    "music": {
+     "id": null,
+     "kind": null,
+     "playing": false,
+     "layers": {}
+    },
+    "voices": 1,
+    "stolen": [],
+    "drops": {
+     "interval": {},
+     "cap": {},
+     "budget": {}
+    },
+    "missing": []
+   },
+   "directLagMs": 17.17,
+   "flutter": {
+    "latticeAcfPeaks": [
+     {
+      "lagMs": 15,
+      "r": 0.17
+     },
+     {
+      "lagMs": 29.98,
+      "r": 0.051
+     },
+     {
+      "lagMs": 44.96,
+      "r": 0.019
+     }
+    ],
+    "latticeTop3Found": [
+     16.33,
+     29.98,
+     46.35
+    ],
+    "latticePredMs": 15,
+    "latticeErrorPct": 8.9,
+    "latticePass": true,
+    "mapWidthM": 5.14,
+    "engineWidthM": 5.15,
+    "a": 2.8,
+    "b": 2.34,
+    "predicted2wcMs": 29.97,
+    "predictedWcMs": 14.99,
+    "acfPeaks": [
+     {
+      "lagMs": 16.33,
+      "r": 0.373
+     },
+     {
+      "lagMs": 13.65,
+      "r": 0.284
+     },
+     {
+      "lagMs": 29.98,
+      "r": 0.214
+     },
+     {
+      "lagMs": 46.35,
+      "r": 0.14
+     },
+     {
+      "lagMs": 7.92,
+      "r": 0.108
+     },
+     {
+      "lagMs": 32.69,
+      "r": 0.087
+     }
+    ],
+    "acfPeaksWithLateReverb": [
+     {
+      "lagMs": 16.33,
+      "r": 0.37
+     },
+     {
+      "lagMs": 13.65,
+      "r": 0.281
+     },
+     {
+      "lagMs": 29.98,
+      "r": 0.211
+     }
+    ],
+    "mapWidthFrom": "samma hörn",
+    "measuredMs": 16.33,
+    "errorPct": -45.5,
+    "pass": false,
+    "peakAt2wc": {
+     "lagMs": 29.98,
+     "r": 0.214,
+     "relToStrongest": 0.57,
+     "errorPct": 0
+    },
+    "engineFlutterAmount": 1,
+    "peaksMs": [
+     [
+      12.21,
+      0.233
+     ],
+     [
+      14.9,
+      0.168
+     ],
+     [
+      28.54,
+      0.15
+     ],
+     [
+      42.19,
+      0.041
+     ],
+     [
+      44.88,
+      0.037
+     ],
+     [
+      58.54,
+      0.061
+     ],
+     [
+      74.96,
+      0.012
+     ],
+     [
+      77.65,
+      0.011
+     ],
+     [
+      91.31,
+      0.017
+     ]
+    ]
+   },
+   "masking": {
+    "windowsMs": [
+     "4-50",
+     "50-150",
+     "150-400"
+    ],
+    "flutter": [
+     -20.4,
+     -18.8,
+     -35
+    ],
+    "late": [
+     -300,
+     -46.1,
+     -17.2
+    ],
+    "flutterOverLate50to150": 27.3,
+    "applies": true,
+    "pass": true
+   },
+   "firstReflections": {
+    "fermat": [
+     {
+      "wall": 9,
+      "pathM": 4.715,
+      "predMs": 30.91,
+      "errMs": -0.08,
+      "matched": true
+     },
+     {
+      "wall": 59,
+      "pathM": 5.636,
+      "predMs": 33.6,
+      "errMs": -0.08,
+      "matched": true
+     }
+    ],
+    "engineFirstOrderPaths": [
+     4.715,
+     5.636
+    ],
+    "matched": 2,
+    "total": 2,
+    "engineTaps": 4
+   },
+   "reverb": {
+    "zone": "gata",
+    "measured": {
+     "edt": 0.16,
+     "t20": 2.38,
+     "t30": 1.97
+    },
+    "eyringMid": 1.52,
+    "zoneW": 5.15,
+    "irBlendMid": 1.53,
+    "eyringBands": [
+     1.75,
+     1.52,
+     1.17
+    ]
+   }
+  },
+  "vasterlanggatan_mitt": {
+   "place": {
+    "street": "Västerlånggatan",
+    "x": -65.56,
+    "z": 31.68,
+    "offsetM": 0,
+    "closed": 0.8888888888888888,
+    "meanFree": 8.4
+   },
+   "engine": {
+    "zone": "gata",
+    "widthM": 5.31,
+    "flutterMs": 31,
+    "flutterAmount": 1,
+    "rt60": 1.53,
+    "earlyTaps": 4,
+    "closed": 0.89,
+    "threat": 0,
+    "acoustics": true,
+    "muted": false,
+    "unlocked": true,
+    "contextState": "suspended",
+    "music": {
+     "id": null,
+     "kind": null,
+     "playing": false,
+     "layers": {}
+    },
+    "voices": 1,
+    "stolen": [],
+    "drops": {
+     "interval": {},
+     "cap": {},
+     "budget": {}
+    },
+    "missing": []
+   },
+   "directLagMs": 17.17,
+   "flutter": {
+    "latticeAcfPeaks": [
+     {
+      "lagMs": 15.52,
+      "r": 0.17
+     },
+     {
+      "lagMs": 31.02,
+      "r": 0.051
+     },
+     {
+      "lagMs": 46.54,
+      "r": 0.019
+     }
+    ],
+    "latticeTop3Found": [
+     15.46,
+     30.96,
+     46.46
+    ],
+    "latticePredMs": 15.52,
+    "latticeErrorPct": -0.4,
+    "latticePass": true,
+    "mapWidthM": 5.32,
+    "engineWidthM": 5.31,
+    "a": 2.66,
+    "b": 2.66,
+    "predicted2wcMs": 31.02,
+    "predictedWcMs": 15.51,
+    "acfPeaks": [
+     {
+      "lagMs": 15.46,
+      "r": 0.223
+     },
+     {
+      "lagMs": 30.96,
+      "r": 0.193
+     },
+     {
+      "lagMs": 9.73,
+      "r": 0.069
+     },
+     {
+      "lagMs": 46.46,
+      "r": 0.069
+     },
+     {
+      "lagMs": 64.71,
+      "r": 0.056
+     },
+     {
+      "lagMs": 80.19,
+      "r": 0.018
+     }
+    ],
+    "acfPeaksWithLateReverb": [
+     {
+      "lagMs": 15.46,
+      "r": 0.222
+     },
+     {
+      "lagMs": 30.96,
+      "r": 0.192
+     },
+     {
+      "lagMs": 9.73,
+      "r": 0.068
+     }
+    ],
+    "mapWidthFrom": "samma hörn",
+    "measuredMs": 15.46,
+    "errorPct": -50.2,
+    "pass": false,
+    "peakAt2wc": {
+     "lagMs": 30.96,
+     "r": 0.193,
+     "relToStrongest": 0.87,
+     "errorPct": -0.2
+    },
+    "engineFlutterAmount": 1,
+    "peaksMs": [
+     [
+      14.02,
+      0.743
+     ],
+     [
+      29.48,
+      0.142
+     ],
+     [
+      44.98,
+      0.147
+     ],
+     [
+      60.48,
+      0.058
+     ],
+     [
+      78.71,
+      0.044
+     ],
+     [
+      94.21,
+      0.016
+     ],
+     [
+      112.46,
+      0.012
+     ]
+    ]
+   },
+   "masking": {
+    "windowsMs": [
+     "4-50",
+     "50-150",
+     "150-400"
+    ],
+    "flutter": [
+     -17.7,
+     -18,
+     -34.2
+    ],
+    "late": [
+     -300,
+     -48.1,
+     -17.4
+    ],
+    "flutterOverLate50to150": 30.1,
+    "applies": true,
+    "pass": true
+   },
+   "firstReflections": {
+    "fermat": [
+     {
+      "wall": 4,
+      "pathM": 5.332,
+      "predMs": 32.71,
+      "errMs": -0.07,
+      "matched": true
+     },
+     {
+      "wall": 54,
+      "pathM": 5.338,
+      "predMs": 32.73,
+      "errMs": -0.08,
+      "matched": true
+     }
+    ],
+    "engineFirstOrderPaths": [
+     5.332,
+     5.338
+    ],
+    "matched": 2,
+    "total": 2,
+    "engineTaps": 4
+   },
+   "reverb": {
+    "zone": "gata",
+    "measured": {
+     "edt": 0.2,
+     "t20": 2.3,
+     "t30": 1.95
+    },
+    "eyringMid": 1.53,
+    "zoneW": 5.31,
+    "irBlendMid": 1.53,
+    "eyringBands": [
+     1.75,
+     1.53,
+     1.18
+    ]
+   }
+  }
+ },
+ "listening": {
+  "vasterlanggatan": {
+   "missing": []
+  },
+  "kakbrinken": {
+   "missing": []
+  },
+  "korsning": {
+   "missing": []
+  }
+ },
+ "runtimeS": 7
+}

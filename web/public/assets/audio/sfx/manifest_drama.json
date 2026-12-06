@@ -1,0 +1,177 @@
+{
+ "drama_bell": {
+  "files": [
+   "drama_bell_1.wav",
+   "drama_bell_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 1500,
+  "radius_m": 600,
+  "category": "world",
+  "notes": "Ett slag i en kyrkklocka, 5 s, syntetisk som church_bell men kortare. Regissörens 'bells': 3 till 5 slag med 2,2 s mellanrum. Variant 1 lägre (Storkyrkan), 2 högre (Tyska kyrkan).",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "drama_bell_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "drama_bell_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -10.7,
+    -11.0
+   ],
+   "duration_s": [
+    5.0,
+    5.0
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "drama_door_smash": {
+  "files": [
+   "drama_door_smash_1.wav",
+   "drama_door_smash_2.wav",
+   "drama_door_smash_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 400,
+  "radius_m": 90,
+  "category": "dino",
+  "notes": "Triceratopsen genom butiksdörren: dörren spricker, karmen ger efter, stenbitar och flisor på golvet.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "drama_door_smash_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "drama_door_smash_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "drama_door_smash_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.8,
+    -15.1,
+    -14.9
+   ],
+   "true_peak_db": [
+    -1.2,
+    -1.2,
+    -1.2
+   ],
+   "duration_s": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "limited_db": [
+    1.8,
+    2.4,
+    3.3
+   ]
+  }
+ },
+ "drama_facade_crumble": {
+  "files": [
+   "drama_facade_crumble_1.wav",
+   "drama_facade_crumble_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.03,
+  "min_interval_ms": 1500,
+  "radius_m": 160,
+  "category": "dino",
+  "notes": "T. rex genom fasaden: ett tungt slag, muren som bryts i flera stötar, muller och ett långt ras av sten och puts.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "drama_facade_crumble_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "drama_facade_crumble_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -3.4,
+    -1.7
+   ],
+   "duration_s": [
+    4.2,
+    4.2
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

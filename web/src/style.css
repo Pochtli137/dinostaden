@@ -1,0 +1,235 @@
+:root {
+  --ink: #fbf3e4;
+  --ochre: #e9a23b;
+  --rust: #b8452a;
+  --shade: rgba(20, 14, 10, 0.55);
+  --font: "Avenir Next", "Avenir", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2622; color: var(--ink); font-family: var(--font); }
+/* a two-finger sideways swipe turns the camera; it must not page back in history */
+html, body { overscroll-behavior: none; }
+#game { touch-action: none; }
+/* (100 %, not 100vh: Safari's 100vh is the viewport without its bars) */
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+/* Safari on the iPad: no zoom, scroll, double-tap, long-press callout or text
+   selection; the name fields still take text (game/touch.js) */
+html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+input { -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+/* the iPad's rounded corners and home bar */
+:root {
+  --sl: max(20px, calc(env(safe-area-inset-left) + 8px)); --sr: max(20px, calc(env(safe-area-inset-right) + 8px));
+  --st: max(16px, calc(env(safe-area-inset-top) + 8px)); --sb: max(18px, calc(env(safe-area-inset-bottom) + 8px));
+}
+
+/* #loading: its own style in index.html, drawn before this file and the code */
+
+#title { position: fixed; inset: 0; pointer-events: none; }
+#title h1 {
+  position: absolute; left: 0; right: 0; top: 7vh; margin: 0; text-align: center;
+  font-size: clamp(44px, 9vw, 112px); font-weight: 800; letter-spacing: -0.035em; line-height: 0.9;
+  color: var(--ink);
+  text-shadow: 0 2px 0 var(--rust), 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+#title .pick {
+  position: absolute; transform: translate(-50%, 0); pointer-events: auto; cursor: pointer;
+  font: 700 clamp(20px, 2.6vw, 30px) var(--font); color: var(--ink);
+  background: none; border: 0; padding: 4px 6px 6px;
+  border-bottom: 3px solid transparent; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+#title .pick.on { border-bottom-color: var(--ochre); color: #fff; }
+/* the instruction always above the credits, however many lines they wrap to
+   (the credits used to grow up over it at 1280 px) */
+#title .foot {
+  position: absolute; left: 16px; right: 16px; bottom: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+#title .how {
+  display: none;   /* Kim 2026-12-06: the line under the menu taken away */
+  margin: 0; text-align: center;
+  font-size: 15px; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+/* the profiles (titlemenu.js): text choices in the hero labels' style */
+#title.nopick .pick { display: none; }
+#title .menu { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* with the hero labels showing, the menu keeps above them */
+#title:not(.nopick) .menu { margin-bottom: clamp(28px, 5vh, 48px); }
+#title .menu[hidden], #title .menu [hidden] { display: none !important; }
+#title .menu .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 22px; }
+#title .menu .item {
+  pointer-events: auto; cursor: pointer;
+  font: 700 clamp(20px, 2.6vw, 30px) var(--font); color: var(--ink);
+  background: none; border: 0; padding: 4px 6px 6px;
+  border-bottom: 3px solid transparent; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+#title .menu .item.small { font-size: clamp(15px, 1.6vw, 18px); font-weight: 600; border-bottom-width: 2px; }
+#title .menu .item.on, #title .menu .item:hover, #title .menu .item:focus-visible { border-bottom-color: var(--ochre); color: #fff; outline: none; }
+#title .menu:has(.item:hover, .item:focus-visible) .item.on:not(:hover):not(:focus-visible) { border-bottom-color: transparent; }
+#title .who, #title .pcode { margin: 0; text-align: center; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+#title .who { font-size: clamp(16px, 1.8vw, 20px); font-weight: 600; }
+#title .pcode { font-size: 13px; color: rgba(251, 243, 228, 0.8); letter-spacing: 0.04em; }
+#title .menu .name {
+  pointer-events: auto; width: 13em; max-width: 80vw; padding: 7px 10px; text-align: center;
+  font: 600 18px var(--font); color: var(--ink);
+  background: rgba(20, 14, 10, 0.45); border: 1px solid rgba(251, 243, 228, 0.5); border-radius: 3px;
+}
+#title .menu .name::placeholder { color: rgba(251, 243, 228, 0.55); }
+#title .menu .name:focus { outline: 2px solid var(--ochre); outline-offset: 1px; }
+#title .credits {
+  margin: 0; text-align: center;
+  font-size: 11px; line-height: 1.45; color: rgba(251, 243, 228, 0.72); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+#toast {
+  position: fixed; right: 20px; bottom: 18px; font-size: 16px; font-weight: 600;
+  color: var(--ink); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+#toast.show { opacity: 1; }
+
+/* the controls, one quiet line in the corner while playing */
+#keys {
+  position: fixed; left: 16px; bottom: 14px; right: 200px; margin: 0;
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font-size: 12px; color: rgba(251, 243, 228, 0.78); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+#keys[hidden] { display: none; }
+#keys span { white-space: nowrap; }
+/* The mission's goal (missions.js setLine), the first line of the control
+   row: the rules allow no new element on the screen, so it lives in #keys. */
+/* the goal is the player's only text about what to do: larger and bold,
+   readable against light cobbles at 1280 x 800 (it was 13 px grey) */
+#keys #goal {
+  flex-basis: 100%; margin-bottom: 6px;
+  font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; color: var(--ink);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8), 0 0 2px rgba(0, 0, 0, 0.9);
+  opacity: 0; transition: opacity .3s;
+}
+#keys #goal.on { opacity: 1; }
+#keys #goal[hidden] { display: none; }
+#keys.goal-only span:not(#goal) { display: none; }
+#keys kbd {
+  display: inline-block; min-width: 1.6em; margin-right: 3px; padding: 1px 4px; text-align: center;
+  font: 600 11px var(--font); color: var(--ink);
+  border: 1px solid rgba(251, 243, 228, 0.45); border-radius: 3px; background: rgba(20, 14, 10, 0.35);
+}
+#keys span kbd + kbd { margin-left: -1px; }
+
+/* Her health, a slim bar top left (Kim asked for it 2026-10-31). The fill
+   turns from ochre to rust under 40 and the gap left by a hit lingers white. */
+#health {
+  position: fixed; left: 16px; top: 14px; width: clamp(120px, 16vw, 200px); height: 10px;
+  border: 1px solid rgba(251, 243, 228, 0.7); border-radius: 3px; background: rgba(20, 14, 10, 0.45);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); pointer-events: none; overflow: hidden;
+}
+#health[hidden] { display: none; }
+#health::before, #health i { position: absolute; left: 0; top: 0; bottom: 0; content: ""; }
+#health::before { width: var(--lag, 100%); background: rgba(251, 243, 228, 0.75); }
+#health i { width: var(--hp, 100%); background: var(--ochre); }
+#health.low i { background: var(--rust); }
+
+#vignette {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(120, 0, 0, 0) 45%, rgba(150, 10, 6, 0.55) 78%, rgba(90, 0, 0, 0.95) 100%);
+}
+
+.screen {
+  position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+  background: radial-gradient(ellipse at center, rgba(20, 14, 10, 0.35), rgba(20, 14, 10, 0.75));
+  text-align: center; padding: 16px;
+}
+.screen[hidden], #title[hidden] { display: none; }
+.screen h2 { margin: 0; font-size: clamp(40px, 7vw, 80px); font-weight: 800; letter-spacing: -0.03em; color: #ffd45a; text-shadow: 0 2px 0 var(--rust); }
+.screen p { margin: 0; font-size: clamp(18px, 2.4vw, 24px); max-width: 34em; }
+.screen p.small { font-size: 15px; opacity: 0.8; }
+.screen button {
+  margin-top: 14px; cursor: pointer; font: 700 22px var(--font); color: #2a1a10;
+  background: var(--ochre); border: 0; border-radius: 4px; padding: 12px 26px;
+  box-shadow: 0 3px 0 var(--rust);
+}
+.screen button:focus-visible, #title .pick:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* link to krediter.html (per-work licences) on the title, death and win screens */
+.credits-link { color: var(--ink); opacity: 0.75; font-size: 14px; text-underline-offset: 3px; }
+#title .credits a { color: inherit; text-underline-offset: 3px; pointer-events: auto; }
+
+/* ---------------------------------------------------------------- touch (game/touch.js)
+   Only with html.touch. The game's own look: ink on a dark half-clear disc,
+   ochre when pressed, the rust under the edge as on the screens' buttons. */
+#touch { position: fixed; inset: 0; z-index: 5; }
+#touch[hidden], #touch [hidden], #rotate[hidden] { display: none !important; }
+#t-zone { position: absolute; inset: 0; touch-action: none; }
+#touch.look-only > :not(#t-zone):not(#t-stick) { display: none; }
+#t-stick {
+  position: absolute; left: calc(var(--sl) + 96px); top: calc(100% - var(--sb) - 96px);
+  width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%; pointer-events: none;
+  background: rgba(20, 14, 10, 0.26); border: 2px solid rgba(251, 243, 228, 0.45);
+  box-shadow: 0 2px 0 rgba(184, 69, 42, 0.45), 0 6px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0.55; transition: opacity 0.15s, border-color 0.1s;
+}
+#t-stick.live { opacity: 1; transition: border-color 0.1s; }
+#t-stick.run { border-color: var(--ochre); }
+#t-stick i {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: rgba(251, 243, 228, 0.78); box-shadow: 0 2px 0 var(--rust), 0 3px 12px rgba(0, 0, 0, 0.4);
+}
+#t-stick.run i { background: var(--ochre); }
+.t-btn {
+  position: absolute; display: grid; place-items: center; align-content: center; gap: 1px;
+  width: 76px; height: 76px; border-radius: 50%; touch-action: none; cursor: pointer;
+  color: var(--ink); font: 700 13px var(--font); letter-spacing: 0.01em; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  background: rgba(20, 14, 10, 0.34); border: 2px solid rgba(251, 243, 228, 0.6);
+  box-shadow: 0 3px 0 rgba(184, 69, 42, 0.6), 0 6px 20px rgba(0, 0, 0, 0.3);
+  transition: transform 0.06s, background 0.06s;
+}
+.t-btn svg { width: 34px; height: 34px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+.t-btn.down { transform: scale(0.92); background: rgba(233, 162, 59, 0.62); border-color: var(--ochre); color: #fff; }
+.t-btn.on { background: rgba(233, 162, 59, 0.45); border-color: var(--ochre); }
+/* the goal line names this button's key: it glows until the line changes */
+.t-btn.cue { border-color: var(--ochre); animation: t-cue 1.1s ease-in-out infinite; }
+@keyframes t-cue { 50% { box-shadow: 0 3px 0 var(--rust), 0 0 0 10px rgba(233, 162, 59, 0.35); } }
+#t-fire { right: calc(var(--sr) + 18px); bottom: calc(var(--sb) + 18px); width: 128px; height: 128px; font-size: 16px; border: 3px solid rgba(233, 162, 59, 0.85); }
+#t-fire svg { width: 56px; height: 56px; }
+#t-crouch { right: calc(var(--sr) + 172px); bottom: calc(var(--sb) + 22px); }
+#t-door { right: calc(var(--sr) + 44px); bottom: calc(var(--sb) + 172px); width: 92px; height: 92px; font-size: 15px; background: rgba(233, 162, 59, 0.42); border-color: var(--ochre); }
+#t-door svg { width: 40px; height: 40px; }
+/* the bicycle (bike.js): Cykla by one she can take, Kliv av while she rides */
+#t-bike { right: calc(var(--sr) + 150px); bottom: calc(var(--sb) + 128px); width: 92px; height: 92px; font-size: 15px; background: rgba(233, 162, 59, 0.42); border-color: var(--ochre); }
+#t-bike svg { width: 42px; height: 42px; }
+/* a thing a side quest offers (the apple at Bashqim's): where the bicycle's button is, the two are never there together */
+#t-take { right: calc(var(--sr) + 150px); bottom: calc(var(--sb) + 128px); width: 92px; height: 92px; font-size: 14px; background: rgba(200, 40, 30, 0.42); border-color: var(--ochre); }
+#t-take svg { width: 40px; height: 40px; }
+#t-pause { right: var(--sr); top: var(--st); width: 54px; height: 54px; }
+#t-pause svg { width: 28px; height: 28px; }
+.t-hint {
+  position: absolute; margin: 0; pointer-events: none; text-align: center;
+  font: 700 17px var(--font); color: var(--ink); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  opacity: 0; transition: opacity 0.6s;
+}
+.t-hint.on { opacity: 1; }
+.t-hint small { font-size: 14px; font-weight: 600; opacity: 0.85; }
+#t-hint-l { left: calc(var(--sl) + 16px); bottom: calc(var(--sb) + 172px); width: 160px; }
+#t-hint-r { right: calc(var(--sr) + 150px); top: 42%; display: grid; justify-items: center; gap: 6px; }
+#t-hint-r svg { width: 72px; height: 36px; animation: t-drag 1.6s ease-in-out infinite; }
+@keyframes t-drag { 0%, 100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
+/* on touch: the key row's keys go, the goal line moves up to the top middle */
+html.touch #keys { left: 50%; right: auto; bottom: auto; top: var(--st); transform: translateX(-50%); width: max-content; max-width: min(64vw, 720px); justify-content: center; text-align: center; }
+html.touch #keys span:not(#goal) { display: none; }
+html.touch #keys #goal { margin-bottom: 0; white-space: normal; }
+html.touch #health { left: var(--sl); top: var(--st); }
+/* the title, the menu and the screens: larger to hit with a finger */
+html.touch #title .menu .item { padding: 10px 14px 12px; }
+/* the hero labels stay where they are; their finger area reaches up over her feet */
+html.touch #title .pick::after { content: ""; position: absolute; inset: -36px -18px -6px; }
+html.touch #title .foot { bottom: var(--sb); }
+html.touch #title .credits { font-size: 10px; line-height: 1.35; }
+html.touch .screen button { padding: 16px 34px; font-size: 24px; }
+/* standing up: asks for landscape (touch.js pauses) */
+#rotate {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: #2a2622; color: var(--ink); font: 700 26px var(--font);
+}
+#rotate svg { width: 150px; height: 100px; color: var(--ochre); }
+#rotate p { margin: 0; }

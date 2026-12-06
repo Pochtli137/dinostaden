@@ -1,0 +1,1072 @@
+// The whole of Gamla stan (Stadsholmen), streamed in 64 m tiles: ?stad=hela
+// (docs/stan-stromning.md). Same API as the slice's Level (level.js), which
+// it extends: walls, nav, interiors, interiorAt, setInside, update,
+// isCutAway, setFacade, lighting, sunDir, star spots and spawns in data.
+//
+// Files (web/public/assets/city/, built by tools/slice/build_city.py,
+// blender/city_build.py, tools/slice/build_city_tiles.py and
+// tools/slice/build_silhouette.py):
+//   city.json        the level file: walls, quay edge, walkable, nav, spawns
+//                    (dino_zones, people), star spots, 100 interiors, tiles
+//   nav.png          the whole island's nav grid (2824 x 3251, 0.25 m)
+//   manifest.json    tiles (GLB, lightmaps with their scale), light, fog
+//   tiles/<id>.glb   meshopt-compressed; node extras: lm [{lighting,
+//                    variant, file}], variant, vc_scale
+//   lm/<id>/*.webp   lightmaps, 8-bit sRGB: irradiance / scale
+//   silhouette.glb   every house as a block with a roof, one node per tile,
+//                    shown until that tile is in
+//
+// Streaming: tiles within LOAD_R of the focus (the hero, set with
+// setFocus(x, z, cx, cz), else the camera seen in the last frame) are
+// loaded nearest first, at most two at a time; tiles beyond DROP_R are
+// dropped and disposed. The level drives this itself on its own
+// requestAnimationFrame loop (the game does not call level.update on the
+// title screen); update(dt) only fades the cutaway, as in the slice. A
+// loaded tile's meshes are revealed one per frame (their buffers upload on
+// first draw), after its lightmaps are decoded off the main thread
+// (ImageBitmap) and uploaded one per frame, and its shaders compiled with
+// compileAsync.
+//
+// The nav grid is a 320 m window (CityNav) over the island's grid, moved
+// when the focus is 40 m from its centre: nav.gen counts the moves. Walls,
+// sight lines and bullets go through a 4 m bucket grid instead of every wall.
+
+import * as THREE from 'three';
+import { getWater } from './water.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { Nav, BITS, segX } from './nav.js';
+import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
+import { loadTerrain, resetTerrain, subdivideLong, liftBounds } from './terrain.js';
+
+export { THREE };   // for test pages that must share this three.js instance (web/tests/level.html)
+
+export const CITY_BASE = '/assets/city/';   // Gamla stan; another area passes its own (region.js)
+export const LOAD_R = 150;
+export const DROP_R = 220;
+const INITIAL_R = 35;          // tiles this close to the start are in before the title (4 tiles, about 14 MB)
+const MAX_LOADING = 2;
+const WIN = 1280;              // nav window, cells (320 m)
+// m from the window's centre before it moves (40 until the integration: 38
+// moves on the 1 400 m walk, each one followed by new connected areas for
+// up to four walker bits in one frame; at 60 the edge is still 100 m away)
+const RECENTRE = 60;
+const BUCKET = 4;              // m, wall grid
+const INTERIOR_R = 30;         // a tile's rooms are drawn only when the camera is this close to the tile
+const REVEAL_PER_FRAME = 3;
+// No fog since Kim 2026-11-22 ("ta bort all dimma"): a tile streamed in or out
+// farther than FADE_NEAR from the focus cross-fades with its silhouette block
+// over FADE_S (level.js addDitherHole, the same Bayer pattern both ways), so
+// nothing pops at 150 or 220 m. Nearer (the start, a teleport) it shows at once.
+const FADE_S = 0.6;
+const FADE_NEAR = 80;
+const HILLS_MS = 4;   // ms of the hills' splitting per frame before the next mesh waits (terrain.js subdivideLong)
+const FIELD_MAX_STEPS = 520;   // BFS limit in nav.field: 130 m of straight steps (diagonals count one step)
+
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r.json();
+}
+
+// ---------------------------------------------------------------- textures
+const bitmapLoader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const WEATHER_KIND = { plaster: 0, rustic: 0, plinth: 2, stone: 2, trim: 2 };
+const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+// The tiles' detail, ground and photo textures, uri -> Promise<Texture>: one
+// map per level (CityLevel.shared), so an area's dispose() frees its own.
+function sharedTexture(shared, url) {
+  if (!shared.has(url)) {
+    shared.set(url, bitmapLoader.loadAsync(url).then((bmp) => {
+      const t = new THREE.Texture(bmp);
+      t.flipY = false;
+      const photo = /\/phototex\//.test(url);
+      t.wrapS = t.wrapT = photo ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+      // a tile's photo atlas belongs to that tile and goes with it
+      // (docs/integration-utseende.md 2: up to 41 MB each, never released)
+      t.userData.shared = !/\/phototex\/7\d{6}\.webp$/.test(url);
+      t.userData.url = url;
+      return t;
+    }).catch((e) => { console.warn('texture ' + url, e.message || e); return null; }));
+  }
+  return shared.get(url);
+}
+
+// A tile's photo atlas is fetched only while the photo facade is shown
+// (docs/integration-utseende.md, rättningen R1): a 1 x 1 stub until then.
+const PHOTO_STUB_PX = new Uint8Array([200, 190, 175, 0]);
+function lazyPhoto(url) {
+  const t = new THREE.DataTexture(PHOTO_STUB_PX, 1, 1);
+  t.needsUpdate = true;
+  t.userData.lazyUrl = url;
+  t.userData.shared = true;   // never disposed by _dispose: the real atlas is handled in _applyFacade
+  return t;
+}
+
+// GLTFLoader plugin: images by uri come from the shared cache (one GPU copy
+// for all tiles). Named like the built-in WebP extension so it replaces it.
+class SharedTexturePlugin {
+  constructor(parser, base, shared) { this.parser = parser; this.name = 'EXT_texture_webp'; this.base = base; this.shared = shared; }
+  loadTexture(index) {
+    const json = this.parser.json;
+    const td = json.textures[index];
+    const src = td.extensions && td.extensions.EXT_texture_webp ? td.extensions.EXT_texture_webp.source : td.source;
+    const im = json.images[src];
+    if (!im || !im.uri) return null;
+    const url = new URL(im.uri, location.origin + this.base).pathname;
+    if (/\/phototex\/7\d{6}\.webp$/.test(url)) return Promise.resolve(lazyPhoto(url));
+    return sharedTexture(this.shared, url);
+  }
+}
+
+// ---------------------------------------------------------------- nav: a window over the island, walls in buckets
+class CityNav extends Nav {
+  constructor(level, full) {
+    super({ nav: { cell: 0.25, origin: [0, 0], w: 1, h: 1, radius: level.nav.radius }, walls: [], boundary: [] }, new Uint8Array(1));
+    const n = level.nav;
+    this.full = full;
+    this.fw = n.w; this.fh = n.h;
+    this.fx0 = n.origin[0]; this.fz0 = n.origin[1];
+    this.cell = n.cell;
+    this.radius = n.radius || this.radius;
+    this.walls = level.walls || [];
+    this.boundary = level.boundary || [];
+    this.solid = this.walls.concat(this.boundary);
+    this.w = Math.min(WIN, this.fw);
+    this.h = Math.min(WIN, this.fh);
+    this.mask = new Uint8Array(this.w * this.h);
+    this.gen = 0;
+    this._buildBuckets();
+    this._lab = {};
+  }
+
+  // Move the window so (x, z) is near its centre, per axis and only when
+  // (x, z) is closer than (half the window - RECENTRE) to an edge that is not
+  // the island's. Returns true when it moved.
+  recentre(x, z, force = false) {
+    const c = this.cell, R = RECENTRE / c;
+    const col = (x - this.fx0) / c, row = (z - this.fz0) / c;
+    const want = (p, size, full, cur) => Math.max(0, Math.min(full - size, Math.round(p - size / 2)));
+    const near = (p, size, full, cur) => (cur > 0 && p - cur < size / 2 - R) || (cur + size < full && cur + size - p < size / 2 - R);
+    let j0 = this.j0, i0 = this.i0;
+    if (force || j0 === undefined || near(col, this.w, this.fw, j0)) j0 = want(col, this.w, this.fw);
+    if (force || i0 === undefined || near(row, this.h, this.fh, i0)) i0 = want(row, this.h, this.fh);
+    if (!force && j0 === this.j0 && i0 === this.i0) return false;
+    this.j0 = j0; this.i0 = i0;
+    this.x0 = this.fx0 + j0 * c;
+    this.z0 = this.fz0 + i0 * c;
+    for (let i = 0; i < this.h; i++) this.mask.set(this.full.subarray((i0 + i) * this.fw + j0, (i0 + i) * this.fw + j0 + this.w), i * this.w);
+    this._cx = this.x0 + this.w * c / 2;
+    this._cz = this.z0 + this.h * c / 2;
+    this.comp = this._lazyComp();
+    this.gen++;
+    return true;
+  }
+
+  // Connected areas per walker bit, in the window: a copy of the island's
+  // labels (labelIsland, once at load) through the window's offset, made
+  // when first asked after a move. Counting them per move cost 15 to 27 ms
+  // per bit and walker in a frame (performance judge 2026-10-30); the copy
+  // is about 2 ms. Labels are only compared for equality and >= 0.
+  _lazyComp() {
+    const self = this, cache = {};
+    const o = {};
+    for (const b of Object.values(BITS)) Object.defineProperty(o, b, { get() { return cache[b] || (cache[b] = self._windowLabels(b)); }, enumerable: true });
+    return o;
+  }
+
+  // The island's labels for every walker bit (Uint16, 0xffff = not
+  // walkable; Int32 if a bit had more areas): about 70 MB for the four bits.
+  labelIsland() {
+    const t0 = performance.now();
+    this.flab = {};
+    for (const b of Object.values(BITS)) this.flab[b] = this._label(this.full, this.fw, this.fh, b, true);
+    this.labelMs = Math.round(performance.now() - t0);
+  }
+
+  // Again for one bit after the island's mask lost cells (Spela igen mends
+  // the broken doors: resetBreaks), then the window's copies.
+  recountIsland(bit) {
+    if (!this.flab) return;
+    this.flab[bit] = this._label(this.full, this.fw, this.fh, bit, true);
+    this.comp = this._lazyComp();
+  }
+
+  // A cell joined to an area (a break-in): the window's copy and the island's.
+  setLabel(bit, k, lab) {
+    const c = this.comp && this.comp[bit];
+    if (c) c[k] = lab;
+    const L = this.flab && this.flab[bit];
+    if (!L) return;
+    const j = k % this.w, i = (k - j) / this.w;
+    const none = L instanceof Uint16Array ? 0xffff : -1;
+    L[(this.i0 + i) * this.fw + this.j0 + j] = lab < 0 ? none : lab;
+  }
+
+  _windowLabels(bit) {
+    const W = this.w, H = this.h, N = W * H;
+    const L = this.flab && this.flab[bit];
+    if (!L) return this._label(this.mask, W, H, bit, false);
+    const lab = new Int32Array(N);
+    for (let i = 0; i < H; i++) lab.set(L.subarray((this.i0 + i) * this.fw + this.j0, (this.i0 + i) * this.fw + this.j0 + W), i * W);
+    if (L instanceof Uint16Array) for (let k = 0; k < N; k++) if (lab[k] === 0xffff) lab[k] = -1;
+    return lab;
+  }
+
+  // Connected areas (4-neighbours) of one walker bit on a grid: two passes
+  // with union-find (19 ms for the hero bit on the 1 280 x 1 280 window).
+  _label(m, W, H, bit, compact16) {
+    const N = W * H;
+    const lab = new Int32Array(N);
+    let par = this._par && this._par.length >= 1 << 16 ? this._par : new Int32Array(1 << 16);
+    let n = 0;
+    const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    for (let i = 0, k = 0; i < H; i++) {
+      for (let j = 0; j < W; j++, k++) {
+        if (!(m[k] & bit)) { lab[k] = -1; continue; }
+        const up = i > 0 ? lab[k - W] : -1, left = j > 0 ? lab[k - 1] : -1;
+        if (up < 0 && left < 0) {
+          if (n >= par.length) { const np = new Int32Array(par.length * 2); np.set(par); par = np; }
+          par[n] = n; lab[k] = n++;
+        } else if (up >= 0 && left >= 0) {
+          const a = find(up), b = find(left);
+          if (a !== b) { if (a < b) par[b] = a; else par[a] = b; }
+          lab[k] = a < b ? a : b;
+        } else lab[k] = up >= 0 ? up : left;
+      }
+    }
+    this._par = par;
+    // compact roots to 0..count-1
+    const root = new Int32Array(n).fill(-1);
+    let c = 0;
+    for (let a = 0; a < n; a++) { const r = find(a); if (root[r] < 0) root[r] = c++; root[a] = root[r]; }
+    if (compact16 && c < 0xffff) {
+      const out = new Uint16Array(N);
+      for (let k = 0; k < N; k++) out[k] = lab[k] >= 0 ? root[lab[k]] : 0xffff;
+      return out;
+    }
+    for (let k = 0; k < N; k++) if (lab[k] >= 0) lab[k] = root[lab[k]];
+    return lab;
+  }
+
+  // Breadth-first distance field like Nav.field (8 neighbours, no corner
+  // cutting), limited to FIELD_MAX_STEPS from the seed: the window is 1.6 M
+  // cells and the dinosaurs are active within 120 m. out: a buffer of the
+  // window's size to fill (Int16Array or Int32Array) instead of a new one.
+  field(bit, seed, out, maxSteps = FIELD_MAX_STEPS) {
+    const job = this.fieldJob(bit, seed, out, maxSteps, '_sync');
+    this.fieldStep(job, Infinity);
+    return job.out;
+  }
+
+  // The same field in steps over several frames (fieldStep with a budget
+  // of cells per call): a whole field cost 10 to 21 ms in one frame. Each
+  // owner (a string) has its own queue, one job at a time per owner.
+  fieldJob(bit, seed, out, maxSteps = FIELD_MAX_STEPS, owner = 'main') {
+    const W = this.w, H = this.h;
+    const dist = out && out.length === W * H ? out.fill(-1) : new Int16Array(W * H).fill(-1);
+    this._qs = this._qs || {};
+    if (!this._qs[owner] || this._qs[owner].length < W * H) this._qs[owner] = new Int32Array(W * H);
+    const job = { bit, seed, out: dist, q: this._qs[owner], qh: 0, qt: 0, max: maxSteps, gen: this.gen, done: seed < 0 };
+    if (seed >= 0) { job.q[job.qt++] = seed; dist[seed] = 0; }
+    return job;
+  }
+
+  // Returns true when the field is complete (or stale: the window moved).
+  fieldStep(job, budget = 200000) {
+    if (job.done) return true;
+    if (job.gen !== this.gen) { job.done = job.stale = true; return true; }
+    const W = this.w, H = this.h, m = this.mask, bit = job.bit, dist = job.out, q = job.q, MAX = job.max;
+    let qh = job.qh, qt = job.qt, left = budget;
+    while (qh < qt && left-- > 0) {
+      const k = q[qh++];
+      const dk = dist[k] + 1;
+      if (dk > MAX) { qh = qt; break; }
+      const x = k % W;
+      const l = x > 0, r = x < W - 1, u = k >= W, d = k < W * (H - 1);
+      const ol = l && (m[k - 1] & bit), or_ = r && (m[k + 1] & bit), ou = u && (m[k - W] & bit), od = d && (m[k + W] & bit);
+      if (ol && dist[k - 1] < 0) { dist[k - 1] = dk; q[qt++] = k - 1; }
+      if (or_ && dist[k + 1] < 0) { dist[k + 1] = dk; q[qt++] = k + 1; }
+      if (ou && dist[k - W] < 0) { dist[k - W] = dk; q[qt++] = k - W; }
+      if (od && dist[k + W] < 0) { dist[k + W] = dk; q[qt++] = k + W; }
+      if (ou && ol && dist[k - W - 1] < 0 && (m[k - W - 1] & bit)) { dist[k - W - 1] = dk; q[qt++] = k - W - 1; }
+      if (ou && or_ && dist[k - W + 1] < 0 && (m[k - W + 1] & bit)) { dist[k - W + 1] = dk; q[qt++] = k - W + 1; }
+      if (od && ol && dist[k + W - 1] < 0 && (m[k + W - 1] & bit)) { dist[k + W - 1] = dk; q[qt++] = k + W - 1; }
+      if (od && or_ && dist[k + W + 1] < 0 && (m[k + W + 1] & bit)) { dist[k + W + 1] = dk; q[qt++] = k + W + 1; }
+    }
+    job.qh = qh; job.qt = qt;
+    if (qh >= qt) job.done = true;
+    return job.done;
+  }
+
+  _buildBuckets() {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const w of this.solid) { x0 = Math.min(x0, w[0], w[2]); z0 = Math.min(z0, w[1], w[3]); x1 = Math.max(x1, w[0], w[2]); z1 = Math.max(z1, w[1], w[3]); }
+    if (!this.solid.length) { x0 = z0 = 0; x1 = z1 = 1; }
+    this.bx0 = x0 - 1; this.bz0 = z0 - 1;
+    this.bw = Math.ceil((x1 - x0 + 2) / BUCKET); this.bh = Math.ceil((z1 - z0 + 2) / BUCKET);
+    const lists = Array.from({ length: this.bw * this.bh }, () => []);
+    this.solid.forEach((w, idx) => {
+      // every bucket the segment passes (sampled at a quarter bucket)
+      const L = Math.hypot(w[2] - w[0], w[3] - w[1]);
+      const n = Math.max(1, Math.ceil(L / (BUCKET * 0.25)));
+      let last = -1;
+      for (let s = 0; s <= n; s++) {
+        const t = s / n, x = w[0] + (w[2] - w[0]) * t, z = w[1] + (w[3] - w[1]) * t;
+        const bi = Math.floor((z - this.bz0) / BUCKET), bj = Math.floor((x - this.bx0) / BUCKET);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+          // a segment near a bucket edge also goes into the neighbour (collision radii up to 1.6 m)
+          const ii = bi + di, jj = bj + dj;
+          if (ii < 0 || jj < 0 || ii >= this.bh || jj >= this.bw) continue;
+          const cxm = this.bx0 + (jj + 0.5) * BUCKET, czm = this.bz0 + (ii + 0.5) * BUCKET;
+          if (Math.abs(x - cxm) > BUCKET / 2 + 1.7 || Math.abs(z - czm) > BUCKET / 2 + 1.7) continue;
+          const key = ii * this.bw + jj;
+          const l = lists[key];
+          if (l[l.length - 1] !== idx) l.push(idx);
+        }
+        last = bi;
+      }
+    });
+    // flatten
+    let tot = 0;
+    for (const l of lists) tot += l.length;
+    this.bStart = new Int32Array(lists.length + 1);
+    this.bIdx = new Int32Array(tot);
+    let o = 0;
+    lists.forEach((l, k) => { this.bStart[k] = o; for (const v of l) this.bIdx[o++] = v; });
+    this.bStart[lists.length] = o;
+    this.stamp = new Uint32Array(this.solid.length);
+    this.stampN = 1;
+    this.nWalls = this.walls.length;
+  }
+
+  // Visit the solid indices in the buckets a segment passes (each once).
+  _alongSeg(ax, az, bx, bz, fn) {
+    const sn = ++this.stampN;
+    const dx = bx - ax, dz = bz - az;
+    const L = Math.hypot(dx, dz);
+    const n = Math.max(1, Math.ceil(L / (BUCKET * 0.5)));
+    let lastKey = -1;
+    for (let s = 0; s <= n; s++) {
+      const t = s / n;
+      const i = Math.floor((az + dz * t - this.bz0) / BUCKET), j = Math.floor((ax + dx * t - this.bx0) / BUCKET);
+      if (i < 0 || j < 0 || i >= this.bh || j >= this.bw) continue;
+      const key = i * this.bw + j;
+      if (key === lastKey) continue;
+      lastKey = key;
+      for (let k = this.bStart[key]; k < this.bStart[key + 1]; k++) {
+        const idx = this.bIdx[k];
+        if (this.stamp[idx] === sn) continue;
+        this.stamp[idx] = sn;
+        if (fn(idx, t) === false) return;
+      }
+    }
+  }
+
+  los(ax, az, bx, bz) {
+    let clear = true;
+    this._alongSeg(ax, az, bx, bz, (idx) => {
+      if (idx >= this.nWalls) return true;
+      const w = this.solid[idx];
+      if (segX(ax, az, bx, bz, w[0], w[1], w[2], w[3]) !== null) { clear = false; return false; }
+      return true;
+    });
+    return clear;
+  }
+
+  ray(ax, az, dx, dz, maxT, skip) {
+    let best = null;
+    const bx = ax + dx * maxT, bz = az + dz * maxT;
+    // buckets are visited in order along the ray: once a hit is nearer than the bucket being entered, stop
+    const stepT = (BUCKET * 0.5) / Math.max(maxT, 1e-6);
+    this._alongSeg(ax, az, bx, bz, (idx, tAt) => {
+      if (best && best.t < tAt - stepT * 3) return false;
+      if (idx >= this.nWalls || (skip && skip[idx])) return true;
+      const w = this.solid[idx];
+      const t = segX(ax, az, bx, bz, w[0], w[1], w[2], w[3]);
+      if (t !== null && (!best || t < best.t)) {
+        let nx = -(w[3] - w[1]), nz = w[2] - w[0];
+        const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+        if (nx * dx + nz * dz > 0) { nx = -nx; nz = -nz; }
+        best = { t, nx, nz };
+      }
+      return true;
+    });
+    if (best) {
+      best.t *= maxT;
+      best.x = ax + dx * best.t;
+      best.z = az + dz * best.t;
+    }
+    return best;
+  }
+
+  collide(p, r, skip) {
+    for (let iter = 0; iter < 3; iter++) {
+      let moved = false;
+      const i0 = Math.floor((p.z - r - this.bz0) / BUCKET), i1 = Math.floor((p.z + r - this.bz0) / BUCKET);
+      const j0 = Math.floor((p.x - r - this.bx0) / BUCKET), j1 = Math.floor((p.x + r - this.bx0) / BUCKET);
+      const sn = ++this.stampN;
+      for (let i = Math.max(0, i0); i <= Math.min(this.bh - 1, i1); i++) {
+        for (let j = Math.max(0, j0); j <= Math.min(this.bw - 1, j1); j++) {
+          const key = i * this.bw + j;
+          for (let k = this.bStart[key]; k < this.bStart[key + 1]; k++) {
+            const idx = this.bIdx[k];
+            if (this.stamp[idx] === sn) continue;
+            this.stamp[idx] = sn;
+            if (skip && skip[idx]) continue;
+            const w = this.solid[idx];
+            const ex = w[2] - w[0], ez = w[3] - w[1];
+            const l2 = ex * ex + ez * ez || 1e-9;
+            let t = ((p.x - w[0]) * ex + (p.z - w[1]) * ez) / l2;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const cx = w[0] + ex * t, cz = w[1] + ez * t;
+            const dx = p.x - cx, dz = p.z - cz;
+            const d = Math.hypot(dx, dz);
+            if (d < r && d > 1e-6) {
+              p.x = cx + (dx / d) * r;
+              p.z = cz + (dz / d) * r;
+              moved = true;
+            }
+          }
+        }
+      }
+      if (!moved) break;
+    }
+  }
+
+  // Wall segments (indices into walls) with any part within r of (x, z).
+  wallsNear(x, z, r, onlyBelow = Infinity) {
+    const out = [];
+    const sn = ++this.stampN;
+    const i0 = Math.floor((z - r - this.bz0) / BUCKET), i1 = Math.floor((z + r - this.bz0) / BUCKET);
+    const j0 = Math.floor((x - r - this.bx0) / BUCKET), j1 = Math.floor((x + r - this.bx0) / BUCKET);
+    for (let i = Math.max(0, i0); i <= Math.min(this.bh - 1, i1); i++) {
+      for (let j = Math.max(0, j0); j <= Math.min(this.bw - 1, j1); j++) {
+        const key = i * this.bw + j;
+        for (let k = this.bStart[key]; k < this.bStart[key + 1]; k++) {
+          const idx = this.bIdx[k];
+          if (this.stamp[idx] === sn || idx >= Math.min(this.nWalls, onlyBelow)) continue;
+          this.stamp[idx] = sn;
+          const w = this.solid[idx];
+          const ex = w[2] - w[0], ez = w[3] - w[1];
+          const l2 = ex * ex + ez * ez || 1e-9;
+          let t = ((x - w[0]) * ex + (z - w[1]) * ez) / l2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          if (Math.hypot(x - w[0] - ex * t, z - w[1] - ez * t) <= r) out.push(idx);
+        }
+      }
+    }
+    return out;
+  }
+}
+
+async function loadFullMask(url, w, h) {
+  const blob = await (await fetch(url)).blob();
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const c = new OffscreenCanvas(bmp.width, bmp.height);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0);
+  const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
+  const m = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) m[i] = px[i * 4];
+  return m;
+}
+
+// ---------------------------------------------------------------- the level
+export class CityLevel extends Level {
+  // base: the area's folder, laid out like assets/city/ (region.js)
+  constructor(base = CITY_BASE) {
+    super();
+    this.base = base;
+    this.shared = new Map();
+    this.source = 'city';
+    this.tiles = [];
+    this.focus = null;
+    this.camFocus = null;
+    this.stats = { loads: 0, drops: 0, bytes: 0, loadMs: [], revealMs: [] };
+    this._reveal = [];
+    this._uploads = [];
+    this._t = 0;
+  }
+
+  // opts.at: [x, z] where she comes in (another area's ferry stop) instead of the level's start
+  async load(renderer, envTex, opts = {}) {
+    const t0 = performance.now();
+    this.renderer = renderer;
+    this.envTex = envTex;
+    const BASE = this.base;
+    this.data = await getJson(BASE + 'city.json');
+    // the hills, before any tile: their meshes are split and their bounds lifted as they load (?backar=0: flat)
+    // (an area without terrain.json is flat: loadTerrain resets the last area's)
+    this.terrain = new URLSearchParams(location.search).get('backar') === '0' ? (resetTerrain(), null) : await loadTerrain(BASE);
+    this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
+    this._initInteriors(this.data.interiors || []);
+    const nv = this.data.nav;
+    const full = await loadFullMask(BASE + (nv.png || 'nav.png'), nv.w, nv.h);
+    this.nav = new CityNav(this.data, full);
+    this.nav.labelIsland();
+    const sp = opts.at || this.data.spawn.hero.pos;
+    this.nav.recentre(sp[0], sp[1], true);
+    this.wallGroups = this.data.wall_groups || {};
+    // the manifest's tiles, with the bounds from the level file where missing
+    const byId = new Map((this.manifest.tiles || []).map((t) => [t.id, t]));
+    for (const t of this.data.tiles.list) {
+      const m = byId.get(t.id);
+      if (!m) continue;
+      this.tiles.push({ ...t, ...m, state: 'idle', root: null, sil: null, mats: [], lmTex: [], dist: Infinity });
+    }
+    this.loader = new GLTFLoader();
+    MeshoptDecoder.useWorkers && MeshoptDecoder.useWorkers(2);
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
+    this.loader.register((parser) => new SharedTexturePlugin(parser, BASE + 'tiles/', this.shared));
+    this.lmScale = (this.manifest.lightmaps && this.manifest.lightmaps.albedo_scale) || {};
+    this.envNames = new Set(((this.manifest.materials && this.manifest.materials.envmap) || []));
+    await this._loadSilhouette();
+    this._buildWater();
+    this._buildShadowCatcher();
+    this._buildSentinel();
+    // the tiles around the start before the title
+    const hx = sp[0], hz = sp[1];
+    const first = this.tiles.filter((t) => this._dist(t, hx, hz) < INITIAL_R);
+    // opts.progress (the loading screen): the first tiles' GLB bytes as they
+    // stream in, their lightmaps counted as each tile is done
+    const prog = opts.progress;
+    if (prog) {
+      const total = first.reduce((s, t) => s + (t.glb_bytes || 0) + (t.lm_bytes || 0), 0) || 1;
+      const got = new Map();
+      const tell = () => { let s = 0; for (const v of got.values()) s += v; prog(s / total); };
+      this._firstBytes = (t, n) => { got.set(t.id, Math.min(n, t.glb_bytes || 0)); tell(); };
+      await Promise.all(first.map((t) => this._loadTile(t, true).then(() => { got.set(t.id, (t.glb_bytes || 0) + (t.lm_bytes || 0)); tell(); })));
+      this._firstBytes = null;
+    } else await Promise.all(first.map((t) => this._loadTile(t, true)));
+    this.focus = { x: hx, z: hz };
+    this.lightingName = 'sol';
+    this.stats.initialMs = Math.round(performance.now() - t0);
+    this.stats.initialTiles = first.length;
+    let last = performance.now();
+    const loop = (now) => {
+      if (this._stopped) return;
+      this._tick(Math.min((now - last) / 1000, 0.1));
+      last = now;
+      this._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+    return this;
+  }
+
+  _dist(t, x, z) {
+    const dx = Math.max(t.x0 - x, 0, x - t.x1), dz = Math.max(t.z0 - z, 0, z - t.z1);
+    return Math.hypot(dx, dz);
+  }
+
+  // ---------------------------------------------------------------- the far view
+  async _loadSilhouette() {
+    if (!this.manifest.silhouette) return;
+    try {
+      const g = await this.loader.loadAsync(this.base + this.manifest.silhouette);
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+      addDitherHole(mat);
+      this.silMat = mat;
+      g.scene.traverse((o) => {
+        if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); }
+      });
+      g.scene.updateMatrixWorld(true);
+      const by = new Map();
+      g.scene.traverse((o) => { if (/^sil_/.test(o.name || '')) by.set(o.name.slice(4), o); });
+      for (const t of this.tiles) t.sil = by.get(t.id) || null;
+      g.scene.name = 'silhouette';
+      g.scene.userData.terrSkip = true;
+      g.scene.userData.cameraIgnore = true;
+      this.group.add(g.scene);
+      this.silhouette = g.scene;
+    } catch (e) { console.warn('silhouette', e); }
+  }
+
+  // The water is one for the whole game (water.js, kept over the area
+  // switches and under the ferry): the area only knows it. Its shores are
+  // baked for every area at once (tools/water/build_shore.py).
+  _buildWater() {
+    this.water = getWater();
+  }
+
+  // Figures' shadows land on an invisible 300 m square that follows the focus.
+  _buildShadowCatcher() {
+    // (2 m squares, so it can lie on the hills)
+    const g = this.terrain ? new THREE.PlaneGeometry(300, 300, 150, 150) : new THREE.PlaneGeometry(300, 300);
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.ShadowMaterial({ opacity: 0.38, depthWrite: false }));
+    m.position.y = 0.012;
+    m.receiveShadow = true;
+    m.renderOrder = 1;
+    m.name = 'shadow_catcher';
+    m.userData.cameraIgnore = true;
+    // not over the water (she would cast her shadow 1.4 m above it at the quay edge)
+    if (this.water) this.water.clipToLand(m.material);
+    this.group.add(m);
+    this.catcher = m;
+  }
+
+  // A one-triangle mesh, never visible, always drawn: it tells the level
+  // which camera and scene render it (the focus when none is set).
+  _buildSentinel() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, -500, 0, 0.001, -500, 0, 0, -500, 0.001], 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    m.frustumCulled = false;
+    m.name = 'city_sentinel';
+    m.userData.cameraIgnore = true;
+    m.onBeforeRender = (r, scene, camera) => { this.camera = camera; this.scene = scene; this.camFocus = { x: camera.position.x, z: camera.position.z }; };
+    this.group.add(m);
+  }
+
+  // ---------------------------------------------------------------- public extras
+  // The hero (x, z) and the camera (cx, cz): tiles are kept within LOAD_R of either.
+  setFocus(x, z, cx, cz) {
+    this.focus = { x, z };
+    if (cx !== undefined) this.camFocus = { x: cx, z: cz };
+  }
+
+  // Street facades within r of (x, z), as [x1, z1, x2, z2]: what the audio engine needs near the listener.
+  streetWallsNear(x, z, r = 60) {
+    const n = this.wallGroups.street ?? this.data.walls.length;
+    return this.nav.wallsNear(x, z, r, n).map((i) => this.data.walls[i]);
+  }
+
+  // Spawn places within r of (x, z): kind 'dinos' ({type, pos}) or 'people' ({pos, face}).
+  spawnsNear(kind, x, z, r = 120) {
+    const list = kind === 'people' ? (this.data.spawn.people || []) : (this.data.spawn.dino_zones || this.data.spawn.dinos || []);
+    return list.filter((s) => Math.hypot(s.pos[0] - x, s.pos[1] - z) <= r);
+  }
+
+  hasVariants() { return this.tiles.some((t) => t.photo); }
+  bakedCount() { return this.tiles.reduce((n, t) => n + t.mats.filter((e) => e.m.lightMap).length, 0); }
+  get lightmapped() { return this.tiles.flatMap((t) => t.mats); }
+  set lightmapped(v) { /* Level's constructor assigns it */ }
+  tileState() { return this.tiles.map((t) => ({ id: t.id, state: t.state, dist: Math.round(t.dist) })); }
+
+  async setFacade(v) {
+    const f = v === 'foto' ? 'foto' : 'puts';
+    this.facade = f;
+    this.lightingName = 'sol';
+    const gen = ++this.gen;
+    await Promise.all(this.tiles.filter((t) => t.root).map((t) => this._applyFacade(t)));
+    return gen === this.gen;
+  }
+
+  // Only the newest call writes: F pressed twice within a decode left the
+  // photo walls and their lightmaps on while the game said puts (60 ms
+  // apart, measured by the code judge). Returns false when superseded.
+  async _applyFacade(t) {
+    const f = this.facade;
+    const root = t.root;
+    const plan = await Promise.all(t.mats.map(async (e) => {
+      const ent = e.entries.find((x) => x.lighting === 'sol' && x.variant === f) || e.entries.find((x) => x.lighting === 'sol' && (x.variant === null || x.variant === undefined));
+      return [e, ent ? await this._lightmap(t, ent.file) : null];
+    }));
+    if (f !== this.facade || !t.root || t.root !== root) return false;
+    for (const [e, lm] of plan) {
+      const tex = lm ? lm.tex : null;
+      if (tex !== e.m.lightMap) {
+        e.m.lightMap = tex;
+        e.m.userData.bakedOnly = !!tex;
+        e.m.lightMapIntensity = Math.PI * e.albedo * (lm ? lm.scale : 1);
+        e.m.needsUpdate = true;
+      }
+    }
+    for (const o of t.variantNodes || []) o.visible = o.userData.variant === f;
+    for (const pm of t.photoMats || []) {
+      if (f === 'foto' && pm.m.map === pm.stub) {
+        const tex = await sharedTexture(this.shared, pm.url);
+        if (tex && this.facade === 'foto' && t.root === root) { pm.m.map = tex; pm.m.needsUpdate = true; }
+      } else if (f !== 'foto' && pm.m.map !== pm.stub) {
+        const tex = pm.m.map;
+        pm.m.map = pm.stub; pm.m.needsUpdate = true;
+        if (tex) { tex.dispose(); this.shared.delete(pm.url); if (tex.image && tex.image.close) tex.image.close(); }
+      }
+    }
+    return this.facade === f;
+  }
+
+  // ---------------------------------------------------------------- per frame
+  stop() { this._stopped = true; cancelAnimationFrame(this._raf); }
+
+  _tick(dt) {
+    this._t += dt;
+    const f = this.focus || this.camFocus;
+    if (!f) return;
+    if (this.catcher) this.catcher.position.set(Math.round(f.x / 8) * 8, 0.012, Math.round(f.z / 8) * 8);
+    this.nav.recentre(f.x, f.z);
+    this._fadeStep(Math.min(dt, 0.1));
+    // reveal one mesh and upload one lightmap per frame
+    const t0 = performance.now();
+    const up = this._uploads.shift();
+    if (up && this.renderer) { this.renderer.initTexture(up); }
+    let rv = null;
+    for (let k = 0; k < REVEAL_PER_FRAME && this._reveal.length; k++) {
+      // the hills' splitting has a budget per frame: the rest waits for the next
+      if (this.terrain && k > 0 && !this._reveal[0].obj.userData.onHills && performance.now() - t0 > HILLS_MS) break;
+      rv = this._reveal.shift();
+      if (this.terrain) this._onHills(rv.obj);
+      rv.obj.visible = rv.vis();
+      if (rv.last) this._shown(rv.tile);
+    }
+    // rooms are seen only through their doors: drawn when the camera is near the tile
+    const cf = this.camFocus || f;
+    for (const t of this.tiles) {
+      if (!t.intNodes || !t.intNodes.length) continue;
+      const near = this._dist(t, cf.x, cf.z) < INTERIOR_R || (this._cut && t.interiorIds && t.interiorIds.has(this._cut.id));
+      if (near !== t.intOn) { t.intOn = near; for (const o of t.intNodes) o.visible = near; }
+    }
+    if (rv || up) this.stats.revealMs.push(performance.now() - t0);
+    if (this.stats.revealMs.length > 600) this.stats.revealMs.splice(0, 300);
+    if (this._t < 0.25) return;
+    this._t = 0;
+    this._stream(f);
+  }
+
+  // The game holds the streaming at the start's tiles until its title is up
+  // (main.js calls release()): streaming on during the boot took 31.8 MB of
+  // tiles before the title instead of the 4 tiles' 12 (docs/integration-utseende.md).
+  hold() { this._held = true; }
+  release() { this._held = false; }
+
+  _stream(f) {
+    const c = this.camFocus || f;
+    for (const t of this.tiles) t.dist = Math.min(this._dist(t, f.x, f.z), this._dist(t, c.x, c.z));
+    const loading = this.tiles.filter((t) => t.state === 'loading').length;
+    const R = this._held ? INITIAL_R : LOAD_R;
+    const now = performance.now();
+    const want = this.tiles.filter((t) => t.state === 'idle' && t.dist < R && !(t.retryAt > now)).sort((a, b) => a.dist - b.dist);
+    for (const t of want.slice(0, Math.max(0, MAX_LOADING - loading))) this._loadTile(t, false);
+    for (const t of this.tiles) if ((t.state === 'shown' || t.state === 'ready') && !t.leaving && t.dist > DROP_R) this._drop(t);
+  }
+
+  async _loadTile(t, now) {
+    t.state = 'loading';
+    const t0 = performance.now();
+    try {
+      const fb = now && this._firstBytes;
+      const gltf = await this.loader.loadAsync(this.base + t.glb, fb ? (e) => fb(t, e.loaded) : undefined);
+      const root = gltf.scene;
+      root.name = 'tile_' + t.id;
+      t.variantNodes = [];
+      t.photoMats = null;
+      t._matCache = null;
+      t.mats = [];
+      t.intNodes = [];
+      t.intOn = true;
+      t.interiorIds = new Set(t.interiors || []);
+      // drawn at once before the title and near her, else faded in once all its meshes are up
+      t.fadeU = { value: !now && t.sil && t.sil.visible && t.dist > FADE_NEAR ? 0 : 1 };
+      root.traverse((o) => {
+        const v = o.userData && o.userData.variant;
+        if (v === 'puts' || v === 'foto') t.variantNodes.push(o);
+        if (/int_caps$/.test(o.name || '')) o.userData.cameraIgnore = true;
+        if (/(interiors|int_props|int_caps)$/.test(o.name || '')) { o.userData.interior = true; t.intNodes.push(o); }
+      });
+      root.updateMatrixWorld(true);
+      root.userData.terrSkip = true;   // its materials go onto the hills in addDitherHole
+      if (this.disposed) { t.root = root; this._dispose(t); return; }
+      const meshes = [];
+      root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      for (const o of meshes) this._prepareMesh(t, o);
+      // the rooms' ceilings (level.js buildCeilings), shown and hidden with the rooms
+      if (t.interiorIds.size && t.intNodes.length) {
+        const ceil = buildCeilings((this.interiors || []).filter((it) => t.interiorIds.has(it.id)), plasterMap(root));
+        if (ceil) {
+          root.add(ceil);
+          ceil.updateMatrixWorld(true);
+          t.intNodes.push(ceil);
+          ceil.traverse((o) => { if (o.isMesh) meshes.push(o); });
+        }
+      }
+      // the hills: the tiles before the title at once, the rest one mesh a frame as revealed
+      if (this.terrain && now) for (const o of meshes) this._onHills(o);
+      t.root = root;
+      if (t.state !== 'loading') return;   // dropped meanwhile
+      // F during the decode: the newest facade is applied again until it holds
+      for (let k = 0; k < 4 && !(await this._applyFacade(t)) && t.root; k++);
+      // compile the programs off the frame where the driver allows it
+      if (this.renderer && this.camera && this.scene && this.renderer.compileAsync && !now) {
+        root.visible = true;
+        // (dispose() leaves a tile being compiled to the line below: three checks each of its
+        // materials' programs in a timer, and a material freed meanwhile threw "isReady" there)
+        t.compiling = true;
+        await this.renderer.compileAsync(root, this.camera, this.scene).catch(() => {});
+        t.compiling = false;
+      }
+      if (t.state !== 'loading') { this._dispose(t); return; }
+      this.group.add(root);
+      // static: the scene's updateMatrixWorld no longer walks the tile's
+      // thousands of objects every frame (5 % of the frame in the profile)
+      root.updateMatrixWorld(true);
+      root.matrixWorldAutoUpdate = false;
+      this.stats.loads++;
+      this.stats.bytes += (t.glb_bytes || 0) + (t.lm_bytes || 0);
+      this.stats.loadMs.push(Math.round(performance.now() - t0));
+      if (now) {
+        for (const o of meshes) o.visible = this._visibleFor(o);
+        this._shown(t);
+      } else {
+        // the meshes one per frame (first draw uploads the buffers), the silhouette until the last
+        for (const o of meshes) o.visible = false;
+        meshes.forEach((o, i) => this._reveal.push({ obj: o, tile: t, last: i === meshes.length - 1, vis: () => this._visibleFor(o) }));
+        if (!meshes.length) this._shown(t);
+        t.state = 'ready';
+      }
+    } catch (e) {
+      if (this.disposed) return;
+      // a dropped connection or a decode error: try again with backoff (2, 4,
+      // 8 s), and only after 4 failures give up loudly. A single reset left a
+      // tile out for the rest of the session while ready() said done.
+      if (t.root) this._dispose(t);
+      t.fails = (t.fails || 0) + 1;
+      this.stats.failures = (this.stats.failures || 0) + 1;
+      if (t.fails >= 4) { t.state = 'failed'; console.error('tile ' + t.id + ' failed ' + t.fails + ' times', e); }
+      else { t.state = 'idle'; t.retryAt = performance.now() + Math.min(30000, 1000 * 2 ** t.fails); console.warn('tile ' + t.id + ' retry ' + t.fails, e && e.message || e); }
+    }
+  }
+
+  // Only o's own variant: a variant group's meshes follow the group, which
+  // _applyFacade and _shown switch (docs/integration-utseende.md 1: with the
+  // parents' variant here the photo facade showed empty blocks).
+  // A mesh's long triangles split and its bounds lifted (terrain.js), once.
+  _onHills(o) {
+    if (o.userData.onHills) return;
+    o.userData.onHills = true;
+    const ts = performance.now();
+    if (subdivideLong(o)) this.stats.split = (this.stats.split || 0) + 1;
+    liftBounds(o);
+    const ms = performance.now() - ts;
+    this.stats.splitMs = (this.stats.splitMs || 0) + ms;
+    this.stats.splitMax = Math.max(this.stats.splitMax || 0, ms);
+  }
+
+  _visibleFor(o) {
+    const v = o.userData && o.userData.variant;
+    return !(v === 'puts' || v === 'foto') || v === this.facade;
+  }
+
+  _shown(t) {
+    t.state = 'shown';
+    if (t.fadeU && t.fadeU.value < 1 && t.sil && this.silMat) this._fade(t, 1);
+    else {
+      if (t.fadeU) t.fadeU.value = 1;
+      if (t.sil) t.sil.visible = false;
+    }
+    // a facade switch while the meshes were revealed
+    for (const o of t.variantNodes || []) o.visible = o.userData.variant === this.facade;
+  }
+
+  _prepareMesh(t, o) {
+    o.castShadow = false;
+    o.receiveShadow = false;
+    o.matrixAutoUpdate = false;
+    let lmEntries = null, vcScale = 1, node = null;
+    for (let p = o; p; p = p.parent) {
+      if (p.userData && p.userData.lm && !lmEntries) {
+        try { lmEntries = typeof p.userData.lm === 'string' ? JSON.parse(p.userData.lm) : p.userData.lm; } catch { lmEntries = null; }
+      }
+      if (p.userData && p.userData.vc_scale) vcScale = p.userData.vc_scale;
+      if (!node && p.name) node = p.name;
+    }
+    const base = (n) => (n || '').replace(/\.\d+$/, '');
+    const props = /int_props$/.test(node || '');
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    // One converted material per glTF material and lightmap set in the tile,
+    // not one per mesh: 2 837 materials for 3 357 meshes made three switch
+    // material (and upload its uniforms) on nearly every draw (performance
+    // judge, 2026-10-30).
+    const cache = t._matCache || (t._matCache = new Map());
+    const lmKey = lmEntries ? JSON.stringify(lmEntries) : '';
+    const out = mats.map((m0) => {
+      const key = m0.uuid + '|' + (props ? 'p' + vcScale : '') + '|' + lmKey;
+      let m = cache.get(key);
+      if (!m) { m = this._convertMat(t, m0, props, lmEntries, vcScale, base); cache.set(key, m); }
+      return m;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+    for (const m of out) m.tileFade = t.fadeU;
+  }
+
+  _convertMat(t, m0, props, lmEntries, vcScale, base) {
+    {
+      const bn = base(m0.name);
+      let m = m0;
+      if (props && bn !== 'glass') {
+        m = new THREE.MeshBasicMaterial({ name: m0.name, map: m0.map || null, vertexColors: bn !== 'int_lamp', side: THREE.DoubleSide });
+        if (bn === 'int_lamp') m.color.setRGB(1.7, 1.3, 0.85); else m.color.setScalar(vcScale);
+        m.userData.nearFade = true;   // the lampshades near the camera (addDitherHole)
+        addDitherHole(m);
+        return m;
+      }
+      if (bn === 'int_cut') {
+        m = new THREE.MeshBasicMaterial({ name: m0.name, color: new THREE.Color(0.075, 0.066, 0.058) });
+        addDitherHole(m);
+        return m;
+      }
+      if (bn === 'glass' || bn === 'shopglass') {
+        m = glassMaterial(m0, bn === 'shopglass', this.envTex);
+        addDitherHole(m);
+        return m;
+      }
+      // aged surfaces (look.js WEATHER_GLSL), lightmapped or not (the upper
+      // floors' 'hi' nodes have no lightmap); the photo facades have their own
+      const wk = params.get('vittring') === '0' ? undefined : WEATHER_KIND[bn] ?? (/^ground/.test(bn) ? 9 : undefined);
+      if (lmEntries) {
+        m = m0.clone();
+        if (wk !== undefined) m.userData.weather = wk;
+        m.metalness = 0;
+        t.mats.push({ m, entries: lmEntries, albedo: this.lmScale[bn] ?? 1 });
+      }
+      else if (wk !== undefined) m.userData.weather = wk;
+      // the lampshades and their cords fade near the camera inside the cut
+      // house (addDitherHole). They reach here, not the props branch above:
+      // the props test reads the nearest named node, and the tile's
+      // primitives are named (mesh_4_1)
+      if (bn === 'int_lamp' || bn === 'metal') { if (m === m0) m = m0.clone(); m.userData.nearFade = true; }
+      if (this.envNames.has(bn) && this.envTex) { m.envMap = this.envTex; m.envMapIntensity = 1; }
+      if (m.map && m.map.userData && m.map.userData.lazyUrl) (t.photoMats = t.photoMats || []).push({ m, url: m.map.userData.lazyUrl, stub: m.map });
+      addDitherHole(m);
+      return m;
+    }
+  }
+
+  // A tile's lightmap: WebP decoded off the main thread, sRGB (8 bits of irradiance / scale).
+  _lightmap(t, file) {
+    t.lmCache = t.lmCache || {};
+    if (!t.lmCache[file]) {
+      const meta = (t.lm || {})[file];
+      if (!meta) return Promise.resolve(null);
+      const cache = t.lmCache;
+      t.lmCache[file] = bitmapLoader.loadAsync(this.base + meta.file).then((bmp) => {
+        if (t.lmCache !== cache || this.disposed) { if (bmp.close) bmp.close(); return null; }   // the tile was dropped meanwhile
+        const tex = new THREE.Texture(bmp);
+        tex.flipY = false;
+        tex.channel = 1;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+        t.lmTex.push(tex);
+        this._uploads.push(tex);
+        return { tex, scale: meta.scale };
+      }).catch((e) => { console.warn('lightmap ' + file, e.message || e); return null; });
+    }
+    return t.lmCache[file];
+  }
+
+  // Everything the area holds, for the switch to another (region.js, main.js
+  // enterRegion): the tiles with their lightmaps, the shared textures, the
+  // silhouette, the shadow catcher, the nav window and the loop (the water is the game's).
+  // A tile still loading disposes itself when it comes in. The terrain is
+  // reset to flat (terrain.js is global).
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stop();
+    for (const t of this.tiles) { if (!t.compiling) this._dispose(t); t.state = 'disposed'; }
+    this._reveal = []; this._uploads = [];
+    const seen = new Set();
+    this.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+        if (seen.has(m)) continue;
+        seen.add(m);
+        m.dispose();
+      }
+    });
+    if (this.silMat) this.silMat.dispose();
+    for (const p of this.shared.values()) p.then((tx) => { if (tx) { tx.dispose(); if (tx.image && tx.image.close) tx.image.close(); } });
+    this.shared.clear();
+    if (this.group.parent) this.group.parent.remove(this.group);
+    this.group.clear();
+    if (this.terrain) resetTerrain();
+    this.terrain = null;
+    if (this.nav) { this.nav.full = null; this.nav.flab = null; this.nav.mask = new Uint8Array(1); this.nav.comp = null; this.nav._qs = null; this.nav.hide = null; }
+    this.silhouette = null; this.catcher = null; this.loader = null; this.renderer = null; this.camera = null; this.scene = null;
+    this.data = null; this.manifest = null; this.tiles = [];
+    this.setInside(null);
+  }
+
+  _drop(t, now = false) {
+    // a shown tile far off fades into its silhouette first (_fadeStep drops it at the end)
+    if (!now && t.state === 'shown' && t.sil && t.fadeU && !this.disposed && t.dist > FADE_NEAR) { this._fade(t, -1); return; }
+    this._unfade(t);
+    this._dispose(t);
+    t.state = 'idle';
+    if (t.sil) t.sil.visible = true;
+    this.stats.drops++;
+  }
+
+  // ---------------------------------------------------------------- the cross-fade
+  // dir 1: the tile in over its silhouette; -1: the silhouette back over the tile.
+  // The tile's block gets a clone of the silhouette's material for the time
+  // (the same program) with the complementary pattern.
+  _fade(t, dir) {
+    if (!this._fading) this._fading = [];
+    if (!t.silFade) {
+      t.silFade = { tileFade: t.fadeU, mat: this.silMat.clone() };
+      t.silFade.mat.tileFade = t.fadeU;
+      t.silFade.mat.fadeInv = { value: 1 };
+      addDitherHole(t.silFade.mat);
+      t.sil.traverse((o) => { if (o.isMesh) o.material = t.silFade.mat; });
+    }
+    t.sil.visible = true;
+    t.fadeDir = dir;
+    if (dir < 0) t.leaving = true;
+    if (!this._fading.includes(t)) this._fading.push(t);
+  }
+
+  _fadeStep(dt) {
+    if (!this._fading || !this._fading.length) return;
+    for (const t of this._fading.slice()) {
+      const u = t.fadeU;
+      if (!u || !t.root) { this._unfade(t); continue; }
+      u.value = Math.min(1, Math.max(0, u.value + t.fadeDir * dt / FADE_S));
+      if (t.fadeDir > 0 && u.value >= 1) { this._unfade(t); if (t.sil) t.sil.visible = false; }
+      else if (t.fadeDir < 0 && u.value <= 0) this._drop(t, true);
+    }
+  }
+
+  _unfade(t) {
+    if (this._fading) { const i = this._fading.indexOf(t); if (i >= 0) this._fading.splice(i, 1); }
+    t.leaving = false;
+    if (!t.silFade) return;
+    if (t.sil) t.sil.traverse((o) => { if (o.isMesh) o.material = this.silMat; });
+    t.silFade.mat.dispose();
+    t.silFade = null;
+  }
+
+  _dispose(t) {
+    this._unfade(t);
+    if (t.root) {
+      this.group.remove(t.root);
+      const seen = new Set();
+      t.root.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (seen.has(m)) continue;
+          seen.add(m);
+          // shared textures stay (one copy for every tile); clones of them free their own slot
+          for (const k of ['map', 'emissiveMap', 'alphaMap']) {
+            const tx = m[k];
+            if (tx && tx.userData.lazyUrl) { tx.dispose(); continue; }   // the photo atlas's 1 x 1 stub is the tile's own
+            if (!tx || tx.userData.shared) continue;
+            tx.dispose();
+            if (tx.userData.url) { this.shared.delete(tx.userData.url); if (tx.image && tx.image.close) tx.image.close(); }
+          }
+          m.dispose();
+        }
+      });
+    }
+    for (const tex of t.lmTex || []) { tex.dispose(); if (tex.image && tex.image.close) tex.image.close(); }
+    this._reveal = this._reveal.filter((r) => r.tile !== t);
+    this._uploads = this._uploads.filter((x) => !(t.lmTex || []).includes(x));
+    t.root = null; t.mats = []; t.lmTex = []; t.lmCache = {}; t.variantNodes = []; t.intNodes = []; t._matCache = null; t.photoMats = null;
+  }
+}

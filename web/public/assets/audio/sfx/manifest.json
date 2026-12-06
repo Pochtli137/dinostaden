@@ -1,0 +1,3326 @@
+{
+ "step_hero_jog": {
+  "files": [
+   "step_hero_jog_1.wav",
+   "step_hero_jog_2.wav",
+   "step_hero_jog_3.wav",
+   "step_hero_jog_4.wav",
+   "step_hero_jog_5.wav",
+   "step_hero_jog_6.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 0,
+  "radius_m": 25,
+  "category": "hero",
+  "notes": "Lätta barnsteg på sten: Kenneys betongsteg uppväxlade 12-16 % och sand i fogarna.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "step_hero_jog_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_jog_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_jog_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_jog_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_jog_5.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_jog_6.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -25.4,
+    -25.2,
+    -25.4,
+    -26.2,
+    -25.6,
+    -25.4
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.18,
+    0.183,
+    0.189,
+    0.181,
+    0.186,
+    0.179
+   ],
+   "limited_db": [
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "step_hero_sprint": {
+  "files": [
+   "step_hero_sprint_1.wav",
+   "step_hero_sprint_2.wav",
+   "step_hero_sprint_3.wav",
+   "step_hero_sprint_4.wav",
+   "step_hero_sprint_5.wav",
+   "step_hero_sprint_6.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "category": "hero",
+  "notes": "Hårdare: mindre uppväxling, en mjuk smäll under och ett skrap efter.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "step_hero_sprint_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_sprint_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_sprint_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_sprint_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_sprint_5.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "step_hero_sprint_6.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -21.4,
+    -22.2,
+    -22.0,
+    -23.1,
+    -22.5,
+    -21.4
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.19,
+    0.194,
+    0.2,
+    0.194,
+    0.199,
+    0.191
+   ],
+   "limited_db": [
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "hero_hurt": {
+  "files": [
+   "hero_hurt_1.wav",
+   "hero_hurt_2.wav",
+   "hero_hurt_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 150,
+  "radius_m": 30,
+  "category": "hero",
+  "notes": "Ingen röst: slag mot kroppen, tyg och en låg duns.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "RPG Audio",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "hero_hurt_1.wav": [
+    "Impact Sounds",
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "hero_hurt_2.wav": [
+    "Impact Sounds",
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "hero_hurt_3.wav": [
+    "Impact Sounds",
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.3,
+    -18.2,
+    -18.4
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "limited_db": [
+    1.6,
+    0.9,
+    1.8
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "hero_death": {
+  "files": [
+   "hero_death_1.wav",
+   "hero_death_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 1000,
+  "radius_m": 40,
+  "category": "hero",
+  "notes": "Ingen röst: slag, fall och pistolen som slår i stenen.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "RPG Audio",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "hero_death_1.wav": [
+    "Impact Sounds",
+    "RPG Audio"
+   ],
+   "hero_death_2.wav": [
+    "Impact Sounds",
+    "RPG Audio"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.2,
+    -18.3
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    1.6,
+    1.6
+   ],
+   "limited_db": [
+    2.8,
+    1.6
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "hero_heartbeat_low": {
+  "files": [
+   "hero_heartbeat_low_1.wav",
+   "hero_heartbeat_low_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": false,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "category": "hero",
+  "notes": "Loop vid låg hälsa. _1 är 96 slag/min (4 slag), _2 är 120 slag/min (6 slag); välj fil efter hälsan.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "hero_heartbeat_low_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "hero_heartbeat_low_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -24.0,
+   "lufs": [
+    -24.0,
+    -24.0
+   ],
+   "true_peak_db": [
+    -4.3,
+    -4.7
+   ],
+   "duration_s": [
+    2.5,
+    3.0
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "pistol_shot": {
+  "files": [
+   "pistol_shot_1.wav",
+   "pistol_shot_2.wav",
+   "pistol_shot_3.wav",
+   "pistol_shot_4.wav",
+   "pistol_shot_5.wav",
+   "pistol_shot_6.wav",
+   "pistol_shot_7.wav",
+   "pistol_shot_8.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.03,
+  "min_interval_ms": 0,
+  "radius_m": 150,
+  "category": "weapon",
+  "notes": "Två riktningar som Kim väljer mellan. Realistisk: pistol_shot_1-4 (knall, kropp, slid). Mjuk för barn: pistol_shot_5-8 (rundad smäll och klick, ingen knall). Fältet groups listar dem.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "RPG Audio",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "pistol_shot_1.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_2.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_3.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_4.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_5.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_6.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_7.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pistol_shot_8.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -16.0,
+    -17.0,
+    -16.5,
+    -17.0,
+    -19.8,
+    -20.1,
+    -19.8,
+    -19.6
+   ],
+   "true_peak_db": [
+    -1.2,
+    -1.2,
+    -1.2,
+    -1.2,
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.42,
+    0.42,
+    0.42,
+    0.42,
+    0.32,
+    0.32,
+    0.32,
+    0.32
+   ],
+   "limited_db": [
+    2.2,
+    3.7,
+    2.9,
+    3.6,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ]
+  },
+  "groups": {
+   "realistisk": [
+    "pistol_shot_1.wav",
+    "pistol_shot_2.wav",
+    "pistol_shot_3.wav",
+    "pistol_shot_4.wav"
+   ],
+   "mjuk": [
+    "pistol_shot_5.wav",
+    "pistol_shot_6.wav",
+    "pistol_shot_7.wav",
+    "pistol_shot_8.wav"
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "shell_casing": {
+  "files": [
+   "shell_casing_1.wav",
+   "shell_casing_2.wav",
+   "shell_casing_3.wav",
+   "shell_casing_4.wav",
+   "shell_casing_5.wav"
+  ],
+  "gain_db": -10,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 0,
+  "radius_m": 15,
+  "category": "weapon",
+  "notes": "Mässingshylsan studsar mot sten. Spela 0,35-0,5 s efter skottet.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "shell_casing_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "shell_casing_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "shell_casing_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "shell_casing_4.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "shell_casing_5.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.3,
+    -14.3,
+    -14.2,
+    -14.4,
+    -14.2
+   ],
+   "true_peak_db": [
+    -1.2,
+    -1.3,
+    -1.4,
+    -1.2,
+    -1.6
+   ],
+   "duration_s": [
+    0.634,
+    0.552,
+    0.584,
+    0.647,
+    0.504
+   ],
+   "limited_db": [
+    1.5,
+    2.1,
+    1.9,
+    1.9,
+    2.2
+   ]
+  }
+ },
+ "bullet_hit_dino": {
+  "files": [
+   "bullet_hit_dino_1.wav",
+   "bullet_hit_dino_2.wav",
+   "bullet_hit_dino_3.wav",
+   "bullet_hit_dino_4.wav",
+   "bullet_hit_dino_5.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 0,
+  "radius_m": 60,
+  "category": "weapon",
+  "notes": "Tjock hud: duns och smäll, inget blod i ljudet.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bullet_hit_dino_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_dino_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_dino_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_dino_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_dino_5.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -16.2,
+    -16.3,
+    -15.3,
+    -16.1,
+    -15.9
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.5,
+    -1.6
+   ],
+   "duration_s": [
+    0.35,
+    0.35,
+    0.35,
+    0.35,
+    0.35
+   ],
+   "limited_db": [
+    5.5,
+    4.7,
+    3.3,
+    4.2,
+    5.4
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "bullet_hit_wall": {
+  "files": [
+   "bullet_hit_wall_1.wav",
+   "bullet_hit_wall_2.wav",
+   "bullet_hit_wall_3.wav",
+   "bullet_hit_wall_4.wav",
+   "bullet_hit_wall_5.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 0,
+  "radius_m": 60,
+  "category": "weapon",
+  "notes": "Hacka mot sten (Kenney impactMining) med smågrus och damm.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bullet_hit_wall_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_wall_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_wall_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_wall_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "bullet_hit_wall_5.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -16.1,
+    -18.8,
+    -17.3,
+    -17.8,
+    -16.5
+   ],
+   "true_peak_db": [
+    -1.4,
+    -1.2,
+    -1.2,
+    -1.5,
+    -1.4
+   ],
+   "duration_s": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "limited_db": [
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    5.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "ricochet": {
+  "files": [
+   "ricochet_1.wav",
+   "ricochet_2.wav",
+   "ricochet_3.wav",
+   "ricochet_4.wav"
+  ],
+  "gain_db": -6,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 120,
+  "radius_m": 80,
+  "category": "weapon",
+  "notes": "Kulans vin efter studs, med metallping i början.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "ricochet_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "ricochet_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "ricochet_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "ricochet_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -4.9,
+    -5.5,
+    -5.7,
+    -4.2
+   ],
+   "duration_s": [
+    0.568,
+    0.798,
+    0.667,
+    0.755
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "lockon": {
+  "files": [
+   "lockon_1.wav",
+   "lockon_2.wav"
+  ],
+  "gain_db": -10,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.02,
+  "min_interval_ms": 150,
+  "radius_m": 0,
+  "category": "weapon",
+  "notes": "Diskret dubbelklick när siktet låser, ingen ton.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "lockon_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "lockon_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -23.7,
+    -24.2
+   ],
+   "true_peak_db": [
+    -1.4,
+    -1.6
+   ],
+   "duration_s": [
+    0.12,
+    0.12
+   ],
+   "limited_db": [
+    6.0,
+    6.0
+   ]
+  }
+ },
+ "raptor_step": {
+  "files": [
+   "raptor_step_1.wav",
+   "raptor_step_2.wav",
+   "raptor_step_3.wav",
+   "raptor_step_4.wav",
+   "raptor_step_5.wav"
+  ],
+  "gain_db": -8,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "category": "dino",
+  "notes": "Klor mot sten: två till tre klick och en mjuk trampdyna.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "raptor_step_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_step_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_step_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_step_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_step_5.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -22.0,
+    -24.9,
+    -23.4,
+    -24.0,
+    -24.0
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25
+   ],
+   "limited_db": [
+    6.0,
+    6.0,
+    6.0,
+    6.0,
+    6.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "raptor_call": {
+  "files": [
+   "raptor_call_1.wav",
+   "raptor_call_2.wav",
+   "raptor_call_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 1200,
+  "radius_m": 120,
+  "category": "dino",
+  "notes": "Tranans rullande rop nedväxlat 20-28 % med en väsning under.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Yellowstone sound library - Sandhill Crane - 001.mp3",
+    "author": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+    "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_001.mp3",
+    "license": "Public domain"
+   }
+  ],
+  "sources": {
+   "raptor_call_1.wav": [
+    "Yellowstone sound library - Sandhill Crane - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_call_2.wav": [
+    "Yellowstone sound library - Sandhill Crane - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_call_3.wav": [
+    "Yellowstone sound library - Sandhill Crane - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -1.4,
+    -3.4,
+    -2.7
+   ],
+   "duration_s": [
+    1.2,
+    0.93,
+    1.73
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "raptor_shriek": {
+  "files": [
+   "raptor_shriek_1.wav",
+   "raptor_shriek_2.wav",
+   "raptor_shriek_3.wav"
+  ],
+  "gain_db": 3,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 800,
+  "radius_m": 120,
+  "category": "dino",
+  "notes": "Rödstjärtad vråk nedväxlad: rak (1), böjd nedåt med korpkrax under (2), kort och låg (3). Rättningen (domare LJ-6): gain_db höjd och ref_m = 3 m, avståndet med full nivå (motorn använder annars 1,5 m), så att lätet bär längre.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "author": "Jonathon Jongsma",
+    "url": "https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "title": "Yellowstone sound library - Common Raven - 001.mp3",
+    "author": "NPS/David Restivo",
+    "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3",
+    "license": "Public domain"
+   }
+  ],
+  "sources": {
+   "raptor_shriek_1.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_shriek_2.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Yellowstone sound library - Common Raven - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_shriek_3.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -11.1,
+    -9.7,
+    -11.1
+   ],
+   "duration_s": [
+    1.51,
+    1.47,
+    1.092
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike).",
+  "ref_m": 3
+ },
+ "raptor_attack": {
+  "files": [
+   "raptor_attack_1.wav",
+   "raptor_attack_2.wav",
+   "raptor_attack_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 300,
+  "radius_m": 50,
+  "category": "dino",
+  "notes": "Väsning, skrikfragment och käksmäll.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "author": "Jonathon Jongsma",
+    "url": "https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "raptor_attack_1.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_attack_2.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_attack_3.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -6.1,
+    -7.0,
+    -6.3
+   ],
+   "duration_s": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "raptor_hurt": {
+  "files": [
+   "raptor_hurt_1.wav",
+   "raptor_hurt_2.wav",
+   "raptor_hurt_3.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 200,
+  "radius_m": 60,
+  "category": "dino",
+  "notes": "Korpens kraxande och ett kort vråkskri.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Yellowstone sound library - Common Raven - 001.mp3",
+    "author": "NPS/David Restivo",
+    "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3",
+    "license": "Public domain"
+   },
+   {
+    "title": "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "author": "Jonathon Jongsma",
+    "url": "https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg",
+    "license": "CC BY-SA 3.0"
+   }
+  ],
+  "sources": {
+   "raptor_hurt_1.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Yellowstone sound library - Common Raven - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_hurt_2.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Yellowstone sound library - Common Raven - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_hurt_3.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Yellowstone sound library - Common Raven - 001.mp3",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -2.1,
+    -3.2,
+    -1.6
+   ],
+   "duration_s": [
+    0.403,
+    0.415,
+    0.379
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.3
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "raptor_death": {
+  "files": [
+   "raptor_death_1.wav",
+   "raptor_death_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.03,
+  "min_interval_ms": 0,
+  "radius_m": 80,
+  "category": "dino",
+  "notes": "Fallande skri (tonhöjden glider ned) och en duns.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "author": "Jonathon Jongsma",
+    "url": "https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "title": "Yellowstone sound library - Common Raven - 001.mp3",
+    "author": "NPS/David Restivo",
+    "url": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3",
+    "license": "Public domain"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "raptor_death_1.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Yellowstone sound library - Common Raven - 001.mp3",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_death_2.wav": [
+    "Buteo jamaicensis - Red-tailed Hawk - XC71575.ogg",
+    "Yellowstone sound library - Common Raven - 001.mp3",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -8.4,
+    -8.4
+   ],
+   "duration_s": [
+    2.912,
+    2.954
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "raptor_breath": {
+  "files": [
+   "raptor_breath_1.wav",
+   "raptor_breath_2.wav",
+   "raptor_breath_3.wav"
+  ],
+  "gain_db": -10,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 1500,
+  "radius_m": 12,
+  "category": "dino",
+  "notes": "Väsande andetag med fladder, hörs bara nära.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "raptor_breath_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_breath_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "raptor_breath_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.2
+   ],
+   "true_peak_db": [
+    -1.9,
+    -1.9,
+    -1.6
+   ],
+   "duration_s": [
+    1.19,
+    1.246,
+    1.287
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    1.5
+   ]
+  }
+ },
+ "trex_step": {
+  "files": [
+   "trex_step_1.wav",
+   "trex_step_2.wav",
+   "trex_step_3.wav",
+   "trex_step_4.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 0,
+  "radius_m": 120,
+  "category": "dino",
+  "notes": "Tung duns med sub-bas (46 till 27 Hz) och grus.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "trex_step_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_step_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_step_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_step_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.7,
+    -14.3,
+    -14.3,
+    -14.6
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    1.2,
+    1.2,
+    1.2,
+    1.2
+   ],
+   "limited_db": [
+    2.1,
+    1.2,
+    1.6,
+    2.9
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "trex_roar": {
+  "files": [
+   "trex_roar_1.wav",
+   "trex_roar_2.wav",
+   "trex_roar_3.wav"
+  ],
+  "gain_db": 6,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 3000,
+  "radius_m": 300,
+  "category": "dino",
+  "notes": "Lejon, tiger, alligator och elefant nedväxlade och lagrade, sub-bas som följer vrålet. Rättningen (domare LJ-6): gain_db höjd och ref_m = 10 m, avståndet med full nivå (motorn använder annars 1,5 m), så att lätet bär längre.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Lionroar.wav",
+    "author": "Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons",
+    "url": "https://commons.wikimedia.org/wiki/File:Lionroar.wav",
+    "license": "CC BY 4.0"
+   },
+   {
+    "title": "439280 schots angry-tiger.wav",
+    "author": "schots",
+    "url": "https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav",
+    "license": "CC0"
+   },
+   {
+    "title": "27alligator2bellow.ogg",
+    "author": "U.S. Fish and Wildlife Service",
+    "url": "https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg",
+    "license": "Public domain (PD-USGov-FWS)"
+   },
+   {
+    "title": "Elephant voice - trumpeting.ogg",
+    "author": "தகவலுழவன்",
+    "url": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+    "license": "CC0"
+   }
+  ],
+  "sources": {
+   "trex_roar_1.wav": [
+    "27alligator2bellow.ogg",
+    "439280 schots angry-tiger.wav",
+    "Elephant voice - trumpeting.ogg",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_roar_2.wav": [
+    "27alligator2bellow.ogg",
+    "439280 schots angry-tiger.wav",
+    "Elephant voice - trumpeting.ogg",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_roar_3.wav": [
+    "27alligator2bellow.ogg",
+    "439280 schots angry-tiger.wav",
+    "Elephant voice - trumpeting.ogg",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -2.8,
+    -2.3,
+    -2.8
+   ],
+   "duration_s": [
+    2.35,
+    2.32,
+    2.23
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py.",
+  "ref_m": 10
+ },
+ "trex_growl": {
+  "files": [
+   "trex_growl_1.wav",
+   "trex_growl_2.wav",
+   "trex_growl_3.wav"
+  ],
+  "gain_db": 4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 1500,
+  "radius_m": 80,
+  "category": "dino",
+  "notes": "Alligator, tiger och lejongrymtning nedväxlade, sub-bas 38-32 Hz. Rättningen (domare LJ-6): gain_db höjd och ref_m = 6 m, avståndet med full nivå (motorn använder annars 1,5 m), så att lätet bär längre.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "439280 schots angry-tiger.wav",
+    "author": "schots",
+    "url": "https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav",
+    "license": "CC0"
+   },
+   {
+    "title": "27alligator2bellow.ogg",
+    "author": "U.S. Fish and Wildlife Service",
+    "url": "https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg",
+    "license": "Public domain (PD-USGov-FWS)"
+   },
+   {
+    "title": "Lionroar.wav",
+    "author": "Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons",
+    "url": "https://commons.wikimedia.org/wiki/File:Lionroar.wav",
+    "license": "CC BY 4.0"
+   }
+  ],
+  "sources": {
+   "trex_growl_1.wav": [
+    "27alligator2bellow.ogg",
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_growl_2.wav": [
+    "27alligator2bellow.ogg",
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_growl_3.wav": [
+    "27alligator2bellow.ogg",
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -4.0,
+    -2.9,
+    -3.7
+   ],
+   "duration_s": [
+    2.59,
+    2.46,
+    2.51
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py.",
+  "ref_m": 6
+ },
+ "trex_attack": {
+  "files": [
+   "trex_attack_1.wav",
+   "trex_attack_2.wav",
+   "trex_attack_3.wav"
+  ],
+  "gain_db": 4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.04,
+  "min_interval_ms": 600,
+  "radius_m": 120,
+  "category": "dino",
+  "notes": "Kort vrål som slutar i ett käkbett. Rättningen (domare LJ-6): gain_db höjd och ref_m = 6 m, avståndet med full nivå (motorn använder annars 1,5 m), så att lätet bär längre.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Lionroar.wav",
+    "author": "Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons",
+    "url": "https://commons.wikimedia.org/wiki/File:Lionroar.wav",
+    "license": "CC BY 4.0"
+   },
+   {
+    "title": "439280 schots angry-tiger.wav",
+    "author": "schots",
+    "url": "https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav",
+    "license": "CC0"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "trex_attack_1.wav": [
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_attack_2.wav": [
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_attack_3.wav": [
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -4.1,
+    -4.7,
+    -4.1
+   ],
+   "duration_s": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py.",
+  "ref_m": 6
+ },
+ "trex_hurt": {
+  "files": [
+   "trex_hurt_1.wav",
+   "trex_hurt_2.wav",
+   "trex_hurt_3.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 300,
+  "radius_m": 120,
+  "category": "dino",
+  "notes": "Kort grymtande vrål: lejon och tiger.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Lionroar.wav",
+    "author": "Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons",
+    "url": "https://commons.wikimedia.org/wiki/File:Lionroar.wav",
+    "license": "CC BY 4.0"
+   },
+   {
+    "title": "439280 schots angry-tiger.wav",
+    "author": "schots",
+    "url": "https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav",
+    "license": "CC0"
+   }
+  ],
+  "sources": {
+   "trex_hurt_1.wav": [
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_hurt_2.wav": [
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_hurt_3.wav": [
+    "439280 schots angry-tiger.wav",
+    "Lionroar.wav",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -4.8,
+    -4.6,
+    -4.8
+   ],
+   "duration_s": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "trex_death": {
+  "files": [
+   "trex_death_1.wav",
+   "trex_death_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 200,
+  "category": "dino",
+  "notes": "Lejonvrål som sträcks och sjunker, sedan kroppen i backen.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Lionroar.wav",
+    "author": "Jonathan Growcott, Alex Lobora, Andrew Markham, Charlotte E. Searle, Johan Wahlström, Matthew Wijers, Benno I. Simmons",
+    "url": "https://commons.wikimedia.org/wiki/File:Lionroar.wav",
+    "license": "CC BY 4.0"
+   },
+   {
+    "title": "27alligator2bellow.ogg",
+    "author": "U.S. Fish and Wildlife Service",
+    "url": "https://commons.wikimedia.org/wiki/File:27alligator2bellow.ogg",
+    "license": "Public domain (PD-USGov-FWS)"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "trex_death_1.wav": [
+    "27alligator2bellow.ogg",
+    "Lionroar.wav",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trex_death_2.wav": [
+    "27alligator2bellow.ogg",
+    "Lionroar.wav",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -2.7,
+    -2.1
+   ],
+   "duration_s": [
+    4.386,
+    4.569
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "trike_step": {
+  "files": [
+   "trike_step_1.wav",
+   "trike_step_2.wav",
+   "trike_step_3.wav",
+   "trike_step_4.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 0,
+  "radius_m": 80,
+  "category": "dino",
+  "notes": "Tungt trav: två dunsar per fil (fram- och bakfot).",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "trike_step_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_step_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_step_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_step_4.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.5,
+    -14.3,
+    -14.3,
+    -14.2
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6,
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.8,
+    0.8,
+    0.8,
+    0.8
+   ],
+   "limited_db": [
+    1.6,
+    1.3,
+    1.6,
+    1.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "trike_bellow": {
+  "files": [
+   "trike_bellow_1.wav",
+   "trike_bellow_2.wav",
+   "trike_bellow_3.wav"
+  ],
+  "gain_db": 3,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 2000,
+  "radius_m": 200,
+  "category": "dino",
+  "notes": "Nötdjur nedväxlat med sub-bas. Rättningen (domare LJ-6): gain_db höjd och ref_m = 4 m, avståndet med full nivå (motorn använder annars 1,5 m), så att lätet bär längre.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Mudchute cow 1.ogg",
+    "author": "Secretlondon",
+    "url": "https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg",
+    "license": "CC BY-SA 3.0"
+   },
+   {
+    "title": "Two.european.bison.grunting.ogg",
+    "author": "LokYYs",
+    "url": "https://commons.wikimedia.org/wiki/File:Two.european.bison.grunting.ogg",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "title": "Cri du chameau.wav",
+    "author": "J.P Longre. S. Mercier. M.Harry. P. Louisons. C. Ferry. G. Muys. K. Lens. B. Picard. V. Sandrilli. H. Van Hoeven. L. Rodriguez. B. Couderc",
+    "url": "https://commons.wikimedia.org/wiki/File:Cri_du_chameau.wav",
+    "license": "CC BY-SA 3.0"
+   }
+  ],
+  "sources": {
+   "trike_bellow_1.wav": [
+    "Cri du chameau.wav",
+    "Mudchute cow 1.ogg",
+    "Two.european.bison.grunting.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_bellow_2.wav": [
+    "Cri du chameau.wav",
+    "Mudchute cow 1.ogg",
+    "Two.european.bison.grunting.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_bellow_3.wav": [
+    "Cri du chameau.wav",
+    "Mudchute cow 1.ogg",
+    "Two.european.bison.grunting.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -3.9,
+    -4.6,
+    -4.3
+   ],
+   "duration_s": [
+    2.603,
+    2.367,
+    2.3
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike).",
+  "ref_m": 4
+ },
+ "trike_snort": {
+  "files": [
+   "trike_snort_1.wav",
+   "trike_snort_2.wav",
+   "trike_snort_3.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 600,
+  "radius_m": 40,
+  "category": "dino",
+  "notes": "Syntetiskt fnys: brus genom näsformanter med fladder.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "trike_snort_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_snort_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_snort_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -15.8,
+    -15.5,
+    -14.9
+   ],
+   "true_peak_db": [
+    -1.2,
+    -1.2,
+    -1.2
+   ],
+   "duration_s": [
+    0.35,
+    0.4,
+    0.65
+   ],
+   "limited_db": [
+    5.4,
+    4.0,
+    3.7
+   ]
+  }
+ },
+ "trike_charge": {
+  "files": [
+   "trike_charge_1.wav",
+   "trike_charge_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.03,
+  "min_interval_ms": 2000,
+  "radius_m": 150,
+  "category": "dino",
+  "notes": "Fnys, bölande och accelererande steg när den rusar.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Mudchute cow 1.ogg",
+    "author": "Secretlondon",
+    "url": "https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg",
+    "license": "CC BY-SA 3.0"
+   }
+  ],
+  "sources": {
+   "trike_charge_1.wav": [
+    "Mudchute cow 1.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_charge_2.wav": [
+    "Mudchute cow 1.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -3.5,
+    -2.5
+   ],
+   "duration_s": [
+    2.3,
+    2.3
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "trike_impact": {
+  "files": [
+   "trike_impact_1.wav",
+   "trike_impact_2.wav",
+   "trike_impact_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 200,
+  "radius_m": 80,
+  "category": "dino",
+  "notes": "Hornen i något: tung duns, träsprick och slag.",
+  "credits": [
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "trike_impact_1.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_impact_2.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_impact_3.wav": [
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.1,
+    -14.0
+   ],
+   "true_peak_db": [
+    -1.4,
+    -1.6,
+    -1.3
+   ],
+   "duration_s": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "limited_db": [
+    0.0,
+    0.3,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "trike_hurt": {
+  "files": [
+   "trike_hurt_1.wav",
+   "trike_hurt_2.wav",
+   "trike_hurt_3.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 300,
+  "radius_m": 80,
+  "category": "dino",
+  "notes": "Kort grymt med fnys.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Two.european.bison.grunting.ogg",
+    "author": "LokYYs",
+    "url": "https://commons.wikimedia.org/wiki/File:Two.european.bison.grunting.ogg",
+    "license": "CC BY-SA 4.0"
+   }
+  ],
+  "sources": {
+   "trike_hurt_1.wav": [
+    "Two.european.bison.grunting.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_hurt_2.wav": [
+    "Two.european.bison.grunting.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_hurt_3.wav": [
+    "Two.european.bison.grunting.ogg",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -4.7,
+    -4.0,
+    -4.6
+   ],
+   "duration_s": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "trike_death": {
+  "files": [
+   "trike_death_1.wav",
+   "trike_death_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 150,
+  "category": "dino",
+  "notes": "Bölande som sjunker, sedan fallet.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   },
+   {
+    "title": "Impact Sounds",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Mudchute cow 1.ogg",
+    "author": "Secretlondon",
+    "url": "https://commons.wikimedia.org/wiki/File:Mudchute_cow_1.ogg",
+    "license": "CC BY-SA 3.0"
+   }
+  ],
+  "sources": {
+   "trike_death_1.wav": [
+    "Mudchute cow 1.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "trike_death_2.wav": [
+    "Mudchute cow 1.ogg",
+    "Impact Sounds",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -14.0,
+   "lufs": [
+    -14.0,
+    -14.0
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    3.758,
+    3.648
+   ],
+   "limited_db": [
+    0.6,
+    0.4
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "star_chime": {
+  "files": [
+   "star_chime_1.wav",
+   "star_chime_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 12,
+  "category": "star",
+  "notes": "Glittrande klockspel som loop, pentatonisk, cirkulärt renderad så skarven är sömlös.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "star_chime_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "star_chime_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -28.0,
+   "lufs": [
+    -28.0,
+    -28.0
+   ],
+   "true_peak_db": [
+    -17.5,
+    -15.7
+   ],
+   "duration_s": [
+    8.0,
+    8.0
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "star_pickup": {
+  "files": [
+   "star_pickup_1.wav",
+   "star_pickup_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "category": "star",
+  "notes": "Stigande arpeggio i stereo.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "star_pickup_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "star_pickup_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -14.0,
+    -14.2
+   ],
+   "duration_s": [
+    1.6,
+    1.6
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "amb_day": {
+  "files": [
+   "amb_day_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": false,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "category": "world",
+  "notes": "Stereobädd, 40 s: vind i gränderna och ett avlägset muller, inga händelser. Brus i frekvensplanet och modulering med hela perioder, så loopen saknar skarv.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "amb_day_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -30.0,
+   "lufs": [
+    -30.0
+   ],
+   "true_peak_db": [
+    -16.7
+   ],
+   "duration_s": [
+    40.0
+   ],
+   "limited_db": [
+    0.0
+   ]
+  }
+ },
+ "gull_call": {
+  "files": [
+   "gull_call_1.wav",
+   "gull_call_2.wav",
+   "gull_call_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 2500,
+  "radius_m": 200,
+  "category": "world",
+  "notes": "Gråtrut och andra måsar ur Commons, utan bakgrund.",
+  "credits": [
+   {
+    "title": "Gull 1.ogg",
+    "author": "avphillips",
+    "url": "https://commons.wikimedia.org/wiki/File:Gull_1.ogg",
+    "license": "Public domain"
+   },
+   {
+    "title": "Gull 2.ogg",
+    "author": "avphillips",
+    "url": "https://commons.wikimedia.org/wiki/File:Gull_2.ogg",
+    "license": "Public domain"
+   },
+   {
+    "title": "Möwengeschrei.ogg",
+    "author": "Moehre1992",
+    "url": "https://commons.wikimedia.org/wiki/File:M%C3%B6wengeschrei.ogg",
+    "license": "CC BY-SA 3.0"
+   }
+  ],
+  "sources": {
+   "gull_call_1.wav": [
+    "Gull 1.ogg"
+   ],
+   "gull_call_2.wav": [
+    "Gull 2.ogg"
+   ],
+   "gull_call_3.wav": [
+    "Möwengeschrei.ogg"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -12.3,
+    -14.1,
+    -7.7
+   ],
+   "duration_s": [
+    0.9,
+    0.74,
+    0.69
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0",
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade med egen syntes i tools/audio/sfx/build.py. Bearbetningen delas under CC BY-SA 4.0 (share-alike)."
+ },
+ "pigeon_flutter": {
+  "files": [
+   "pigeon_flutter_1.wav",
+   "pigeon_flutter_2.wav",
+   "pigeon_flutter_3.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 3000,
+  "radius_m": 40,
+  "category": "world",
+  "notes": "Duvor som lyfter: vingslag av tygflax, de första med klapp.",
+  "credits": [
+   {
+    "title": "RPG Audio",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0"
+   },
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "pigeon_flutter_1.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pigeon_flutter_2.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "pigeon_flutter_3.wav": [
+    "RPG Audio",
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -2.6,
+    -2.8,
+    -1.9
+   ],
+   "duration_s": [
+    1.7,
+    1.7,
+    1.7
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "church_bell": {
+  "files": [
+   "church_bell_1.wav",
+   "church_bell_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 8000,
+  "radius_m": 600,
+  "category": "world",
+  "notes": "Kyrkklocka på avstånd, syntetisk med klockans deltoner, diskanten borta.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "church_bell_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "church_bell_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -11.7,
+    -11.4
+   ],
+   "duration_s": [
+    7.0,
+    7.0
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sign_creak": {
+  "files": [
+   "sign_creak_1.wav",
+   "sign_creak_2.wav",
+   "sign_creak_3.wav"
+  ],
+  "gain_db": -6,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 2000,
+  "radius_m": 20,
+  "category": "world",
+  "notes": "Skylt på arm som gnisslar fram och tillbaka (Kenneys dörrgnissel).",
+  "credits": [
+   {
+    "title": "RPG Audio",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/rpg-audio",
+    "license": "CC0 1.0"
+   }
+  ],
+  "sources": {
+   "sign_creak_1.wav": [
+    "RPG Audio"
+   ],
+   "sign_creak_2.wav": [
+    "RPG Audio"
+   ],
+   "sign_creak_3.wav": [
+    "RPG Audio"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -5.9,
+    -5.6,
+    -5.3
+   ],
+   "duration_s": [
+    1.801,
+    1.528,
+    1.397
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_note": "Bearbetad: källorna är klippta, filtrerade och mixade i tools/audio/sfx/build.py."
+ },
+ "wind_gust": {
+  "files": [
+   "wind_gust_1.wav",
+   "wind_gust_2.wav",
+   "wind_gust_3.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 4000,
+  "radius_m": 60,
+  "category": "world",
+  "notes": "Vindby med svepande band och en svag vissling i gränden.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "wind_gust_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "wind_gust_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "wind_gust_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -20.0,
+   "lufs": [
+    -20.0,
+    -20.0,
+    -20.0
+   ],
+   "true_peak_db": [
+    -9.0,
+    -8.6,
+    -7.6
+   ],
+   "duration_s": [
+    4.688,
+    4.06,
+    4.308
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "ui_select": {
+  "files": [
+   "ui_select_1.wav",
+   "ui_select_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.02,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "category": "ui",
+  "notes": "Diskret klick.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "ui_select_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "ui_select_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -24.0,
+   "lufs": [
+    -27.5,
+    -25.2
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.6
+   ],
+   "duration_s": [
+    0.05,
+    0.05
+   ],
+   "limited_db": [
+    3.6,
+    1.0
+   ]
+  }
+ },
+ "ui_start": {
+  "files": [
+   "ui_start_1.wav",
+   "ui_start_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "category": "ui",
+  "notes": "Fylligare klick med en låg duns.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "ui_start_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "ui_start_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -24.0,
+   "lufs": [
+    -24.0,
+    -24.0
+   ],
+   "true_peak_db": [
+    -3.3,
+    -2.3
+   ],
+   "duration_s": [
+    0.55,
+    0.55
+   ],
+   "limited_db": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "ui_toggle": {
+  "files": [
+   "ui_toggle_1.wav",
+   "ui_toggle_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.02,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "category": "ui",
+  "notes": "Dubbelklick som en strömbrytare.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "ui_toggle_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "ui_toggle_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -24.0,
+   "lufs": [
+    -24.4,
+    -24.4
+   ],
+   "true_peak_db": [
+    -1.5,
+    -1.4
+   ],
+   "duration_s": [
+    0.07,
+    0.07
+   ],
+   "limited_db": [
+    0.4,
+    0.7
+   ]
+  }
+ },
+ "people_scream_woman": {
+  "files": [
+   "people_scream_woman_1.wav",
+   "people_scream_woman_2.wav",
+   "people_scream_woman_3.wav",
+   "people_scream_woman_4.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 250,
+  "radius_m": 60,
+  "category": "people",
+  "notes": "Skrämd kvinna som skriker till när en dinosaurie syns.",
+  "credits": [
+   {
+    "title": "UncleSigmund - ahhh (cc0) (freesound).mp3",
+    "author": "UncleSigmund",
+    "url": "https://commons.wikimedia.org/wiki/File:UncleSigmund_-_ahhh_(cc0)_(freesound).mp3",
+    "license": "CC0"
+   },
+   {
+    "title": "Scream-e.wav",
+    "author": "Raspberry Pi Foundation, Andy Oakley",
+    "url": "https://commons.wikimedia.org/wiki/File:Scream-e.wav",
+    "license": "CC BY-SA 4.0"
+   }
+  ],
+  "sources": {
+   "people_scream_woman_1.wav": [
+    "UncleSigmund - ahhh (cc0) (freesound).mp3"
+   ],
+   "people_scream_woman_2.wav": [
+    "UncleSigmund - ahhh (cc0) (freesound).mp3"
+   ],
+   "people_scream_woman_3.wav": [
+    "UncleSigmund - ahhh (cc0) (freesound).mp3"
+   ],
+   "people_scream_woman_4.wav": [
+    "Scream-e.wav"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.0,
+    -18.0,
+    -18.0,
+    -18.0
+   ],
+   "true_peak_db": [
+    -10.5,
+    -10.5,
+    -9.4,
+    -11.4
+   ],
+   "duration_s": [
+    1.08,
+    2.11,
+    1.08,
+    0.518
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0"
+ },
+ "people_scream_man": {
+  "files": [
+   "people_scream_man_1.wav",
+   "people_scream_man_2.wav",
+   "people_scream_man_3.wav"
+  ],
+  "gain_db": -1,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 250,
+  "radius_m": 60,
+  "category": "people",
+  "notes": "Skrämd man som ropar ut.",
+  "credits": [
+   {
+    "title": "NOW screaming.ogg",
+    "author": "Ranch9613",
+    "url": "https://commons.wikimedia.org/wiki/File:NOW_screaming.ogg",
+    "license": "CC0"
+   }
+  ],
+  "sources": {
+   "people_scream_man_1.wav": [
+    "NOW screaming.ogg"
+   ],
+   "people_scream_man_2.wav": [
+    "NOW screaming.ogg"
+   ],
+   "people_scream_man_3.wav": [
+    "NOW screaming.ogg"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.0,
+    -18.0,
+    -18.0
+   ],
+   "true_peak_db": [
+    -9.9,
+    -10.7,
+    -12.2
+   ],
+   "duration_s": [
+    1.4,
+    0.97,
+    1.2
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "people_scream_child": {
+  "files": [
+   "people_scream_child_1.wav",
+   "people_scream_child_2.wav",
+   "people_scream_child_3.wav",
+   "people_scream_child_4.wav",
+   "people_scream_child_5.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 250,
+  "radius_m": 60,
+  "category": "people",
+  "notes": "Barn som skriker till, ur lekplatsskrik.",
+  "credits": [
+   {
+    "title": "Douzen kids on playground.ogg",
+    "author": "stephan",
+    "url": "https://commons.wikimedia.org/wiki/File:Douzen_kids_on_playground.ogg",
+    "license": "Public domain"
+   },
+   {
+    "title": "Scream-c.wav",
+    "author": "Raspberry Pi Foundation, Andy Oakley",
+    "url": "https://commons.wikimedia.org/wiki/File:Scream-c.wav",
+    "license": "CC BY-SA 4.0"
+   },
+   {
+    "title": "Scream-d.wav",
+    "author": "Raspberry Pi Foundation, Andy Oakley",
+    "url": "https://commons.wikimedia.org/wiki/File:Scream-d.wav",
+    "license": "CC BY-SA 4.0"
+   }
+  ],
+  "sources": {
+   "people_scream_child_1.wav": [
+    "Douzen kids on playground.ogg"
+   ],
+   "people_scream_child_2.wav": [
+    "Douzen kids on playground.ogg"
+   ],
+   "people_scream_child_3.wav": [
+    "Douzen kids on playground.ogg"
+   ],
+   "people_scream_child_4.wav": [
+    "Scream-c.wav"
+   ],
+   "people_scream_child_5.wav": [
+    "Scream-d.wav"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.6,
+    -19.1,
+    -18.0,
+    -18.0,
+    -18.0
+   ],
+   "true_peak_db": [
+    -1.6,
+    -1.5,
+    -6.1,
+    -10.7,
+    -11.2
+   ],
+   "duration_s": [
+    0.56,
+    0.49,
+    0.7,
+    0.7,
+    0.626
+   ],
+   "limited_db": [
+    2.1,
+    2.5,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "derivative_license": "CC BY-SA 4.0"
+ },
+ "people_gasp": {
+  "files": [
+   "people_gasp_1.wav",
+   "people_gasp_2.wav",
+   "people_gasp_3.wav",
+   "people_gasp_4.wav"
+  ],
+  "gain_db": -6,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 150,
+  "radius_m": 25,
+  "category": "people",
+  "notes": "Häftig inandning av skräck, syntetisk.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/build.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "people_gasp_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "people_gasp_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "people_gasp_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ],
+   "people_gasp_4.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/build.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.0,
+    -18.0,
+    -18.0,
+    -18.2
+   ],
+   "true_peak_db": [
+    -2.2,
+    -3.6,
+    -2.0,
+    -1.6
+   ],
+   "duration_s": [
+    0.301,
+    0.304,
+    0.314,
+    0.307
+   ],
+   "limited_db": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ },
+ "people_murmur": {
+  "files": [
+   "people_murmur_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "category": "people",
+  "notes": "Folk som pratar lågt i en klunga, 20 s loop utan skarv.",
+  "credits": [
+   {
+    "title": "Restaurant ambience.ogg",
+    "author": "stephan",
+    "url": "https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg",
+    "license": "Public domain"
+   },
+   {
+    "title": "Festival concert people crowd.ogg",
+    "author": "stephan",
+    "url": "https://commons.wikimedia.org/wiki/File:Festival_concert_people_crowd.ogg",
+    "license": "Public domain"
+   }
+  ],
+  "sources": {
+   "people_murmur_1.wav": [
+    "Festival concert people crowd.ogg",
+    "Restaurant ambience.ogg"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -30.0,
+   "lufs": [
+    -30.0
+   ],
+   "true_peak_db": [
+    -14.7
+   ],
+   "duration_s": [
+    20.0
+   ],
+   "limited_db": [
+    0.0
+   ]
+  }
+ }
+}

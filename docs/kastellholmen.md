@@ -1,0 +1,376 @@
+# Kastellholmen som eget äventyr: underlag (2026-11-30) och bygget (2026-12-01)
+
+Ön är redan byggd som del av området Skeppsholmen (`docs/skeppsholmen.md`). Här står vad som finns, vad som är sant om
+platserna, vad som saknades och de tre förslagen. Kim beställde 2026-12-01 alla tre i ordningen A, C, B; vad som är
+byggt står i avsnittet Byggt nedan, underlaget står kvar som det skrevs.
+
+## Byggt 2026-12-01
+
+### Grunden utan bakning (steg 1)
+
+`web/src/kastellholmen.js` bygger sakerna i kod på sina verkliga platser när området Skeppsholmen byggs (`game/area.js`
+`regionDrama`, `A.kastell`), och river dem med området. Platserna är OSM:s, räknade med byggets egen projektion
+(`tools/pilot/views.py` `ll2xy`; Kastellets hörn stämmer med `city.json` på centimetern, så de 3 m fel som underlaget
+varnar för gällde bara underlagets egen räkning). Allt som går att ändra står överst i filen i `KASTELL`.
+
+| Sak | Plats | Källa för platsen | Hur |
+|---|---|---|---|
+| Flaggstången med örlogsflaggan | (1100,2, 255,3), på trapptornets tak 22 m upp | OSM nod 12276969332 | vit stång 11 m med guldknopp; duken (4,2 x 2,6 m, tretungad, blå med gult kors) ritas på en canvas och vajar (hundra hörn flyttas per bildruta); `setFlag(k)` hissar och halar |
+| Vraket | aktern (927,8, 221,2), fören mot stranden (955,6, 231,2), 29,5 m | OSM väg 1476272712 | köl, 14 par spant som sticker upp mest vid stranden, rester av bordläggning, stenarna hon fylldes med, förstäven lutande ur vattnet. Spelets vatten är inte genomskinligt, så det som ligger under ytan visas som en mörk skrovform strax över ytan |
+| Fyra salutkanoner | på den runda terrassen söder om tornet, 12,6 m från dess mitt, riktade 142, 166, 194 och 218 grader | **finns inte i OSM**; terrassen är byggnadens låga del (3 m) i väg 49744847, och att kanonerna står där är belagt (sv.wikipedia "Kastellet, Stockholm": "fyra salutkanoner från Kastellets utsiktsterrass") men exakt var på terrassen är uppskattat | järnrör på låg trälavett, en mesh per material |
+| Historietavlan | (1061,1, 280,1) vid Örlogsvägen | OSM nod 13752380802 | en skylt på två ben med fyra årtal; vad den riktiga tavlan säger är inte läst |
+
+Sakerna rider på backen som allt annat som inte är hus (`terrain.js`), och det som står på ett tak lyfts som huset
+under (`liftAt`). Vraket, kanonerna och tavlan ritas bara inom 260 m från kameran; flaggan syns alltid (den är ett
+landmärke från färjan). Sju ritanrop. Bilder från fasta vyer: `web/scripts/kastell_planer/saker.mjs`
+(`blender/cache/gard/kh_*.png`).
+
+**Sidouppdragens ramverk** byggs nu i varje område som har folk (`game/area.js` `sideQuests`), och ett uppdrag hör
+till det område dess `region` säger (Gamla stan när det saknas). Folket på Skeppsholmen har det ramverket kräver:
+samma tolv figurer (`W.peopleAssets`, `A.crowd.assets`), och uppdragens personer blir fasta kroppar för henne där
+också. Prövat med `kastell_planer/ramverk.mjs`. Albumet med vykort (V och knappen på pausskärmen) fungerar därmed
+också på Skeppsholmen. Ett sidouppdrag kan tas när gårdens dag står i sitt första steg (morgonen före Mormor,
+`SIDE.OPEN` `gard_agg`), när gårdens uppdrag är klara eller av.
+
+### A. Vraket utan namn (steg 2)
+
+`web/src/sido/quests/vraket.js`, ett sidouppdrag med `region: 'skeppsholmen'` och `order: 11`. Inga dinosaurier.
+Finns när gårdens dag är spelad en gång (profilens `regions.skeppsholmen.done`), eller när området saknar uppdrag
+(`?uppdrag=0`); `?kastell=alla` öppnar alla tre äventyren på en gång för att prova. Efter gårdens gryning står
+Mormors tips på slutskärmen ("Det ligger ett gammalt skepp under vattnet vid Kastellholmen. Gå över bron och fråga
+Sixten!") tills äventyret är klart, och guldtriangeln står över Sixten vid bron.
+
+| Vem | Var | Vad |
+|---|---|---|
+| Sixten (äldre man, keps) | brons södra ände (969,5, 164,0) | ger gåtan: ett skepp under vattnet som ingen vet namnet på; tar emot svaret |
+| Maja, marinarkeolog | västra kajen vid vraket (966,4, 229,0) | minispelet `lykta` (vrak): lys med lampan över vraket sett uppifrån genom grumligt vatten, hitta alla 14 par spant, måttbandet rullas ut längs kölen. Hon säger måtten: 32 m och 6,5 m, full av sten, kanonkulor |
+| Elsa, guide | historietavlan (1059,4, 280,6) | minispelet `ordna` (årtal): 1640, 1670, 1818, 1880 i ordning på en tidslinje. Bron byggdes 1640 på femton sänkta skepp; Grå Ulv sänktes 1670, så det är inte hon |
+| Viggo, seglare på Tre Kronor | kajen vid Kolskjulet (1139,0, 344,0) | minispelet `ordna` (segel): focken, märsseglet och bramseglet på en övningsmast, det största längst ner. Femton skepp, femton namn; forskarna vet inte än |
+| Sixten igen | bron | hon svarar själv: Grå Ulv, Vasa eller Ingen vet än. Ett fel svar förklaras och tas bort; rätt är "Ingen vet än" |
+
+Vykortet: "Vid Kastellholmen ligger ett krigsskepp från omkring år 1600. Det sänktes fullt med sten som grund för en
+bro år 1640. Ingen vet än vad det hette." Källorna står i tabellen Kajerna och fartygen nedan (vrak.se 2026-03-06 är
+den primära). Det spelet säger som inte står där: att Vasa sjönk 1628 och står på museum på Djurgården (allmän
+kunskap, inte kollat mot källa i dag), och att masten vid Kolskjulet är en övningsmast (påhittad, finns bara medan
+minispelet spelas). Antalet spant (14 par) är modellens, inte vrakets, och sägs därför inte som fakta.
+
+**Det som går att ändra** står överst i `vraket.js` i `VRAKET`: var var och en står, lampans tid och bredd, årtalen och
+seglen i rätt ordning, svaren på sista frågan. Replikerna är `T.say` och `T.ask` längre ner i samma fil, stegen är
+listan `steps`. Efter en ändrad replik: röstskriptet (`docs/sidouppdrag.md`, Rösterna).
+
+**Spelas:** prata med Sixten vid bron (E eller ett tryck på triangeln), följ målraden och lapparna till Maja, Elsa
+och Viggo; hos var och en ett samtal, ett minispel och ett samtal till; tillbaka till Sixten och svara. Ungefär tio
+minuter med promenaderna (uppskattat; headless med teleporter 30 s speltid utöver samtalen).
+
+**Domare:** `web/scripts/kastell_spel.mjs` spelar äventyret från färjan till vykortet med tangenter och med fingrar
+(`PEK=1`, 1180 x 820), varje replik och varje minispel, och tar bilder till `blender/cache/kastell/`: 15 av 15
+kontroller båda vägarna, inga sidfel. Minispelens botar på testsidan (`tests/minispel.html?spel=lykta&variant=vrak`,
+`?spel=ordna&variant=artal|segel|salut`): se `docs/minispel.md`.
+
+### C. Flaggkuppen 1990 (steg 4)
+
+`web/src/sido/quests/flaggkuppen.js`, `order: 12`, finns när Vraket utan namn är klart. Inga dinosaurier.
+
+| Vem | Var | Vad |
+|---|---|---|
+| Folke, sjöman (keps; figuren är en yngre man, folkets enda äldre man är Sixten) | bänken vid bron (971,6, 180,2; OSM nod 8999696263) | berättar hur flaggan kom tillbaka, som något "det sägs" och "så brukar vi sjömän berätta det"; samtalet flyttar henne till den 2 april 1990 |
+| Fartygschefen (en roll, inget namn) | södra kajen (1070, 377), korvetten vid kajen bakom honom | ordern: ta skeppets egen örlogsflagga, smyg upp och hissa den; skeppet skjuter svensk lösen när det glider förbi |
+| Vaktmästaren (spelets egen) | går sin runda på Kastellbacken mellan (1040, 227) och (1087, 234,5) | smygandet: hans synfält ligger som en gul kil på marken (11 m, 38 grader åt var sida, 6 m om hon hukar med C). Står hon i den i 0,4 s ropar han "Hallå där! Ner från backen!" och hon står vid backens fot igen. Inget går förlorat utom vägen. Framme vid Kastellets port (1100,9, 252,9) är steget klart |
+| (ingen) | flaggstången på tornet | minispelet `takt` (flagga): vänster, höger, hand över hand; flaggan stiger med varje drag i takt, korvetten glider förbi ute på vattnet och skjuter två skott när flaggan är uppe |
+| Folke igen | bänken | tillbaka i dag: flaggan halades samma dag, men sedan den 6 juni 1990 hissar högvakten den |
+| Vakten ur högvakten | på bron (958, 141) | minispelet `takt` (marsch): i takt med vakten över bron, hennes skor bredvid vaktens, sett uppifrån |
+| Folke | bänken | flaggan vajar igen; han säger själv att hur matroserna kom in berättas på olika sätt |
+
+Flaggan i världen följer berättelsen (`A.kastell.setFlag`): nere när berättelsen börjar, uppe efter hissningen, nere igen ("halades samma dag"), uppe efter marschen. Avbryts äventyret (området lämnas, ny runda) sätts flaggan upp och skeppet och synfältet tas bort (`cleanup` i uppdragets fil, en ny krok i `sido/index.js`).
+
+**Det som går att ändra** står överst i `flaggkuppen.js` i `FLAGGKUPPEN`: var alla står, vaktmästarens runda, hur långt och brett han ser, hur fort han går, vart hon skickas tillbaka, hissningens och marschens antal slag och takt. Replikerna längre ner.
+
+**Spelas:** prata med Folke på bänken; gå till fartygschefen på södra kajen; smyg uppför Kastellbacken (håll dig bakom vaktmästaren eller gå vid sidan av vägen, huka med C om han kommer nära); hissa flaggan med ← → i takt; tillbaka till Folke; gå i takt med vakten över bron; tillbaka till Folke.
+
+### Vad som är belagt om 1990
+
+Ingen primär källa hittades 2026-12-01: ingen tidningstext från 1990 (tidningsarkiven är inte öppet sökbara på texten), inget dokument från Försvarsmakten, och signalens faksimil på Wikimedia Commons är en död länk. Det som finns är senare berättelser från tre håll som är överens om kärnan:
+
+| Påstående | Källa | Typ |
+|---|---|---|
+| Flaggan halades 1990 när marinen lämnade Kastellet | [Sjöofficerssällskapet i Stockholm, "Kastellet"](https://www.soss.se/medlem-och-org./kastellet-27288165) (sällskapet har sina lokaler i Kastellet); Statens fastighetsverks inlägg på Facebook ("När flottan lämnade Skeppsholmen och Kastellet 1990 halades flaggan ner"; läst som sökträff); Flottans Män nr 1 2025, "Stockholms sjöförsvar, del 1" av Carl Anders Torelm och Johan A Boström, s. 20 till 21 | sekundära, tre oberoende utgivare |
+| Den 2 april 1990 passerade korvetten HMS Stockholm Kastellet på väg ut, sköt svensk lösen, och några ur besättningen hissade örlogsflaggan | Sjöofficerssällskapet (samma sida); Flottans Män (samma artikel); sv.wikipedia "Kastellet, Stockholm" | sekundära |
+| Signalen "HMS STOCKHOLMS ÖRLOGSFLAGGA HISSADES IDAG KL 0910 PÅ KASTELLET I SAMBAND MED AVGÅNG FRÅN STOCKHOLM. MÅ DEN I FORTSÄTTNINGEN FÅ BLÅSA DYGNET RUNT" | citerad av Statens fastighetsverk (Facebook, sökträff), Flottans Män och Wikipedia; originalet inte sett | sekundära citat av en primär källa |
+| Flaggan halades igen samma dag på order av Marinstaben ("sex timmar senare") | Sjöofficerssällskapet; Wikipedia | sekundära |
+| Sedan den 6 juni 1990 hissar och halar högvakten flaggan varje dag | Sjöofficerssällskapet; Statens fastighetsverk (Facebook, sökträff: "Sen 6 juni 1990, hissas och nedhalas varje dag Kastellets örlogsflagga gm högvaktens försorg") | sekundära |
+| Fartygschefen fick en utskällning | Flottans Män (en källa) | sekundär, en källa: sägs i spelet som "sägs det" |
+| Hur matroserna kom in | källorna säger olika: "tog sig in i Kastellet" (Wikipedia), "bryter sig in" (Flottans Män). Om de hissade flaggan samma morgon som skeppet gick (Wikipedia, Sjöofficerssällskapet) eller kvällen före (Flottans Män: "passerar nästa morgon") skiljer också | **inte belagt**; Folke säger "berättas på olika sätt. Jag var inte där." |
+| Flaggan har vajat sedan 1660-talet; en instruktion från 1665 säger att "flaggan skall flyga både nätter och dagar" | Sjöofficerssällskapet; Wikipedia. SFV:s Kulturvärden 1995:1 med samma titel gick inte att läsa (arkivkopian gav ingen text) | sekundära; sägs som "det sägs" |
+| Flaggan betyder att Sverige är i fred | sv.wikipedia "Kastellholmen", utan fotnot | en källa: sägs som "det sägs" |
+| Svensk lösen är två skott | allmän kunskap (sv.wikipedia "Svensk lösen"), inte läst i dag | inte kollat |
+
+Därför berättas det i spelet som en berättelse: Folke säger "det sägs" och "så här brukar vi sjömän berätta det", och vykortet börjar "Det berättas att". **Spelets egna påhitt:** vaktmästaren och hans runda, smygandet uppför backen, att hon är en av matroserna, att skeppet låg vid södra kajen, och att hissningen sker hand över hand i takt. Fartygschefen är en roll utan namn (källorna namnger honom; spelet namnger ingen verklig person).
+
+### B. Larmet på Kastellet (steg 5)
+
+`web/src/sido/quests/larmet.js`, `order: 13`, finns när Flaggkuppen är klar. Det enda av de tre med dinosaurier.
+
+**Regeln per ö (Kim 2026-12-01 valde dinosaurier här):** gården och resten av Skeppsholmen är utan dinosaurier som förut. På Kastellholmen finns de bara medan Larmet pågår, och bara i dess två scener: simmarna i kikaren och de tre som kommer upp ur vattnet nedanför terrassen. De är spelets egen raptor som figur i minispelens scener (`kit.js` `loadDino`), inte jagande djur: ingen jagas, ingen kan förlora, och när äventyret är klart eller avbryts finns ingen kvar (`kastell_spel.mjs` kontrollerar att `dinos` är tom före och efter). Blastern finns inte på Skeppsholmen; larmet löses med vakt, klocka, salut och flagga.
+
+| Vem | Var | Vad |
+|---|---|---|
+| Flaggkonstapeln (en roll) | Kastellets port (1097,6, 250,4) | larmet: dinosaurier simmar över från Gamla stan. "Ingen ska jaga någon. Vi vaktar, varnar och skrämmer bort dem." Kvällen faller och flaggan halas medan larmet varar |
+| Milo, utkik (pojke) | östra klippan, OSM:s utsiktspunkt (1133,6, 288,6) | minispelet `lykta` (utkik): hitta de fem simmarna med kikaren i kvällsdiset |
+| Greta, paviljongens vaktmästare | Skridskopaviljongen (1012,5, 212,0) | minispelet `takt` (klocka): ring i klockan, ding och dong, så att alla går in |
+| Kanonjären | nedanför terrassen (1101,4, 288,2) | minispelet `ordna` (salut) vid terrassens andra kanon: krut, förladdning, laddstake, eld; tre skott, och för varje skott vänder en av de tre raptorerna tillbaka ner i vattnet. Bara krut, ingen kula |
+| Flaggkonstapeln | porten | minispelet `takt` (flagga): hissa flaggan, kusten är klar; sedan historien |
+
+Vykortet: "Kastellet byggdes 1848, sedan det gamla flög i luften 1845 när krutet i det exploderade. Från terrassen skjuter fyra salutkanoner för örlogsfartyg på besök." (sv.wikipedia "Kastellet, Stockholm", se tabellen nedan). Greta säger att paviljongen byggdes 1882 åt en skridskoklubb (sv.wikipedia "Skridskopaviljongen"). Påhittat: larmet, klockan vid paviljongen, att salutkanonerna laddas som förladdare.
+
+**Det som går att ändra** står överst i `larmet.js` i `LARMET`: var alla står, hur mörkt det blir (`KVALL`), kikarens tid och antal simmare, klockans slag, laddningens kort i rätt ordning, antal skott och raptorer (`SKOTT`), hur fort de kommer (`RAPTOR_S`), flaggans slag.
+
+**Spelas:** prata med flaggkonstapeln vid Kastellets port; till Milo på klippan och leta simmarna (musen, fingret eller pilarna flyttar kikaren); till Greta och ring (← →); till kanonjären och ladda i rätt ordning tre gånger (kortens siffror, ← → och mellanslag, eller tryck); till flaggkonstapeln och hissa flaggan (← →).
+
+### Domare för C och B, och det som är svagt
+
+`kastell_spel.mjs` med `QUESTS=flaggkuppen` och `QUESTS=larmet`: 25 av 25 och 24 av 24, med tangenter och med fingrar, inga sidfel. Smygandet spelas med riktiga tangenter (W, A, D) och med spaken: först rakt in i vaktmästarens blick (hon skickas tillbaka), sedan vid sidan av vägen till porten. Minispelens botar på testsidan: `takt` bra 1,0 (3 stjärnor) mot dålig 0,39 till 0,55 (1 till 2), `lykta` utkik bra 0,97 mot dålig 0,40.
+
+Svagt, sett på bilderna: i kikaren syns simmarna mest som kölvatten och märken, själva raptorerna är små; från terrassen skymmer träden backen, så de tre raptorerna syns först när de är nära muren; marschen över bron är två par skor och två huvuden uppifrån, inte två gående figurer; Folke är en yngre man fast berättelsen vill ha en gammal sjöman.
+
+## Underlaget (2026-11-30)
+
+Märkningen nedan gäller underlaget: ingen kod och inget bygge när det skrevs.
+
+Märkning: **mätt** (min körning mot `city.json`, `nav.png`, `manifest.json` och `src_assets/regions/skeppsholmen/osm_raw.osm`
+i dag), **läst** (står i en annan fil i repot), **belagt** (källa anges), **allmän kunskap** (ingen källa), **uppskattat**
+(min extrapolation), **inte provat**.
+
+Koordinater är spelets ram: meter, x öster, z söder, origo Stortorget. Platser jag räknat själv ur OSM har omkring 3 m
+fel i x (min projektion skiljer 0,25 % från byggets `to3`); använd `build_level.to3` när platserna ska in i kod.
+
+## 1. Vad som redan finns i spelet
+
+### Ön och bron
+
+| | Värde | Märkning |
+|---|---|---|
+| Öns yta | 30 600 m² (OSM väg 25025144), Wikipedia säger 3,1 hektar | mätt, belagt |
+| Läge | x 952 till 1157, z 145 till 382, söder om gården | mätt |
+| Andel av områdets gångbara yta | 33 400 av 240 300 m², 14 % | mätt |
+| Delar som rör ön | 14 av 72 (`t14_2`, `t15_2` till `t15_5`, `t16_2` till `t16_5`, `t17_2` till `t17_5`, `t18_4`), varav 8 ligger till mer än hälften på ön | mätt |
+| Trianglar, GLB, ljuskartor i de 14 delarna | 149 000 av 1,54 miljoner, 3,2 MB, 2,0 MB | mätt |
+| Gångbart i navet | 85 % av öns yta har hjältens bit, och allt av det nås från färjans brygga | mätt |
+| Kastellholmsbron | gångbar, 8 m bred i navet, ingen spärr; man kan gå över redan nu | mätt |
+| Dinosauriernas och djurens navbitar | finns på ön (raptor, triceratops, T. rex, `small`, `large`) | mätt |
+| Kajkant | 63 av områdets 154 kajkantsbitar ligger på ön, inga staket | mätt |
+| Träd | 131 av 855 | mätt |
+| Människor | 8 av områdets 40 startplatser | mätt |
+| Stjärnplatser | 1 av 8: `kastellet` vid (1101, 253) | mätt |
+| Interiörer | inga; områdets tre (köket, ladan, Skeppsholmens Café) ligger alla på Skeppsholmen | mätt |
+| Uppdrag, personer, saker att göra | inget; `farm_missions.js` har sju uppdrag, alla på gården, och sidouppdragen byggs bara i Gamla stan (`game/area.js` `sideQuests`) | läst |
+
+Krönet är 17 m över kajerna enligt `docs/skeppsholmen.md`. Höjden per plats har jag inte fått ut tillförlitligt ur
+`terrain.bin` (mina avläsningar gav 0 m vid Kastellet, vilket inte stämmer); **inte belagt**.
+
+### Avstånd till fots (mätt i navet, kortaste väg)
+
+| Till | Från färjans brygga | Från gårdsplanen |
+|---|---|---|
+| Brons norra ände | 155 m | 170 m |
+| Mitt på bron | 180 m | 185 m |
+| Skridskopaviljongen | 250 m | 255 m (uppskattat) |
+| Stranden vid vraket | 260 m | 270 m |
+| Norra pirarna | 340 m | 345 m |
+| Kastellet (stjärnplatsen) | 370 m | 375 m |
+| Utsiktspunkten på östra klippan | 420 m | 425 m |
+| Södra kajen | 440 m | 455 m |
+| Kajen vid Kolskjulet | 480 m | 485 m |
+
+Färjan lägger till på Skeppsholmens östra sida vid (1048, 3), norr om ön. Gårdsplanen ligger 50 m från bryggan, så
+gården och färjan är i praktiken samma startpunkt. Med barnets löpfart tar det ungefär en minut till bron och två till
+tre minuter till Kolskjulet (uppskattat, farten inte uppmätt här).
+
+### Husen (13 med väggar i `city.json`, OSM-id inom parentes)
+
+| Hus | Vad OSM säger | Hur det är byggt |
+|---|---|---|
+| Kastellet (49744847, delar 440218400, 440218401, 440218403) | rött tegel, `start_date` 1848, kropp 10 m, torn 18 m, trapptorn 22 m | landmärke med eget kit: granitsockel till 3 m, tegel, vita krenelerade krön, smala bågfönster (påhittade). Ingen flagga, ingen flaggstång, inga kanoner, ingen dörr, inget rum |
+| Skridskopaviljongen (43023612, delar 1557646114 till 1557646117) | tegel, skiffertak, 1882, torn 20 m | pilotens byggare med tegel och OSM:s delar som volymer; fasaden är Gamla stans mall |
+| Hantverkarbostället (43023611) | gult, 2 våningar, 1736 | pilotens byggare |
+| Kolskjulet (43023606) | rött trä, tegeltak, 1852 | pilotens byggare med brädor |
+| Sjövillan (43023597) | laxrosa, valmat tak | pilotens byggare |
+| Gult hus Kastellholmskajen 2 (43023608) | puts, plåttak, 11,5 m | pilotens byggare; troligen Underofficersbostället (inte belagt, OSM har inget namn) |
+| Gult hus Kastellholmskajen 3 (81111666) | 10 m | pilotens byggare; troligen Flaggkonstapelsbostället (inte belagt) |
+| Sju skjul och garage (43023594, 43023595, 43023613, 81111658, 972382607, 972382608) | 4 till 8 m | pilotens byggare |
+
+### Gator och annat
+
+- **Gator i `streets`:** Kastellbacken (104 m), Kastellholmskajen (tre sträckor, 133, 216 och 104 m), Örlogsvägen (263 m).
+  Gångvägarna, trappan med 41 steg upp mot Kastellet och trappan med 24 steg finns i navet men har inga namn.
+- **Finns i OSM-filen men inte i spelet:** vraket väster om ön (väg 1476272712, 137 m², `historic=wreck`),
+  flaggstången på Kastellets tak (nod 12276969332, `flag:name` Sveriges örlogsflagga), historietavlan (13752380802),
+  utsiktspunkten (4379412802), klippan (81111659, 97 m), bänkar, livbojar, picknickbord, 13 gatlyktor. Mätt.
+- **Finns inte alls:** briggen Tre Kronor vid Kolskjulet (bara af Chapman är byggd som fartyg), salutkanonerna.
+- **Stjärnan:** `round.js` `placeStar` väljer bland områdets `star_spots` när inga uppdrag pågår, så stjärnan kan redan
+  hamna vid Kastellet. Läst, inte provat.
+
+### Brister enligt `docs/skeppsholmen.md` (läst)
+
+- Husen har Gamla stans pilotfasader: butiksfönster i bottenvåningen och för många fönsteraxlar. Det gäller alla hus på
+  Kastellholmen utom Kastellet.
+- Träden är lågpolygon och mindre än på fotona. 41 av områdets 855 är OSM:s egna, resten är utsatta platser.
+- af Chapmans skrov är grovt och riggens mått påhittade (TODO punkt 13). Samma arbete väntar för Tre Kronor om den byggs.
+- Kyrkans portiker saknas och Östra kanslihuset har fel färg (Skeppsholmen, rör inte ön).
+- Ingen har gått på Kastellholmen i spelet; byggets kontroll är att 10 409 av 10 419 punkter längs OSM:s gångvägar nås.
+
+## 2. Verkliga platser
+
+Wikipedia är sekundär källa. SFV:s egna sidor har jag bara sett som sökträffar med en mening var, inte läst i sin
+helhet. Stockholmskällan gav inga träffar i min sökning.
+
+### Kastellet och flaggan
+
+| Påstående | Märkning och källa |
+|---|---|
+| Byggt 1846 till 1848, ritat av Carl Fredrik Meijer och omarbetat av Fredrik Blom | belagt, sv.wikipedia "Kastellet, Stockholm"; OSM `start_date` 1848 |
+| Det gamla kastellet sprängdes den 21 juni 1845 när krutförrådet, som användes som ammunitionsfabrik, flög i luften | belagt, samma artikel |
+| Det första kastellet byggdes 1667 av Erik Dahlbergh | belagt, samma artikel (SFV Kulturvärden 1995:1 som dess källa) |
+| Runt trapptorn, 20 m, med spiraltrappa utan spindel | belagt, samma artikel; OSM anger 22 m för delen |
+| Statligt byggnadsminne sedan 1935 | belagt, samma artikel |
+| Örlogsflaggan (den tretungade) hissas varje dag | belagt, samma artikel; OSM nod 12276969332 |
+| Flaggan har vajat sedan 1660-talet | belagt men källorna skiljer sig: "1660-talet" i artikeln om Kastellet, "1665" i artikeln om Kastellholmen |
+| Flaggan visar att Sverige är i fred och att Stockholm inte är under främmande styre | belagt, sv.wikipedia "Kastellholmen", utan fotnot där: en enda källa |
+| 1990 lämnade marinen Kastellet och flaggan halades. Den 2 april 1990 skickade fartygschefen på HMS Stockholm, Kenneth Lindmark, i land matroser som hissade fartygets flagga medan skeppet sköt svensk lösen. Flaggan halades samma dag, men sedan den 6 juni 1990 hissar och halar två vakter ur högvakten den varje dag | belagt, sv.wikipedia "Kastellet, Stockholm" (SFV som dess källa för högvakten; signalens faksimil är en död länk) |
+| Fyra salutkanoner på terrassen hälsar besökande örlogsfartyg | belagt, samma artikel |
+| Kanonerna var från början åtta | belagt, men 24-pundiga enligt artikeln om Kastellet och tolvpundiga enligt artikeln om Kastellholmen |
+| Under andra världskriget stod luftvärnskanoner på tornet | belagt, samma artikel |
+| Svensk lösen är två skott | allmän kunskap, inte kollat |
+
+Berättbart för en femtonåring: flaggkuppen 1990. En besättning som trotsar ett beslut, hissar flaggan själv, får
+bakläxa samma dag och ändå vinner två månader senare.
+
+### Skridskopaviljongen
+
+| Påstående | Märkning och källa |
+|---|---|
+| Byggd 1882 av Kungliga Skridskoklubben och Kungliga Svenska Segelsällskapet, arkitekten tillskriven Adolf Emil Melander | belagt, sv.wikipedia "Skridskopaviljongen"; OSM `start_date` 1882 |
+| Klubben grundades samma år av Oscar II | belagt, samma artikel (Elgklou 1995 som dess källa) |
+| En liten borg i rött tegel med skiffertak, kärntorn, tourell och hörntorn | belagt, samma artikel; OSM tegel och skiffer |
+| Två medaljonger på fasaden: Oscar II:s med SSS, och drottning Sofias monogram där ett par skridskor hänger | belagt, samma artikel |
+| Mötesplats för societetens unga kring sekelskiftet; seglarna höll till där på somrarna | belagt, samma artikel |
+| Takmålningar från byggtiden finns kvar | belagt, samma artikel |
+| Restaurang och konferens i dag | belagt, samma artikel, källan från 2013: kan vara inaktuellt |
+| Man åkte skridskor på isen nedanför | allmän kunskap; artikeln säger inte var isbanan låg |
+
+### Kranen
+
+Det finns ingen kran på Kastellholmen i OSM-filen. Styckekranen står på Skeppsholmens norra sida och är redan en
+stjärnplats i spelet (`styckekranen`, (788, −248)). Om en kran på Kastellholmen avses har jag inte kunnat belägga den.
+
+### Kajerna och fartygen
+
+| Påstående | Märkning och källa |
+|---|---|
+| Kolskjulet byggdes 1852 som stenkolsmagasin för flottans ångfartyg, ritat av Fredrik Blom, faluröd panel med tegelpilastrar | belagt, sv.wikipedia "Kolskjulet, Kastellholmen" (enda källa sjogard.se); OSM 1852 |
+| Kolskjulet är i dag tackelkammare, segelloft och klubbrum för briggen Tre Kronor af Stockholm, som har fast kajplats utanför | belagt, samma artikel och sv.wikipedia "Tre Kronor af Stockholm" |
+| Tre Kronor: byggd på Skeppsholmen från 1997, sjösatt 27 augusti 2005, döpt av kronprinsessan Victoria, förebild örlogsbriggen Gladan, skrov 35 m (45 m med klyvarbom), 16 segel på 735 m², ek med däck av sibirisk lärk | belagt, sv.wikipedia "Tre Kronor af Stockholm" |
+| Bolaget bakom briggen gick i konkurs 2023, en förening driver henne sedan sommaren 2024 | belagt, samma artikel; om hon ligger vid kajen just nu är inte kollat |
+| Hantverkarbostället byggdes 1736 som sjukhus för flottan med två salar och 50 sängar, blev kasern för skeppsgossar och 1878 arbetarbostäder | belagt, sv.wikipedia "Hantverksbostället"; OSM 1736; SFV:s sökträff säger sjukhus och sedan bostad för varvsarbetare |
+| Underofficersbostället byggdes som karantänshus vid Djurhamn i skärgården och flyttades till ön 1859 | belagt, SFV:s sökträff (en mening) |
+| Flaggkonstapeln skötte Kastellet; bostället är från 1770-talet, ombyggt 1879 | belagt, SFV:s sökträff (en mening) |
+| Ett trettiotal vrak ligger runt holmarna, några inbyggda i kajer och i bron | belagt, sv.wikipedia "Kastellholmen" (SFV:s inventering 2007 som dess källa) |
+| Vraket vid västra stranden syns vid lågt vatten, senast i mars 2013 och vintern 2026 | belagt, vrak.se 2026-03-06 och sv.wikipedia; OSM väg 1476272712 |
+| Vraket är ett av 15 skepp som sänktes med flit som grund för en bro byggd 1640, daterade till sent 1500-tal och tidigt 1600-tal | belagt, vrak.se 2026-03-06 (primär: marinarkeologen Jim Hansson) |
+| Vraket är det danska skeppet Grå Ulv | **stämmer troligen inte.** Det sades 2013, men Grå Ulv sänktes först 1670 när bron redan fanns; "Vi vet alltså inte än vilket skepp det är" (vrak.se 2026-03-06) |
+| Vraket är 32 m långt och 6,5 m brett, fören mot stranden, kanonkulor hittade i skrovet | belagt, sv.wikipedia "Örlogsfartyget vid Kastellholmen" |
+| Ön hette förr Notholmen, Lilla Beckholmen och Skansholmen och har hetat Kastellholmen sedan 1720-talet | belagt, sv.wikipedia "Kastellholmen" |
+| Öarna förvaltas av Statens fastighetsverk sedan 1993 och ingår i Nationalstadsparken | belagt, samma artikel |
+
+Berättbart: ett gammalt krigsskepp som fylldes med sten och blev bro, och som ingen vet namnet på. Gåtan är sann och
+olöst, och det förra svaret visade sig vara fel.
+
+### Bron
+
+| Påstående | Märkning och källa |
+|---|---|
+| Den nuvarande bron är från 1880, betong med järnräcke, ombyggd bland annat 1936, namnet från 1961 | belagt, sv.wikipedia "Kastellholmsbron"; OSM `start_date` 1880 |
+| Den första bron var av trä, längre och låg sydväst om dagens | belagt, samma artikel: "förmodligen redan på 1640-talet"; vrak.se säger 1640 |
+| Landhöjningen har flyttat stränderna närmare varandra | belagt, samma artikel |
+| Mellan två broar låg en liten hamn som flottan använde för galärerna på 1720-talet | belagt, samma artikel |
+| 1818 lades en ny bro över en sjunken pråm och ett annat vrak | belagt, samma artikel |
+| Man får inte åka båt under bron; frihöjd 1,3 m, högst 11 ton | belagt, samma artikel och OSM (`maxheight`, `maxweight`) |
+
+## 3. Vad som saknas för ett äventyr
+
+Kostnaderna är uppskattade ur TODO.md:s lägen: ramverket för sidouppdrag och de tre första gjordes av en agent på en dag
+(2026-11-22), fyra uppdrag med var sitt minispel av en agent samma dag, tre till av en tredje. Gårdens sju uppdrag med
+djuren var ett agentpass. Hela området byggdes på en kväll (2026-11-21): kartan 20 s, alla 72 delar 484 s i Blender,
+synligheten 10 min att baka om. Ett "pass" nedan är en agent från start till domare, ungefär en halv till en dag.
+
+### Går utan ny Blender-bakning
+
+| Del | Vad | Kostnad |
+|---|---|---|
+| Uppdrag på ön i sidouppdragens format | en fil per uppdrag i `sido/quests/` med `region: 'skeppsholmen'`. `sido/index.js` rad 78 filtrerar redan på `region`, men `area.js` `sideQuests` bygger bara ramverket i Gamla stan och skickar inget område | ett litet ingrepp i `area.js` plus regeln för när uppdrag får tas på ön (`SIDE.OPEN` gäller Gamla stans kvällsuppdrag); under ett pass |
+| Personer på platserna | folkets modeller (`p01` till `p11`) och plagg ur `sido/props.js` som i Gamla stan | ingår i varje uppdrag |
+| Flaggan | flaggstång och tretungad flagga som mesh i koden, som sidouppdragens saker (`sido/saker.js`, `sets.js`), hissas med en animation | under ett pass, ihop med ett minispel |
+| Vraket | spant och bordläggning som mesh under vattenytan vid (941, 226), vattnet sänks inte: man ser det från kajen | under ett pass; hur `water.js` ser ut ovanpå en mesh är inte provat |
+| Salutkanoner, historietavla, kikare, lådor | saker ur koden | ingår i uppdragen |
+| Upplåsning vid bron | en bom eller grind som sak i koden med en bit `boundary` i minnet (inte i `city.json`), eller bara en person som står där | under ett pass |
+| Vykort och röster | `sido/vykort.js` och `build_voices.py` som förut; venv:en ligger bara i worktree `agent-a4e4bf903fddf2ac5` (läst i TODO) | minuter per uppdrag |
+| Dinosaurier | navbitarna finns; `spawn.dino_zones` kan ges i kod i stället för i `city.json`, och `region.js` har `weapons: false` för hela området | under ett pass, men kräver Kims beslut (se förslag B) |
+
+### Kräver nytt bygge
+
+| Del | Vad | Kostnad |
+|---|---|---|
+| Kastellets torn inifrån | rum och spiraltrappa finns inte, och spelet har inga våningar: interiörerna är rum i markplan bakom en dörr. Ett torn man klättrar i är nytt i motorn | stort, flera pass, risk; rekommenderas inte |
+| Kastellets tak som utsikt | billigare: en dörr i sockeln som flyttar henne till en egen liten scen på taket, som minispelens scener | ett pass, ingen bakning om scenen är kod |
+| Rum i markplan (Kolskjulets segelloft, paviljongens sal) | interiör i `build_region.py`, sedan kartan, de berörda delarna och synligheten | ett pass per rum plus ombakning (delarna minuter, synligheten 10 min) |
+| Rätt fasader | Skridskopaviljongen och Kolskjulet med landmärkenas kit i `blender/region_skeppsholmen.py` som Kastellet | ett pass för båda, ombakning av 2 till 4 delar |
+| Briggen Tre Kronor | som af Chapman: skrov ur en kontur, master och rår; OSM har ingen kontur för briggen | ett pass, måtten ur Wikipedia, formen efter foton |
+| Träd och fasader i övrigt | områdets kända brister | utanför det här |
+
+Varje ombyggnad av delarna kräver `pvs_bake.mjs` efteråt (CLAUDE.md), och en annan agent arbetar i koden just nu, så
+allt som rör `city.json` och delarna bör vänta tills den är klar.
+
+## 4. Tre förslag
+
+Alla tre är skrivna så att man ändrar i en fil per uppdrag: replikerna är `T.say` och `T.ask`, stegen är listan
+`steps`, och varje minispel har sina farter och gränser i en konstant överst, som `GARD` i `farm_missions.js`.
+
+### A. Vraket utan namn (utan dinosaurier)
+
+1. **Spelsätt:** en gåta man löser genom att gå, titta och lägga ihop ledtrådar. Varje person ger en bit, och i slutet väljer man själv svaret bland tre; det rätta är "ingen vet än".
+2. **Uppdrag:** marinarkeologen på västra kajen vid vraket (mät skeppet, räkna spanten), gubben på bron (hitta var den gamla träbron gick), seglaren vid Kolskjulet (knopar och rätt segel till rätt rå på briggen), guiden vid historietavlan (lägg årtalen 1640, 1670, 1818, 1880 i ordning).
+3. **Upplåsning:** efter gårdens gryning säger Mormor att det ligger ett skepp under vattnet vid Kastellholmen, och guldtriangeln flyttar till bron.
+4. **Återanvänds:** `sido/` rakt av (`talkTo`, `playGame`, vykorten), `ordlistan.js` som mall för årtalen, `detaljer.js` för att leta på vraket, `kit.js`, `farm_talk.js` för Mormors replik, pappersspåret (`trail`) till bron.
+5. **Nytt:** vraket som mesh, två minispel (mäta, segel), fyra uppdragsfiler. Ingen bakning. Tre till fyra pass.
+
+### B. Larmet på Kastellet (med dinosaurier)
+
+1. **Spelsätt:** vakta och varna, inte fly och skjuta. Från Kastellets terrass ser man dinosaurier simma över från Gamla stan; man laddar salutkanonerna, skjuter lösa skott så att de vänder, och hissar flaggan som signal att kusten är klar.
+2. **Uppdrag:** flaggkonstapeln vid Kastellet (hissa flaggan i takt), kanonjären på terrassen (ladda och skjuta salut i rätt ordning), utkiken på östra klippan (peka ut var de kommer i land), paviljongens vaktmästare (ring i klockan så folket går in), sist natten då tre raptorer går i land vid norra pirarna.
+3. **Upplåsning:** efter gryningen hörs två skott från ön; Mormor skickar henne dit med en korg.
+4. **Återanvänds:** `missions.js` med en egen lista som `MISSIONS_GARD`, `director.js` med zoner vid pirarna, `beacons` (`flare` drar dem, `lamp` visar vägen), `doors.js`, skymningen ur `dusk.js`, `bugning.js` som mall för att hålla lagom länge.
+5. **Kräver Kims beslut:** beslutet 2026-11-30 säger inga dinosaurier på Skeppsholmen, och Kastellholmen ligger i samma område. Antingen gäller beslutet bara gården, eller så faller B. Tre till fem pass, mest i minispelen.
+
+### C. Flaggkuppen 1990 (utan dinosaurier, smyga och klättra)
+
+1. **Spelsätt:** man är en av matroserna från HMS Stockholm. Smyg från kajen upp till Kastellet utan att vaktmästaren ser en, hissa flaggan innan skeppet passerat, och ta sig ner igen. Sedan samma sak i dag som högvakt, öppet och i givakt.
+2. **Uppdrag:** fartygschefen vid södra kajen (ordern), trappan med 41 steg (smyg förbi vakten), taket (hissa flaggan medan skeppet glider förbi och skjuter två skott), bron på morgonen den 6 juni (gå i takt med vakten).
+3. **Upplåsning:** en gammal sjöman sitter på en bänk vid bron och berättar; samtalet flyttar klockan till den 2 april 1990.
+4. **Återanvänds:** `hide.js` och folkets synfält för smygandet, `sido/` för samtalen, `ferry.js` som mall för ett skepp som rör sig längs en bana, `bugning.js` för givakt, `stolar.js` för att gå en rutt, vykortet med signalen "MÅ DEN I FORTSÄTTNINGEN FÅ BLÅSA DYGNET RUNT".
+5. **Nytt:** flaggan, takscenen, skeppet, smygregeln för vakter som inte är dinosaurier (inte provat om `hide.js` går att vända så). Fyra till fem pass. Namngivna verkliga personer (Lindmark) bör bytas mot roller, som kungen i sidouppdrag 2.
+
+### Ordning
+
+A är billigast och rör inga delar. C har den bästa berättelsen men mest nytt. B står och faller med beslutet om
+dinosaurier. Flaggan och vraket behövs i två av tre, så de kan byggas först oavsett val.
+
+## Inte belagt
+
+- Höjden per plats på ön (bara krönets 17 m ur `docs/skeppsholmen.md`).
+- Vilka av de två gula husen som är Underofficersbostället och Flaggkonstapelsbostället.
+- SFV:s egna texter utöver en mening per sökträff; Stockholmskällan gav inget.
+- Var skridskobanan låg, och om paviljongen är restaurang i dag.
+- Om Tre Kronor ligger vid Kolskjulet nu.
+- Årtalet för flaggan (1660-talet eller 1665), kanonernas kaliber (12 eller 24 pund) och den första brons år (1640 eller 1640-talet): källorna säger olika.
+- Någon kran på Kastellholmen.
+- Om folket på Skeppsholmen har det sidouppdragen kräver (`A.crowd.assets`), och om `hide.js` kan användas mot människor.
+- Ingen har gått på ön i spelet; inget här är prövat i webbläsare.

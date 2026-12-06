@@ -1,0 +1,141 @@
+# Minispelen på gården (punkt 15, första omgången 2026-11-21)
+
+Minispelen är fristående moduler som kopplas in på gården på Skeppsholmen när gården och färjan finns. Inga vapen. Varje spel ska gå att förstå på tio sekunder: stora pictogram i stället för text, tydlig återkoppling (bock, kryss, ljud, kantblink), poäng som 0 till 3 stjärnor.
+
+## Spela dem nu
+
+`web/tests/minispel.html` (Vite, t.ex. `npx vite --config src/tests/vite.test.config.mjs --port 5185`):
+
+| Adress | Vad |
+|---|---|
+| `/tests/minispel.html` | meny med spelen |
+| `?spel=baka` (agg, mjolka, ploja, valla, gris) | ett spel; knappen nere till höger spelar igen |
+| `?spel=djur` | gårdens djur sida vid sida, klippen växlar varannan sekund (`&klipp=walk` håller ett) |
+| `&bot=bra` / `&bot=dalig` | en bra och en dålig bot spelar |
+| `&manuell=1` | ingen egen loop, `window.__mg.step(n)` driver (headless) |
+
+Bilder headless: `web/scripts/slot.sh node web/scripts/minispel_bilder.mjs <spel> <bra|dalig|ingen>` (från `web/`, `SER=1` ger ett kontaktark), till `blender/cache/minispel/`.
+
+## Gränssnittet
+
+`web/src/minigames/`:
+
+| Fil | Vad |
+|---|---|
+| `index.js` | `GAMES` (namn, plats) och `MinigameRunner`: laddar spelet, äger input, skärmen och ljuden, sparar kamerans läge och lämnar tillbaka det, visar stjärnorna, sedan `finished` och `result` |
+| `base.js` | `MiniGame`, som varje spel ärver: `start(ctx)` bygger scenen i en grupp vid `ctx.origin` (vriden `ctx.heading`), `update(dt, input)`, `done`, `end()` ger `{ stars, score, passed, time, detail }` och tar bort scenen. Egen kamera med `cam(pos, target, k, dt, fov)` i spelets koordinater |
+| `kit.js` | `MiniInput` (tangenter, mus och pek i en ögonblicksbild per bildruta), `Hud` (stegpictogram, rad med ikoner, solklocka, poppar på platsen, kantblink, knappar för fingrar, stjärnorna), `ICON` (SVG), `Sfx` (liten syntes, inga filer), `loadAnimal(id)`, `loadHeroine()` (utan pistol), `Bits` och `Puffs` (partiklar), `pbr()` (Poly Haven-texturerna i `/assets/tex`) |
+| `<spel>.js` | spelen |
+
+`ctx` till runnern: `{ scene, camera, origin, heading, full, sound, parent, inputEl, bot, rng, log }`. `full: true` betyder att spelet tar med eget golv och egna väggar (testsidan); på gården blir det `false` och bara spelets saker byggs. `bot: 'bra' | 'dalig'` låter spelets `botInput()` styra.
+
+### Stegtypen `minigame` i `missions.js`
+
+```js
+{ line: 'Baka kakor i köket', type: 'minigame', game: 'baka', need: 1 }
+```
+
+Steget startar spelet genom `minigame(game, step)`, som `Missions` får i konstruktorn, och är klart när spelet är slut med minst `need` stjärnor (annars spelas det igen). Bästa stjärnorna per spel sparas i `persist.minigames`. Utan `minigame` i konstruktorn loggas `minigame_missing` och steget räknas som klart, som `party_missing`. Missionsboten (`?uppdrag=test`) hoppar över spelet med två stjärnor. `_clearWorld` och stegbyte avbryter ett pågående spel (`cancel()`).
+
+I `main.js`, när gården finns (inte gjort, gården byggs av en annan agent):
+
+```js
+minigame: (game) => {
+  const run = new MinigameRunner({ scene, camera, origin: farm.spot(game), heading: farm.heading(game), full: false, sound, parent: document.body, inputEl: canvas, log });
+  run.start(game);
+  G.minigame = run;          // loopen: run.update(dt) i stället för hjältens styrning och RE4-kameran, tills run.finished
+  return run;
+}
+```
+
+## Spelen
+
+### Baka kakor (`baka.js`, köket)
+
+Fyra steg, pictogrammen överst (skål, kavel, form, ugn), ungefär en minut:
+
+1. **Blanda**: rör runt skålen med musen eller fingret, eller slå ← → (eller mellanslag) snabbt. Mjöl, socker, smör och ägg blir deg medan man rör, och degen växer upp ur skålen. Sex varv.
+2. **Kavla**: dra upp och ner, eller ↑ ↓. Degen blir platt tills den når den streckade ringen på bänken.
+3. **Stick ut**: formen följer musen; klicka eller peka där stjärnan ska vara, eller pilar och mellanslag. Sju stjärnor får plats. Formen blir rödaktig där det inte går (redan utstucket eller utanför degen), och ett försök där ger kryss.
+4. **Ugnen**: kakorna bryns bakom ugnsluckans glas; mätaren överst går från ljus deg till bränt, och guldzonen har en stjärna. Ett pling när de närmar sig gyllene. Mellanslag, klick eller peka tar ut dem.
+
+Poäng: 20 % blandningens tid, 15 % kavlingens tid, 30 % antal stjärnor (minus 3 % per miss), 35 % hur nära gyllene. Stjärnor vid 0,12, 0,5 och 0,82. Bra bot: 3 stjärnor (0,98). Dålig bot: 1 stjärna (0,17).
+
+### Samla ägg (`agg.js`, ladan)
+
+Tretton höhögar, åtta ägg, 30 sekunder (solen uppe till höger). Hon springer in i en hög och den yr upp; ägget flyger upp och fyller raden av ägg överst. Högar med ägg glimmar ibland, de tomma har en kyckling som springer ut. Tre hönor går omkring och flyr kacklande. Pilar eller WASD, eller håll fingret eller musen där hon ska springa. Poäng: ägg av åtta. Stjärnor vid 3, 6 och 8 ägg. Bra bot (närmaste högen): 8 ägg på 6 s. Bot som vandrar på måfå: 3 ägg, 1 stjärna.
+
+### Mjölka (`mjolka.js`, båset)
+
+Två stora knappar nere är händerna (← och → på tangentbordet). En gul ring krymper runt den som ska tryckas härnäst; tryck när den når knappen. Vänster, höger, vänster ... 32 slag från 72 till 100 slag i minuten, ungefär 25 sekunder, med ett tyst tick på varje slag. På slaget sprutar mjölk ur spenen ner i hinken och hinken fylls; fel hand eller fel tid ger kryss, röd kant och kon vrider på huvudet (klippen `hit_left`, `hit_right`). Juvret är eget (modellens är litet). Poäng per slag: 1 inom 0,12 s, 0,6 inom 0,24 s, annars 0. Bra bot 3 stjärnor, slumpbot 0,25 (1 stjärna vid 0,22).
+
+### Plöja (`ploja.js`, åkern)
+
+Traktorn (byggd i koden, röd med gula fälgar och en plog med tre skär) kör själv. Håll den på den vita streckade linjen mot flaggan; backen knuffar den åt sidan och stenar ger en stöt. Fåran ritas bakom plogen som vänd jord (`brown_mud_02`). Tre rader, vändningen sker av sig själv, och efteråt ses hela åkern uppifrån. Pilar, eller håll vänster eller höger knapp (eller halva skärmen). Poäng per rad: 1 minus medelavståndet från linjen genom 1,1 m. Bra bot 0,93 (3 stjärnor), distraherad bot 0,31 (1 stjärna), ingen styrning 0.
+
+### Valla får (`valla.js`, hagen)
+
+Man är hunden, med en ljus ring under. Sex får flyr från hunden och håller ihop; fållan i hörnet har öppen grind och en glödande ring i mitten. Ett får i fållan stannar där, grinden slår igen när alla är inne. 60 sekunder. Pilar eller håll fingret där hunden ska springa. Poäng: 85 % får inne, 15 % tid kvar. Bra bot (ställer sig bakom fåret längst från grinden) alla sex på 13 s. Bot som springer rakt in i flocken delar den och får in 0.
+
+### Fånga grisen (`gris.js`, gården)
+
+Grisen springer undan, svänger tvärt när hon kommer nära och blir trött efter en rusning. Dyk med mellanslag eller den stora knappen; en miss gör att hon ligger kvar en stund i gyttjan. Tre gånger på 60 sekunder; grisen sliter sig efter varje fångst, rusar mot mitten och är lite snabbare nästa gång. Gyttjepölen bromsar henne. Poäng: 60 % fångster, 40 % tid kvar. Bra bot 3 stjärnor (24 s), bot som dyker på måfå 2.
+
+### Lyktan (`lykta.js`, Kastellholmen)
+
+Ett runt ljus över något halvt dolt; det ljuset hittar räknas. Musen eller fingret där ljuset ska vara, eller pilarna. Varianten `vrak` (äventyret Vraket utan namn): vraket vid Kastellholmen uppifrån genom grumligt vatten, 14 par spant att hitta på 75 s, hittade spant lyser kvar och måttbandet växer längs kölen. Varianten `utkik` (Larmet på Kastellet): simmare i kvällsdiset från östra klippan. Inställningarna (`seconds`, `radius`, `speed`, `hold`, `meters`, `n`, `swim`) kommer från uppdragets `game` eller `DEFAULTS` i filen. Poäng: 0,2 för att spela, 0,5 gånger andelen hittade, 0,3 gånger andelen tid kvar när alla är hittade. Stjärnor vid 0,2, 0,5 och 0,8. Bra bot (närmaste i tur och ordning) 3 stjärnor (0,99, 7 s); bot som vandrar på måfå hittar alla först efter 56 s: 0,78, 2 stjärnor.
+
+### Ordna (`ordna.js`, Kastellholmen)
+
+Några kort ligger huller om buller och tas i rätt ordning, ett i taget: ← → och mellanslag, siffrorna, eller ett tryck på kortet. Fel kort skakar och säger ett ord, och det rätta hoppar; efter 6 s hoppar det av sig självt. Ingen klocka. Tre scener: `artal` (årtalen på en tidslinje), `segel` (seglen på en mast, det största längst ner, seglet fälls ut när det väljs), `salut` (salutkanonen: krut, förladdning, laddstake, eld; en smäll per omgång). Korten i rätt ordning står i uppdragets fil (`rounds`), spelet blandar dem. Poäng per kort 1 rätt första gången, 0,5 efter ett fel, 0,25 efter fler; spelets poäng 0,2 + 0,8 gånger medel. Stjärnor vid 0,25, 0,6 och 0,85. Bra bot 3 stjärnor (1,0); bot som väljer på måfå 2 stjärnor (0,65 till 0,73).
+
+### Mata svanödlan (`svanodla.js`, färjan)
+
+Svanödlan har kommit upp bredvid Djurgårdsfärjan (`docs/skargarden.md`, Svanödlan) och lägger halsen in över relingen. ← → flyttar ringen dit tårtbiten ska och mellanslag kastar, eller ett tryck där den ska, eller knapparna. Hennes huvud vaggar och går mot en bit i luften. Åtta bitar; fångad "Mums!", miss "Plask!". Poäng 0,15 + 0,85 gånger andelen fångade, stjärnor vid 0,25, 0,55 och 0,85. Bra bot 8 av 8 (3 stjärnor), dålig bot 2 till 4 av 8 (1 till 2 stjärnor). På testsidan bygger spelet sin egen bit däck, vatten och svanödla.
+
+### Takten (`takt.js`, Kastellholmen)
+
+Vänster, höger, i takt: en ring sluter sig om den hand som står på tur, tryck när den når knappen (← →, de två knapparna, eller ett tryck på skärmens vänstra eller högra halva). Tre scener: `flagga` (örlogsflaggan på Kastellet hissas hand över hand, ett skepp glider förbi och skjuter två skott), `marsch` (i takt med vakten över bron, skorna uppifrån), `klocka` (paviljongens klocka). Antal slag och takt (`beats`, `bpm0`, `bpm1`) kommer från uppdragets `game`. Poäng per slag 1 inom 0,13 s, 0,6 inom 0,27 s; spelets poäng 0,15 + 0,85 gånger medel; stjärnor vid 0,25, 0,55 och 0,85. Bra bot 1,0; bot som trycker på måfå 0,39 till 0,55 (1 till 2 stjärnor).
+
+Testsidan tar varianten i adressen: `?spel=lykta&variant=vrak`, `?spel=ordna&variant=segel`.
+
+### Meta (`meta.js`, kajen vid Mälartorget)
+
+Sidouppdrag 14 (`docs/sidouppdrag.md`): fiskarna simmar förbi i fyra led, Olle vill ha en sort i taget (bubblan), och hon lägger flötet framför rätt fisk med pilarna eller ett finger på vattnet. Rätt fisk i hinken, fel fisk tillbaka i sjön. Rattarna i `METE` överst i filen. Botar på testsidan (`?spel=meta`, fyra frön): bra 0,93 till 1,0 (3 stjärnor), dålig 0,60 till 0,76 (2 stjärnor).
+
+### Sushi (`sushi.js`, disken inne på Mogges)
+
+Sidouppdrag 15 (`docs/sidouppdrag.md`): hon står vid disken och gör det gästerna beställt. Lappen visar den färdiga biten. Hon tar sakerna ur fem skålar i den ordning de läggs: nigiri är ris och sedan fisken (lax eller räka), maki är sjögräs, ris, fyllning (lax eller gurka), sedan rulla och skär tre snitt. ← → väljer skål och mellanslag tar, eller siffrorna 1 till 5, eller ett finger på skålen; rulla och skär med mellanslag eller ett finger var som helst. Fel sak studsar tillbaka och rätt skål lyser; rätt skål lyser av sig själv efter 5 s. De två första lapparna visar också ordningen som små bilder. Klockan ger bara bonus, alla sex bitar blir alltid klara. Poäng: 0,25 + 0,5 x andelen rätt på första försöket + 0,25 x tidsbonus (hel inom 40 s, ingen efter 110 s); stjärnor vid 0,25, 0,55 och 0,85. rattarna `SUSHI` överst i filen. Maten och disken kommer ur `sido/sushibar.js`. Testsidan: `?spel=sushi`.
+
+### Gemensamt
+
+- Inga vapen: hjältinnan laddas utan pistolens delar (`loadHeroine`), och 15-åringen (`hero_girl15.glb`) används när den finns.
+- Pek: knapparna är `Hud.button` (pointer events), att röra sig är `steer()` (fingret hålls där man vill), blandningen är ett varv runt skålen. Provat med syntetiska touchhändelser på en sida i iPads storlek (1024 × 768): alla sex reagerar. Bilder `blender/cache/minispel/ipad_*.png`.
+- Ljud: syntes i `Sfx` (pling, plopp, prassel, mjölkstråle, traktormotor, enkla djurläten). Spelets `sound.js` används inte än.
+- Texturer: Poly Haven (CC0) ur `/assets/tex` och fyra nya i `/assets/minigames/tex` (`tools/minigames/fetch_tex.py`).
+
+## Overifierat
+
+- Ingen människa har spelat dem; poängtrösklarna är satta efter två botar per spel, inte efter ett barn.
+- Riktig iPad och Safari är inte provade, bara syntetisk touch i Chrome. Ljudet i Safari (AudioContext efter första tryck) inte provat.
+- Inkopplingen i `main.js` finns inte: gården saknas. Stegtypen `minigame` är provad i Node med en låtsasrunner (spelas om vid 0 stjärnor, går vidare vid 2, utan `minigame()` räknas steget som klart).
+- Med `full: false` (på gården) är bara Baka byggd så att köket kan bytas mot gårdens; de andra bygger sin egen mark även då, och behöver gårdens platser och höjder när den finns.
+- Djurlätena är syntetiska och enkla; inspelade CC0-läten är inte letade.
+- Bilderna från testsidan: `blender/cache/minispel/<spel>_<bra|dalig>_*.png` och kontaktarken `<spel>_<bot>_ark.png`.
+
+## Djuren
+
+Quaternius, CC0, hämtade till `src_assets/animals/`, packade med `tools/figures/pack_animals.py` till `web/public/assets/animals/<id>.glb` (meshopt, klippen omdöpta) och `animals.json` (namn, höjd, källa, klipp). Alla tittar mot +Z.
+
+| id | Djur | Källa | Klipp |
+|---|---|---|---|
+| `ko` | ko | Ultimate Animated Animal Pack, Cow | idle, idle_2, idle_headlow, eating, walk, gallop, gallop_jump, jump, kick, headbutt, hit_left, hit_right, death |
+| `hast` | häst | Ultimate Animated Animal Pack, Horse | som kon |
+| `hund` | hund (shiba) | Ultimate Animated Animal Pack, ShibaInu | idle, idle_2, idle_headlow, eating, walk, gallop, gallop_jump, jump, attack, hit_left, hit_right, death |
+| `gris` | gris | Cube World Kit, Pig | idle, eating, walk, gallop (Run), jump_start, jump_loop, headbutt, death |
+| `far` | får | Cube World Kit, Sheep | som grisen |
+| `hona` | höna | Cube World Kit, Chicken | idle, peck, gallop (Run), attack, death |
+| `kyckling` | kyckling | Cube World Kit, Chick | som hönan |
+| `katt` | katt | Cube World Kit, Cat | som grisen |
+
+Två stilar: Ultimate-packens djur är lågpolygonala med platta färger, Cube World-djuren är kantiga som Minecraft. Ultimate-packen har ingen gris, inget får och ingen höna. Farm Animal Pack (2019) har gris och får, men bara med Idle och Jump, så de används inte. Bilder: `blender/cache/minispel/djur_ingen_001.png`.

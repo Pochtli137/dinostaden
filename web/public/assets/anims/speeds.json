@@ -1,0 +1,233 @@
+{
+ "_doc": "Ground speed (m/s) of each clip at the scale the game uses: the speed the body must move for the feet not to slide. time_scale = game_speed_mps / ground_speed_mps (TODO.md, Spelregler). Dinosaur values are at \"scale\" (the node scale the game sets). See docs/slice-animationer.md.",
+ "heroes": {
+  "girl": {
+   "walk": {
+    "ground_speed_mps": 1.14,
+    "cycle_s": 1.3333,
+    "stride_per_loop_m": 1.52
+   },
+   "jog": {
+    "ground_speed_mps": 3.932,
+    "cycle_s": 0.9333,
+    "stride_per_loop_m": 3.67,
+    "game_speed_mps": 5.0,
+    "time_scale": 1.272
+   },
+   "sprint": {
+    "ground_speed_mps": 7.228,
+    "cycle_s": 0.6667,
+    "stride_per_loop_m": 4.819,
+    "game_speed_mps": 7.5,
+    "time_scale": 1.038
+   },
+   "pistol_shoot": {
+    "fire_s": 0.029,
+    "recoil_peak_s": 0.167,
+    "back_to_aim_s": 0.412,
+    "duration_s": 0.6333
+   },
+   "layering": {
+    "upper_pelvis_ref": {
+     "pistol_aim_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ],
+     "pistol_shoot_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ]
+    }
+   }
+  },
+  "boy": {
+   "walk": {
+    "ground_speed_mps": 1.151,
+    "cycle_s": 1.3333,
+    "stride_per_loop_m": 1.535
+   },
+   "jog": {
+    "ground_speed_mps": 3.986,
+    "cycle_s": 0.9333,
+    "stride_per_loop_m": 3.72,
+    "game_speed_mps": 5.0,
+    "time_scale": 1.255
+   },
+   "sprint": {
+    "ground_speed_mps": 7.335,
+    "cycle_s": 0.6667,
+    "stride_per_loop_m": 4.89,
+    "game_speed_mps": 7.5,
+    "time_scale": 1.022
+   },
+   "pistol_shoot": {
+    "fire_s": 0.029,
+    "recoil_peak_s": 0.167,
+    "back_to_aim_s": 0.408,
+    "duration_s": 0.6333
+   },
+   "layering": {
+    "upper_pelvis_ref": {
+     "pistol_aim_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ],
+     "pistol_shoot_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ]
+    }
+   }
+  },
+  "girl15": {
+   "walk": {
+    "ground_speed_mps": 1.137,
+    "cycle_s": 1.0929,
+    "stride_per_loop_m": 1.242
+   },
+   "jog": {
+    "ground_speed_mps": 4.002,
+    "cycle_s": 0.6437,
+    "stride_per_loop_m": 2.576,
+    "game_speed_mps": 5.0,
+    "time_scale": 1.249
+   },
+   "sprint": {
+    "ground_speed_mps": 6.391,
+    "cycle_s": 0.5333,
+    "stride_per_loop_m": 3.408,
+    "game_speed_mps": 7.5,
+    "time_scale": 1.174
+   },
+   "pistol_shoot": {
+    "fire_s": 0.029,
+    "recoil_peak_s": 0.167,
+    "back_to_aim_s": 0.412,
+    "duration_s": 0.6333
+   },
+   "layering": {
+    "upper_pelvis_ref": {
+     "pistol_aim_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ],
+     "pistol_shoot_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ]
+    }
+   }
+  },
+  "boy15": {
+   "walk": {
+    "ground_speed_mps": 1.178,
+    "cycle_s": 1.0929,
+    "stride_per_loop_m": 1.287
+   },
+   "jog": {
+    "ground_speed_mps": 4.124,
+    "cycle_s": 0.6437,
+    "stride_per_loop_m": 2.655,
+    "game_speed_mps": 5.0,
+    "time_scale": 1.212
+   },
+   "sprint": {
+    "ground_speed_mps": 6.688,
+    "cycle_s": 0.5333,
+    "stride_per_loop_m": 3.567,
+    "game_speed_mps": 7.5,
+    "time_scale": 1.121
+   },
+   "pistol_shoot": {
+    "fire_s": 0.029,
+    "recoil_peak_s": 0.167,
+    "back_to_aim_s": 0.408,
+    "duration_s": 0.6333
+   },
+   "layering": {
+    "upper_pelvis_ref": {
+     "pistol_aim_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ],
+     "pistol_shoot_upper": [
+      0.75466,
+      -0.08815,
+      -0.07543,
+      0.64578
+     ]
+    }
+   }
+  }
+ },
+ "dinos": {
+  "raptor": {
+   "scale": 0.64,
+   "length_m": 2.59,
+   "width_m": 0.5,
+   "height_m": 1.16,
+   "walk": {
+    "ground_speed_mps": 0.966,
+    "cycle_s": 1.1667,
+    "stride_per_loop_m": 1.126
+   },
+   "run": {
+    "ground_speed_mps": 3.153,
+    "cycle_s": 0.5417,
+    "stride_per_loop_m": 1.708,
+    "game_speed_mps": 6.5,
+    "time_scale": 2.062
+   }
+  },
+  "trex": {
+   "scale": 0.8,
+   "length_m": 7.5,
+   "width_m": 1.89,
+   "height_m": 3.55,
+   "walk": {
+    "ground_speed_mps": 3.707,
+    "cycle_s": 1.375,
+    "stride_per_loop_m": 5.097
+   },
+   "run": {
+    "ground_speed_mps": 6.522,
+    "cycle_s": 0.9167,
+    "stride_per_loop_m": 5.978,
+    "game_speed_mps": 5.5,
+    "time_scale": 0.843
+   }
+  },
+  "trike": {
+   "scale": 0.8,
+   "length_m": 5.2,
+   "width_m": 1.42,
+   "height_m": 2.1,
+   "walk": {
+    "ground_speed_mps": 0.723,
+    "cycle_s": 2.9167,
+    "stride_per_loop_m": 2.108
+   },
+   "run": {
+    "ground_speed_mps": 3.682,
+    "cycle_s": 0.7917,
+    "stride_per_loop_m": 2.915,
+    "game_speed_mps": 9.0,
+    "time_scale": 2.445
+   }
+  }
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "x0": -375,
+ "z0": -367,
+ "cell": 1.0,
+ "w": 728,
+ "h": 835,
+ "bin": "terrain.bin",
+ "scale": 0.0002471509383255369,
+ "offset": 0.0,
+ "channels": [
+  "ground",
+  "house"
+ ],
+ "source": "Lantm\u00e4teriet Markh\u00f6jdmodell Nedladdning grid 1 (CC0) via Mapterhorn (z16)",
+ "ref_m": 1.312,
+ "street_m": {
+  "p5": 0.43,
+  "p50": 3.36,
+  "p95": 14.16,
+  "max": 16.02
+ },
+ "houses": 455,
+ "yard": {
+  "cells_low": 341,
+  "cells_high": 1676,
+  "level_low": 12.13,
+  "level_high": 13.85,
+  "changed": 2987,
+  "source": "tools/slice/junotappan.py (blender/cache/junotappan.json)"
+ },
+ "station": {
+  "cells": 3116,
+  "lowered_max_m": 3.22,
+  "east_m": 9.0,
+  "fade_m": 4.0,
+  "rise": 0.45,
+  "deck_m": 5.9,
+  "source": "tools/slice/tunnelbanan.py (blender/cache/tunnelbanan.json)"
+ },
+ "munkbro_slussen": {
+  "viaduct": {
+   "cells": 7153,
+   "lowered_max_m": 3.94
+  },
+  "slussen": {
+   "cells": 10630,
+   "low_m": 0.6,
+   "up_m": 3.4
+  },
+  "source": "tools/slice/munkbro_slussen.py (blender/cache/munkbro_slussen.json)"
+ }
+}

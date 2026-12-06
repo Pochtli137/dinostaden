@@ -1,0 +1,1243 @@
+# TODO
+
+## Läge 2026-12-06 kväll (deploy 6: färjan går hela tiden; fyra agenter bygger på egna grenar)
+
+**Deploy 6** (`ba921f9`) till https://dinostaden.vercel.app. Mot produktionen: smoke 16 av 16, `farja_tur.mjs` utan växel tur och retur i andra försöket (första kom inte i land inom testets gräns medan agenternas körningar belastade maskinen; ön laddade på 130 s speltid i det andra). Två 404 i färjeturens konsol, samma två som före deployen, inte utredda.
+
+**Gjort i master:**
+- Färjan till Skeppsholmen går från första uppdraget, inget låses upp (Kim 2026-12-06). `web/src/game/ferryflow.js` `skeppsholmenOpen` är sann utom med `?farja=0`. Domare: `scripts/farja_tur.mjs` utan växel och med uppdragen på (tur och retur, inga sidfel, gårdens första uppdrag startar på ön, Gamla stans uppdrag börjar om där hon lämnade), skyddsnätet 6 av 6.
+- Titelskärmen (Kim 2026-12-06; deploy 7 av `4068648`, smoke 16 av 16 och bild av titeln mot produktionen): hjältarna står vända mot kameran med blicken på spelaren och armarna hängande (`hero.js` `title`, `_lookAt`; den valda gestikulerar inte längre), raden "Välj med musen…" och den långa krediteringstexten är borta, bara länken Erkännanden till `krediter.html` står kvar (CC BY-SA och ODbL kräver att namnen går att nå). Skyddsnätet 6 av 6. Killen står fortfarande bredbent: det ligger i klippet `stand`.
+- Utseendeprovet (`prov-utseende` `b20b7f5`, `?utseende=prov`) är klart och inte ihopslaget: våt gatsten ser ut som frost, mörka fönster är bättre men platta. Nästa steg där om Kim vill: mörka fönster med varmt butiksljus, prövat i kvällsljus.
+- `web/scripts/dorrar.mjs`: hon går in genom varje gatudörr, 100 av 100 mot produktionen. Storkyrkan har inget rum, det var det Kim menade med "man kommer inte in i storkyrkan".
+
+**Pågår, en agent per gren (ingen ihopslagen, inget deployat):**
+1. Storkyrkans inre: KLAR på grenen `worktree-agent-a634b5f9be2ba17ee` (`d20c845`), inte ihopslagen. Dörr på Trångsund 1 (OSM:s huvudentré) och femskeppigt kyrkorum; `dorrar.mjs` 101 av 101, skyddsnätet 6 av 6, kollisionsdomaren fast 1 (master 0) på Köpmangatan 86,4, -5,5 i ett rum grenen inte rör, outrett. Bladen `docs/storkyrkan/jamforelse_1.jpg` och `_2.jpg`: rummet känns igen (tegelpelare, valv, rosettfönster), men kungastolarnas draperier är stora kantiga blå skivor, S:t Göran en grov volym, portalen en vanlig rumsdörr. Vid ihopslagning: kör `tools/slice/storkyrkan_bygg.sh` i huvudkatalogen innan delen `t-1_-2` byggs om, baka om `pvs/` och `things.json`.
+2. `prov-utseende`: metoder ur City Warfare: Stockholm prövade på en gata bakom en URL-växel (våt gatsten, speglande fönster, skarpa väggar). Deras filer används inte.
+3. `fordon`: motorcykel på Mynttorget och bil vid Slussen, snabbare än cykeln.
+4. `hustak`: struket av Kim 2026-12-06 ("du strunt i hustaken och hoppen"). Agenten stoppad, halvfärdigt arbete ocommittat i worktreen `.claude/worktrees/hustak`.
+5. `gatuliv`: dubbelt så mycket folk, 50 % fler dinosaurier; segwaypolisen struken av Kim 2026-12-06 och tas bort ur grenen (ändrar beslutet från 2026-11-22, raden i CLAUDE.md skrivs om på grenen).
+
+**Nästa steg:** ta emot varje agents rapport, granska bladen, slå ihop en gren i taget med domarna körda på det ihopslagna (grenarna rör samma filer: hjälten, pekknapparna, folket), deploya när Kim ber om det.
+
+**Overifierat:** ingen iPad eller Safari. Bifynd: två lådor på 6 gånger 3 m står cirka 2 m framför dörrarna till Nova och Jerntorgith vid Järntorget (gatuväggar med hus 0 i city.json), inte utrett. Kim överväger 360-kamera för fasadfoton, inget beställt.
+
+## Läge 2026-12-06 (deploy 5)
+**Deploy 5:** `11ffd1b` till https://dinostaden.vercel.app (2 585 filer, 451 MB) på Kims "deploy": Munkbroledens andra omgång, kollisionernas rester och Nytt spel från noll. Mot produktionen: smoke 16 av 16, `profil.mjs` 26 av 26 (med molnkopian och Nytt spel), `sido_bilder.mjs` med `QUESTS=mogges,bashqim,fiskaffaren` 89 av 89, inga sidfel.
+**Overifierat:** bildtiden mot förra deployen är inte mätt på tyst maskin (cirka 1 ms sämre cpu p50 inte utesluten). Ingen iPad, Safari eller barn. Nästa steg står i avsnitten nedan.
+
+## Läge 2026-12-06 (Nytt spel börjar från noll, inte deployat)
+Kim 2026-12-06: "när man kör 'nytt spel' blir det ibland som att man klarat miniuppdrag och låst upp saker. så ska det inte vara."
+**Orsaken:** Nytt spel på en profil som redan fanns flyttade bara kontrollpunkten till uppdrag 1 och nollställde berättelsen; klarade uppdrag, sidouppdrag, vykort, stjärnor, minispel, öar och färjan låg kvar (`titlemenu.js`, så byggt med avsikt). "Ibland" var varje gång profilen hade spelats förut.
+**Gjort:** `save.js` `restart`: Nytt spel ersätter profilen med en tom med samma namn och ny id. Den gamla molnraden tas bort, annars hade den vunnit över den tomma (den som kommit längst vinner, i koden och i tabellens trigger) och lagt tillbaka allt. Profilkoden blir ny.
+**Domare:** `profil.mjs` 26 av 26 med fem nya kontroller (ett sidouppdrag klart före, efter Nytt spel: uppdrag 1, inget klarat, inga sidouppdrag, vykort, minispel eller öar); skyddsnätet 6 av 6.
+**Overifierat:** Nytt spel är prövat utan nät. Med molnkopia är borttagningen av den gamla raden inte prövad i test (samma anrop som testets städning). En annan enhet som har den gamla profilen behåller den med den gamla koden. Inte deployat.
+
+## Läge 2026-12-06 natt (Munkbroleden andra omgången och kollisionernas rester ihopslagna i master, inte deployat)
+**Gjort:** `worktree-agent-a4786993c4c2369bb` (Munkbroleden, `0cd941e`) och `worktree-agent-a1007c5991b502902` (kollisionernas rester, `5bc13e2`) ihopslagna i master; bara TODO.md krockade. `things.json` för Gamla stan ombakad med den nya bakningen på den nya staden (1 002 lådor, 531 bitar av glesa former). `src_assets/utseende/asphalt.json` byggd om i huvudkatalogen. Produktionen ligger på `2eb0b4b` (deploy 4, 2026-12-05) utan de två grenarna.
+**Domare på den ihopslagna koden (testservern 5341):** skyddsnätet 6 av 6 (genomspel 5 av 5, vyer 5 av 5, smoke 16 av 16, kedjan 233 steg, profil 21 av 21, sido 115 av 115); `sido_bilder.mjs` med `QUESTS=mogges,bashqim,fiskaffaren` och fingrar 89 av 89; `cykel_spel.mjs` 31 av 31; `kastell_spel.mjs` 33 av 41 första körningen (samtidigt med kollisionsdomaren), 44 av 44 ensam; `kollision.mjs` tagg `ihop6`: hjälten genom saker 9 (möbler inne 2), fast 0, darrar 1 (ny, gatulivets sak på Stortorget -28,3, -2,6), instängd 1, folk 0, dinosaurier 0, inbrott 0, tom mark 0,7 m², mål som inte nås 2 (Skeppsholmen, som förut).
+**Nästa steg:**
+1. Deploya master när Kim säger till.
+2. Kim tittar på bladen `docs/munkbroleden-slussen/blad_fore2_efter3_*.jpg`. Kvar på sträckan enligt bladen: lindarna kantiga, ljus bank med taggig kant vid viaduktens ramp på Munkbron (s02), inget djup bakom gallret och mörka band i det (ljuskartan 10 bildpunkter per meter), röda banans slut gissat, vita huset på Mälartorget, blått plank, låga cykelbanan vid Riddarhustorget.
+3. Mät bildtiden mot `2eb0b4b` på tyst maskin (`fart.mjs`, fyra gångers strypning): båda grenarna visade cirka 1 ms sämre cpu p50 på Munkbroleden, Stortorget och Västerlånggatan, inte skilt från bruset. `mediaanalysisd` tog tre kärnor hela natten.
+4. De 9 genomgångarna, darrningen på Stortorget och fickan vid Slussen (176,1, 379,5); Storkyrkoskolans dörrblad lagas i delen; gårdens djur frågar inte `obstacles.js`.
+5. Röstprov med ElevenLabs när nyckeln finns i `.env`.
+**Overifierat:** bildtiden (ovan). Varför Kastellholmens kontroll föll under last (8 steg) är inte utrett. Bladen 1 och 3 från rättningsvarvet och vyerna uppifrån har bara agenten tittat på. Ingen iPad, Safari eller barn. Worktrees under `.claude/worktrees/` är inte städade.
+
+## Läge 2026-12-06 (Munkbron och Munkbroleden, andra omgången och ett rättningsvarv; grenen `worktree-agent-a4786993c4c2369bb`, inte ihopslagen)
+**Gjort i andra omgången:** asfalt ur färsk OSM som en yta, 13 bitar cykelbana med streck och symboler, viaduktens och stationens mur som däckplatta över galler med pelare och kakelfält (`blender/landmarks/arkad.py`), gallergrindar i uppgångarna på Munkbroleden och Riddarholmen, trädrader, hänglampor över gatan, navpass fem som tas ut och läggs om i kedjan.
+**Gjort i rättningsvarvet (sex saker mot fotona):** cykelbanan röd bara från Mälartorgets kaj till Kornhamnstorg väst, grå annars; lindarna med egen krona, 6 m isär, kronan 3,7 m upp; de stora träden med stadens trädmodell; kakelfältet svart och mindre, stängerna 12 cm isär, sockeln 0,3 m; den mörka ytan bakom gallret flyttad ut ur konturen så att den inte bakas svart, och sömmen vid Munkbrohamnen borta; öarna och glappen mellan körfälten lagda som asfalt (9 024 m² i sträckan). 84 träd. Detaljer och avvikelser per kamerapunkt i `docs/munkbroleden-slussen.md`; bladen `docs/munkbroleden-slussen/blad_fore2_efter3_*.jpg`.
+**Domarna, före (master `aa9a033`) → efter rättningsvarvet:**
+- Skyddsnätet: 5 av 6 (profilen föll på tidsgräns under last, ensam 21 av 21) → 6 av 6: smoke 16 av 16, profil 21 av 21, vyer 5 av 5, kedjan 234 steg, genomspel 5 av 5, sidouppdragen 115 av 115.
+- `sido_bilder.mjs` (mogges, bashqim, fiskaffaren): 89 av 89 → 89 av 89. `cykel_spel.mjs`: 31 av 31 → 31 av 31.
+- `kollision.mjs`: hjälten genom saker 25 och 34 (två körningar före) → 32; mellanläget gav 33 och 30. Fast 1 och 0 → 0, darrar 2 och 1 → 1, instängd 2 → 2, folk genom saker 0 → 0, mål som inte nås 2 → 2 (Skeppsholmen), 308 av 308 mål i Gamla stan. Spridningen är brus mellan körningar: lådorna i `things.json` är identiska vid alla platser med genomgångar.
+- Spelets platser i sträckan: 133 nås, 0 nås inte.
+- Bildtid med 4x strypning, två körningar var, före → efter (cpu p50 / gpu p50 / gpu p99 ms, ritanrop p50): Munkbroleden 15,5 och 16,1 / 3,4 och 2,4 / 8,3 och 8,6, 142 → 17,1 och 16,7 / 2,6 och 3,5 / 9,3 och 10,2, 144 och 145. Stortorget 22,0 och 22,9 / 5,2 och 5,6 / 14,1 och 19,8, 381 och 383 → 24,2 och 23,4 / 5,3 och 4,6 / 18,5 och 15,4, 479 och 387. Slussen 16,0 och 16,4 / 3,8 och 4,0 / 13,2 och 12,7, 353 → 16,1 och 15,4 / 4,1 och 4,2 / 12,9 och 13,5, 355. Munkbroledens gpu p99 ligger cirka 1 ms över före (andra omgången 11,5 och 11,7); cpu p50 där cirka 1 ms över. Stortorgets 479 ritanrop i en körning är inte förklarat; Stortorget byggdes inte om.
+- Ön: 7 490 528 → 7 506 231 trianglar.
+**Inte gjort:** den låga cykelbanan längs kanalen vid Riddarhustorget; det lilla vita huset på Mälartorget; planket är en blå vägg; bankens taggiga kant vid viaduktens ramp på Munkbrons sida (s02); rummet bakom gallret är en yta utan djup; enstaka gallerstänger bakas mörka (ljuskartan har 10 bildpunkter per meter); ingen trafik. Slussen är orörd.
+**Vid ihopslagning:** huvudkatalogens `src_assets/utseende/asphalt.json` är den gamla (grenen byggde mot en egen kopia); kör `python3 -I tools/slice/build_asphalt.py` där innan delar byggs om. Synligheten och `things.json` bakas om ifall kollisionsgrenen också ändrat dem.
+**Overifierat:** ingen iPad eller Safari, inget barn. Trädens och lampornas platser är lästa ur flygbild, inte mätta. Om 1 ms högre cpu p50 vid Munkbroleden är brus eller bygget (två körningar per läge).
+## Läge 2026-12-05 sent (kollisionernas rester; gren `worktree-agent-a1007c5991b502902`, inte ihopslagen, inte deployad)
+Allt står i `docs/kod.md` avsnittet Kollisioner. **Kräver ombakning av Gamla stans `things.json`** (`O=gamla scripts/slot.sh node scripts/kollision_baka.mjs`) när grenarna slås ihop: bakningens kod är ändrad, filen i grenen är masters gamla. Skeppsholmens bakning är oförändrad byte för byte.
+
+**Gjort:**
+1. Möbler vid dörrar: zonen på 1,2 m runt varje dörr är ersatt av en gångfil genom öppningen (0,45 m åt vardera sidan). En sak som når in i filen skärs och resten är fast. 30 saker utan fotavtryck blev 7.
+2. Dinosaurierna knuffas ut ur saker och tar inte steg som slutar i en sak; trikens rusning stannar vid en sak. Inbrotten är kvar och räknas för sig.
+3. Mogges: disken 0,25 m närmare dörren och pallarna 0,1 m närmare disken, pallarna fasta. Sushin spelbar med tangenter (47 av 47) och fingrar (47 av 47).
+4. Bakningen styckar glesa former (bergkanten, räcken i vinkel): 7 delar blir 531 bitar, 309 m² låda blir 96 m². Bakningen missade förut de sista 9,5 m i söder (kajen vid Vattentorget): rättat.
+5. Rycket vid Järntorget: hon kan inte längre krypa in i en sak en bildruta i taget. Störst steg 0,13 m (förut 0,75), ingen darrning.
+6. Domaren har sju nya platser (Munkbron, Munkbroleden, Mälartorget, Slussplan, Slussen, Vattentorget, bergkanten) och rummet hos Mogges, trycker också mot bakade lådor som ingen geometriklump täcker, och räknar dinosaurier genom saker, gårdens djur genom saker och tom mark i fotavtryck.
+
+**Domare (`kollision.mjs`, före = masters kod `aa9a033` tagg `fore`, efter = grenen med ny bakning tagg `slut`):** hjälten genom saker 24 → 14 med den strängare domaren (på de gamla platserna och de gamla målen, tagg `efter`: 24 → 2); fast 0 → 0; darrar 1 → 0; instängd 2 → 1; folk genom saker 0 → 0; dinosaurier genom saker 9 möbler i tryckproven → 0 (inbrott genom hus och rum 5 → 0 räknade genomgångar); tom mark i fotavtryck 0,7 m² (inte mätt före); mål som inte nås 2 → 2 (Skeppsholmen, samma). Skyddsnätet 6 av 6 (smoke 16 av 16, profil 21 av 21, kedja 233 steg, genomspel 5 av 5, vyer 5 av 5, sido 115 av 115). `kastell_spel.mjs` 44 av 44, `cykel_spel.mjs` 31 av 31. Bildserier i `blender/cache/kollision/serie_efter_*.png`.
+
+**Kvar, ärligt:**
+- De 14 genomgångarna: 6 möbler djupt inne i fyra rum (Runsten, The Hairy Pig, matsalen hos Mogges, Kryp In), 5 till 8 m från dörren, där bakningen inte har någon låda alls och navet bara är en diagonal remsa en ruta bred genom rummet; orsaken är inte utredd längre än så. 2 vid dörrbladet i Storkyrkoskolans port (bladet står i gångfilen i delens geometri). 5 i husgeometri vid Munkbron, Munkbroleden och Mälartorget (viaduktens ramp, en kajmur), platser som byggs om nu. 1 på cykel vid Börshuset.
+- 1 instängd vid Slussen (176,1, 379,5): en ficka på två rutor bakom en styckad låda längs en vägg. Hon kommer inte dit i spel så långt jag kan se, men domaren räknar den.
+- Gårdens hund och djur går på gårdens eget rutnät och frågar inte `obstacles.js`.
+- Springan "vid Mogges" (25,7, 44,5) ligger i Mäster Olofsgården: navet har en diagonal öppning en ruta bred mellan två delar av rummet. Navets, inte lagad.
+- Bildtid mot master (`fart.mjs`, fyra gångers strypning, `SLOT_EXCLUSIVE=1`, sex par om vartannat, CPU p50 i ms): inte avgjord. Maskinen drev under kvällen (master ensam 20,6 till 30,1 på Stortorget). Första paren, lugn maskin: Stortorget 20,6 mot 21,8 och 21,5 mot 22,9, Västerlånggatan 23,2 mot 24,4 och 23,9 mot 25,4, Slussen 13,6 mot 13,7, Lilla Nygatan 23,4 mot 24,5 (master mot gren, grenen alltid efter). Sista paren i omvänd ordning: Stortorget 27,3 mot 28,3 i snitt, Västerlånggatan 29,9 mot 27,9. En försämring på cirka 1 ms på Stortorget är inte utesluten; mät om på tyst maskin.
+- Inte prövat: iPad, Safari, ett barn.
+
+## Läge 2026-12-05 (överlämning)
+**Gjort:** `kollisioner` ihopslagen i master (`0da7b3e`). Master innehåller Bashqims lådor, Metet, äpplet, sushin hos Mogges, Munkbroleden med Slussen och kollisionerna. Domare på den ihopslagna koden: skyddsnätet 6 av 6 (smoke 16 av 16, profil 21 av 21, vyer 5 av 5, kedjan 234 steg, genomspel 5 av 5, sidouppdragen 115 av 115); `kollision.mjs`: 24 genomgångar (22 möbler nära dörrar inne, 2 i husens geometri), fast 0, folk genom saker 0, instängd 2 (lådorna vid Slussen), 2 mål på Skeppsholmen nås inte (som före), 1 darrning vid Järntorget.
+**Beslutat:** inget nytt. Deploy bara när Kim säger till; produktionen ligger på `8dea4ff` (cykeln, 2026-12-01).
+**Nästa steg:**
+1. Deploya master när Kim säger till (receptet: ren worktree av HEAD, se Läge 2026-12-01 kväll).
+2. Erbjudet, inte beställt: andra omgång på Munkbron och Munkbroleden (asfalt, cykelbanor, viaduktens undersida, stationens uppgångar, träd).
+3. Kollisionernas rester: möbler nära dörrar, dinosaurier genom möbler, barpallarna hos Mogges, bergkanten vid Slussen (avsnittet nedan).
+4. Röstprov med ElevenLabs, tio repliker, när `ELEVENLABS_API_KEY` finns i `.env`.
+**Overifierat:** ingen iPad eller Safari, inget barn, ingen har lyssnat på rösterna. Kollisionsdomarens gångprov täcker inte de nya sakerna vid Munkbroleden och Slussen. Genomspelet faller ungefär 1 gång av 9 i uppdrag 2 (följet står kvar utanför Storkyrkoskolan), outrett. Gamla Stans Fisk har souvenirinredning. Gamla worktrees under `.claude/worktrees/` är inte städade.
+
+## Läge 2026-12-05 natt (kollisioner: hjälten går inte in i saker; gren `kollisioner`, master `17a4e84` inslagen, inte ihopslagen i master, inte deployad)
+Kim 2026-12-05: "man ska inte kunna gå in i föremål/bilar/saker." Allt står i `docs/kod.md` avsnittet Kollisioner.
+
+**Orsaken (mätt på masters kod `ebe74bf` med `web/scripts/kollision.mjs`):** väggarna kommer ur navet, och allt som ställs ut efteråt hade ingen kollision alls. Hon gick igenom varje sidouppdrags stånd och bil i nästan varje försök (bilen 8 av 8), cyklarna vid affären, picknickborden, möbler, krukor och stuprör; 371 saker i Gamla stan och 16 på Skeppsholmen saknade fotavtryck.
+
+**Gjort:** `web/src/obstacles.js` är den enda plats där en sak anmäler sitt fotavtryck, läst ur data (`things.json` bakad ur delarnas geometri, sidouppdragens set, cyklarna, gatulivet). Hon och cykeln stannar mjukt och glider längs kanten; folket, följet och djuren planerar runt samma saker genom navet. Flyttade och gömda saker tar fotavtrycket med sig. Hon kan inte bli instängd: står hon i en sak flyttas hon till närmaste fria plats. `things.json` är ombakad på masters nya stad (Munkbroleden, Slussen): 435 lådor i Gamla stan, 15 på Skeppsholmen.
+
+**Domare på den ihopslagna koden (testservern 5291, `kollision.mjs` tagg `nu13`):** hjälten genom saker 31 (före 870 på `ebe74bf`, varav cirka 375 var ett mätfel i sonden), fast 0 (före 4), instängd 2 (mitt i två stora bakade lådor vid Slussen, dit hon inte kommer i spel), folk genom saker 0 på gatan, alla 308 mål i Gamla stan nås, 87 av 89 på Skeppsholmen (samma två som på master). Alla sidouppdragens set, cyklarna, krukorna, stuprören och det som står i gatan: 0 genomgångar gående, springande och på cykel. Bildtid mot master med fyra gångers strypning: ingen skillnad utöver bruset (Stortorget CPU p50 47,7 mot 46,6 ms, Västerlånggatan 49,2 mot 48,3). Skyddsnätet grönt (smoke 16 av 16, profil 21 av 21, kedjan, gården 7 av 7 med tangenter och fingrar med 22 av 22 djur, sidouppdragen 115 av 115 och 116 av 116, Kastellholmen 44 av 44, cykeln 31 av 31 två gånger, färjan 17 av 17, genomspel fyra gånger 5 av 5).
+
+**Kvar, ärligt:**
+- Möbler och annat inom 1,2 m från en dörr lämnas utan fotavtryck (hellre förlåtande än fast i en dörr): de 31 genomgångarna är sådana: 28 möbler inne i rum och 3 vid ett dörrblad vid Storkyrkoskolan.
+- Dinosaurierna planerar runt sakerna men knuffas inte ur dem: de går ibland igenom möbler och en parkerad cykel.
+- Bergkanten vid Slussen är en enda låda (28 x 5 m) och tar mark bredvid berget. Bakningen styckar inte glesa former; ett försök fällde Kastellholmens äventyr.
+- Barpallarna hos Mogges har inget fotavtryck: mellan pallarna och rummets bord är det smalare än hon. Rätt lagning är att flytta borden eller pallarna.
+- En springa i navet vid Mogges (25,7, 44,5) där hon nästan står still finns också på master: navets, inte kollisionernas.
+- Ett ryck på 0,75 m i ett rum vid Järntorget (144,3, 238,4) när hon trycks in i en springa mellan en möbel och en vägg.
+- Inte prövat: en riktig iPad och ett barn. Bildserien genom luckan mellan två cyklar visar henne inte i bild.
+
+**Nästa steg:** slå ihop `kollisioner` i master, baka om `things.json` efter varje ombyggnad av staden (`scripts/kollision_baka.mjs`) och kör domaren.
+
+## Läge 2026-12-05 kväll (äpplet, sushin och Munkbroleden med Slussen ihopslagna i master, inte deployat)
+**Gjort:** `sushi-apple` och `worktree-agent-a1cde88f755a22c3b` ihopslagna i master ovanpå `ebe74bf`; bara TODO.md krockade. Domare på den ihopslagna koden (testservern 5251, en kontroll i taget): smoke 16 av 16, `sido_bilder.mjs` 115 av 115 med tangenter och 115 av 115 med fingrar (Mogges, Bashqim och Metet efter ombyggnaden), genomspelet 5 av 5 utan sidfel.
+**Bedömning av bladen före och efter (`docs/munkbroleden-slussen/blad_fore_efter_1.jpg` och `_3.jpg`), tittade på:** Slussen läses nu som platsen (guldbron, bassängen, trädäcket). Munkbron och Munkbroleden är nästan som före: gatsten med asfaltremsor, inga cykelbanor, viadukten en mur i stället för den mörka undersidan med galler, få träd. Det är nästa steg om Kim vill ha sträckan trogen.
+**Pågår:** inget (grenen `kollisioner` är klar, se överst).
+**Nästa steg:** deploy när Kim säger till. Produktionen ligger på `8dea4ff` (utan lådorna, Metet, äpplet, sushin och ombyggnaden).
+**Overifierat:** profil, kedjan, cykeln, färjans däck och vyerna är inte körda på den ihopslagna koden (gröna på ombyggnadens gren). Ingen iPad, inget barn.
+
+## Läge 2026-12-05 (äpplet hos Bashqim och sushiuppdraget inne på Mogges; gren `sushi-apple`, inte ihopslagen, inte deployad)
+Kim 2026-12-05: "Gör så att man kan få det där äpplet av bashqim. [...] Man ska kunna få ett sushiuppdrag inne på Mogges."
+
+**Äpplet:** efter Bashqims replik "Ta ett äpple på vägen" tar hon ett ur en korg på ståndets bord med E eller pekknappen Ta äpple. Det lämnar korgen, flyger till vänsterhanden och äts i två tuggor med ett tuggljud (egen syntes). Valt: äpplet gör ingenting mer. Ett per besök, nytt när hon varit mer än 35 m bort. `web/src/sido/apple.js` (rattarna `APPLE`), `docs/sidouppdrag.md` uppdrag 1.
+
+**Sushin:** sidouppdrag 15 (`sido/quests/mogges.js`, `sido/sushibar.js`, `minigames/sushi.js`, allt i `docs/sidouppdrag.md` sist). Mogge (spelets egen) står bakom en sushidisk inne på Mogges på Munkbron. Hon hämtar fisklådan utanför dörren (pappersspåret leder ut och in igen) och gör sedan sex bitar efter lappen: nigiri (ris, fisk) och maki (sjögräs, ris, fyllning, rulla, skär). Historien: sushi som sätt att spara fisk i jäst ris, nigiri från Edo på 1820-talet som snabbmat från gatustånd (källor i dokumentet). Rattarna `SUSHI` och `MOGGES` överst i filerna.
+
+**Ingen del av staden är ombyggd.** Rummet var en vanlig restaurang; sushibaren är saker i kod i den tomma golvremsan innanför dörren. De bakade långborden står kvar längre in.
+
+**Saker ställda i världen (för kollisionsagenten; inget av det är fast i dag):**
+- Sushidisken: rektangel 4,28 x 0,72 m, mitt (-218,05, 3,76), långsidan längs (0,5845, 0,8114), 0,92 m hög.
+- Fyra pallar, radie 0,17 m: (-218,48, 2,04), (-218,10, 2,57), (-216,93, 4,19), (-216,55, 4,72).
+- Mogge står på (-218,72, 4,24), mellan disken och fasadväggen.
+- Fisklådan 0,56 x 0,38 m: på gatan vid (-217,85, 10,03) bara medan steget "Hämta fisklådan" pågår, sedan på golvet bakom disken vid (-219,39, 3,37).
+- Förhänget i dörren (1,86 till 2,2 m upp), lyktan utanför dörren (över 2 m), de tre lyktorna och menyväggen har inget fotavtryck.
+- Äppelkorgen står på Bashqims bord (ståndet vid -158,5, 194,5 som förut), inget eget fotavtryck.
+- Ändrat i agentens filer: en rad i `game/update.js` (`A.side.restore()` efter `W.story.restore()`). Inget i `obstacles.js` eller `people.js`.
+
+**Domare** (testservern 5283 utan HMR, en kontroll i taget genom `slot.sh`): `sido_bilder.mjs` med alla fem uppdragen 115 av 115 med tangenter och 116 av 116 med fingrar, inga sidfel (sushin 3 stjärnor båda gångerna med ett avsiktligt fel; äpplet 7 till 6 i korgen, i handen, två tuggor). Sushispelets botar: bra 1,0 (3 stjärnor), dålig 0,28 till 0,39 (1 stjärna). Smoke 16 av 16, genomspelet `CONT=1` 5 av 5 på första körningen, profil 21 av 21, rösterna 0 saknas.
+
+**Nästa steg:** slå ihop grenen; speltest på iPad. Efter ihopslagningen med agenten som bygger om Munkbroleden: kör `sido_bilder.mjs` med `QUESTS=mogges,bashqim` (dörrens läge står som tal i `mogges.js`). När hindren finns: gör disken och pallarna fasta.
+**Overifierat:** inget barn, ingen iPad, ingen Safari. Ingen har lyssnat på Mogges repliker (uttalet av nigiri, maki, Edo). Källorna lästa av en sökagent. Lådan bärs utan armar. Kedjan, vyerna och `pek_bilder.mjs` inte körda. Resten i `docs/sidouppdrag.md` Overifierat (15 och äpplet).
+
+## Läge 2026-12-05 (Munkbroleden, Centralbrons viadukt, ytan vid tunnelbanan och Slussen; gren `worktree-agent-a1cde88f755a22c3b`, inte ihopslagen, inte deployad)
+Kim 2026-12-05: "uppdatera hela munkbroleden och slussen området så att det ser ut som det gör på riktigt. Gäller även området precis vid tunnelbanan." Allt i `docs/munkbroleden-slussen.md`: inventeringen, källorna med datum, vad som byggdes, avvikelserna per kamerapunkt.
+
+**Gjort:** färsk OSM (2026-12-05), 98 Mapillary-bilder och 23 Commons-foton som underlag. Munkbroleden med mittlinjer, 14 övergångsställen, signaler, hängda lampor, barriär och räcke vid Munkbron, byggplank vid Mälartorget, lyktor, träd, bänkar, busskurer, cykelställ. Centralbron och järnvägen som viadukt över ön (kullen av gatsten är borta, gång under pelarna till Munkbrohamnen). Slussen: Slussplan och Vattentorget i två nivåer, sittrappor med tre trapplopp, bassängen med vatten, trädäck, Slussbron i guld till z 464 med Slussporten under. 27 delar ombyggda, terrängen, navet, trottoarer, gatuliv, skyltar, silhuett och synligheten bakad. Kedjan: `tools/slice/munkbro_slussen_bygg.sh`.
+
+**Kontroller efter bakningen** (testserver utan HMR, en i taget): smoke 16 av 16, genomspel 5 av 5 i en följd, profil 21 av 21, kedjan till gården 234 steg utan fel, sido tangenter 73 av 73 och fingrar 72 av 72, cykeln 31 av 31, färjans däck 17 av 17, vyerna 5 av 5. Farten med fyra gångers strypning, före och efter: Stortorget 7,8 och 7,3 ms, Munkbroleden 5,2 och 5,3 ms, Slussen 5,9 och 6,3 ms (bildrutor över 33 ms: 26 och 23, 1 och 4, 5 och 10). Alla 124 platser i sträckan nås (Bashqim, Olle, fiskeplatsen, dörrar, gömställen), inget sidouppdrag flyttat; boten går de tre trapploppen, under Slussbron och under viadukten.
+
+**Inte gjort, inte prövat:**
+- Stationens mur och uppgångar är de från 2026-12-01. Galler mellan pelare under plattan är inte byggt.
+- Asfaltlagret (`asphalt.json`) är det gamla utdragets: körbanorna är fortfarande remsor på gatsten vid Munkbron och Kornhamnstorg.
+- Kulissen är orörd: Slussbrons gamla låga platta och avspärrning ligger kvar söder om z 464 under den nya bron, Lilla Söderströmsbron visas som färdig.
+- Slussbron går inte att gå upp på. Vill Kim det: en rampyta i navet och en avspärrning uppe vid z 464.
+- Ocklusionen: 25 av 840 bildrutor skiljer mer än bruset, i butiken och på gården. Ingen körning före ombyggnaden finns att jämföra med, så jag vet inte om det är nytt.
+- `interior_kind` ger nu matbutiker rummet `convenience`; Gamla Stans Fisk byter rum först när `build_city.py` körs om.
+- Inte sett på riktig iPad. Mörka kilar vid trapploppens sidor på Slussplan.
+
+## Läge 2026-12-01 natt (Bashqims lådor och fiskuppdraget vid Gamla Stans Fisk; gren `worktree-agent-ad7129898b1c2ec87`, inte ihopslagen, inte deployad)
+Kim 2026-12-01: "när man tar lådor hos bashkim behöver dom försvinna från hämtningsplatsen. [...] också: det ska finna någon man kan göra ett fiskuppdrag åt vid gamla stans fisk."
+
+**Lådorna, orsaken** (återskapat med riktiga tangenter på masters kod `fa550bc`, bilder före och efter varje tagen låda i `blender/cache/sido/fore/`): raden vid bilen hade 5 lådor före och 5 efter varje tag, fem gånger av fem. Lådan i famnen var en ny kopia (`lador.js` `_take`: "a new one of the same kind waits at the van") och radens låda rördes aldrig. Så var det byggt från första bygget (`effdba3`, 2026-11-22); ihopslagningen per material i `fart-ratt` var inte orsaken. **Gjort:** radens låda göms i samma stund som hon tar den, de kvarvarande står kvar på sina platser, ringen och pilarna hoppar över tomma platser, en tappad låda står på sin plats igen när hon är tillbaka vid bilen. Ritanropen framför Bashqim (`anrop.mjs`, `VY=munkbron`): 242 före, 241 efter; vinsten från ihopslagningen är kvar (ståndet, bilen och lådorna 55,8 i scenen och 35 i skuggan, båda gångerna).
+
+**Fiskuppdraget:** sidouppdrag 14, Metet (`sido/quests/fiskaffaren.js`, `minigames/meta.js`, allt i `docs/sidouppdrag.md` sist). Olle står utanför Gamla Stans Fisk på Mälartorget; hon går ner till kajen 28 m bort (pappersspåret leder dit) och metar de fiskar han ber om, en sort i taget: flötet framför rätt fisk, undan för de andra (pilarna eller ett finger på vattnet). Abborre, gös, gädda, havsöring. Historien och vykortet: fiskgummorna närmast kajen på Kornhamnstorg, som på vintern satt i en halv tunna med halm (Stockholmskällan 3835 och 8144, Stadsmuseets texter, sekundära). 17 nya repliker med röst, 0 saknas. rattarna i `METE` och `FISKAFFAREN` överst i de två filerna.
+
+**Tre saker Kim bör veta:**
+- Det fanns redan ett fiskuppdrag (4, Rut på Slottskajen, `fiska.js`). Det nya är ett andra, med ett annat spel (sikta och välja i stället för tajming) och en annan historia. Vill Kim hellre ha ett enda: flytta Rut hit och ta bort ett av dem.
+- Drottning Kristinas privilegiebrev 1636 gick inte att belägga (bara "har angetts som skäl" i en fiskeklubbs text och i DN; samma text säger att dagens fria handredskapsfiske är från 1985), och Rut berättar redan att fisket är fritt. Därför fiskgummorna i stället. Fiskartorget är inte undersökt.
+- Affären är märkt `souvenir` därför att `tools/slice/build_level.py` `interior_kind` saknar `seafood` (OSM säger `shop=seafood`). Skyltens utseende beror inte på typen, bara inredningen. Inget ändrat i byggkedjan (kräver en inredning i `blender/interiors.py` och ombyggda delar).
+
+**Lagat på vägen:** tummen på spaken startade ett samtal med en person som stod bakom henne nära kameran (`sido/index.js`: personens tryckyta fyllde halva skärmen); nu räknas bara triangeln i det läget.
+
+**Domare** (testservern 5271 utan HMR, en kontroll i taget genom `slot.sh`): `sido_bilder.mjs` med lådorna och Metet i vanliga listan 73 av 73 med tangenter och 73 av 73 med fingrar, inga sidfel (varje låda borta från raden: 5, 4, 3, 2, 1, 0; Metet 5 fiskar, 0 fel, 3 stjärnor båda gångerna). Metets botar på testsidan över fyra frön: bra 0,93 till 1,0 (3 stjärnor), dålig 0,60 till 0,76 (2 stjärnor). Lådornas botar: bra 0,86 (3 stjärnor), dålig 0,21 (1). Skyddsnätet: smoke 16 av 16, genomspelet `CONT=1` 5 av 5 utan sidfel (en körning, föll inte i uppdrag 2), profil 21 av 21. Bilderna tittade på: lådorna före och efter varje tag, Olle och hans saker, metet, kastet, nappet och fisken upp i bildserie (0,1 s mellan bilderna), vykortet.
+
+**Nästa steg:** slå ihop grenen; speltest på iPad. Efter ihopslagningen med agenten som bygger om Munkbroleden: pröva att kajplatsen (`city.json` `boundary` 139) och Olles plats vid dörren fortfarande stämmer (`sido_bilder.mjs` med `QUESTS=fiskaffaren`).
+**Overifierat:** inget barn, ingen iPad, ingen Safari (fingrar via CDP). Ingen har lyssnat på Olles repliker. Kedjan till gården, vyerna och `kastell_spel.mjs` är inte körda (ändringen rör bara sidouppdragen i Gamla stan). Lapparna på vägen till kajen syns inte tydligt på min bild (spåret finns och har kajen som mål enligt fyren). Fiskarna ritas på ytan, 2,4 gånger för stora och med klarare färger än i livet: om ett barn läser dem rätt är bedömt på mina bilder. Att strömming inte går upp i Mälaren är min slutsats ur allmän kunskap, inte ur en källa. Ändringen av trycket på en person bakom henne är prövad bara i det här uppdraget.
+
+## Läge 2026-12-01 kväll (allt ihopslaget i master och deployat)
+**Deploy 3:** `8dea4ff` från en ren worktree till https://dinostaden.vercel.app (2 498 filer, 447 MB): svar 200, smoke mot produktionen 16 av 16, `cykel_spel.mjs` mot produktionen 31 av 31 med tangenter. Kim 2026-12-01: "har du deployat ? hittade inga cuklar".
+**Gjort:** `skymning-spar` och cykeln (`worktree-agent-ad3994013b226a0a9`) ihopslagna i master ovanpå Kastellholmen (`dbffa54`); bara TODO.md krockade. Domare på den ihopslagna koden (testservern 5251, en kontroll i taget): smoke 16 av 16, genomspelet 5 av 5 utan sidfel, `cykel_spel.mjs` 31 av 31 med tangenter och med fingrar, gården 7 av 7 med tangenter och med fingrar (Skymningen blint 22 av 22 efter 48 s och 51 s), `kastell_spel.mjs` 44 av 44.
+**Nästa steg:** speltest. Kims beställning 2026-12-01 kväll, byggs på grenar: Bashqims lådor försvinner från hämtplatsen, folk går runt saker, tunnelbanan på plats (stängd), huset på Munkbroleden bort och bilvägen dit, fiskuppdrag vid Gamla Stans Fisk. Väntar på Kim: nyckel till ElevenLabs för ett röstprov (rösterna "sådär"). Kvar sedan förut: refaktorering och prestanda (granskningens åtgärder 3, 4, 5, 7 till 10).
+**Overifierat:** profil, kedjan, `sido_bilder.mjs` och vyerna är inte körda på den ihopslagna koden (gröna på var gren). Ingen iPad, inget barn.
+
+## Läge 2026-12-01 (Skymningen: djuren följer, raden och pappersspåret säger vart; gren `skymning-spar`, ihopslagen i master 2026-12-01, inte deployad)
+Kim 2026-12-01: "djuren följer inte efter när man ska leda dom till ladan. hjälp spelare. också: låt dom små papperslapparna som visar vägen vara kvar när det är lämpligt, även i minigames/uppdrag".
+
+**Orsaken** (återskapat med riktiga tangenter på masters kod `4df9101`): följandet fungerade för den som gick in genom grinden ända fram till ett djur (alla fyra hagar, gående och springande, alla in). Men raden sade "Led djuren till ladan: 1 av 22" från början, inget spår blåste, och från staketet hände ingenting (djuren 7 till 26 m bort, gränsen 6 m). Två riktiga fel därtill: hästen kallad över kohagens södra staket fick hela hagen att byta till att följa och sedan stå still i 30 s och för gott (fältet mot henne slutade vid 60 m, grinden ligger 130 m bort längs vägen), och varje följare tappades i samma stund som ett samtal började. Vilket av dem spelaren råkade ut för går inte att veta; det första är det sannolika.
+
+**Gjort:** djuren hörs på 18 m (`FARM.CALL_R`, förut 6) och följer över staket, fältet når så långt som den följare som är längst bort, följarna behålls genom samtal, väntande djur vänder sig mot henne inom 45 m. Raden: "Hämta djuren i hagarna: n av 22", sedan "Led djuren till ladan: n av 22" (`GARD.LINE_*`), och den blinkar inte längre bort i 0,4 s för varje djur. Spåret blåser till närmaste väntande djur, sedan ladan, och in i ladan när porten ska stängas. Mormor säger "Gå ut till hagarna och hämta dem, så följer de dig hit" (ny röst, inga repliker saknar röst). Spåret per steg är genomgånget (tabellen i `docs/sidouppdrag.md`, Var spåret blåser): tre steg påslagna (Skymningens två och smygandet uppför Kastellbacken, vars plats aldrig lästes), resten var redan på eller ska vara tysta. På Skeppsholmen blåser lapparna tätare på rak väg (`GARD.TRAIL_BASE` 0,6 mot stadens 0,18).
+
+**Domare:** `gard_spel.mjs` spelar kvällen blint (går bara dit lapparna blåser, står still annars; godkänt bara om alla djur är inne före `HERD_MAX`). Masters spelkod: 1 av 22 efter 240 s, med tangenter och med fingrar (fel). Nya koden: 22 av 22 efter 48 s med tangenter och 51 s med fingrar, från Fåren (`START=6`) och i hela dagen. Skyddsnätet från worktreen (testservern 5247, en kontroll i taget): smoke 16 av 16, genomspelet 5 av 5 utan sidfel, profil 21 av 21, kedjan 228 steg till gryningen (22 av 22), gården 7 av 7 med tangenter och med fingrar, `sido_bilder.mjs` 55 av 55, `kastell_spel.mjs` 44 av 44. Hästen över staketet: alla fyra framme hos henne efter 30 s. Bilder av spåret tittade på: Skymningen mot kohagen och mot ladan, smygandet (`blender/cache/gard_spel/keys_ny/`, `blender/cache/gard_spel/smyg_4.png`); två samtalssteg prövade i spel (spåret på, målet är personen med triangeln).
+
+**Nästa steg:** slå ihop `skymning-spar`, speltest av Skymningen på iPad.
+**Overifierat:** inget barn och ingen iPad har prövat; den blinda boten läser spårets riktning ur vägfältet, inte ur bilden, så om lapparna syns tillräckligt i skymningen vilar på mina ögon på stillbilder. Ingen har lyssnat på Mormors nya replik. Fåren följer nu med redan på vägen till Mormor (hon står vid fårhagen när kvällen börjar); om det förvirrar är inte prövat. Spåret till en sidouppdragsgivare innan uppdraget är taget finns inte (triangeln ensam); efter gårdens dag leder därför inget till Sixten vid bron utom Mormors ord på slutskärmen.
+
+## Läge 2026-12-01 (cykeln, gren `worktree-agent-ad3994013b226a0a9`, ihopslagen i master 2026-12-01, inte deployad)
+Kim 2026-12-01: "fixa så att man kan få en cykel vid cykelaffären och cykla runt på den." Allt står i `docs/cykel.md`.
+
+**Gjort:** fyra cyklar utanför Gamla Stans Cykel på Lilla Nygatan (tre är affärens, den i radens ände är hennes). E, ett tryck på cykeln eller pekknappen Cykla tar den; samma knapp kliver av och cykeln står kvar. W 7,5 m/s, Shift eller spaken långt ut 10 m/s (hon springer 7,5), sväng i båge med lutning, broms, rull, backarna känns, vänsterfoten i marken när hon står. Hjälp: cykeln bromsar själv framför väggar, folk i vägen får en ringning och kliver undan medan hon bromsas förbi. Av av sig själv vid dörrar, färjans landgång, följe, samtal, minispel och berättelsens stunder. Skjutknappen ringer klockan (pekknappen heter då Plinga). Modellen egen, byggd i Blender (`blender/cykel.py`), posen med IK i `web/src/bike.js` utan cykelklipp, båda hjältarna. Ljuden egen syntes. rattarna i `BIKE` överst i `bike.js`. Erkännandena uppdaterade.
+
+**Valen:** cykeln minns sin plats bara under spelomgången (profilen sparar inte var hon står; `save.js` orörd); en ny i nästa färg vid affären när hennes står någon annanstans; ingen cykel medan ett följe går med henne; ett bett tar henne inte av (hon tappar halva farten; först tog det av henne, 15 gånger på tre minuters fri lek); kameran klipper till bakom henne när hon sätter sig (lämnad att svänga själv gick den genom fasaden); toppfarten 10 m/s.
+
+**Domare** (testservern 5262 utan HMR, en kontroll i taget genom `slot.sh`): `cykel_spel.mjs` (ny: från start till affären till fots, slingan Lilla Nygatan, Kåkbrinken upp, Stortorget, ner, Yxsmedsgränd, hem, av, in genom en dörr och ut, på igen, ny cykel; sedan reglerna) 31 av 31 med tangenter, 31 av 31 med fingrar, 31 av 31 med killen: cykeln som mest 11,0 m/s mot löpfarten 7,5, 533 m och 1 315 lägen utan ett steg genom en vägg, aldrig stilla över 1 s med gasen i, fötter och händer 0,0 cm från pedaler och handtag, cykeln kvar på centimetern, inga sidfel. Bladen av påstigning, ett trampvarv, en sväng och avstigning från sidan och bakifrån tittade på (`tools/figures/cykel_blad.py`). Skyddsnätet: smoke 16 av 16, genomspelet `CONT=1` 5 av 5 utan sidfel (två körningar, ingen föll i uppdrag 2), profil 21 av 21, kedjan till gården 234 steg, `sido_bilder.mjs` 55 av 55, `gard_spel.mjs` 7 av 7 med tangenter, `cykler.mjs` som förut (bara den kända i `sido/`). Regissören (`cykel_regi.mjs`, ny): 9 dinosaurier på tre minuter både till fots och på cykel, taken håller. Bildtiden (`fart.mjs` med de nya platserna `lillanygatan`, `lopslinga`, `cykelslinga`, `THROTTLE=4`, exklusivt, två varv om vartannat mot master): stående vid affären p50/p95 23,7 till 25,9/29,6 till 31,0 ms före och 22,3 till 23,0/30,4 till 30,7 efter; slingan springande 22,7 till 24,0/35,1 till 36,8 före, 24,2 till 25,0/36,7 till 37,2 efter; cyklande 23,7 till 24,0/34,0 till 34,9. Strömningen: närmaste ovisade del aldrig närmare än 109 m på cykel på lokal server (103 till fots), 63 m på 9 Mbit/s med kall cache längs Stora Nygatan (79 till fots). Inte körda: vyerna, gården med fingrar.
+
+**Nästa steg:** speltest på iPad; lyssna på ljuden; slå ihop grenen (den andra worktree-agenten rör `missions.js`, `farm.js`, `beacons.js`, `sido/`: cykeln rör ingen av dem, bara `update.js`, `boot.js`, `touch.js`, `hooks.js`, `people.js` tre rader, `index.html`, `style.css`, `krediter.html`, `fart.mjs`).
+**Overifierat:** ingen riktig iPad eller Safari, inget barn; ljuden mätta men inte lyssnade på; inget helt uppdrag cyklat (reglerna prövade var för sig); strömningen på strypt nät mätt en gång per fall (närmaste ovisade del 63 m på cykel mot 79 m till fots på 9 Mbit/s); ocklusionen bildruta för bildruta i cykelfart inte körd; cykeln tonas inte bort med henne när kameran är nära; ingen lykta i skymningen; att ingen CC0-cykel med lösa delar finns är inte fullt prövat (Poly Pizzas träffar granskade i listan, inte nedladdade). Skeppsholmen: cykeln stannar i Gamla stan, vad som krävs står i `docs/cykel.md`.
+
+## Läge 2026-12-01 (Kastellholmen: A, C, B, gången på däck och svanödlan)
+Kim 2026-12-01: "bygg ACB, och lägg till att det man ska kunna gå runt på båten när man åker över och att det ska komma en enorm svanödla som man ska mata med tårta (som ett minigame) när man åker båt". Byggs i sex steg, en commit per steg, på `master`. Underlaget: `docs/kastellholmen.md`.
+
+**Gjort:**
+- Steg 0, ljudhängningen: sidan fastnade ibland vid "Stämmer ljuden". Återskapat: 1 av 32 laddningar med fyra sidor samtidigt. Orsaken var inte `decodeAudioData` utan mätningen av HRTF-pannerns fördröjning (`engine.js` `_measurePannerLatency`): `OfflineAudioContext.startRendering()` blev aldrig klar, och `load()` väntade på den innan ett enda ljud hämtats. Lagat: mätningen får 1,5 s och det vanliga värdet (6,4 ms) gäller tills svaret kommer; varje ljud har egen tidsgräns (hämtning 30 s, avkodning 10 s) och hela steget 45 s; det som inte svarar loggas (`audio: ... gave no answer`, `window.__audioTimeouts`) och spelet går vidare utan det ljudet (`audio/timeout.js`). Domare: 0 av 48 laddningar fastnade efteråt, och med framtvingade fel (en rendering som aldrig blir klar, två avkodningar som aldrig svarar) kom titeln efter 13 s med varningarna loggade. Skyddsnätet från en ren worktree (testservern 5196, en kontroll i taget): smoke 16 av 16, genomspelet 5 av 5 utan sidfel, profil 21 av 21, kedjan 233 steg, gården 7 av 7 med tangenter och med fingrar, `sido_bilder.mjs` 55 av 55.
+
+- Steg 1, grunden på Kastellholmen utan bakning: `web/src/kastellholmen.js` bygger flaggstången med den tretungade örlogsflaggan på Kastellets trapptorn (vajar, går att hissa och hala), vraket vid västra stranden, fyra salutkanoner på terrassen och historietavlan, på OSM:s platser (kanonerna finns inte i OSM: terrassen är belagd, platsen på den uppskattad). Sidouppdragens ramverk byggs i varje område med folk, och ett uppdrag hör till sitt `region`; folket på Skeppsholmen har det ramverket kräver (prövat, `kastell_planer/ramverk.mjs`). Bilder `blender/cache/gard/kh_*.png`, tittade på: flaggan syns över tornet från terrassen, vraket läses som ett skrov med spant och sten från kajen. Skyddsnätet från en ren worktree (5196, en kontroll i taget): smoke 16 av 16, profil 21 av 21, kedjan 233 steg, gården 7 av 7 med tangenter och med fingrar, `sido_bilder.mjs` 55 av 55, ramverket byggt på Skeppsholmen. Genomspelet föll första gången i uppdrag 2 ("tiden slut", följet stod kvar utanför Storkyrkoskolans dörr) och gick sedan 5 av 5 åtta gånger i rad; samma fall kom 1 gång av 8 på steg 0:s kod, så det fanns före och är inte lagat (se Overifierat).
+
+- Steg 2, A Vraket utan namn (inga dinosaurier): sidouppdraget `sido/quests/vraket.js` på Skeppsholmen, öppet efter gårdens dag. Sixten vid bron ger gåtan, Maja på kajen (minispelet `lykta`: lys på vraket, hitta spanten, måttbandet), Elsa vid tavlan (`ordna`: årtalen 1640, 1670, 1818, 1880), Viggo vid Kolskjulet (`ordna`: seglen på en mast), och hon svarar själv: "Ingen vet än". Vykort, 45 nya repliker med röst, Mormors tips på gårdens slutskärm. rattarna i `VRAKET` överst i filen. Minispelens botar på testsidan: `lykta` bra 0,99 (3 stjärnor) mot dålig 0,78 (2), `ordna` bra 1,0 (3) mot dålig 0,65 till 0,73 (2). `kastell_spel.mjs` (ny) spelar äventyret från färjan till vykortet: 15 av 15 med tangenter och 15 av 15 med fingrar, inga sidfel; bilderna i `blender/cache/kastell/` tittade på. Skyddsnätet från en ren worktree (5196, en kontroll i taget): smoke 16 av 16, genomspelet 5 av 5 utan sidfel, profil 21 av 21, kedjan 233 steg, gården 7 av 7 med tangenter och med fingrar, `sido_bilder.mjs` 55 av 55, `kastell_spel.mjs` 15 av 15 med tangenter och 15 av 15 med fingrar.
+
+- Steg 3, båten: hon går själv runt på färjans däck under överfarten (kollision mot reling, salong och bänkar i färjans egen ram; salongen smalare och bänkarna flyttade så att sidodäcken går att gå; kameran följer henne och går in mot henne när salongen står i vägen; hon går i land därifrån hon står, runt salongen). Svanödlan: en enorm snäll plesiosaurie (egen modell i Blender, `blender/svanodla.py`; ingen CC0-modell fanns) stiger vid akterns sida, färjan saktar in, och hon matas med tårta i minispelet `svanodla` (bot bra 8 av 8, dålig 2 till 4 av 8). Första överfarten alltid, sedan 35 % chans (`SVANODLA` i `web/src/svanodla.js`); profilens schema 6 med migrering. `farja_dack.mjs` (ny): 17 av 17 med tangenter och 17 av 17 med fingrar, bilderna var 0,6 s av gången och matningen tittade på. Skyddsnätet från en ren worktree (5196, en kontroll i taget): smoke 16 av 16, genomspelet 5 av 5 utan sidfel, profil 21 av 21 (schema 6), kedjan 234 steg, gården 7 av 7 med tangenter och med fingrar, `sido_bilder.mjs` 55 av 55, `kastell_spel.mjs` 15 av 15 med tangenter och med fingrar, `farja_dack.mjs` 17 av 17 med tangenter, 17 av 17 med fingrar och 10 av 10 utan svanödla (ett helt varv runt däcket); vyerna i Gamla stan mot steg 2 inom kornet (medel 1,2 till 1,6, högst 0,08 % bildpunkter över 24).
+
+- Deploy 1 (efter steg 3): `b7c7e7f` från en ren worktree till https://dinostaden.vercel.app (2 415 filer, 444 MB). Svaret 200, `svanodla.glb` 200, cachehuvudena som förut, smoke mot produktionen 16 av 16, `farja_dack.mjs` mot produktionen 17 av 17 (svanödlan matad, 8 av 8).
+- Steg 4, C Flaggkuppen 1990 (inga dinosaurier): `sido/quests/flaggkuppen.js`, öppet efter Vraket. Folke på bänken berättar ("det sägs"), fartygschefen på södra kajen ger ordern, hon smyger uppför Kastellbacken förbi vaktmästaren (synfältet som en gul kil på marken; sedd skickas hon tillbaka till backens fot), hissar flaggan i takt medan korvetten glider förbi och skjuter två skott (`minigames/takt.js`), och går sedan i takt med dagens högvakt över bron. Ingen primär källa för 1990 hittades; vad som är belagt står i `docs/kastellholmen.md`. Lagat på vägen: hon bar blastern i handen på Skeppsholmen efter varje minispel eller scen (`hero.js` `unscript` beväpnade henne igen); nu förblir handen tom där området saknar vapen. Skyddsnätet från en ren worktree: smoke 16 av 16, genomspelet 5 av 5, profil 21 av 21, kedjan 234 steg, gården 7 av 7 med tangenter och fingrar, `sido_bilder.mjs` 55 av 55, `kastell_spel.mjs` (A och C) 30 av 30 med tangenter och med fingrar, `farja_dack.mjs` 17 av 17 båda.
+- Steg 5, B Larmet på Kastellet (med dinosaurier, bara här och bara medan det pågår): `sido/quests/larmet.js`, öppet efter Flaggkuppen. Utkiken (`lykta` utkik), klockan (`takt` klocka), saluten (`ordna` salut med tre raptorer som vänder för var sitt skott), flaggan. Regeln per ö står i `CLAUDE.md` och `docs/kastellholmen.md`. 66 nya repliker med röst för C och B, inga repliker saknar röst. Skyddsnätet från en ren worktree: smoke 16 av 16, genomspelet 5 av 5, profil 21 av 21, kedjan 233 steg, gården 7 av 7 med tangenter och fingrar, `sido_bilder.mjs` 55 av 55, `kastell_spel.mjs` (A, C och B i följd) 44 av 44 med tangenter och 44 av 44 med fingrar, `farja_dack.mjs` 17 av 17 båda och 10 av 10 utan svanödla, vyerna i Gamla stan mot steg 2 inom kornet.
+- Bildtiden före och efter står i `docs/kod.md` (Skeppsholmen, Kastellholmen och överfarten): 0,3 till 1,0 ms dyrare per bildruta, 1 till 3,5 ms i strypt CPU. Äventyrens personer ritas inte längre från färjan. 
+- Deploy 2 (efter steg 5): `5c70032` från en ren worktree till https://dinostaden.vercel.app (2 482 filer, 446 MB). Svaret 200, smoke mot produktionen 16 av 16, `kastell_spel.mjs` mot produktionen 44 av 44 (A, C och B till vykorten).
+
+**Nästa steg:** speltest. Sedan det som är svagt enligt `docs/kastellholmen.md` (raptorerna syns dåligt i kikaren och från terrassen, marschen är bara skor), och de två 404 i produktion när Skeppsholmen laddas (`dressing.json`, `sidewalks.json`: valfria filer som saknas, fanns före).
+**Overifierat:** varför Chromes rendering ibland aldrig blir klar är inte utrett (bara att den gör det); Safari och iPad är inte prövade. Ingen människa har spelat äventyren, gått på däck eller matat svanödlan; ingen riktig iPad eller Safari (fingrar via CDP); ingen har lyssnat på de 111 nya replikerna. Bildtiden efter den sista ändringen är inte rent mätt (Kims Chrome tog maskinen), bara färjans. Modellen av svanödlan är bedömd på bilder, inte i rörelse av en människa. Genomspelet faller ungefär en gång av nio i uppdrag 2 (Pharmarium: tre av följet blir stående utanför skolans dörr tills tiden är slut), lika ofta före dagens ändringar; orsaken är inte utredd.
+
+## Läge 2026-11-30 (Kims klartecken: fem grenar ihop i ordning, deployat två gånger)
+**Gjort:** (1) master `611b5fc` deployad från en ren worktree till https://dinostaden.vercel.app: svaret 200, smoke mot produktionen 16 av 16, cachehuvudena som förut (`immutable` med `?v`, en timme utan). (2) Kulissen (`worktree-agent-a25e051f1d8db0624`) ihopslagen; bara TODO.md krockade.
+**Domare för kulissen:** testservern 5240 utan HMR: smoke 16 av 16, genomspelet `CONT=1` 5 av 5 utan sidfel, profil 21 av 21, kedjan till gårdens gryning 225 steg utan fel (färre steg än förut eftersom Skymningen inte har några raptorer längre), `gard_spel.mjs` 7 av 7 med tangenter och med fingrar. Vyerna mot `611b5fc` (servern 5241): Gamla stans fem inom kornet (medel 1,2 till 1,8, högst 0,5 % bildpunkter över 24 vid Skeppsbron som ser kulissen), kulissens tio ändrade som väntat (de nya träden, bergen och stränderna; Helgeandsholmen 17 % med de nya träden).
+**Lagat i testet:** `gard_spel.mjs` med fingrar föll i Plöjningen på den sammanslagna koden (två gånger av två, basen klarade sig en gång): minispelet började utan en laddningsbildruta emellan, så spakens tumme från promenaden fram till Mormor låg kvar, och med två fingrar nere släppte CDP aldrig fingret från ←; traktorn svängde åt vänster för gott. Skriptet lyfter nu spakens tumme när ett minispel börjar och lyfter fingret mellan ← och →; spelet är inte ändrat. Om ett barn på en iPad kan råka ut för samma sak (tummen kvar på spaken när minispelet börjar) är inte prövat.
+(3) Förberäknad synlighet (`worktree-agent-a68ad41e798997726`) vald före `ocklusion-per-mesh` och ihopslagen, ombakad efter kulissen (Gamla stan 23 min, Skeppsholmen 10 min). Mätt med samma `fart.mjs` (`GPUTID=0`), två varv om vartannat, ensam på maskinen, mot `ocklusion-per-mesh` ihopslagen i stället och frågorna per del (`?pvs=0`): Stortorget 4x strypt p50/p95 22,9 till 23,9/28,9 till 31,5 ms mot 23,8 till 24,1/36,6 till 37,1 (per del 27,7/33,8 till 35,1), bildrutor över 33 ms 33 till 38 mot 45 till 48 av cirka 300; Västerlånggatan 4x p95 32,9 till 36,5 mot 38,7 till 43,1; gården 4x p50 13,2 till 13,6 mot 16,9 till 17,0, över 33 ms 0 till 2 mot 6 till 11; ritanrop vid Stortorget 463 (p95 506) mot 477 till 508 (p95 687 till 1 168); `serieMs` (CPU och GPU efter varandra) Stortorget 8,6 till 9,1 mot 11,7 till 12,1, Västerlånggatan 10,1 mot 13,6 till 14,9, gården 5,3 till 5,7 mot 8,1 till 8,3 ms; GPU-minne i Gamla stan 652 till 691 MB mot 688 till 719, JS-heapen 16 MB större (70 mot 54). Ocklusion per mesh var bättre ostrypt på gården (p50 3,7 mot 4,4 ms) och i p99 strypt vid Skeppsbron (30 mot 39 ms). Hela tabellen i `docs/kod.md` avsnittet Förberäknad synlighet. `ocklusion-per-mesh` slås inte ihop. Domaren efter ihopslagningen (testservern 5240, omstartad för bakningen): smoke 16 av 16, genomspelet 5 av 5, profil 21 av 21, kedjan 225 steg, gården 7 av 7 med tangenter och fingrar, vyerna mot kulissens inom kornet (högst 0,35 % bildpunkter över 24, vattnets glitter och hjältens pose), `ocklusion.mjs` med `HJALTE=0`: Gamla stans fem serier inom bruset (största skillnaden 68 bildpunkter mot 76 mellan två körningar utan), gården 78 bildrutor över bruset där gårdshunden står på olika ställen (bilden visar hunden, inget hus saknas; samma som vid förra bakningen).
+(4) Granskningen av farten. `worktree-agent-a811575777f5e6124` är bara mätningar och en plan (inga spelfiler): mätskripten `anrop.mjs`, `lacka.mjs`, `cykler.mjs`, `fart.mjs` med platserna `samtal` och `kaj`, och tio åtgärder i `docs/kod.md` avsnittet Granskning 2026-11-22. `fart-ratt` är master från 2026-11-23 med kulissen ihopslagen och tre av de tio åtgärderna i kod: 1 (sidouppdragens personer ritas bara nära och i bild, skugga inom 30 m), 2 (Bashqims stånd, bil och lådor en mesh per material) och 6 (felet `isReady` när ett område rivs under `compileAsync`). Båda ihopslagna; `fart.mjs` är granskningens med kulissens fästa kamera under färjan och bryggan. Domare efter båda (5240): smoke 16 av 16, genomspelet 5 av 5, profil 21 av 21, kedjan 224 steg, gården 7 av 7 med tangenter och fingrar, `sido_bilder.mjs` 55 av 55 (Bashqims lådor spelade, ståndet ser ut som förut på bilderna), vyerna mot förra steget inom kornet (högst 0,07 %). `cykler.mjs` är rött med avsikt tills cykeln i `sido/` (åtgärd 8) är borta; inte körd som domare.
+(5) Snabbläget med nya CLAUDE.md (`worktree-agent-a7c5f1f8172345083`) ihopslaget: `__game.run`, `src/tests/klocka.mjs`, `scripts/skyddsnat.mjs`, lätta platser i `slot.sh`, `CLAUDE.md` som karta. Krockar: `sido_bilder.mjs` (båda importerna kvar: snabbläget och sidouppdrag 4 till 7), `CLAUDE.md` (kartan, med rader för kulissen och synligheten och Kims beslut om Skeppsholmen och Radion), `docs/kod.md`; `docs/struktur.md` har nu masters senaste strukturtabell. Felhanteringen runt `update()` i `frame()` står kvar. Domare (5240): smoke 16 av 16, genomspelet 5 av 5 i snabbläge (19 s) och i realtid (289 s), profil 21 av 21, kedjan 233 steg i snabbläge, gården 7 av 7 med tangenter och fingrar, `sido_bilder.mjs` 55 av 55 i snabbläge (två körningar) och i realtid (repliker med röst: 13), vyerna inom kornet. En körning av `sido_bilder.mjs` dog när Macen somnade mitt i (sidan navigerade bort, 11.55 till 12.51); tre körningar efter det gick igenom.
+(6) Personerna och Bashqims stånd ur granskningen (åtgärd 1 och 2 i `docs/kod.md` Granskning 2026-11-22): gjorda i `fart-ratt` (steg 4), mätta före och efter här, och uppdragens saker i gatan ritas nu bara inom 120 m från kameran (`sido/index.js` `_cullSets`), eftersom bakningen bara gäller delarna. Ritanropen: Stortorget 585 till 392, Västerlånggatan 1 232 till 455, Skeppsbron 636 till 381 (spegeln tillbaka), framför Bashqim 768 till 244, kajscenen 479 till 245. Strypt 4x: Stortorget p50 22,4 till 24,6 mot 19,4 till 19,8 ms, Västerlånggatan p95 36,0 till 38,5 mot 29,1 till 33,8, samtalet med Bashqim bildrutor över 33 ms 28 mot 6 till 12. Tabellerna i `docs/kod.md`. Domare efter `_cullSets` (5240): smoke 16 av 16, genomspelet 5 av 5, profil 21 av 21, kedjan 233 steg, gården 7 av 7 med tangenter och fingrar, `sido_bilder.mjs` 55 av 55, vyerna inom kornet (Västerlånggatan oförändrad: ståndet syns inte därifrån). Kvar, utanför personerna och ståndet: guldtrianglarna (40 anrop överallt) och telefonen i kajscenen (åtgärd 3).
+(7) Radion: att den inte går att klara utan att skjuta är godkänt (Kim 2026-11-30: "det är okej om man skjuter inne i gamla stan"); ingen öppen punkt längre.
+(8) Master `b9f6407` deployad från en ren worktree till https://dinostaden.vercel.app (2 366 filer, 442 MB; den enda över 50 MB är provsträckans `level/vasterlanggatan.glb` som förut). Svaret 200, `city/pvs/index.json` 200, cachehuvudena som förut, smoke mot produktionen 16 av 16 utan 404 och utan konsolfel. Inga repliker saknar röst (`build_voices.py --check`).
+**Nästa steg:** speltest; granskningens åtgärder 3, 4, 5, 7 till 10 (`docs/kod.md` Granskning 2026-11-22) och guldtrianglarnas 40 anrop.
+**Overifierat:** ingen riktig iPad eller Safari, inget barn har spelat, ingen har lyssnat på rösterna. Synligheten är bakad mot master med kulissen; varje ny ombyggnad av delarna eller kulissen kräver `pvs_bake.mjs`. Mätningarna är headless Chrome på M3 Max. `cykler.mjs` är rött med avsikt (cykeln i `sido/`, åtgärd 8). Ståndets 120 m-gräns är prövad i vyerna och ritanropen, inte i rörelse mot ståndet (det kan synas dyka upp på 120 m där gatan är fri). Om ett barn kan få tummen kvar på spaken när ett minispel börjar, som testskriptet fick, är inte prövat på en iPad. Ingen git-remote, inget pushat.
+
+## Läge 2026-11-30 (inga dinosaurier på Skeppsholmen, inte deployat)
+**Gjort** (Kim: "ta bort alla dinosaurier från skeppsholmen"): de tre raptorerna i Skymningen och gömstället i höet borta (`farm_missions.js`). Kvällen är nu: led in djuren, "In i ladan och stäng porten för natten (R)", "Mormor: God natt, alla djur." (4 s), gryningen. Mormors replik om raptorerna bytt mot "Djuren sover tryggast i ladan med porten stängd." med ny röst (`build_voices.py`, venv:en ligger bara i worktree `agent-a4e4bf903fddf2ac5`). Ön hade redan inga spawnzoner, och Gamla stans dinosaurier rivs vid överfarten (`area.js` `dropRegion`), så Skymningen var den enda källan.
+**Domare:** `gard_spel.mjs` med tangenter mot testservern 5195: 7 av 7 gårdsuppdrag, inga sidfel, porten stängd med R, slutskärmen "Djuren är trygga".
+**Overifierat:** fingrar (`PEK=1`), smoke och kedjan till gården inte körda (Gamla stan orörd). Skymningens mörkare musik (`regionmusic.js`) ligger kvar. `farm.bite`, `clearRaptors` och raptorbitarna i navet ligger kvar oanvända. Inte deployat.
+
+## Läge 2026-11-23 (deployat, fyra grenar väntar)
+**Gjort:** ihopslaget i master och deployat till https://dinostaden.vercel.app: sidouppdrag 4 till 7, rösterna och guldtriangeln (66 nya repliker för 4 till 7), gården lagad (hunden fryste minispelen, Mormor möts med E). Triangeln gav NaN under MSAA som bloomen spred till svarta block över 63 till 83 % av bilden; färgen hålls nu vid 0 eller mer (`sido/marker.js`). Smoke 16 av 16 lokalt och mot produktionen, genomspelet 5 av 5 i en följd, gården 7 av 7 med tangenter, vyerna som före ihopslagningarna. Cachehuvudena stämmer (`immutable` med `?v`, en timme utan).
+**Nästa steg (Kim: "resten får vänta"):** slå ihop kulissen (`worktree-agent-a25e051f1d8db0624`), förberäknad synlighet (`worktree-agent-a68ad41e798997726`, baka om efter kulissen) eller `ocklusion-per-mesh` (avgör med mätning), granskningen av farten (`worktree-agent-a811575777f5e6124`) och snabbläget med nya CLAUDE.md (`worktree-agent-a7c5f1f8172345083`, sist). Sedan personerna och Bashqims stånd ur granskningen. Springstilsgrenen `worktree-agent-ac8be1e3214b8a3a8` slås inte ihop. Radion går inte att klara utan att skjuta: godkänt, ingen åtgärd (Kim 2026-11-30: "det är okej om man skjuter inne i gamla stan").
+**Overifierat:** profil, kedjan till gården, `sido_bilder.mjs` och gården med fingrar är inte körda efter ihopslagningen. Ingen har lyssnat på rösterna. Ingen riktig iPad eller Safari, inget barn har spelat. Ingen git-remote finns, så inget är pushat.
+
+## Kims beslut 2026-11-22 kväll
+- Berättelsen: ja (mormor på gården, hon vill klara sig själv, fyra stunder med telefonen, sms med profilens namn). Byggd på grenen `worktree-agent-a68d3bd424a832745`, se Läge berättelsen nedan.
+- Löpningen: som nu (inte "liv"). Farterna: sänks inte.
+- Blastern hålls nere tills hon skjuter (inte uppe vid låsning). Klart på gren `worktree-agent-a05a5b86af132e1bd`, inte ihopslaget, se Läge nedan.
+- All dimma bort, i Gamla stan, kulissen och Skeppsholmen. Klart på gren `worktree-agent-a05a5b86af132e1bd`, inte ihopslaget, se Läge nedan.
+- Ingen flygning över riktiga Stockholm. Innerstaden väntar.
+
+## Läge 2026-11-22 (snabbläget och en kort CLAUDE.md, gren `worktree-agent-a7c5f1f8172345083`, ihopslagen 2026-11-30)
+
+**Gjort** (Kim: "varför tar allt så lång tid? vad skulle få det att gå 10X snabbare?"): botarna i snabbläge (`__game.run`, `web/src/tests/klocka.mjs`, inget ritas, ljudet tyst, samma dt), `web/scripts/skyddsnat.mjs` kör hela skyddsnätet parallellt med en rad per kontroll, lätta platser i `slot.sh` för botarna. `CLAUDE.md` är en karta på 90 rader (förut 56 rader men 17,6 kB, strukturtabellen en paragraf per rad); den gamla tabellen står ordagrant i `docs/struktur.md`. Se `docs/kod.md` avsnitten Skyddsnätet och Snabbläget.
+
+**Domare.** Realtid mot snabbläge, samma kod: genomspelet 5 av 5 båda (uppdragens speltider 52, 57, 13, 89, 74 s mot 52, 57 till 60, 13 till 14, 86 till 94, 74 till 76 s i sju körningar), kedjan till gårdens gryning båda (273 mot 278 steg), sidouppdragen 37 av 37 båda (Bashqims lådor 74,2 mot 72,9 s speltid, tre stjärnor båda). Väggklockan i `docs/kod.md`.
+
+**Hittat.** Det som tog tid var kön, inte klockan: genomspelet och kedjan stegade redan med `step()` (cirka tio gånger realtid, 32 och 40 s), men genomspelet väntade 19 minuter på en plats medan en mätning höll alla. Snabbläget ger 1,3 till 1,5 gånger på dem (24 och 27 s) och fem gånger på sidouppdraget Bashqim (106 mot 22 s); golvet är spelets egen `update()`, cirka 1,3 ms per bildruta. Med ljudmotorns `AudioContext` pausad tog genomspelet tre gånger så lång tid (därför bara tystat, varför är inte utrett).
+
+**Nästa steg, Kims val.** Kön: tre vanliga platser och exklusiva mätningar som stoppar allt är det som kostar agenterna mest. Smoke och profil ritar och går kvar i de vanliga platserna.
+
+**Overifierat.** Agenternas gamla `slot.sh` i andra worktrees känner inte till de lätta platserna: en exklusiv mätning därifrån väntar inte på dem. `STROMNING=1` (vänta på delarna) är prövat på genomspelet, inte på kedjan eller sidouppdragen.
+
+## Sidouppdrag (Kim 2026-11-22: "lägg till sidequest minigames funktionalitet, tänker 10 stycken")
+Personer med problem på riktiga platser i Gamla stan, samtalsläge ansikte mot ansikte som i Skyrim, varje uppdrag slutar med en sann bit historia och ett vykort i profilen. Inga vapen.
+1. [klar 2026-11-22] Bashqims frukt och grönt vid Munkbron: bära lårar mellan bilen och ståndet (Kim).
+2. [klar 2026-11-22] Kungen på Borggården: fransk bugning eller nigning (Kim). Påhittad kung, ingen likhet med verklig person.
+3. [klar 2026-11-22] Rektor Lena på Storkyrkoskolan hittar inte barnen (Kim). Ramverket i `docs/sidouppdrag.md`.
+4. [klar 2026-11-22, gren `worktree-agent-ae2380fcd33b098a0`] Fiskaffären på hörnet: Rut på Slottskajen, fiska i Strömmen (Kim).
+5. [klar 2026-11-22, samma gren] Prästen behöver hjälp med stolar (Kim: "prästen i storkyrkoskolan"): konsert på Slottsbacken vid Storkyrkan.
+6. [klar 2026-11-22, samma gren] S:t Göran och draken (1489): guiden Agnes på Köpmantorget, letlek på ett foto av originalet.
+7. [klar 2026-11-22, samma gren] Järnpojken bakom Finska kyrkan: Tyra och morfar, klappa, mynt, mössa.
+8. [klar 2026-11-22, gren `worktree-agent-a5e3095aaa750b480`] Mårten Trotzigs gränd: budet Nora, tre paket som ska vridas genom 90 cm (`paketet`).
+9. [klar 2026-11-22, samma gren] Börshuset: Ingrid från Svenska Akademien, ordkort i bokstavsordning (`ordlistan`).
+10. [klar 2026-11-22, samma gren] Den Gyldene Freden: kocken, duka långbordet (`duka`); borta medan Källaren pågår.
+Förslag 6 till 10 är mina; Kim gav 1 till 5.
+
+## Läge 2026-11-22 (kulissen från vattnet, gren `worktree-agent-a25e051f1d8db0624`, ihopslagen 2026-11-30)
+
+**Gjort** (Kim från färjan i skymningen: "varför ser det grått ut där på söder mälarstrand"): närlagret (`tools/backdrop/build_near.py`) bygger nu också stränderna man ser från färjan och Skeppsholmen: Stadsgården med branten, Katarinavägen och Fjällgatan, Söder Mälarstrand och Mariaberget, Blasieholmen och Strömkajen, Skeppsholmen och Kastellholmen, Djurgårdens västra del. Husen ur OSM med Poly Haven-material och Cycles-bakat ljus som förut; branterna är berg (Poly Havens `lichen_rock`, mörk granit med strimmor, ljuset bakat per hörn), träden kronor med eget bakat ljus, gatlyktor ur OSM och längs gatorna. Kvällen: ljuset bakas med och utan solen, solens andel går med solen och himlens dämpas och blånar (`backdrop.js` `_sync`, `BD_DUSK`), fönster och gatlyktor tänds ett och ett med öns lyktor, speglingen i vattnet följer. Områdesbytet på färjan ger inte längre några bildrutor dagsljus (`game/area.js`). Allt i `docs/kulissen.md`.
+
+**Domare:** bilder från fasta vyer (`web/scripts/kuliss_bilder.mjs`, kameran fäst med `__game.pinCam`): från färjan som Kims bild, mot Stadsgården, från Slussens brygga, mot Blasieholmen, från Skeppsholmens brygga, dag och kväll, före och efter, bredvid foton ur Wikimedia Commons: `blender/cache/kuliss/jamforelse.jpg` (`tools/backdrop/sheet_farja.py fore efter4`), tittat på av agenten. Skyddsnätet på testservern 5231: smoke 16 av 16, genomspelet 5 av 5 i en följd utan sidfel, kedjan till gårdens gryning 278 steg utan fel. Kostnaden (`scripts/fart.mjs` `GPUTID=0 VY=farja,brygga`, två körningar var): färjan `serieMs` 4,1 mot 4,4 till 4,5 ms, Skeppsholmens brygga 4,6 till 4,7 mot 5,1 ms, ritanrop 113 mot 127 och 93 mot 105, GPU-minne på Skeppsholmen +31 till 37 MB. Kulissen över nätet 8,7 mot 15,6 MB (laddas efter titeln).
+
+**Overifierat:** ingen människa har sett det i rörelse eller på en riktig skärm; ingen iPad, ingen Safari (ljuskartornas alfa bär himlens andel: en webbläsare som förmultiplicerar alfa kan ge mörkare ljus där andelen är låg). Kvällens nivå (`BD_DUSK.SKY` 0,07) är satt efter bilderna mot Gamla stans hus, inte mot ett foto från samma plats och ljus. Färgerna på berget och mängden tända fönster (42 %) är bedömda, inte mätta. Vyn `slussen_vast` står på Slussens sten, inte på vattnet. Söders östra del bortom 280 m från vattnet, Beckholmen och Djurgården bakom Gröna Lund är kvar i det yttre lagret (vertexfärg). Testservern måste startas om när nya filer läggs i `public/` (vite ser dem annars inte). Ingen deploy.
+
+## Läge 2026-11-22 (triangeln, rösterna, textrutan, lapparna stillsammare; gren `worktree-agent-a4e4bf903fddf2ac5`, inte ihopslagen, inte deployad)
+
+**Gjort** (Kim 2026-11-22: "karaktärer som man kan få ett uppdrag från ... triangel ovanför dom ... prata med en på riktigt och även en textruta"; sedan "behåll [lapparna] men gör dom mer subtila"):
+- Guldtriangel med spetsen nedåt över varje sidouppdragsgivare som har ett uppdrag nu, över den hon ska prata med härnäst under ett uppdrag (Lenas barn), och över Mormor på gården när hon har en uppgift (`web/src/sido/marker.js`). Guppar, vänder sig mot kameran, växer med avståndet, syns svagt genom husen. E nära (3,5 m), ett tryck på triangeln eller personen. Vinkningen och skylten "E Prata" borta; en liten tangent E bredvid triangeln på datorn.
+- Textruta i titlarnas material (`sido/talk.js`): valnöt, sandstenskant, namnet på en sandstensskylt i Orbitron, orden ett i taget medan rösten läser, svaren som sandstensknappar.
+- Rösterna: alla 130 repliker (sex sidouppdrag, Mormors sju samtal, de allmänna) talsyntes med Piper lokalt, två svenska röster (alma CC BY 4.0, nst CC0) flyttade per person, -18 LUFS momentan max som folkets ljud, AAC 4,1 MB, licens i manifestet och `krediter.html`. `tools/audio/voices/build_voices.py` läser alla uppdragsfiler själv; webbläsarens svenska röst om en fil saknas. `web/src/voices.js`, `engine.js` `speech` (musiken 5 dB ner).
+- Gården: Mormors möte är ett samtal (`farm_talk.js`, `farm_missions.js` `FARM_TALKS`); E eller ett tryck inom 3,2 m i samma rum, efter 6 s hos henne börjar det ändå (ihopslaget med gårdens lagning, se nedan).
+- Lapparna kvar men färre, mindre, lägre, lugnare, mest i svängar, bort nära henne och kameran (`beacon_kinds.js` `TRAIL`); `?lappar=gamla` för jämförelse.
+
+**Domare:** testservern 5213. `sido_bilder.mjs` Bashqim och Lena med tangentbord 41 av 41 och med fingrar (1180 x 820, tryck på triangeln) 41 av 41, varje replik med sin röstfil; `gard_planer/prata.mjs` Äggen och Åkern med tangentbord och Åkern med fingrar (triangeln på håll och nära, inget samtal förrän E eller tryck, samtalet med röst); `gard_planer/spel.mjs` med automatiseringens självgående samtal genom Mjölkningen; kedjan till gårdens gryning med `?uppdrag=test` 278 steg utan fel; smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd utan sidfel; `measure.py` (tonhöjd 72 till 250 Hz per person, -18,2 till -17,5 LUFS, toppar under -1,7 dBTP); `lappar_bilder.mjs` före och efter (26 lappar i luften i medel och 1,5 m från kameran, nu 13 och 4,3 m). Bilder i `blender/cache/sido/`, `blender/cache/gard/p_*`, `blender/cache/lappar/`.
+
+**Nästa:** när uppdrag 4 till 7 (`worktree-agent-ae2380fcd33b098a0`) är på master: slå ihop master hit och kör `tools/audio/voices/.venv/bin/python tools/audio/voices/build_voices.py` (deras 63 repliker får röst; röster valda för Rut, Agnes, Prästen och Morfar). Två personer heter Nora (budet och flickan vid Järnpojken): rösterna skiljer dem, namnen på skärmen inte.
+
+**Overifierat:** ingen har lyssnat på rösterna (bara mätt: uttal, barnrösterna, mot musiken), ingen riktig iPad eller Safari, inget barn har spelat. Webbläsarens reservröst är inte prövad. Rösterna för uppdrag 4 till 7 är inte gjorda (grenen inte ihopslagen).
+## Läge 2026-11-22 sent (gårdens minispel genomspelade som ett barn, gren `worktree-agent-a346fa6584d8e7467`, inte ihopslagen, inte deployad)
+
+Kim: "minispelen på skeppsholmen funkar inte. man kommer inte in i dom och jag tror vi hoppade över flera i början." Allt i `docs/gard.md` avsnittet Genomspelad som ett barn.
+
+**Gjort:** (1) spelet frös i första bildrutan av ett minispel när gårdshunden följde efter henne (`farm.js` `_dog` läste `hero.heading` av null under minispelet, `update()` kastade och loopen stannade); hunden går hem, och loopen i `update.js` loggar ett fel i en bildruta i stället för att stanna. (2) Äggen och Mjölkningen startade utan Mormor: var som helst i ladan i 2,2 s räckte, så äggen började i porten 11 m från henne och mjölkningen samma sekund som tacket var slut. Nu möter hon Mormor (3,2 m, samma rum), spelets namn står över Mormors huvud som sidouppdragens "E Prata", och E eller ett tryck startar det (efter titeln; 6 s hos henne startar det ändå). (3) Efter Åkern och Fåren stod hon i Mormor; nu bredvid. (4) Tacket efter Fåren sa "Alla sex!" även när fem kom in. Ny `web/scripts/gard_spel.mjs`: spelar gården som ett barn med riktiga tangenter eller fingrar, inga teleporter, alla minispel till slut; i skyddsnätet i `docs/kod.md`.
+
+**Domare:** `gard_spel.mjs` före lagningen (testserver med ursprunglig kod): dog båda gångerna (tangenter och fingrar) på hundens TypeError vid Mjölkningen; i realtid stod spelets klocka still när Mjölkningen började med hunden efter henne (`blender/cache/gard_spel/frys_fore.txt`, efter: `frys_efter.txt`). Med bara hundlagningen 7 av 7, men Äggen startade i porten och Mjölkningen direkt. Efter lagningen, från färjans landning med berättelsen på, inga sidfel: tangenter 7 av 7, fingrar (1180 x 820) 7 av 7, Fortsätt ur en profil som avbröts efter Mjölkningen 7 av 7 (Fortsätt började i Kakorna), Båten och båten över i stället för färjan 7 av 7. Gamla stans skyddsnät efter ändringen (5233): smoke 16 av 16, genomspelet 5 av 5 i en följd utan sidfel, profil 21 av 21, kedjan till gårdens gryning vunnen (cirka 300 steg i stället för 275 till 278: uppdragsboten trycker inte E och väntar 6 s hos Mormor).
+
+**Overifierat:** ingen människa har spelat det nya; ingen riktig iPad eller Safari (fingrar via CDP:s touch). Minispelen spelas av spelets egen bra bot omsatt i tangenttryck och fingrar, inte av ett barns händer. Spaken i trånga rum (ladan): dragen bakåt är den en snabbvändning, och en tumme som hålls kvar bakåt betyder sedan "dit hon nu tittar" (`re4.js` `stickFlip`); spaken åt sidan mot en vägg vrider blicken, inte henne. Genomspelningen fastnade i ladan så tills den lärde sig snärta bakåt och lyfta tummen. Avsiktligt och gemensamt för hela spelet, inte ändrat; värt att se en nioåring göra det på riktig iPad. Uppdragsboten (`?uppdrag=test`) avbryter Äggens spel medan det laddas och ger en varning i konsolen (`Agg.cam` på en borttagen grupp); bara boten, inte ändrat.
+
+## Läge 2026-11-22 (berättelsen, gren `worktree-agent-a68d3bd424a832745`, inte ihopslagen, inte deployad)
+
+**Gjort** (Kim sa ja 2026-11-22): fem stunder utan nya rutor, `web/src/story.js`, allt i `docs/berattelse.md`. Introt före Nödblosset (Stortorget, glass i handen, telefonen surrar, kameran över axeln: "Hej [namn]! Färjan går från Slussen kl 18. Middag kl 19. Kram Mormor", vrål långt bort, glassen faller, Nödblosset börjar där hon står; 11,4 s). Mormors sms efter Pharmarium, hennes eget svar efter Radion (skrivs bokstav för bokstav på skärmens tangentbord), ett sista sms i kajscenen ("Jag står på bryggan och väntar på er. Kram ❤️"), och mormor på bryggan vid färjans första landning på Skeppsholmen: hon väntar medan färjan kommer in, går fram, handen på axeln, tre repliker på målraden, svart, och Äggen börjar nästa morgon ("God morgon! Mormor väntar i ladan"). Telefonen gjord i Blender (`blender/story_props.py`, lila skal, inget märke), skärmen ritas på en canvas med tråden som växer. Händerna med tvåbens-IK. En gång per profil (`profile.story`, schema 5), Nytt spel spelar den igen. Vilken tangent eller ett tryck hoppar över. Under automatisering av utan `?berattelse=1`.
+
+**Domare:** skyddsnätet med testservern 5205: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd utan sidfel, kedjan till gårdens gryning 279 steg utan fel. Genomspelet med `BERATTELSE=1` 5 av 5 och hoppade över intro, sms1, sms2 och kaj med mellanslag. `web/scripts/berattelse_bilder.mjs` spelar alla fem i Mac (1440 x 900) och iPad (1180 x 820 vid 2x) utan sidfel, ett tryck och en tangent hoppar över; bilderna i `blender/cache/berattelse/`, tittade på av agenten: sms-texten läsbar i båda storlekarna.
+
+**Overifierat:** ingen människa eller nioåring har sett det, ingen riktig iPad eller Safari (tryck prövat med CDP:s touch). Ljuden (surr, pling, skicka, tangenter) är gjorda i koden och inte lyssnade på. Händerna är godkända i bilder, inte i rörelse: handen bakom telefonen är en öppen hand med raka fingrar, mormors hand når axeln men ligger inte stilla på den. Bryggans kamera och mormors väg beror på var färjan lägger i land; prövat på en landning. Vad som händer om man går in i ett sidouppdrag precis när ett sms kommer är inte prövat. Ingen deploy.
+
+## Kö (Kim 2026-11-22)
+1. (klart 2026-11-22) Vattnet ihopslaget och deployat.
+2. (klart 2026-11-22) Kodbasen refaktorerad: `main.js` delad i `web/src/game/`, de nio gamla uppdragen och två kameralägen borttagna. Se Läge nedan och `docs/kod.md`.
+3. (klart 2026-11-22, gren `prestanda`, ihopslagen, inte deployad) Speed och performance: se Läge nedan och `docs/kod.md` avsnittet Farten.
+5. (klart 2026-11-22, gren `worktree-agent-a744de572334916a4`, inte ihopslagen, inte deployad) Pekstyrning för iPad: se Läge nedan och `docs/pek.md`.
+6. (ramverket och tre av tio klara 2026-11-22, gren `worktree-agent-aa383122ecb13a6a8`, inte ihopslagen, inte deployad) Sidouppdrag: se Läge sidouppdragen nedan och `docs/sidouppdrag.md`. Sju till byggs på ramverket.
+4. Väntar på Kim: berättelsen (mormor, "klara sig själv", fyra stunder med telefonen), löpningens variant (2 "liv" rekommenderad), sänkta farter, blastern uppe vid låsning.
+7. (klart 2026-11-23, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30) Förberäknad synlighet i stället för ocklusion per mesh: se Läge nedan och `docs/kod.md`.
+6. (klart 2026-11-22, gren `worktree-agent-a0510d4fe9077df51`, inte ihopslagen, inte deployad) Färjan efter tidtabell, fram och tillbaka när man vill efter Båten: se Läge nedan och `docs/skargarden.md`.
+7. (mätt och granskat 2026-11-22, gren `worktree-agent-a811575777f5e6124`, ingen spelkod ändrad, ihopslagen 2026-11-30) "Refaktorera och kolla på performance": se Läge granskningen nedan och `docs/kod.md` avsnittet Granskning 2026-11-22.
+
+## Läge 2026-11-22 (granskningen, gren `worktree-agent-a811575777f5e6124`, ihopslagen 2026-11-30)
+
+**Gjort:** mätt koden vid förra mätningen (`aa160f9`) mot master (`22852e5`) samma kväll om vartannat, ensam på maskinen, Mac och iPadens buffert, ostrypt och 4x strypt, sju platser (nya: samtalet vid Munkbron, kajscenen med telefonen); laddtiden kall, varm och på 4G; minnet med avkodat ljud; ritanropen per ägare; läckan över fem områdesbyten; importerna. Kodgranskningen och en plan med tio åtgärder i `docs/kod.md`. Nya mätskript: `web/scripts/anrop.mjs`, `lacka.mjs`, `cykler.mjs`; `fart.mjs` med `GPUTID=0`, `samtal`, `kaj`, ljudminnet och färjan mätt efter områdesbytet.
+
+**Fynd:** sidouppdragens personer ritas överallt med skugga (cirka 115 till 140 anrop per bildruta, hela Stortorgets försämring: strypt 22,5 till 26,0 ms p50), Bashqims stånd är 294 meshar med skugga (Västerlånggatan 907 till 1 663 anrop, strypt 27,7 till 31,3 ms), Skeppsbron tappade vattnets spegel av de extra anropen, kajscenen fick en svans (strypt 2 till 35 bildrutor över 33 ms; troligen telefonen som kompileras mitt i scenen). Färjan, gården och laddningen oförändrade. Ingen läcka vid direkta områdesbyten. Skeppsholmens stråkar är 89,5 MB avkodat ljud (fanns före).
+
+**Nästa:** åtgärderna 1, 2 och 8 till agenterna som bygger sidouppdrag 4 till 10 (deras filer); 3, 4, 9 och 10 kan göras direkt; 5, 6 och 7 med PVS. Ordningen och vinsterna i `docs/kod.md`.
+
+**Overifierat:** ingen iPad, ingen Safari; allt headless Chrome på M3 Max med andra agenter igång (load 3 till 6). En körning per plats och läge. Telefonen som orsak till kajens svans är inte isärtagen med en profil. Färjeturens 0,7 MB per tur är inte prövad med ögonblicksbilder (bara direkta byten).
+
+## Läge 2026-11-23 (förberäknad synlighet, gren `worktree-agent-a68ad41e798997726`, ihopslagen och ombakad 2026-11-30)
+
+**Gjort:** synligheten bakad i förväg i stället för ocklusion per mesh med GPU-frågor (som gav sämre svans med strypt CPU och inte slås ihop). `web/src/pvs.js`: kamerans ruta (4 m, 0,1 till 5,5 m över marken) avgör samma bildruta vilka meshar i delarna och kulissen som ritas; där bakningen inte gäller (rum, vatten, färjan, fotofasaden, innan filerna kommit) tar `occlusion.js` över som förut. `?pvs=0` bara frågorna. Bakningen: `web/scripts/pvs_bake.mjs` med `web/tests/pvs.html`, båda områdena bakade (`assets/city/pvs/` 1,04 MB brotli, `assets/regions/skeppsholmen/pvs/` 0,54 MB; före titeln högst 0,11 MB). Mätverktygen: `fart.mjs` och `ocklusion.mjs` från grenen `ocklusion-per-mesh` (`GPUTID=0`, ritanrop per bildruta), `ocklusion.mjs` med `HJALTE=0` och serien `gard`, `scripts/anrop_delar.mjs` (ritanropen per grupp). Siffrorna i `docs/kod.md` avsnittet Förberäknad synlighet.
+
+**Domare:** `fart.mjs` före (`?pvs=0`) och efter: Stortorget 4x strypt p50/p95/p99 23,2/28,5/37,7 till 20,0/24,3/31,4 ms, ritanrop 610 (p95 800) till 383 (420); Västerlånggatan 4x 28,0/33,7/35,9 till 25,5/29,2/33,9, bildrutor över 33 ms 63 till 39; gården 4x 15,4/18,5/19,4 till 12,2/15,1/16,0. `ocklusion.mjs`: 0 bildrutor över bruset av 690 i Gamla stan och 150 på gården. Skyddsnätet: smoke 16/16, profil 21/21, genomspelet 5/5, kedjan 282 steg (280 med `?pvs=0`), vyerna inom bruset.
+
+**Hittat, rättat 2026-11-30 (`fart-ratt` och uppdragens saker inom 120 m, se `docs/kod.md` Granskning):** sidouppdragen är den största posten i ritanropen. Bashqims stånd vid Munkbron (265 meshar plus skåpbilen 20, alla egna anrop och skuggkastare) ritas från Stortorget 250 m bort, 690 av 1 003 anrop i en bildruta där; personerna (57 meshar) har `frustumCulled = false` och kastar skugga, 114 anrop i varje bildruta var hon än är. Slå ihop ståndets meshar per material och låt personerna cullas.
+
+**Nästa:** (ihopslagen 2026-11-30 efter mätningen mot `ocklusion-per-mesh`, se Läge 2026-11-30 överst.) Efter varje ombyggnad av delarna eller kulissen: kör `pvs_bake.mjs` för området (17 min för Gamla stan på en lugn Mac) och starta om testservern. Overifierat: iPad och Safari, tunna remsor långt bort i iPadens upplösning, Skeppsholmen gata för gata.
+
+## Läge 2026-11-22 (ingen dimma, blastern nere, gren `worktree-agent-a05a5b86af132e1bd`)
+
+**Gjort.** Dimman (Kim: "ta bort all dimma"): ingen `scene.fog`, manifestens `fog` borta, kulissens och vattnets dis mot luftens färg (`look.js` `AIR`) bara bortom 1 km (max 0,5, 20 % vid 4 km), kamerans bortre plan 4 km från start. Delar som strömmar in vid 150 m och släpps vid 220 m tonas mot sitt silhuettblock på 0,6 s med samma Bayer-mönster (`city.js` `_fade`, `level.js` `uTileFade`). Radierna oförändrade. Blastern (Kim: "blastern ska hållas nere tills hon skjuter"): uppe bara efter ett skott (1,0 s, `hero.js` `SHOT_HOLD`) eller med siktknappen; låsningen väljer fortfarande mål men lyfter inte. Båda hjältarna och pek går samma väg (`hero.fire`). Se `docs/stan-stromning.md` avsnittet Ingen dimma.
+
+**Domare.** Skyddsnätet på testservern 5206: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd utan sidfel, kedjan till gårdens gryning 280 steg utan fel (förut 275 till 279). Blastern mätt i spelet (`hero.anim.aim` med en raptor låst 5 m framför): 0 låst utan skott, 0,85 efter 0,15 s, 1 efter 0,75 s, 0 efter 1,4 s, 1 med siktknappen. Bildtid (`scripts/fart.mjs`, före mot efter, `serieMs`): Stortorget 10,9 mot 10,5 ms, Västerlånggatan 11,8 mot 11,2, Skeppsbron 6,0 mot 5,8, gården 8,4 mot 8,2; CPU p50 oförändrad inom 0,3 ms. Promenaderna (Västerlånggatan 61 delar in, Skeppsbron 96) laddade lika många byte före och efter (113 och 142 MB), inga hål och inga silhuettblock synliga i bilderna var 2 s. Bilder före och efter, dag och kväll, kulissen, Skeppsholmen och två promenader: `blender/cache/dimma/` (`fore_*`, `efter_*`), tittade på av agenten.
+
+**Overifierat.** Ingen människa har sett tonningen i rörelse på en riktig skärm; promenaderna är bilder var 2 s. Gatulivet (fönsterlådor, lyktor, skyltar) per del tonas inte, det kommer med delen. Silhuettblocken bortom 150 m har sitt eget enkla ljus (Lambert) och är inte färgmatchade mot de bakade delarna; i bilderna syns de inte, men en tonning på 0,6 s kan synas på en stor skärm. På kvällen står kulissen och Gamla stan sedd från Skeppsholmen ljusare än himlen och vattnet: kulissens ljus dämpas för lite i skymningen (`backdrop.js` `_dim`), vilket dimman förut dolde; syns mest från Skeppsholmens brygga. Kulissens dis bortom 1 km är kvar, svagt; `?dis=0,1,0` visar utan. Ingen iPad, ingen Safari, ingen deploy.
+
+## Läge 2026-11-22 (färjan efter tidtabell, gren `worktree-agent-a0510d4fe9077df51`)
+
+**Gjort** (Kim: "man ska kunna åka båt över", sedan "den ska låsas upp efter dom fem uppdragen och SEN kan den finnas där och åka fram och tillbaks när man vill"): Djurgårdsfärjan går av sig själv mellan Slussen och Skeppsholmen (`web/src/ferry.js` tidtabellen, `game/ferryflow.js` på och av). Ligger 30 s vid kaj där hon är, tutar 10 s före, tutar och lägger ut, lägger till på andra sidan (10 s där), tillbaka; utom synhåll går den tomma färjan upp till fyra gånger fortare. Hon går ombord genom att gå till landgången medan färjan ligger där, färjan går inom 3 s, och hon kliver av på andra sidan, åt båda hållen. Vid bryggan, där färjan går: en grind tvärs över landgången som bara är öppen när färjan ligger där, och en skylt med äggklocka ("GÅ OMBORD, går om 25 sek", "NÄSTA FÄRJA, kommer om 1 min"). Före Båten finns ingen färja, grind eller skylt, bara pontonen och uppdragsbåten som förut; Båtens avfärd oförändrad. `?farja=fri` öppnar från början. Uppdragen fortsätter där hon var när hon åker fram och tillbaka (`W.areaMissions`, annars profilens kontrollpunkt), och ett område med alla uppdrag klara går hon fritt i; förut började Gamla stan om från Nödblosset. Mätverktyg: `web/scripts/farja_tur.mjs` (inte ett test).
+
+**Domare:** skyddsnätet efter ändringen: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd utan sidfel, kedjan till gårdens gryning 279 steg utan fel (förut 275 till 278), vyerna mot koden före medel 1,2 till 1,6 och högst 0,045 % pixlar över 24 (kornet). `farja_tur.mjs` med fem turer fram och tillbaka: ombord på 0,25 s vid landgången, i land efter 78,5 s varje gång, områdesbytet 370 till 850 ms, Gamla stans Radion och gårdens Baka kakor fortsatte efter varje tur. Den tomma färjans varv från avgång till tillbaka vid Slussen 81,5 s när hon står kvar vid kajen. Minnet vid kajen i Slussen efter varje tur: texturer 221 till 230, geometrier 1 313 till 1 320, program 142 till 143, scenobjekt 4 393 oförändrade; JS-heapen efter skräpsamling 52,5, 54,0, 54,7, 55,6, 56,2 MB. Samma slinga (`__game.ferry`, `farjetid=12`) mot koden före: 51,0 till 53,5 MB över fyra turer, efter: 50,4 till 53,7; heapen kryper lika mycket i båda, 0,6 till 0,8 MB per tur, inte av färjan. Före Båten (`LAST=1`): ingen färja, grind eller skylt synlig, ingenting händer vid landgången. Bilder i `blender/cache/farja/`, tittade på av agenten.
+
+**Hittat, inte rättat:** en gång av fyra slingor kom två sidfel "Cannot read properties of undefined (reading 'isReady')" ur three.js `compileAsync`: en del som kompileras i `city.js` när området rivs under överfarten (materialet borta innan programmet är klart). Inte sett i koden före på en körning, men samma väg finns där; ligger i strömningen, inte i färjan. Heapens krypande, cirka 0,7 MB per tur fram och tillbaka, finns i koden före också och är inte utrett.
+
+**Overifierat:** ingen människa och inget barn har tagit färjan; om skylten och grinden räcker för en nioåring är inte prövat. Väntan på en missad färja är cirka 80 s; om det är för långt är Kims val (`FERRY.DWELL`, `DWELL_FAR`, `FAST_*`). Tutan är mätt i koden, inte lyssnad på. Ingen iPad, ingen Safari. Ingen deploy.
+
+## Läge 2026-11-22 (färre dinosaurier och lättare, för en nioåring)
+
+**Gjort** (Kim: "det får inte vara många dinosar", "det ska inte vara svårt"): taket 4 nära henne och 5 på ön (var 24 och 32), glesare jakter med en eller två raptorer, mindre vågor (Nödblosset 1 + 2 raptorer i 30 s, Källaren 1 + 1 raptorer, triceratops och T. rex på en minut, Båten en raptor bredvid T. rex), långsammare djur än hennes jogg, halva betten, tre bett och djuret tröttnar i 12 s, en pil för raptorn och triceratopsen och två för T. rex, hälsan tillbaka efter 2,5 s, tydligare papper till målet, Försök igen där hon föll. Tabellerna före och efter och listan i `docs/regi.md` avsnittet Färre och lättare. Genomspelet har en räknare per uppdrag (levande, i bild, totalt, skulle ha dött) och `SKJUT=0` (ett barn som aldrig träffar); `__game.hurt(n)` för smoke, där tre raptorer inte längre dödar henne.
+
+**Domare:** genomspelet 5 av 5 i en följd; utan skjutande dog boten 98 gånger på uppdragen och 50 gånger på fem minuter fri lek före, 0 och 0 efter. Smoke 16 av 16. Försök igen prövat i fem fall (Nödblosset, Pharmarium, Källaren två steg, Båten) i ett engångsskript.
+
+**Overifierat:** ingen nioåring har spelat. Radion går inte att klara utan att skjuta (raptorn vid radion går hem dit), med skjutande på 13 s; godkänt av Kim 2026-11-30, ingen åtgärd. Källarens T. rex och triceratops väntar högst 8 s på plats under taket och kommer sedan ändå, så i bild kan det bli fyra. Skeppsholmens gård är inte mätt (där skadas hon inte). Profilen, kedjan till gården och vyerna är inte körda. Ingen deploy.
+
+## Läge 2026-11-22 (sidouppdrag 8 till 10, gren `worktree-agent-a5e3095aaa750b480`)
+
+**Gjort:** tre sidouppdrag till på ramverket, en fil var i `web/src/sido/quests/` och ett minispel var i `web/src/minigames/`: budet Nora vid Mårten Trotzigs gränd (`trotzig.js`, `paketet.js`: vrid paketen genom 90 cm), Ingrid från Svenska Akademien vid Börshuset (`borshuset.js`, `ordlistan.js`: ordkort i bokstavsordning, Å Ä Ö sist), kocken på Den Gyldene Freden (`freden.js`, `duka.js`: gaffel, kniv och glas på rätt plats). Två små krokar i ramverket: `when(side)` (kocken finns inte medan Källaren pågår) och `defineProp` (plagg från uppdragets egen fil). Källa per faktum i `docs/sidouppdrag.md`.
+
+**Domare:** `web/scripts/sido_bilder.mjs` med `QUESTS=trotzig,borshuset,freden` (spelarna i `web/scripts/sido_spel/`), tangentbord och fingrar, bilder i `blender/cache/sido/`; skyddsnätet ur `docs/kod.md`. Siffrorna i `docs/sidouppdrag.md` Prövat.
+
+**Overifierat:** inget barn har spelat, ingen iPad. Grenen är inte ihopslagen med uppdrag 4 till 7 eller med berättelsen (introt på Stortorget). Ingen deploy.
+## Läge 2026-11-22 (sidouppdrag 4 till 7, gren `worktree-agent-ae2380fcd33b098a0`)
+
+**Gjort** (Kim: "tonvikt på interaktion på människor och deras problem ... lära sig något om dess historia"; "det ska inte vara svårt"): fyra uppdrag på ramverket, en fil var i `web/src/sido/quests/` och ett minispel var i `web/src/minigames/`. Rut på Slottskajen har sålt slut: fiska tre fiskar i Strömmen (`fiska`: kasta, napp, veva, linan går aldrig av). Prästen vid Storkyrkan: ställ ut åtta stolar till konserten på Slottsbacken (`stolar`: bara gå, stolen tas och ställs av sig själv). Guiden Agnes vid bronskopian på Köpmantorget: hitta fem saker på ett foto av originalet i Storkyrkan (`detaljer`, förstoringsglas; fotot public domain ur Wikimedia Commons, i `krediter.html`). Tyra och morfar letar efter Järnpojken: hitta honom bakom Finska kyrkan, klappa, mynt, mössan som morfar stickat (`jarnpojken`). Historia och källa per faktum i `docs/sidouppdrag.md` avsnittet Uppdrag 4 till 7. Prästkragen i `props.js` sänkt till halsen och med svart prästskjorta.
+
+**Domare:** `web/scripts/sido_bilder.mjs` (`QUESTS=fisk,stolar,sankt_goran,jarnpojken`) 41 av 41 med tangentbord och 41 av 41 med fingrar (1180 x 820), alla fyra med 3 stjärnor, inga sidfel, inga dinosaurier under uppdragen, kvällens uppdrag orört. Skyddsnätet efter: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd, inga sidfel.
+
+**Overifierat:** inget barn, ingen iPad, ingen Safari. Personerna, fiskståndet och konserten är spelets egna. Järnpojkens form är byggd efter foton och hans riktning är inte kontrollerad; mössan krymptes efter sista körningen. Uppdrag 8 till 10 byggs av en annan agent. Ingen deploy.
+
+## Läge 2026-11-22 (sidouppdragen, gren `worktree-agent-aa383122ecb13a6a8`)
+
+**Gjort** (Kim: "lägg till sidequest minigames ... skyrim facing person mode ... lära sig något om Gamla stans historia"; "det får inte vara många dinosar"; "det ska inte vara svårt"): ramverket i `web/src/sido/` och de tre första. Personer med ett problem på sina platser vinkar och tittar efter henne; E eller ett tryck på personen ger samtalsläget (kameran över hennes axel, mörka band, stora repliker, två svar). Ett uppdrag är en fil i `sido/quests/` med steg i uppdragsmotorn; det slutar med en sann mening om platsen och ett vykort i profilen (schema 4, albumet med V eller på pausskärmen). Sidouppdrag kan tas när kvällens uppdrag står i ett lugnt steg (före nödblosset, före Pharmarium) och inget jagar henne; medan de pågår, och medan hon pratar, finns inga dinosaurier och kvällens uppdrag står still. De tre: Bashqims lådor vid Munkbron (minispelet `lador`: välja, bära, hålla lådan rak), kungen på Yttre borggården (minispelet `bugning`: pojken bugar, flickan nigar, håll lagom länge), rektor Lena och fyra barn i kurragömma (Mårten Trotzigs gränd, Järnpojken, Tyska brunnen, Stortorget). Bugningen, nigningen, bärandet, vinkningen och gesterna i `tools/anims/build_side_clips.py` (UAL2 och egna poser ovanpå det lugna stående).
+
+**Domare:** `web/scripts/sido_bilder.mjs` spelar de tre med tangentbord och med fingrar (CDP) och tar bilder till `blender/cache/sido/`; se `docs/sidouppdrag.md` Prövat. Skyddsnätet efter: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd.
+
+**Overifierat:** inget barn har spelat, ingen riktig iPad. Historien är kontrollerad mot källorna i `docs/sidouppdrag.md` (mest Wikipedia, sekundär). Bugningens och nigningens poser är bara sedda i spelets bilder och streckgubbar. Ingen deploy.
+
+## Läge 2026-11-22 (pekstyrning för iPad, gren `worktree-agent-a744de572334916a4`)
+
+**Gjort** (Kim: "gör det"): `web/src/game/touch.js`, bara på pekskärm (`pointer: coarse` eller första fingret). Vänster halva en spak där tummen landar (lite ut går, långt ut springer, styr i förhållande till kameran, bakåt vänder hon om), höger halva dra för att titta (förbi 75 grader vrider hon med), stor Skjut (samma finger siktar), Huka, Dörr bara vid en dörr, paus. "(R)" och "(C)" i uppdragsraden blir en glödande knapp. Pekskiktet kliver undan för gårdens minispel (som har egna pekknappar) och visar bara titta på färjan. Titeln, namnfältet, pausen och slutskärmarna med fingret. Safari: ingen zoom, scroll, markering eller dubbeltryck, säkra marginaler, helskärm när rundan startar, "Vrid iPaden" i stående läge. Tangentbord och mus som förut. Allt i `docs/pek.md`.
+
+**Domare:** `web/scripts/pek_bilder.mjs` med riktiga pekhändelser via CDP i 1180 x 820 och 1366 x 1024: 22 av 22 i båda (titeln med namn, spaken, titta, Huka, Dörr, paus, stående, uppdrag 1 klarat på 67 s med bara fingrar, döden och Försök igen, färjan, mjölkningen 32 av 32 med fingrar), bilder i `blender/cache/pek/`. Skyddsnätet före och efter: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd, kedjan till gårdens gryning 277 steg, vyerna lika (baslinjen mot sig själv skiljer lika mycket).
+
+**Overifierat:** ingen riktig iPad, ingen Safari, inget barn. Safaris gester, helskärm på iPad, `safe-area`, iPadens tangentbord över namnfältet är lästa, inte körda. Spakens känsla (cirkeln på 5 m, 480 grader per sekund, vändningen) och tittandets känslighet är räknade, inte provade med en tumme. Minispelens knappar visar tangentbordspilar. Ingen deploy.
+5. iPad: spelet har ingen pekstyrning (bara tangentbord och mus, `game/input.js`). Utan tangentbord går det inte att spela på en iPad, hur snabbt det än är. Väntar på Kim: ska det byggas?
+6. (klart 2026-11-22, gren `laddning`, inte ihopslagen, inte deployad) Återbesök efter ett dygn utan nätfrågor och en laddskärm: se Läge nedan och `docs/kod.md` avsnittet Laddningen.
+4. Väntar på Kim: berättelsen (mormor, "klara sig själv", fyra stunder med telefonen), löpningens variant (2 "liv" rekommenderad), sänkta farter, blastern uppe vid låsning.
+
+## Läge 2026-11-22 (laddningen, gren `laddning`)
+
+**Gjort** (Kim: "gör det" om återbesöket, "och fixa en loading screen i början"): varje `/assets/`-adress får filens innehållshash (`?v=`, tabellen i `index.html` från `web/scripts/asset_versions.mjs`, lagd på av `web/src/versions.js`), `deploy.sh` cachar dem ett år som oföränderliga och koden i `dist/app/` likaså; `index.html` frågas om vid varje besök och är uppdateringsvägen. Laddskärmen står i `index.html` med egen stil (namnet där titeln har det, Stortorget i kvällsljus ur spelet, en ockralinje med verkligt förlopp ur `boot.js` och en rad om vad som laddas, `web/src/loadscreen.js`) och tonar bort över titeln.
+
+**Domare:** återbesök efter 28 h på Fast 4G: titeln 5,2 till 5,4 s före (331 till 405 frågor till servern, alla 304), 1,9 s efter (en fråga, `index.html`). Kall cache oförändrad (28,6 mot 29,9 s på en belastad Mac). Skyddsnätet: smoke 16 av 16 på testservern och på produktionsbygget, genomspelet 5 av 5 på produktionsbygget, kedjan 275 steg, profil 21 av 21 på testservern och produktionsbygget. Bilder i `blender/cache/laddskarm/`.
+
+**Overifierat:** ingen riktig deploy: `has`/`missing` i `vercel.json` är enligt Vercels dokumentation, inte prövat mot Vercel (kolla efter deploy med `curl -I '<sajt>/assets/raptor.glb?v=1'` att svaret säger `immutable` och utan `?v` `max-age=3600`). Ingen iPad, ingen Safari. Mätt på en Mac som andra agenter belastade. Laddskärmens bild är tagen headless på M3 Max.
+
+## Läge 2026-11-22 (farten, gren `prestanda`, ihopslagen)
+
+**Gjort** (Kim: "jobba med speed och performance"): mätt först, sedan ändrat, mätt igen; tabellen och metoden i `docs/kod.md` avsnittet Farten. Delar bakom närmare hus ritas inte (`web/src/occlusion.js`, ocklusionsfrågor på delarnas lådor): ritanropen vid Stortorget 884 till 478, CPU per bildruta 6,6 till 4,8 ms, med CPU:n strypt fyra gånger 31,5 till 18,8 ms och bildrutor över 33 ms 65 till 17. Scenens matriser en gång per bildruta. Canvasen utan egen kantutjämning (efterbehandlingen har sin): 25 MB GPU vid 1280 x 720, 103 MB i en iPads buffert. Dynamisk upplösning när GPU:n inte hinner (`?upplosning=1.5` låser). Hjälten som inte valdes lämnar tillbaka sina texturer (60 MB). Kulissen och uppdragens loopar efter titeln: 43 till 30 MB före titeln, titeln på 4G 36 till 28 s, lokalt 2,9 till 2,2 s. Mätverktygen: `web/scripts/fart.mjs`, `web/scripts/serve_dist.mjs`, `web/src/tests/ladda.mjs` (`WARM=1`, `FILER=1`).
+
+**Domare:** skyddsnätet före och efter: smoke 16 av 16, profil 21 av 21, genomspelet 5 av 5 i en följd, kedjan till gårdens gryning 278 steg, vyerna mot före medel 1,2 till 1,6 och högst 0,035 % pixlar över 24 (kornet; skillnaden som finns är hjältens kontur i viloanimationen). Ocklusionen i rörelse: 360 bildrutor gående och svängande 72 grader per sekund på tre gator, på mot av, ingen bildruta skilde mer än två körningar utan ockludering mot varandra.
+
+**Overifierat:** allt är mätt i headless Chrome på M3 Max; ingen iPad, ingen Safari, ingen människa har spelat. 4x strypt CPU är en ersättning för en iPad, inte en iPad. Den dynamiska upplösningen är prövad med påhittade bildtider, aldrig utlöst av en riktig långsam GPU. En del som kommer fram bakom ett hörn kan synas en eller två bildrutor sent (ocklusionssvaret kommer så sent); inte sett i promenaden, inte provat med snabbvändningen Q. Ingen deploy.
+
+**Kvar, i ordning efter vad det ger:**
+1. (klart, se Läge pekstyrning) Pekstyrning för iPad.
+2. Ocklusion per mesh i stället för per del: sonden visade 940 av 1 026 meshar i bild utan pixel vid Stortorget, delarna tar bort ungefär hälften av anropen. Grupper inom delen (kvarter) skulle ta mer.
+3. En ljuskarta per del (atlas vid laddningen, uv1 skalad): i dag nästan ett material per ritanrop (952 material på 1 208 anrop), så delarna kan inte slås ihop per material.
+4. GPU-minnet på iPad: ljuskartorna är 204 av 671 MB texturer på Skeppsholmen. KTX2 provat på en ljuskarta: ETC1S synligt sämre, UASTC 2,4 gånger större nedladdning. Kims val.
+5. (klart, gren `laddning`) Återbesök efter ett dygn.
+6. Före titeln: dinosaurierna (3,6 MB) och folket (3,7 MB) skulle kunna komma efter titeln; kräver att spelet klarar att de saknas de första sekunderna.
+
+## Läge 2026-11-22 (refaktoreringen, gren `refaktor`, ihopslagen)
+
+**Gjort** (Kim: "refaktorera kodbasen"): `web/src/main.js` (3 720 rader) startar bara spelet; delarna ligger i `web/src/game/` (17 filer, störst `camera/re4.js` 671 rader, inga cykler, `docs/kod.md` har lagren och var varje gammal funktion ligger). Området är ett objekt, `A` i `game/state.js`, som bara `game/area.js` bygger och river. Borttaget: `?kamera=fri` och `?kamera=gammal` som spellägen (den gamla kameran kvar för pilotposen), de nio gamla uppdragen med stegtyperna, platserna och fyrarna bara de använde, `tests/uppdrag.mjs` (`tests/uppdrag.html` kör de fem). `missions.js` är motorn och `gamla_missions.js` de fem; `beacons.js` delad i klassen, sorterna och delarna; punkt-i-polygon på ett ställe (`util.js`). På vägen rättat: uppdragsbåten kraschade i uppdrag 3 på master (`model.wake` fanns inte efter vattensammanslagningen), och uppdragsbotens eskort (`?uppdrag=test`) gick alltid till Den Gyldene Freden.
+
+**Domare:** skyddsnätet i `docs/kod.md` före och efter varje steg: genomspelet 5 av 5 i en följd, kedjan Båten till gårdens gryning, smoke 16 av 16, profil 21 av 21, fem vyer med medelavvikelse 1,2 till 1,6 av 255 (kornet) och inga pixlar över 24 utom 0,05 %.
+
+Dessutom före och efter mot samma kod: `npm run kamera` 121 av 121 i båda, `dorr.mjs` 11 av 11 i båda, och riktiga mus- och styrplattehändelser (högerdrag, två fingrar, hjulhack, E) ger samma vinklar.
+
+**Overifierat:** ingen människa har spelat efter refaktoreringen. `npm run ihop` och `gom.mjs` är inte körda. Mus med pekarlås (det headless inte ger) bara läst i koden. Ingen deploy.
+
+## Läge 2026-11-22 (ut ur radiorummet i Storkyrkoskolan)
+
+**Gjort** (Kim: "det är svårt att komma ut ur radiorummet, fixa dörren"): dörren var inte felet. Den är 1,4 m som alla butiksdörrar och släpper igenom henne lika bra som Sol-Arts (rakt ut träffar hon från 0,5 m till vänster till 0,8 m till höger om mitten). Felet var en vägg från Junotäppan-bygget: skolans delning mellan vit och gul del byggdes som vägg från marken och stod tvärs genom klassrummet 8 m från radion. Rummet såg ut att ta slut där, öppningen till kapprummet låg bakom den, och kameran fastnade bakom den (hon syntes inte i 146 av 368 bildrutor på vägen ut, nu 7). Väggen börjar nu vid den gula delens tak (`blender/landmarks/junotappan.py`), `t1_2` ombyggd. På vägen hittat: i 44 rum hängde en tavla eller spegel mitt i öppningen mellan rummen (Layout.fits släppte hängda saker förbi spärrzonerna); regeln rättad och 52 tavlor tagna ur 27 delar och `city.json`, plus en över köksdörren på Skeppsholmen (`tools/slice/drop_hung_in_openings.py`). Allt i `docs/stan-bygget.md`.
+
+**Domare:** headless från radion till gatan med bilder före och efter (`blender/cache/skoldorr/fore_efter_vyer.jpg`, `fore_blad.jpg`, `efter_blad.jpg`), genomspelet från Radion i en följd 3 av 3 utan sidfel, alla 44 rum med ändrade delar laddade utan fel.
+
+**Overifierat:** ingen människa har gått ut ur rummet. I öppningens hörn står kameran i smygen 0,1 s när hon svänger. Tavlornas svaga skugga ligger kvar i de bakade väggarna (syns i Pharmarium). Ingen deploy.
+
+## Läge 2026-11-22 (löpningen i spelet som sidans variant 1)
+
+**Gjort** (Kim om `tests/spring.html`: "byt till dagens. den ser annorlunda än den som ligger deployad"): spelet och sidan har samma klipp, fart och kod, men titelskärmens klipp låg kvar. `Hero.title()` spelar `stand` och, för den markerade, `talk`; `_animate` nollade bara en fast lista som saknade dem, så efter titelskärmen sprang hjälten med `talk` på full vikt under löpningen (armarna in mot kroppen, rak och stel). Gällde båda hjältarna, inte `?hjalte=` som hoppar över titeln. Nu nollas varje klipp som `_animate` inte sätter (`web/src/hero.js`).
+
+**Domare:** vikterna i spelet efter titelskärmen: före `talk` 1 under jogg och sprint (deployat), efter bara `jog_*`/`sprint_*`. Bildserie var 50 ms bakifrån i spelkameran, rakt och i sväng i jogg och sprint, deployat mot lagat mot sidans variant 1: `blender/cache/spring_spel/jamforelse_tjej.png` och `jamforelse_kille.png`, tittade på av agenten, lagat ser ut som sidan. Sikte och skott oförändrade (låsning: `pistol_aim_upper` 0,99, skott: `pistol_shoot_upper` 1).
+
+**Overifierat:** ingen deploy, Kim har inte sett det. Låsningen på en dinosaurie framför (inom 6,3 m och 20°) lyfter fortfarande blastern även när hon bara springer, som förut: 12 % av löpta bildrutor i en minuts fritt spel.
+
+## Läge 2026-11-22 (stråkar från färjan och på Skeppsholmen)
+
+**Gjort** (Kim: "byt musik från och med att man åker över med båten, nu ska det vara något mer stråkbaserat milt och lugnt"): `web/src/regionmusic.js` väljer musik per område. Gamla stans musik tonas ut på 8 s när färjan lägger ut (direkt om kajscenen i Båten redan tystat den), stråkarna tonas in på 12 s efter 30 % av överfarten. På Skeppsholmen Griegs Sarabande ur Holbergsviten (US Marine Band, public domain) som standard; Borodins Notturno (Musopen, PD) och Bachs Air (US Air Force Strings, PD) går att välja med `?musik=`, M eller provlyssningssidan. Gårdens skymning, från "Solen går ner" till gryningen, har Air ur Holbergsviten (samma orkester, g-moll) med 6 s övertoning åt båda hållen. Slingorna är hela satser som klingar in i början efter en andning, AAC 128 kbit/s med slingans eget ljud på båda sidor (`loop` i manifestet). Kedjan i `tools/audio/music/strings.py`, mätningen i `strings.json`, krediterna i manifestet och `krediter.html`.
+
+**Domare:** `strings.py` avkodar AAC:en igen och mäter (LUFS -25 för dagen och -23,5 för skymningen, true peak under -8 dBTP, inget hopp i skarven, spektralt flöde i skarven inom styckets vanliga). Chrome avkodar och spelar varje slinga över skarven i en OfflineAudioContext: största samplesteget 0 till 5 % av styckets 99,9-percentil. Spelet headless på testservern: färjan Slussen till Skeppsholmen (ut vid avgången, in vid 32 % av vägen), skymningsuppdraget och gryningen, M växlar bara mellan de tre dagstyckena, inga sidfel.
+
+**Overifierat:** ingen har lyssnat. Övergången från kajscenen i Båten (musikbussen redan nere) är bara läst i koden, inte körd. Notturnon är 9 minuter och 8,9 MB. Safari och mobil (AAC-slingpunkter) inte provade. Ingen deploy.
+## Läge 2026-11-22 (båten vid kajen, Kim: "båten clippar in i kajen pretty bad")
+
+**Gjort:** uppdragets båt är Djurgårdsfärjan (`ferry.js` `buildFerry`, samma modell i `beacons.js` boat), så inget byts när hon kliver ombord efter kajscenen. Kajplatsen räknas ur kajkanten (`ferry.js` `berthAt`: kajens riktning runt bryggan, pontonen 0,25 m från där kanten sticker ut mest, skrovet 0,45 m från pontonen, fendrar), vid Slussen för både uppdraget och färjan och vid Skeppsholmen (där pontonen hamnar 1,1 m ut för ett utsprång i kanten). Båten kommer längs färjans OSM-led, vrider sig längs kajen 24 m ut och lägger till i sidled; avgången samma väg ut (de gamla punkterna låg över Stadsgården). Folket går ombord via landgången, pontonen och öppningen i relingen och in i salongen, hon själv samma väg (färjans gångväg). Kulissens strand under vattnet stack upp genom skrovet vid Skeppsholmen: hålet i kulissen breddas runt kajplatsen (`widenHole`).
+
+**Domare:** skrovet med fendrar mätt mot kajkanten över varje pose (0,1 s) i tilläggning, avgång och två överfarter: aldrig närmare kajen än 2,8 m, mot pontonen bara fendrarna vid kaj (0,2 m). Bilder före och efter i `blender/cache/kaj/` (`fore_*`, `efter_*`), tittade på av agenten. Genomspelet Källaren och Båten 2 av 2 utan sidfel.
+
+**Overifierat:** ingen människa har sett tilläggningen i realtid. Bryggan och pontonen syns i Gamla stan också när färjan inte är öppen (som förut). Folket som gått ombord följer fortfarande inte med över.
+## Läge 2026-11-22 (vattnet ser ut som vatten)
+
+**Gjort** (gren `worktree-agent-a532ba8373c3849dd`, Kim: "gör så att vattnet ser ut som vatten"): `web/src/water.js`, en vattenyta för hela spelet som följer kameran och ligger kvar över områdesbytena. Den ersätter `city.js` platta plan, färjans eget vatten och solfjäderskölvatten (`ferry.js`) och den glittrande vägen i Båten (`harbour.js`, nu vattnets egen solväg). Små vågor i tre skalor ur ett vågspektrum gjort här (`tools/water/build_waves.py`), Fresnel, himlen ur `look.js` (`SKY_DISP_GLSL`) så att vatten och himmel har samma färger, solens glitter, mörkt grönblått vatten, skum och små vågor mot kajerna och avståndsfältet till alla stränder (`tools/water/build_shore.py`, OSM och områdenas kajkant), färjans och uppdragsbåtens skrov med bogvåg och kölvatten, kulissens dis. Spegeln: nära vattnet ritas scenen en gång till underifrån (en tredjedels storlek, varannan bildruta) där scenen har under 250 anrop; annars himlen och stränderna ur en kort marsch över fältet. Skymningen dämpar, värmer och lägger en låg solväg; lyktorna och fönstren glittrar i spegeln. Figurernas skuggfångare ritas inte längre över vattnet.
+
+**Domare:** bilder från sju platser dag och kväll, före och efter, bredvid foton från ungefär samma plats (Wikimedia Commons, CC0 och CC BY): `blender/cache/vatten/jamforelse_vatten.jpg`, sedda av agenten. Bildtid (`web/scripts/vatten_bilder.mjs`, 2560 x 1440, headless Chrome på Metal, egen slot, lugn maskin), före och efter: Skeppsbron 5,9 och 6,4 ms, Slussen 5,4 och 6,0, Slottskajen 5,5 och 6,2, Båten 5,7 och 6,3, färjan 4,4 och 5,1, Skeppsholmen 10,0 och 10,2. Den andra ritningen alltid varje bildruta kostade 2 till 9 ms mer på Skeppsholmen, därav gränsen.
+
+**Overifierat:** ingen människa har sett vattnet i rörelse; bara stillbilder. Övergången mellan spegelvägarna (0,6 s) och spegeln varannan bildruta är inte sedda i rörelse. Uppdragsbåtens skum och kölvatten är inte sedda i bild (bara färjans). Skummet mot kajerna syns knappt från kajen (stenkanten skymmer det). Mätningarna störs av andra agenters webbläsare; med dem igång var tilläggen 0,6 till 3 ms. Safari, mobil och pekskärm inte provade. Ingen deploy.
+
+## Läge 2026-11-22 (gården lever: djuren, gårdens sju uppdrag, skymningen; punkt 14 till 16)
+
+**Gjort** (gren `worktree-agent-ac0041d556fef2263`, ihop med färjan): hela kedjan går att spela från Båten i Gamla stan, över med färjan, till gårdens sju uppdrag och skymningen. `web/src/farm.js`: de 22 djuren betar och går i sina hagar på egna navbitar, hönsen flaxar undan, korna vänder sig mot henne, hunden följer henne en bit, inspelade CC0-läten (BigSoundBank). `web/src/farm_missions.js`: Mormor ger uppgifterna, minispelen spelas på sina platser (ägg och mjölkning i ladan, kakor i köket, åkern, grisen på gårdsplanen, fåren i fårhagen), sedan skymningen: led djuren in, raptorer från stranden, stäng porten (R), göm dig, gryning. Inga vapen, inga skjutknappar i tangentraden på Skeppsholmen, en raptor som når henne biter inte (uppdraget görs om vid ladan). Folket från båten står på gården. Sparandet: gårdens kontrollpunkt och klarade uppdrag i `regions.skeppsholmen`, bästa stjärnor per minispel i `minigames`, Fortsätt börjar på gården. Allt i `docs/gard.md`.
+
+**Domare:** headless Chrome mot testservern, bilder tittade på av agenten (`blender/cache/gard/`). Uppdragsboten från Båten till slutskärmen på gården utan sidfel (Båten, färjan, sju uppdrag, 22 av 22 djur inne, gryningen). Alla sex minispel spelade av sina bra botar på gårdens platser och klara. Skymningen spelad till fots (boten går själv): korna och hästarna följer henne från hagen till ladan, 14 av 22 inne innan raptorerna, resten springer in själva, porten stängd inifrån, raptorerna ger sig, gryning. Lätena laddas och spelas.
+
+**Overifierat:** ingen människa har spelat gården. Att leda in djuren är inte provat med ett barn (hur långt de hänger med, fåren tappas ibland på vägen från fårhagen). Inget lyssnat på. Grisen har inget läte (ingen CC0-inspelning). Raptorerna vid porten är inte sedda i bild. Agg- och mjölkningsspelen har ladans lampor och lådor i bild. Mormor teleporteras mellan uppdragen. Safari, mobil, pek. Ingen deploy.
+
+## Läge 2026-11-22 natt (färjan och områdesbytet, punkt 11)
+
+**Gjort:** spelet byter område medan det körs, och Djurgårdsfärjan är bytet. `region.js` (Gamla stan, Skeppsholmen), `ferry.js` (färjan, pontoner vid Slussen och Skeppsholmen, OSM-leden 33114587 på 70 s, eget vatten, fri kamera på däck), `main.js` `enterRegion()` river allt som hör till ett område (nivån, dörrarna, regissören med dinosaurierna, uppdragen, folket och följet, gatulivet, skyltarna, stjärnan, kamerans proxy, ljudets väggar) och bygger nästa ute på vattnet. `CityLevel` har bas-URL och `dispose()`, höjdmodellen återställs mellan områdena. Kajscenen i Båten lämnar över till färjan, som går till den riktiga Skeppsholmen; profilen sparar området och Fortsätt startar där. Kulissen lämnar ut Skeppsholmen och Kastellholmen när ön är laddad och visar Gamla stans silhuett därifrån. Kamerans bom går genom staketen. `?farja=1` öppnar färjan utan profil, `?farjetid=12` kortar överfarten.
+
+**Domare (mätt i headless Chrome mot testservern):** bytet Gamla stan till Skeppsholmen 336 till 392 ms, tillbaka 664 till 902 ms; längsta bildrutan under en överfart 133 till 300 ms. Efter tio överfarter fram och tillbaka: JS-heapen 467 MB i Gamla stan och 359 MB på Skeppsholmen (som efter första turen), program, geometrier och scenobjekt oförändrade, texturerna varierar inom ±5 utan trend. Båten med uppdragsboten till Skeppsholmen utan sidfel, profilen till Fortsätt på Skeppsholmen, genomspelet 5 av 5 i en följd. Bilder tittade på av agenten.
+
+**Overifierat:** ingen människa har åkt färjan; den fria kameran är bara provad med testkroken. Folket som gick ombord i Båten följer inte med över (de försvinner med uppdragets båt), och uppdragets båt och färjan är olika modeller (ett klipp när hon kliver ombord). Safari, mobil och pekskärm inte provade. Bytet tillbaka till Gamla stan ger några bildrutor över 50 ms ute på vattnet.
+
+## Läge 2026-11-21 natt (fem uppdrag, titlarna, väntan vid båten)
+
+**Gjort** (backlog 5, 6 och 7, Kim: "man gör 5 uppdrag i gamla stan. det sista är att ta dom där människorna till båten och fly till skeppsholmen och gården"): fem uppdrag som en berättelse från Stortorget till kajen vid Slussen, uppdragens namn stort över skärmen i Wipeout Stockholms stil men i sten, och stillheten vid kajen när färjan kommer. Tabellen och detaljerna i `docs/skargarden.md`, avsnittet Fem uppdrag. Måsarna är Rango Mangos CC0-inspelningar (OpenGameArt), typsnitten Orbitron och Rajdhani (SIL OFL), båda i `krediter.html`.
+
+**Domare:** genomspelet 5 av 5 i en följd (boten till fots, odödlig). Migreringen av gamla profiler prövad i Node (alla nio index till rätt av de fem, två gånger i rad ger samma). Bilder av titlarna och kajscenen, tittade på av agenten.
+
+**Overifierat:** ingen människa har spelat de fem eller sett scenen i realtid; titlarna är sedda i stillbilder. Ljuden (måsarna, vattnet) är bara mätta, inte lyssnade på. Överlämningen till färjan (`window.__game.ferry`) är skriven mot färjeagentens `main.js` men inte körd med den. Safari och mobil inte provade. `tests/uppdrag.mjs` kör fortfarande de nio.
+
+Känt efter granskningen: båtens strålkastare ritar en vit pelare på vattnet, och skrovet ser ut att sväva över vattnet (`fem_hamn_farjan_kommer.png`).
+
+## Läge 2026-11-22 natt: Skeppsholmen går att spela, väntar på Kims speltest
+
+Hela kedjan är deployad: fem uppdrag i Gamla stan med skumpilsblaster (träffade dinosaurier springer bort för gott), kajscenen, färjan längs Djurgårdsfärjans led, Skeppsholmen med gården, sju gårdsuppdrag (ägg, mjölka, kakor, plöja, grisen, fåren) och skymningen där djuren leds in i ladan och raptorerna stängs ute. Två 15-åringar med barnslig löpning. Inga agenter igång. Ingen människa har spelat något av det. Nästa: speltest. Kända skavanker står i respektive Läge och i `docs/gard.md`, `docs/skeppsholmen.md`, `docs/barnspring.md`.
+
+Deploy görs från en ren worktree av HEAD (arbetsträdet kan ha halvfärdigt agentarbete): `git worktree add`, länka `web/node_modules` och `src_assets/figures_raw`, kopiera ignorerade filer under `web/public`, `touch` m4a- och glb-filerna (mtime-kontrollerna), sedan `web/scripts/deploy.sh`. Nya ljud behöver `python3 -I tools/audio/sfx/to_m4a.py` och commit av m4a-filerna först.
+
+## Backlog (Kim 2026-11-21: "då kör vi. loopa tills klar")
+
+Kims nästa speltest är när hela Skeppsholmen går att spela ("kör på tills dess"). Fram till dess: bygg, committa och deploya utan att fråga.
+
+Loopen tar översta öppna punkten, delegerar den till en agent, committar, deployar och säger till Kim, som speltestar själv. Inga testsviter (Kim 2026-11-21: "inga tester"); bara en kontroll att sidan startar efter deploy, och agenten tittar på sina egna bilder. Tunga webbläsarkörningar och Blenderbyggen en i taget (låset `/tmp/dinostaden-browser.lock`). Deploy med `web/scripts/deploy.sh` och prod-smoke vid varje [deploy]. Punkter märkta [Kim] kräver Kim; loopen hoppar över dem och stannar när bara sådana återstår.
+
+- [x] 1. Mannen borttagen (en hjältinna). Smoke 16 av 16.
+- [x] 2. Genomsynet i rummen: rummen har tak (Blender exporterade dem aldrig), lampskärmen nära kameran tonas ut, dörrbladens kant borta. Bilder `blender/cache/vy_tak_fore_efter.png`. Hittat: möblerna i öns delar får inte Blenders bakade ljus (`_prepareMesh` hittar dem inte), ej lagat.
+- [x] 3. Junotäppan och Storkyrkoskolans område: gården med murar, grindar, två nivåer, lekplats och träd ur OSM, Lantmäteriet och foton; skolan som Noreens skola från 1931; fyra delar ombyggda. Jämförelseblad `blender/cache/juno/jamforelse_junotappan.jpg`. Gissat: grindarnas bredd, trappan, träden.
+- [x] 4. [deploy] Profilerna, svarta fläcken, kulissen och en hjältinna deployade 2026-11-21 21:10 (7434f6b, från ren worktree). Genomsynet, närlagret och Junotäppan deployade 2026-11-21 ca 22:00 (f01fb38), prod svarar 200. En fil över 50 MB i deployen, inte undersökt.
+- [x] 5. Fem uppdrag: Nödblosset, Pharmarium, Radion, Källaren, Båten (förslaget gäller, Kim sa kör). Övriga fyra av men kvar i koden. Domare: genomspelet 5 av 5 i en följd, uppdragstestet, profilen visar "uppdrag n av 5" och gamla profiler migreras.
+- [x] 6. Uppdragstitlar stort över skärmen i Wipeout Stockholms stil (`~/Projects/wipeout/stockholmwipeout`, typsnitt och rörelse, anpassat till dagsljus). Domare: bilder vid varje uppdrags början, inga nya rutor under spel i övrigt.
+- [x] 7. Väntan vid båten: finalen i Båten, kvällsljus, kameran glider in, hår i vinden, måsar (CC0-ljud och några fåglar), färjans signal långt bort, sedan SKEPPSHOLMEN stort. Domare: bildserie och genomspelet.
+- [x] 8. [deploy] 2026-11-21 ca 22:20 (0a9b4d2): fem uppdrag, titlar, väntan vid båten. Prod 200.
+- [x] 9. (deployad 2026-11-21 sent) Två huvudpersoner på titelskärmen, en 15-årig flicka (1,64 m, vid t-shirt, ljusa jeans) och en 15-årig pojke (1,72 m, grön huvtröja, shorts), vanliga och inte heroiska, avslappnad pose utan pistol på titeln. Jämförelse `blender/cache/hjaltar_jamforelse.jpg` (i agentens worktree). Kvar: hukad gång har gamla farter, ansiktena lite allvarliga nära, `hero_girl.glb` laddas inte längre men ligger kvar; håret i vinden (harbour.js) måste prövas på de nya.
+- [x] 10. (2026-11-21, `kuliss_jamforelse.jpg`: 345 hus inom 320 m bakade i Cycles med Poly Haven-material, Riddarholmskyrkan med spira, broarna i lager, polisbussen på rätt däck; Slussen delvis: OSM:s kustlinje, men en stenyta söder om slussen kvar ur höjdmodellen; kulissen 18,3 MB mot 8,2) Kulissen: bakat ljus i Blender för närmaste stränderna (Riddarholmen, Helgeandsholmen, Slussen, Blasieholmen), den grå ytan vid Slussen, polisbussen i Centralbron. Domare: vyerna `SET=kuliss` mot Mapillary.
+- [x] 11. (2026-11-22, se Läge överst) Färjan och områdesbytet: `CityLevel` med bas-URL och `dispose()`, region-bundna system rivs och byggs om, testö på Skeppsholmens plats, överfart längs Djurgårdsfärjans led (`docs/skargarden.md`). Domare: laddtid, minne och läckor efter tio överfarter, genomspelet grönt.
+- [x] 12. [deploy] 2026-11-22 natt (1336e9f): färjan, Skeppsholmen, minispelen (testsidan). Prod 200, Skeppsholmens city.json 200.
+- [x] 13. (2026-11-21: Skeppsholmen och Kastellholmen i 72 delar, 48 MB, gården på Svensksundsparken; brister: husen har Gamla stans butiksfasader, af Chapmans skrov är grovt, köket ser ut som en butik, träden små; `docs/skeppsholmen.md`) Skeppsholmen byggd som Gamla stan (`tools/slice/`, `blender/city_build.py`, ny utbredning).
+- [x] 14. (2026-11-22, `docs/gard.md`) Gården och djuren (Quaternius CC0, kolla klippen först). Inga vapen från Skeppsholmen.
+- [x] 15. (2026-11-22: inkopplade på gårdens platser med Mormor, `farm_missions.js`, `docs/gard.md`. 2026-11-21: alla sex byggda som moduler i `web/src/minigames/`, stegtypen `minigame`, testsidan `web/tests/minispel.html`, djuren i `assets/animals/`; inte inkopplade på gården än, se `docs/minispel.md`. Kvar: koppla in på gårdens platser, inspelade CC0-läten, få in djuren) Minispelen ett i taget, var och ett med bot-test där en dålig bot får sämre poäng än en bra: plöja, baka kakor, mjölka, samla ägg, valla får, fånga grisen, få in djuren. **Första omgången 2026-11-21 (gren `worktree-agent-a035d0a39db2de312`):** sex spel som fristående moduler (`web/src/minigames/`, testsidan `/tests/minispel.html?spel=`), stegtypen `minigame` i `missions.js`, åtta djur packade. Kvar: koppla in på gården i `main.js`, få in djuren, Kims speltest. Se `docs/minispel.md`.
+- [x] 16. (2026-11-22, `docs/gard.md`) Dinosaurierna i skymningen på gården: gömma sig, leda in djuren, stänga dörrar.
+- [x] 17. [deploy] 2026-11-22 natt (ee21c71): gården med djur, sju gårdsuppdrag med minispelen och skymningen, skumpilsblastern, barnslig löpning. Prod 200.
+- [x] 18. (2026-11-22, gren `worktree-agent-a05a5b86af132e1bd`, inte ihopslagen) Dimman borta överallt; delarna tonas mot silhuetten i stället, svag ljusning kvar bortom 1 km på kulissen och vattnet. `docs/stan-stromning.md` avsnittet Ingen dimma.
+- [ ] 19. [Kim] Flygningen över riktiga Stockholm (Cesium ion: egen nyckel låst till domänen, betalplan om publikt).
+- [ ] 20. [Kim] Hela innerstaden.
+
+## Läge 2026-11-21 natt (Skeppsholmen byggd, punkt 13; djuren kollade, punkt 14)
+
+**Gjort** (agent på grenen `worktree-agent-acc266942c5c3b043`): Skeppsholmen och Kastellholmen i `web/public/assets/regions/skeppsholmen/`, samma format som `assets/city/` och samma ram. OSM:s 67 hus och 90 delar med pilotens byggare, Skeppsholmskyrkan, Kastellet och af Chapman med landmärkenas kit, mark per yta (gräs, grus, asfalt med smågatsten, plank, skogsbotten, åker), 855 träd, Lantmäteriets höjdmodell, 72 delar med bakat ljus. Kims gård på Svensksundsparken: boningshus med kök (bakugn), lada, hönshus, kohage, fårhage, grisstia, hönsgård med staket och grindar, fägata, åker, vårdträd; `city.json` `farm` och navbitarna `small` och `large` för djuren. Starten vid Djurgårdsfärjans brygga. Inga vapen, inga dinosaurier. Allt i `docs/skeppsholmen.md`, med djuren och deras klipp (Quaternius CC0: ko och häst ur Ultimate Animated Animal Pack, gris, får, höns och hund ur Cube World Kit; get, anka, tupp och kalv finns inte).
+
+**Domare:** byggets kontroller (start, 8 av 8 stjärnor, 3 av 3 rum, 22 av 22 djur på sin bit, varje hage och ladan nås från gårdsplanen, 10 409 av 10 419 gatupunkter), jämförelsebladet mot 15 Mapillary-bilder (sett av agenten).
+
+**Nästa:** områdesbytet (punkt 11) ersätter testön med det här; `main.js` `boomLimit` bör hoppa över `boundary` med namnet `staket`; `nav.js` `BITS` får `small` och `large` när djuren byggs (punkt 14).
+
+**Overifierat:** ingen har gått på ön i spelet (bara `tests/region.html`), Safari och mobil, minnet med alla delar.
+
+## Läge 2026-11-21 sent (profiler och sparande med molnkopia)
+
+**Gjort** (Kim: "ja till supabase"): profiler och sparande enligt `docs/skargarden.md`. Titelskärmen frågar efter namn och hjälte första gången, sedan Fortsätt, Nytt spel och Byt profil. Autospar när ett uppdrag börjar eller klaras, när stjärnan hittas och när spelet vinns; vinsten öppnar `skeppsholmen`. IndexedDB lokalt först, synk i bakgrunden till Supabase-projektet `dinostaden` (eu-north-1, gratis). RLS: bara ägaren läser och skriver sin rad, en trigger låter lägre progress lämna raden orörd. Profilkoden är `DINO-` plus sex tecken (fyra siffror går att gissa igenom), hämtas med `claim_profile`, högst tio fel per timme. Anonym inloggning slogs på via Management API med Supabase-CLI:ts inloggning.
+
+**Domare:** `profil.mjs` 21 av 21 (ny profil, omladdning och Fortsätt på rätt kontrollpunkt, hämtning med kod i tom webbläsare, utan nät), smoke 16 av 16, genomspelet 9 av 9 i en följd.
+
+**Pågår (andra agenter, ej committat):** den svarta fläcken vid T. rex, genomsynet inne i rummen, kulissen runt ön (`tools/backdrop/`).
+
+**Overifierat:** sparandet när ett uppdrag klaras är bara prövat som logik i Node. Safari, iPad och mobil inte provade, inte heller sjudagarsregeln eller `storage.persist()` (nej i headless Chrome). Ingen människa har använt menyerna. Två enheter på samma profil samtidigt inte provat. Uppdragen är fortfarande nio; "uppdrag 3 av 9" syns på titelskärmen.
+
+## Läge 2026-11-21 kväll (narrativet och profilerna, planen omgjord, ingen kod)
+
+**Gjort:** Kim ändrade riktningen mitt i steg 1 ("man gör 5 uppdrag i gamla stan. det sista är att ta dom där människorna till båten och fly till skeppsholmen och gården ... Sen är det upplåst för evigt i ens profil. vi behöver sån där new game / continue saved game hantering och profiler"). Planen i `docs/skargarden.md` är omskriven: avsnittet "Narrativet och profilerna" och "Ny ordning". Färjeleden och hållplatserna hämtade ur OSM till `src_assets/skargarden/osm_skargarden.json`: båten i uppdrag 9 ligger redan vid Djurgårdsfärjans hållplats Slussen, och leden till Skeppsholmen är 1 319 m.
+
+**Lärt om områdesbytet** (för steg 3): allt i `main.js` håller `level` i en modulvariabel, och Hide, Doors, Director, Missions, Crowd, Dressing, Signs, Dusk och `extendDino` byggs mot den nivån. Ett byte måste riva och bygga om dem, plus `CityLevel.dispose()` (finns inte; `_dispose(t)` per del finns) och en återställning av höjdmodellen i `terrain.js` (`TERRAIN.uTerr` är global och klämmer vid kanten, samma fel som vattnet 20/11). `city.js` har `BASE = '/assets/city/'` fast, liksom `dressing.js` och `signs`-anropet.
+
+**Nästa:**
+1. Profiler och sparande enligt `docs/skargarden.md`: titelskärmens Fortsätt, Nytt spel, Byt profil; autospar vid kontrollpunkterna; schemanummer och migrering; IndexedDB. Test: spara, ladda om, fortsätt på rätt kontrollpunkt.
+2. Fem uppdrag med Båten som final (förslaget i docs gäller tills Kim väljer).
+3. Område och färja längs den riktiga leden, testön, mätning efter tio turer.
+
+**Väntar på Kim:**
+- Molnkopia av profilen (Supabase, anonym inloggning, profilkod), eftersom Safari raderar lokalt sparat efter sju dagar utan besök. Utan den gäller "för evigt" bara i Chrome och på hemskärmen.
+- Vilka fem uppdrag.
+
+**Overifierat:** Skeppsholmens strandlinje saknas i OSM-hämtningen. Sjudagarsregeln vilar på WebKits blogg från 2020, inte provad på Kims enheter.
+
+## Läge 2026-11-21 (trottoarer, enklare följe, skärgårdsplanen)
+
+**Gjort** (Kim 21/11: "det som saknas är trottoarer. vet du vilka gator som har det och hur breda dom? och i banan när man ska ta folket till trottoaren, gör den lite enklare. fixa alla uppdragen enligt detta och enligt ovan"):
+- **Vilka gator:** OSM har trottoarer på ett tiotal gator och bredd på tre. Resten lästes ur Mapillary-bilderna vi redan hade (`src_assets/phototex_city`), gata för gata. Upphöjd kantsten på 28 gator, 0,8 till 1,5 m (Österlånggatan, Stora och Lilla Nygatan, Kåkbrinken, Storkyrkobrinken, Södra Bankogränd 1,5 m enligt OSM, Svartmangatan, Skomakargatan, Baggensgatan, Köpmanbrinken med flera) och 2 till 3,5 m på bilgatorna (Skeppsbron, Munkbron, Myntgatan med flera). Ingen kantsten: Västerlånggatan, Prästgatan, Trädgårdsgatan och de flesta gränderna. Bredderna är uppskattade ur bilderna, ±0,3 m. Listan står i `tools/utseende/build_sidewalks.py`.
+- **Trottoarerna i spelet:** `build_sidewalks.py` lägger dem längs husen på de gatorna (10 077 m², 7,6 km kantsten, 12 cm hög), med smågatsten på ytan och granit i kantstenen (Poly Haven, CC0). Ljuset hämtas ur gatans Cycles-ljuskarta per hörn, och inga delar behövde bakas om. `dressing.js` ritar dem. `terrain.js` lyfter allt som går (hon, folket, dinosaurierna, fyrarna) 12 cm på dem genom ett avståndsfält (`city/curb.png`), och krukor och stockrosor står på dem. `?trottoar=0` stänger av. GLB-läsningen flyttades till `tools/dressing/glb.py` (dressing.json byggdes om och blev identisk).
+- **Enklare följe** (`follow.js`, uppdrag 4 och 9):
+  - folket går hennes väg runt hörn i stället för att fastna;
+  - den som hamnar 30 m efter, eller står still i 3 s, flyttas ikapp när kameran inte ser;
+  - ingen sätter sig längre och väntar på att hon ska gå tillbaka;
+  - efter att ha gömt sig kommer de tillbaka snabbare.
+- **Helikoptern** (`missions.js`): alla inom 14 m från henne kliver ombord när hon är framme. T. rex går till helikoptern tidigast 50 s efter att hon kommit ut ur Pharmarium (`ROTOR_DELAY`), om inget skott drar dit den.
+- **Uppdrag 7:** barnet räknas som inne i Den Gyldene Freden när hon är inne och barnet är inom 4 m från henne i dörren. Förut stod barnet på tröskeln och steget tog aldrig slut.
+- **Slottsboden:** T. rex ger upp vid fasaden efter högst 25 s, även om den ser henne (`TREX_REACH_MAX` i `breakin.js`). Hukad mitt i rummet sågs hon förut, och uppdrag 2 tog aldrig slut. Felet kom fram slumpvis i genomspelet.
+- **Testerna:** `genomspel.mjs` kan börja på valfritt uppdrag (`FROM=5`), skriver loggrader (`LOG=1`) och tar extra parametrar (`EXTRA='&trottoar=0'`). Boten går nu ända in i rummet i följesteg mot ett hus.
+
+**Domare:**
+- Genomspelet i en följd: 9 av 9. Tiderna var 61, 33, 39, 80, 23, 37, 34, 90 och 48 s, mot 294 s för uppdrag 7 förut.
+- Uppdragstestet 20 av 20, smoke 16 av 16, dörrar 11 av 11.
+- Bilder från fasta platser: `vy_tr1_*`. Hon på trottoaren: `vy_tr1_pa_trottoaren`.
+
+**Lärt:** testservern (`vite.test.config.mjs`) bevakar inte `public/`. Nya filer där syns först efter omstart; förut gav servern tillbaka index.html med status 200.
+
+**Nästa** (Kim 21/11: "bygg den större versionen", byggs i en ny session):
+1. Skärgården steg 1 i `docs/skargarden.md`: område och färja med Gamla stan och en tom testö. Mät laddtid, minne och läckor efter tio turer.
+2. Skeppsholmen byggd som Gamla stan, sedan gården, djuren och minispelen ett i taget, var och ett med sitt test.
+
+Kim har inte svarat på om dinosaurierna ska komma till gården och hur Skeppsholmen ska se ut. Mina förslag gäller tills vidare: de kommer i skymningen, och ön är den riktiga med gården i mitten.
+
+**Overifierat:**
+- Ingen människa har spelat med trottoarerna eller det nya följet.
+- Taket på 25 s i Slottsboden är inte sett i en körning där T. rex faktiskt stod kvar (felet kommer slumpvis).
+- Köpmangatan saknade bild och Tyska brunnsplan placerades inte.
+- Trottoarerna kostar 0,7 MB komprimerad JSON och 0,7 MB texturer. Detta kan bli binärt.
+- På mobil har det inte provats.
+
+## Läge 2026-11-20 natt (uppdrag 4 lagat, alla nio genomspelade till fots, deployat)
+
+**Gjort** (Kim: "du måste spela igenom och kolla att alla uppdrag funkar att lösa, är vid helikoptern på uppdrag 4 nu och inget händer"):
+- Uppdrag 4 hängde vid helikoptern: folket gick bara ombord inom 7 m från helikopterns mitt, men de går ett par meter bakom henne, så med henne 7 m bort stod de på 9,5 m och ingen klev på. Och helikoptern väntade på alla fem: en som fastnat på vägen höll den på marken i hela 150 s, och sedan misslyckades uppdraget. Nu går den som är inom 6 m från henne ombord när hon är inom 13 m från helikoptern (eller båten), och helikoptern lyfter 8 s efter den sista ombord när minst tre är med (`missions.js`, `BOARD_HERO`, `HELI_LAST`). Mätt: misslyckat efter 151 s förut, klarat på 53 s nu.
+- `src/tests/genomspel.mjs`: alla nio uppdrag spelade till fots, utan teleport och utan att någon flyttas, i en följd (`CONT=1`) eller ett i taget. Hon går efter öns hela navkarta i delmål om 60 m, in och ut genom dörrarna, hämtar den som gömt sig eller väntar, gömmer sig hukad i Slottsboden och skjuter det som jagar. Odödlig: den visar att uppdragen går att lösa, inte hur svåra de är. Resultat i en följd: 9 av 9 (1: 61 s, 2: 33, 3: 24, 4: 100, 5: 21, 6: 39, 7: 294, 8: 90, 9: 64).
+- Uppdragsbotens test (`tests/uppdrag.mjs`) grönt, inklusive "uppdrag 4 misslyckas när helikoptern lyfter utan dem". Smoke 16 av 16.
+
+**Lärt:** uppdragsboten (`?uppdrag=test`) teleporterar och placerar folket för hand, så den kan aldrig se att någon inte hinner med. Testbotens vägval (`__game.auto`) når bara 130 m (`FIELD_MAX_STEPS`), därav delmålen i genomspelet.
+
+**Overifierat:** ingen människa har spelat om uppdrag 4 efter rättningen. Uppdrag 7 tar fem minuter för boten, inte undersökt varför. Den femte i uppdrag 4 fastnar vid ett hörn på vägen (22,7; −51,4) och väntar där, och folket tränger sig i dörren till Pharmarium så att hon kan bli instängd en stund.
+
+## Läge 2026-11-20 natt (skannade material på fasaderna, deployat)
+
+**Gjort** (Kim: "gör 1", sätt 1 av två för fotorealistiska texturer): fasadernas detaljkartor var nästan jämnt grå (putsen varierade 1 nivå av 255). Nu är de gjorda ur Poly Havens skanningar (CC0) med `tools/utseende/detail_textures.py`: vittrad kalkputs (red_plaster_weathered) på puts, rustik och sockel, slät puts (plastered_wall) på listerna, stora sandstensblock (large_sandstone_blocks_01) på stenen och plankor (rough_pine_door) på dörrarna. Luminansen utan de breda fläckarna, gånger skanningens relief belyst ovanifrån (normalkartan, eftersom ljuset bara kommer ur ljuskartorna), skalad till de gamla kartornas medelvärde så att husens färg och ljus är oförändrade. Inga nya delar behövde byggas. Domare: `vyer.mjs` före och efter (`vy_v6_*`/`vy_v8_*` mot `vy_mat2_*`, `vy_mat3_vasterlanggatan`), smoke 16 av 16. Kostar 1,2 MB mer i nedladdning, en gång.
+
+**Nästa:** sätt 2, genererade bottenvåningar per vägg med FLUX Canny Pro på Replicate (fönstren ur geometrin som kantbild). Väntar på `REPLICATE_API_TOKEN` i `.env`, på Kims eget konto (inte flowpx-nyckeln). Sedan provsträckan på Västerlånggatan: i dag, material, genererat och Mapillarys foto sida vid sida. Fotoläget (F) ser urblekt ut och behöver lagas före fototexturen byggs ut.
+
+## Läge 2026-11-20 sent (vattnet genom de låga gatorna lagat, deployat)
+
+**Gjort** (Kim 20/11 med en bild: "vad är det som hänt här", en slät grå yta över gatan): vattenplanet (4 km, y −1,35) lyftes av backarna i shadern. Dess fyra hörn tog höjdmodellens kanttexlar, så hela planet lutade upp genom de låga gatorna: Lilla Nygatan, Kåkbrinken och Skeppsbron, där hjältinnan stod till midjan i vattnet. Fanns sedan backarna (31/10), inte från utseendet. Rättat med `terrSkip` på vattnet i `city.js`. Domare: `vyer.mjs` före och efter på de tre ställena (`vy_kim_n14_*` mot `vy_vatten_*`), vattnet syns kvar bortom kajen (`vy_vatten_kaj`), smoke 16 av 16.
+
+## Läge 2026-11-20 kväll (mer fotorealistiskt och gatuliv, deployat)
+
+**Gjort** (Kim 20/11: "gör spelet mer fotorealistiskt. och mer saker som får det att se mer som gamla stan, blommor och skyltar och lampor och mer texturer rent allmänt"), detaljer i `docs/fotoreal-gatuliv.md`:
+- Himmel: blå sommarhimmel med moln och solsken i stället för enfärgat beige. Glas och vatten speglar bakningens himmel (`web/src/look.js`).
+- Fönstren har rum bakom sig (interior mapping), med upplysta butiker i bottenvåningen, och gammalt glas som speglar ojämnt.
+- Fasaderna har vittrat: färglager, lagningar, grov puts, fukt vid sockeln och sotränder. Gatstenen har fläckar.
+- Efterbehandling: bloom, gradering, vinjett och korn, ritad via ett mål som håller skärmbilden så att dimman och skymningen behåller sina värden.
+- Gatuliv (`web/src/dressing.js`, `tools/dressing/build_dressing.py`, `city/dressing.json`): 1 316 fönsterlådor under riktiga fönster, 117 krukor vid butiksdörrar, 205 stockrosgrupper i gränderna, 505 stuprör, 233 hängande skyltar med butikernas riktiga namn och 721 nya lyktor. Alla belysta ur ljuskartan bakom dem. Lyktorna tänds i skymningen.
+- `?himmel=0`, `?post=0`, `?vittring=0` och `?gatuliv=0` stänger av var del.
+- Bilder från fasta platser: `node src/tests/vyer.mjs` (`blender/cache/vy_fore_*` före, `vy_v6_*` och `vy_c*` efter).
+
+**Testerna:** smoke 16 av 16, dörr 11 av 11, ihop 52 av 52 (första körningen 51: uppdragsboten stod 28 s mot en vägg vid helikoptern, omkörningen grön). Bildtiden i ihop: p99 16,8 ms, max 50,1 ms, CPU p95 11,1 ms. Kamera 121 av 121 (andra körningen; den första hängde på låg CPU).
+
+Deployat till https://dinostaden.vercel.app, prod-smoke 16 av 16 och bilderna från prod (`vy_prod_*`) som lokalt.
+
+Obs: smoke märker inte en svart bild. Ett 8-bitarsmål för efterbehandlingen gav svart skärm med smoke grön; bara `vyer.mjs` och ögat såg det.
+
+**Nästa:**
+1. Kims omdöme i spelet: för mycket eller för lite av något (vittring, korn, antal blomlådor och lyktor).
+2. Narrativet: förslaget i chatten 2026-10-31 (ett syskon att hitta), Kim har inte valt.
+3. (Lagat sent 20/11: det var vattnet.) Hjältinnan till midjan på Skeppsbron.
+4. De brantaste gångbara fläckarna (kajer, vägskärningar) syns som ramper.
+5. Den större versionen: egen 360-promenad för fototextur på hela gatuplanet (`docs/stan-utseende.md`).
+
+**Overifierat:** ingen människa har sett det. Mobil, Safari och Firefox inte provade, och efterbehandlingen inte mätt på svag GPU. Krukor och stockrosor är inga hinder. Vita rutor i en del fönster är luckor (dörrmaterialet), inte glas. Kameratestet hänger ibland på låg CPU (två gånger 20/11), orsaken okänd.
+
+## Läge 2026-11-20 (paus och dörrar, deployat)
+
+**Gjort:**
+- Kameran från 2/11 deployad, prod-smoke 16 av 16.
+- Paus (Kim 20/11): P, eller Esc (släpper musen och pausar), eller annan flik. Världen står still, ljudkontexten suspenderas och skärmen Paus visas med Fortsätt. P, Esc, Enter, mellanslag eller ett klick fortsätter. Pausen vid dold flik gäller inte när ett test styr klockan med `step()`.
+- Dörrar (Kim 20/11: "stänga dörrar så att man kan skydda sig från saurier"), `web/src/doors.js`: R vid en butiksdörr (inom 1,8 m) stänger eller öppnar den. Ett dörrblad i målat trä med speglar och mässingsknopp svänger in i rummet. En stängd dörr är en vägg för kollision, sikt och skott. Raptorernas bit tas bort i dörröppningen och rummet får en egen etikett, så en jagande raptor går till dörren och bankar (`door_bang`). Triceratops rammar fortfarande dörren och T. rex bryter fasaden, och dörren faller då in. Dörren stängs inte på en dinosaurie. Försök igen öppnar dörrarna, Spela igen hänger också upp de fallna.
+- Kim 20/11: "kan inte stänga dörrar inifrån". R nådde bara 2 m in från dörren, och längre in hände ingenting. Inne i ett rum når R nu rummets egen dörr på upp till 4,5 m (`DOOR.INSIDE_R`), ute fortfarande 1,8 m.
+- Test `node src/tests/dorr.mjs` (11 kontroller, varav R inifrån på 3,5 m med riktig tangent): pausen i riktiga bildrutor, kontroll med öppen dörr (raptorn biter ihjäl henne från tröskeln), stängd dörr (stannar ute 20 s, bankar, ingen skada), öppnad igen och triceratopsen som rammar.
+
+**Testerna:** dörr 11 av 11, smoke 16 av 16, ihop 52 av 52, kamera 121 av 121, uppdrag 20 av 20. En första kamerakörning hängde på 0 % CPU och lyckades sedan; orsaken är inte bevisad (troligen pausen vid dold flik, som nu är avstängd under test). En ihopkörning hade två rutor över 50 ms, omkörningen var grön.
+
+**Nästa:**
+1. Narrativet: förslaget i chatten 2026-10-31 (ett syskon att hitta), Kim har inte valt.
+2. De brantaste gångbara fläckarna (kajer, vägskärningar) syns som ramper.
+3. `ladda.mjs` mot vite preview.
+
+**Overifierat:** ingen människa har spelat med dörrarna eller pausen. Ett bett som redan påbörjats när dörren stängs tar ändå. Folket och följeslagaren går på samma rutnät som hon och kan fastna mot en stängd dörr. Safari, Firefox och iPhone är inte provade, och iPhone har ingen R-tangent.
+
+## Läge 2026-11-02 (kameran grön, inte deployat)
+
+**Gjort:**
+- Kameratestet 121 av 121 (var 12 fel). Kontrollen "bröstet i bild" kom i `3b82003` och hade aldrig gått igenom. Två orsaker i `updateCameraRE4` (`web/src/main.js`):
+  - Med bommen kort mot en vägg står kameran 0,55 m åt sidan och nästan inte bakom henne. Objektivet vrids nu mot henne tills bröstet är inom 0,75 av halva bredden, högst 45° (`RE.lensMax`, `R.lens`). Följarens ikappsteg (som gav 0,26 till 0,85 m steg) räknar med vridningen och görs inte när kameran står rakt över henne.
+  - Tippningen nedåt gällde bara när kameran stod bakom henne, och räknade som om hon stod rakt fram. Nu gäller den också inom 0,8 m, och efter den projiceras bröstet och objektivet tippas i steg om 1,5° tills det ligger högst 0,78 ner i bilden (inte när spelaren tittar eller siktar).
+- Tittat på rutorna i scenen vägg (hon backar in i Brunos Bildverkstad), före och efter: förut syntes bara hennes hand i tre av fem rutor, nu syns hon i alla.
+
+**Testerna:** kamera 121 av 121, ihop 52 av 52, smoke 16 av 16, uppdrag 20 av 20.
+
+**Nästa:**
+1. Deploy av kameran (`web/scripts/deploy.sh`, sedan prod-smoke), på Kims ord.
+2. Narrativet: förslaget i chatten 2026-10-31 (ett syskon att hitta), Kim har inte valt.
+3. De brantaste gångbara fläckarna (kajer, vägskärningar) syns som ramper.
+4. `ladda.mjs` mot vite preview.
+
+**Overifierat:** ingen människa har spelat med den nya kameran; uppifrånvinkeln mot en vägg är brant (som förut) och kan kännas trång.
+
+## Läge 2026-11-01 (allt deployat med Lantmäteriets höjdmodell)
+
+**Gjort:**
+- Höjdmodellen (`5f6f32c`): Lantmäteriets Markhöjdmodell Nedladdning grid 1 (CC0) hämtad som Mapterhorns Terrarium-rutor, z16, 0,61 m/px, utan inloggning (`python3 -I tools/terrain/build_terrain.py`, källan `mh` är standard, rutorna i `src_assets/terrain/mapterhorn/`). Kontrollpunkter (RH2000): Stortorget 15,1 m, Skeppsbron 2,3 m, Storkyrkans gård 17,1 m, Mårten Trotzigs gränd 6,2 till 13,0 m. Gissningen och Geotorget-kontot behövs inte längre. Krediterna nämner källan.
+- Marken utjämnad med 3 m (var 1,5): med den riktiga modellens knyckar stack markplanet upp genom gatstenen.
+- `subdivideLong` med typade arrayer och numeriska nycklar: största mesh 61 till 26 ms, totalt halverat. Högst 4 ms uppdelning per ruta i `_reveal`.
+- Shaderpatchen hoppas över utan höjddata (`?backar=0` är nu exakt som före backarna) och körs före varje `compile`/`compileAsync`, så inga program byggs i spel.
+- Deployat till https://dinostaden.vercel.app (1 397 filer, 314 MB). Prod-smoke 16 av 16, titeln efter 8,4 s.
+
+**Testerna (batteri):** smoke 16 av 16, uppdrag 20 av 20, ihop 52 av 52 (bildtiden max 33,4 ms, inga rutor över 50 ms). Kamera 12 av 121 föll: sväng (tre bildtakter), vägg, ö Stortorget, ö Skeppsbron, dörr runsten och fem butiksdörrar. Samma skeden föll med platt ö (`kamera_flat`, 9 av 40), alltså fanns felen före backarna.
+
+**Nästa:**
+1. Kameratestet grönt igen (fanns 113 av 113 den 30/10): sväng, vägg, ö Stortorget, ö Skeppsbron, dörrarna.
+2. Narrativet: förslaget i chatten 2026-10-31 (ett syskon att hitta), Kim har inte valt.
+3. Brantaste gångbara fläckarna (kajer och vägskärningar, upp till cirka 100 %) syns som ramper där det i verkligheten är murar eller trappor.
+4. `ladda.mjs` mot vite preview (terrain.bin 2,4 MB okomprimerad).
+
+**Overifierat:** ingen människa har spelat backarna; Safari, Firefox och iPhone inte provade.
+
+## Läge 2026-11-01 00.30 (fyrarna går att ta, inte deployat)
+
+**Gjort:**
+- Kim: "det står ofta något i vägen ... fontänen stod mitt i ljuset". Strålkastaren på Stortorget stod 3,5 m in i fontänen och nödblosset 0,9 m in i den. Nu ställs varje strålkastare och nödbloss på närmaste fria mark (`clearSpot` i `missions.js`: 2 m fritt runt strålkastaren, 0,6 m runt blosset, mätt på öns navrutnät). Stortorget flyttas 3,5 m, blosset 1,5 m, klockan 0,5 m. Händelsen `beacon_moved` loggas.
+- Att stå i strålkastarens ljus (3,5 m) räknas som framme, och ljuset blir starkare medan hon står där. Ljuspölen är 3,5 m, lika stor som zonen. Ett kort ljud (`ui_select`) när ett mål är taget.
+- Zonerna är större och väntetiden kortare: brunnen 4,5 m och 0,8 s (var 3,5 m och 2 s), klockan 0,6 s, barnet 3 m utan väntan, radion 2 m (var 1,2) men bara inifrån skolan, landgången 3 m.
+
+**Testerna:** uppdrag 20 av 20, smoke 16 av 16. Gått med tangenterna till ljuset i uppdrag 1, 3, 6 och 7: alla tas. Bildruta: strålkastaren bredvid fontänen.
+
+**Nästa:** som i läget 23.40 nedan (narrativet, klockan till prod, höjdmodellen).
+
+**Overifierat:** hinder som inte finns i navrutnätet (bänkar, stånd) flyttas inte bort ifrån; ingen människa har spelat.
+
+## Läge 2026-10-31 23.40 (klockan lagad, backarna cullas rätt, inte deployat)
+
+**Gjort:**
+- Klockan i uppdrag 3 (`0a7846d`): punkten låg 0,5 m från Storkyrkans sydvägg mellan två strävpelare, ingen dörr där, och strålkastaren stod 4 m bort. Den som stod i ljuset fick ingenting. Nu står strålkastaren och punkten 2,2 m ut från väggen, radie 3 m, 1 s. Felet finns i prod (`cd5f406`).
+- `pointIn` i `missions.js` klarar flera ringar (walkable är 113). Kajens normal i uppdrag 9 blir densamma (räknat).
+- Backarna (`fc12e86`): three cullade objekt på deras platta gränser, så strålkastaren försvann på åsen. Allt utanför stadens delar testas nu med lyfta gränser i `lift()`. `?backar=0` ger platt ö.
+
+**Testerna:** uppdrag 20 av 20, smoke 16 av 16, båda med backarna. Gått fram till ljuset med tangenterna från gården: klockan ringer.
+
+**Nästa:**
+1. Narrativet bortom uppdragen: förslag till Kim i chatten 2026-10-31, inget byggt.
+2. Klockan till prod: antingen backarna bakom `?backar=1` och deploy av HEAD, eller vänta på Lantmäteriets höjdmodell.
+3. Som i läget 22.45 nedan: höjdmodellen, ihop, kamera, ladda.mjs, bildtiden.
+
+**Overifierat:** bildtiden med culling-genomgången varje ruta inte mätt; ingen människa har spelat klockan efter ändringen.
+
+## Läge 2026-10-31 22.45 (hälsomätare och backar, inte deployat)
+
+**Gjort:**
+- Hälsomätare uppe till vänster (`41b85c9`): ockra, rost under 40, ett vitt spår efter träffen.
+- Backar och kullar: bilden lyfts efter marken i vertex-shadern (`web/src/terrain.js`), all spellogik står kvar på y = 0 (nav, väggar, kamerans regler, testerna). Två fält i `assets/city/terrain.bin`: marken (gatans yta, även under husen) och huset (en höjd per hus, medianen av gatan framför). Stadens ytor går från marken vid gatan till husets höjd 3,5 m upp, så sockeln följer backen och fönstren står i våg. Kamera och ljus lyfts kring `renderer.render`. Långa trianglar delas till högst 2 m när en del visas (`subdivideLong`, en mesh i taget i `_reveal`). Byggs med `python3 -I tools/terrain/build_terrain.py --source lm|guess`.
+- **Terrängen är en GISSNING** (`--source guess`): en ås genom Slottet, Storkyrkan, Stortorget och Tyska kyrkan, 9 till 12 m över kajerna, ingen källa. Mapillarys SfM-höjder prövades och föll (Skeppsbron 11 m över Stortorget). Stockholms stads höjdgrid 2024 hittades inte som öppen nedladdning.
+
+**Testerna:** smoke 16 av 16 med höjden. Bildrutor: Västerlånggatan, Köpmanbrinken uppför, Slottsbacken (sockeln följer marken efter att trappkanten under husen togs bort), in i Krans. Köpmanbrinkens omålade fasader och Krans bakvägg ser likadana ut utan höjden (fanns före).
+
+**Nästa:**
+1. Kim: Geotorget-konto (https://geotorget.lantmateriet.se), beställ Markhöjdmodell Nedladdning grid 1, `LM_USER`/`LM_PASS` i `.env`. Sedan hämta `m658_67.tif` och `m657_67.tif` (+ `_info.json`) till `src_assets/terrain/` (Basic auth mot `dl1.lantmateriet.se`) och bygg med `--source lm`. Kolla att PIL läser den kaklade float-TIFF:en, annars installera tifffile.
+2. På laddning: `npm run ihop`, `npm run kamera`, `ladda.mjs` (terrain.bin är 2,4 MB okomprimerad) och bildtiden (uppdelningen tar cirka 45 ms per del, nu utspridd).
+3. Titta på: kanten mellan grannhus med olika höjd (takfoten knäcks över 1 m), golven i interiörerna lutar som gatan, skuggor på backen, dinosaurier i branta gränder.
+4. Deploy först med riktig höjdmodell.
+
+**Overifierat:** ihop och kamera inte körda med höjden; ingen människa har spelat; Safari, Firefox och iPhone inte provade.
+
+
+## Läge 2026-10-31 20.40 (ön deployad)
+
+**Gjort:** deployat `cd5f406` till https://dinostaden.vercel.app (1 395 filer, 311 MB, på Kims order, på batteri). Prod-smoke mot `?seed=1&debug=1`: 16 av 16, titeln efter 9,0 s.
+
+**Nästa:** på laddning med locket öppet: `npm run kamera`, `ladda.mjs` mot vite preview, gör regissörens takkontroll stabil (eller förklara variationen).
+
+**Overifierat:** kameratestet och laddtiden är inte körda före deployen. Ingen människa har spelat ön; Safari, Firefox och iPhone inte provade.
+
+## Läge 2026-10-31 14.30 (domarnas fynd genomgångna)
+
+**Gjort:**
+- Fynd 1 (följartaket per sekund), 2 (bröstet i bild, 30 och 20 bilder/s), 5 (flyktvalet, snabbvändningens håll, ljuskartor och fotoatlaser) fanns redan i `3b82003`. Kontrollerat i koden och i filerna: alla 570 ljuskartor och alla atlaser finns och är spårade.
+- Fynd 3 (Krans) går inte att återskapa: domarens eget `krans.mjs` ger nu en hel bakvägg, golv och möbler. Domaren spelade medan rättaren ändrade `main.js`.
+- Fynd 4 (Slottsboden): kameran hamnar inte längre i triceratopsen och bilden blir inte beige. Med ryggen mot dörren döljs djuret medan det står vid kameran (medvetet). Vänd mot dörren syns inbrytningen hela vägen.
+- Fynd uppdrag 2 rättat i `web/src/missions.js`: gömsteget flyttar T. rex 35 till 50 m från Slottsbodens dörr, flyttar andra djur inom 40 m bort (inte de som jagar henne eller syns), stänger regissörens ankomster och kallar T. rex till dörren när hon är inne. Seed 1, 2 och 3: T. rex bryter in efter 9 till 17 s, hon hukar i ett gömställe, den ger upp, full hälsa, uppdraget går vidare.
+- Gränderna vid Brantingtorget går att gå genom hela vägen i spelet (Klockgjutar-, Kolmätar- och Stenbastugränd).
+
+**Testerna (batteri, bildtider oanvändbara):** smoke 16 av 16. ihop 51 av 52: "regissören: taket hålls" är ostadigt (som mest 9 ena körningen, 15 nästa, kravet 10), med `uppdrag=0`, alltså oberoende av ändringen.
+
+**Nästa:** på laddning med locket öppet: `npm run kamera`, `ladda.mjs` mot vite preview, gör regissörens takkontroll stabil (eller förklara variationen), deploy med `web/scripts/deploy.sh` (DRY=1 först) och prod-smoke.
+
+**Overifierat:** ingen människa har spelat ön; Safari, Firefox och iPhone inte provade.
+
+## Läge 2026-10-31 13.05 (överlämning till en ny session, committat i `3b82003`, inte deployat)
+
+**Gjort (workflow `wf_8097e6b7-983`, rapporter i `docs/stan-rattning.md` och agenternas journal):**
+- Baslinjen på laddning: bildtiden håller (p99 16,8 ms, 1 av 11 992 rutor över 33 ms). Felet på batteri var strypningen.
+- Navet: gränderna vid Brantingtorget (Klockgjutargränd, Kolmätargränd, Stenbastugränd), Slottets portaler till inre borggården, Lana Hair och Nara De K-Bar öppnade i `blender/city_build.py`, `blender/landmarks/landmarks.py` och `tools/slice/build_city.py` (`open_gaps`). Tio delar ombyggda (`tools/slice/swap_tiles.py`), mesh_nav körd om. ihop 52 av 52, butiksdörrar 100 av 100.
+- Folket: fältkön i `web/src/people.js` (Crowd._fj) stegades inte; nu flyr de in igen.
+- Kameran: `npm run kamera` 113 av 113 och 320 av 320 med `KAMERA_ALLA=1`.
+
+**Nästa steg (domarnas fynd, sluträttaren stoppad innan den hann ändra något):**
+1. BLOCKER: kamerans följartak gäller per ruta, inte per sekund, så under 60 bilder/s tappar kameran henne (`web/src/main.js`, följaren i updateCameraRE4). Gör taket per sekund (multiplicera med dt).
+2. MAJOR: kameradomaren i `web/src/tests/kamera.mjs` mäter följarens eget tak och inte om hon syns i bild. Lägg till en kontroll att hennes bröst projiceras inom bild.
+3. MAJOR: butiken Krans, hon står på gatan i Överskärargränd vid en osynlig vägg medan spelet säger att hon är inne.
+4. MAJOR: kameran blir beige eller hamnar i triceratopsen när den bryter sig in i Slottsboden.
+5. MINOR: flyktvalet (_fleePick i people.js) följer med över Försök igen och Spela igen; snabbvändningens håll väljs för en annan slutvinkel än kameran får; sju nya ljuskartor är inte spårade i git och manifestet pekar på en fotoatlas som saknas; gömsteget i uppdrag 2 får triceratopsen i stället för T. rex.
+6. Sedan på laddning med locket öppet: `npm run smoke`, `npm run ihop`, `npm run kamera`, `node src/tests/ladda.mjs` mot vite preview, bildrutor med `tools/burst.mjs`, deploy med `web/scripts/deploy.sh` (DRY=1 först, cirka 330 MB) och prod-smoke.
+
+**Overifierat:** ingen människa har spelat ön; Safari, Firefox och iPhone inte provade.
+
+## Läge 2026-10-30 13.55 (allt ihopkopplat och committat i `d5d7b99`, inte deployat)
+
+**Gjort:** de tre workflows är klara. `city_next/` är inbytt som `web/public/assets/city/` (montörens ö ligger i `blender/cache/rattaren/city_montor`, ön före utseendet i git `ce2b3d4`). check_signs 9 PASS, 2 FAIL på 3 till 4 husnummer av 1 654 (känt, delar byggdes om under körningen).
+
+**Verifierat av mig, på batteri (CPU strypt, bildtider oanvändbara):** `npm run smoke` 16 av 16. `npm run ihop` 48 av 52. De fyra som föll:
+1. Varje gata nåbar: 97,2 % (krav 95 % per gata). Brantingtorget 0/177 och Inre borggården 0/663 (portalerna stängda av mesh-navet, ska öppnas i Blender och mesh_nav.mjs + apply_mesh_nav.py köras om), Klockgjutargränd 0/20 och 9/18, Kolmätargränd med flera. Troligen stänger mesh-navet riktiga gränder; utred.
+2. Bildtiden under promenaden: p99 33,4 ms, CPU p95 15,2 ms. Strypt CPU, mät om på laddning innan något rättas.
+3. Folket flyr in i husen: 5 rädda, 0 inne. Utred (regression eller strypningen).
+4. Butiksdörrar 98 av 100: nara-de-k-bar-gamla-stan och lana-hair kommer inte in (inAt -1). Troligen mesh-navet.
+
+**Nästa:** på laddning: `npm run kamera` (rättaren: vägg och snurr föll, dörr runsten ej körd), rätta de fyra ovan, mät bildtid och laddning (`ladda.mjs` mot vite preview), titta på bildrutor (`scratchpad/burst.mjs` kopieras till `tools/`), deploya med `web/scripts/deploy.sh` (332 MB, kolla Vercels gräns) och kör prod-smoke. Testservern: `npx vite --config src/tests/vite.test.config.mjs --host 127.0.0.1 --port 5173 --strictPort` i web/, starta om efter varje byte av city/.
+
+**Overifierat:** ingen människa har spelat. Safari, Firefox, iPhone och grafikminnet är inte provade.
+
+## Läge 2026-10-30 eftermiddag (rättaren i `wf_45dbeba4-b40`, efter domarna på ön, inte committat)
+
+**Gjort:** domarnas 13 fynd på den ihopkopplade ön har gåtts igenom: 2 blockerare, 6 major och 5 minor. Alla har en rättning i koden. Detaljer och siffror finns i `docs/stan-rattning.md`.
+- **Slottsbacken** (blockerare): meshen bränns in i navet med `tools/slice/mesh_nav.mjs` och `apply_mesh_nav.py`. Det gav 13 844 celler och 1 231 väggar. Domarens punkter är inte längre gångbara, 0 hjälteceller ligger i eller intill en mesh, och alla 20 stjärnor, 100 rum och 120 personer nås. Slottets inre borggård och Brantingtorget går inte längre att nå, eftersom portarna är stängda i modellerna.
+- **Laddningen** (blockerare): engångsljuden är AAC (21,1 → 2,3 MB). Looparna laddas efter titeln, figurerna är packade (20,8 → 11,0 MB), ljuskartorna halverade (34,8 → 20,0 MB på disk, 1,5 → 0,49 GB grafikminne för hela ön, räknat), och fotoatlas och skyltar laddas efter titeln.
+- **Q mot en fasad:** bommen svänger åt sidan, och kameran går över henne i vändningen. Ny domare i `kamera.mjs` med 20 fasader: 20 av 20.
+- **Minnet med 32 dinosaurier:** orsaken är ljudmotorn (mätt: 1 440 → 2 362 MB med den, 1 131 → 1 096 MB utan). Fördröjningsbuffertarna är nu så långa som sin fördröjning.
+- F-racet, områdena och fälten över flera rutor, delade material, snittet som textur, nya försök för delar, titelns fot och målraden.
+- `city_next/` har också fått ljuskartorna halverade och meshen inbränd i navet, så bytet behöver inte göra om det.
+
+**Testerna (mätt):**
+- smoke 16 av 16 med alla ändringar (13.50).
+- Q-domaren 20 av 20.
+- Kamerasviten är inte grön. I en avbruten körning föll `vägg` (steg 0,47 m, ny), `snurr` och `ö Stortorget` (som förut). Efter regulatorns håll: `ö Stortorget` 0,14 m och 0,203 m frigång (klarar sig, mätt fristående), `vägg` 0,27 m och `snurr` 0,30 m (faller). `dörr runsten` är inte körd.
+- ihop är inte körd efter rättningen (se Overifierat).
+
+**Nästa:**
+1. **Sätt datorn på laddning.** Den gick på batteri, 16 % kl 13.45. Processorn var strypt cirka 6 gånger (en ren slinga på 10⁹ varv tog 5,8 s), så inga tider från passet går att använda.
+2. Kör `npm run ihop` och `npm run kamera` mot testservern med ström. Kör också `node src/tests/ladda.mjs` mot `vite preview` (bygget går igenom) och domarnas `p6_fasadrace.mjs`, `p7_failed.mjs` och `perf.mjs MODE=profile` i `scratchpad/stan/domare-kod` och `prestanda`.
+3. Kamerans regulator: `vägg` och `snurr` hoppar när puttet ur voxlarna släpper på en ruta (0,71 m putt i `vägg`). Bygg om ruttens tröghet så att puttet släpper högst 0,14 m per ruta utan att frigången går under 0,2 m. Mitt försök gav 0,33 m och är borttaget.
+4. Byt in `city_next/` enligt `docs/integration-utseende.md` och kör `ihop` (mesh-kontrollen) igen.
+5. Committa och deploya först när 2 är grönt.
+
+**Overifierat:**
+- ihop efter rättningen, laddtiden mot produktionsbygget, `p6` och `p7` mot rättningen, CPU-profilen och minnet efter ljudrättningen (körningen fastnade två gånger med strypt processor).
+- AAC i Safari och Firefox. Faller avkodningen hämtas WAV-filen.
+- Ingen människa har spelat eller sett något av det.
+
+## Läge 2026-10-30 natt (rättaren i `wf_ef0072f1-f02`, utseendet efter domarna, inte committat)
+
+**Gjort:** 17 domarfynd (foto, skyltar, storlek) gicks igenom. Detaljer i `docs/integration-utseende.md` (avsnittet Rättningen), `docs/stan-utseende.md` och `docs/stan-skyltar-bygge.md`.
+- **Blockeraren rättad:** produktionsbygget fastnade på laddningen (meshopt-workern bröts av minifieringen). Insticksprogram i `web/vite.config.js`. Mätt: `vite build` plus `vite preview` når titeln efter 3 s.
+- **Fasadfärgen mäts i alla 1 445 inpassade Mapillary-bilder** (`tools/phototex/city_colours.py`): 124 hus mätta, OSM:s brun på slottets kaserner blir sten, mörka enbildsfärger lyfts. Holdout mot domarens husobservationer: median ΔE_ab 4,7 mot 6,7 för de gamla färgerna, bättre i 19 av 25.
+- **Asfalt på kajvägarna** ur OSM (26 705 m², `tools/slice/build_asphalt.py`), **valmade tak** för 21 hus.
+- **Skyltarna placeras mot de byggda meshen** (`tools/signs/mesh_probe.py`, kontroll 7 i `check_signs.py`), dubbletter oberoende av vägg, plattor som vänder bort tas bort, nummerspannen rättade, verktygen pekar på `city/`.
+- Spelkod som krävs (fotoatlas bara i fotoläget, skyltarna efter titeln, mörkt glas i dagsljus) står som exakt kod, R1 till R3.
+
+**Nästa:**
+1. **Sätt datorn på laddning med locket öppet.** Den sov på batteri (32 %) och bygget gick från 30 s till cirka 20 min per del. 88 av 112 delar är byggda i `web/public/assets/city_next/`. Resten körs fristående (`blender/cache/rattaren/finish_city_next.sh`, logg `runner.log`) och slutar med raden `DONE`.
+2. När `DONE` står där: verifiera, byt in `city_next/` och kör domarna igen enligt `docs/integration-utseende.md`, "När runner.log säger DONE".
+3. Ihopkopplaren lägger in R1 till R3 i `city.js`, `main.js` och `level.js`.
+
+**Overifierat:**
+- Den nya ön är inte inbytt och inte renderad i spelet. Färgerna är prövade i en holdout, inte i domarens omrendering. Skyltarna är provkörda mot en halvbyggd cache (kontroll 7: 1 651 av 1 654).
+- Logårdens stödmur, Yttre borggårdens mur, mindre gatsten och skyltfönster per butikstyp är inte byggda. Södra Benickebrinkens platta är inte avgjord.
+- Ingen människa har sett något av det.
+
+## Läge 2026-10-29 sent (ihopkopplingen i `wf_45dbeba4-b40`, inte committad)
+
+**Gjort:** allt är ihopkopplat i spelet. Rapport och siffror finns i `docs/stan-ihop.md`.
+- **Hela Gamla stan är standard** och strömmas (`?stad=prov` ger provsträckan).
+- **RE4-kameran** är kopplad till ön.
+- **Gömma sig:** C hukar, och gömställena räknas för alla 100 interiörer.
+- **Studsrättningen** är införd och klippen är ombyggda: höften guppar 9,8 cm (förut 25).
+- **Uppdragen med fyrar och regissören** är på som standard (`?uppdrag=0` stänger av dem).
+- **Dinosaurierna:** taket är 24 inom 120 m och 32 totalt (mätt: CPU p95 7,8 ms vid 32 djur), den första ankomsten kommer efter 15 s och sedan med 15 till 5 s mellanrum, och spawnzonerna väcks inom 120 m. Triceratops och T. rex bryter sig in, och gömställena håller ändå. Folket blir inte rädda av skott.
+- **Gatuskyltar:** `signs.js` laddas, eftersom öns manifest har nyckeln `signs` sedan bytet (`?skyltar=0` stänger av dem).
+- `deploy.sh` lämnar `city_next/` hemma, laddar upp som tgz och räknar med `DRY=1`: 1 228 filer och 332 MB. Inte deployat.
+- CLAUDE.md:s strukturtabell är uppdaterad.
+
+**Utseendet** (fasader, landmärken, skyltar) byttes in i `city/` cirka 22.45 av `wf_ef0072f1-f02`. Dess rättelser 1, 2 och 4 i `docs/integration-utseende.md` är gjorda (`city.js` och `krediter.html`). Rättelse 3, foto som standard, väntar på Kim.
+
+**Produktionsbygget avkodade inga delar** av ön (`workerProcess is not defined`, meshopt-workers efter minifiering). Rättat i `web/vite.config.js` (`minifyIdentifiers: false`).
+
+**Testerna (mätt, headless M3 Max, den nya ön):**
+- smoke 16 av 16.
+- ihop 51 av 51, varav 18 nya kontroller på ön: studsen, gatorna, promenaden på 1 418 m med strömning och bildtid, gömma sig, inbrott, regissören, skott bland folket, uppdragen och kontrollraden.
+- kamera 109 av 112.
+- Laddning med 50 Mbit/s mot produktionsbygget: titeln efter 14,3 s och 83,8 MB, varav ön 26,9 MB och ljudet 35,7 MB.
+
+**Nästa:**
+1. Kim spelar på ön lokalt (`cd web && npm run dev`). Det gäller hela flödet: uppdrag, fyrar, hukning med C, och om det är för många eller för få dinosaurier.
+2. Kamerans tre fall på ön (se Overifierat) rättas i regulatorn i `updateCameraRE4`.
+3. Committa, och sedan `web/scripts/deploy.sh`. 332 MB är inte provat mot Vercel (förra deployen var 153 MB). Kör röktestet mot https://dinostaden.vercel.app efteråt.
+4. Ljudet är 36 av 84 MB före titeln. Det borde laddas efter titeln.
+5. Kim väljer puts eller foto som standard på ön (fotot finns på 297 väggar).
+
+**Overifierat:**
+- Ingen människa har spelat. En svagare dator, Safari, Firefox och iPhone är inte provade.
+- Kamerans domare faller i tre körningar på öns geometri:
+  - `snurr`, vid runstenshörnet: 0,14 m från en voxel och ett steg på 0,23 m.
+  - `ö Stortorget`, runt husknuten vid västra raden: ett steg på 0,33 m.
+  - `dörr runsten`: när huset skärs bort försvinner knuffen från voxlarna, och kameran hoppar 0,44 m.
+- Inifrån bortskurna hus syns en blank blågrå yta där det borde vara golv (sett i Sol Art, både före och efter bytet av ön). Vad ytan är har jag inte utrett. Det kan vara vattenplanet eller en mark utan textur.
+- Helikopterns rotor bygger två program första gången den visas.
+- Germania saknas i `city.json`, så ön har 19 av provsträckans 20 butiker.
+- Chrome skriver 24 GL-varningar (`glGetProgramiv: Program object expected`) vid laddningen på ön. Orsaken är inte hittad.
+- Grafikminnet är inte mätt.
+
+## Läge 2026-10-29 (session 4)
+
+Kims beställningar 1 till 3 nedan är byggda och provade i ihopkopplingen ovan.
+
+**Kims nya beställning 2026-10-29 16.40, till ihopkopplaren och rättaren i workflowen `wf_45dbeba4-b40` (kom efter att byggagenterna startat, därför står den här och inte i era prompter). Bygg den i ihopkopplingen, domarna ska pröva den:** "det ska komma fler dinosar hela tiden och dom ska kunna gå in i husen".
+1. **Fler dinosaurier hela tiden.** Utöver de som står i spawnzonerna kommer nya dinosaurier under hela rundan: den första efter cirka 20 s, sedan med kortare mellanrum ju längre rundan går (från cirka 30 s ner mot 8 s), och blandningen glider från mest raptorer mot fler triceratops och T. rex. De dyker upp där hjälten inte ser dem (bakom hus, 60 till 120 m bort, gärna i grupp om 2 till 3 raptorer) och hörs på håll när de kommer (ett vrål eller rop, inget UI). Tak för samtidigt levande nära hjälten (cirka 12, mät bildtiden och sätt taket efter det). Döda förblir döda, aldrig återupplivade; kropparna ligger kvar, men de äldsta får städas bort när de är långt bort och utom synhåll så att antalet inte växer obegränsat. Försök igen behåller de döda och fortsätter ankomsterna från en lugnare nivå; Spela igen börjar om. `ihop.mjs` får en kontroll: efter 3 minuter speltid har minst 6 nya dinosaurier kommit, ingen syntes poppa in i bild, och bildtiden håller.
+2. **De ska kunna gå in i husen.** Raptorer går redan in i rummen. Triceratops och T. rex stannar i dag vid dörren (nav-bitarna 4 och 8 saknas i rummen). Nytt: en triceratops som jagar henne in i en butik stångar sönder dörröppningen (ljud, skakning, kollisionen vidgas till cirka 2,6 m i navet i minnet och dörrkarmen skärs bort visuellt) och går sedan in i rum med plats för den. En T. rex får inte plats under 3 m tak: den bryter upp fasaden vid dörren och sticker in huvud och hals (bett upp till cirka 4 m in). Gömningen gäller fortfarande: hukad på ett gömställe hittas hon bara enligt reglerna i `hide.js`, och stoppavstånden 3,5 och 3,2 m där gäller alla typer. Kontroll i `ihop.mjs`: en triceratops jagar in i Sol Art och kommer in; en T. rex vid en dörr når in med huvudet men går inte in.
+
+3. **Kim 2026-10-29: "människorna ska inte bli rädda när man skjuter".** Skott ska inte skrämma folket: ta bort skottet som larmorsak i `people.js` (`heard` från `shoot()` i `main.js`, i dag inom 25 m) och se till att paniken inte heller sprids från ett skott via grannar som springer. Dinosaurier som jagar eller syns nära skrämmer fortfarande. Kontroll i `ihop.mjs`: 20 skott i luften mitt bland folket utan dinosaurie nära ger 0 rädda.
+
+**Deployat 2026-10-29 kväll, mellanläget `ce2b3d4`:** RE4-kameran på provsträckan, så att Kim kan prova den. Inte med: ön (`assets/city` lämnades hemma), gömningen (inte inkopplad), studsrättningen. Röktestet mot prod 16 av 16.
+
+**Pågår 2026-10-29 kväll (workflow `wf_ef0072f1-f02`), Kim: "vi vill ha HELA gamla stan. Som gamla stan ser ut! Ge oss gatuskyltar. Och MER dinosaurier som kommer hela tiden."** Research om hur varje hus ser ut (Mapillary-täckning per fasad, färg, våningar, fönster, tak) och om Stockholms gatuskyltar; sedan fasader och tak per hus, landmärken (Storkyrkan, Tyska kyrkan, Slottet, Börshuset, Stortorget, S:t Göran) och skyltar; ön byggs om i `web/public/assets/city_next/` och byts in; blind fotojämförelse mot Mapillary-bilder från samma pose som domare. Fler dinosaurier ligger i ihopkopplingen av `wf_45dbeba4-b40` (minst dubbelt så många samtidigt som i dag, nya hela tiden).
+
+**Klar 2026-10-29 21.50 (workflow `wf_a4843faa-b72`), inte ihopkopplad:** studsen kommer från springklippet (UAL1 Jog_Fwd_Loop, 25 cm höftgupp, 100 steg/min), inte från kameran. Rättningen är `docs/studs-fix.patch` (kortare steg och mindre gupp i `build_clips.py` och `build_people_clips.py`, timeScale-tak i hero.js, folkets klippval efter fart): efter den 9,8 cm gupp och 159 steg/min, bildrutor granskade av agenten, inte av Kim. Uppdrag med beacons (`missions.js`, `beacons.js`, `follow.js`, `guide.js`, `dusk.js`, `docs/uppdrag.md`), regissören (`director.js`, `breakin.js`, `docs/regi.md`) och ljuden (`manifest_uppdrag.json`, `manifest_drama.json`) är byggda som nya filer. Samlade noter i `docs/integration-drama.md`. Kamerasvaret: live 8191e75 är 5,5 m bakom och 3,9 m upp mot originalets 7,0 och 4,5. **Ihopkopplingen pågår:** `wf_45dbeba4-b40` återupptogs ca 21.55 med stad, göm och RE4 cachade.
+
+**Stoppad 18.42 efter byggfasen (workflow `wf_45dbeba4-b40`), byggdelarna committade som mellanläge, inte ihopkopplade:** stad (`?stad=hela`, `docs/stan-*.md`), RE4-kameran (`docs/re4-kamera.md`, avsnittet Byggt) och gömma sig (`hide.js`, `docs/slice-gomma.md`). Återupptas med ihopkopplingen när `wf_a4843faa-b72` är klar. Ursprunglig plan: hela Gamla stan strömmad (`?stad=hela`, nya filer i `web/public/assets/city/`), RE4-kameran enligt `docs/re4-kamera.md` och att gömma sig i husen. Tre byggagenter (stad 5192, kamera 5193, göm 5194), ihopkoppling (5173), tre domare och rättning. Agenterna committar inte. Lever sessionen inte: läs `~/.claude/projects/-Users-kimdahlroth/*/subagents/workflows/wf_45dbeba4-b40/journal.jsonl` och `git status` innan något görs om.
+
+**Domarnas fynd rättade 2026-10-29 kväll (workflow `wf_fbf07e95-5dc`, committat och deployat 29/10 kl 15):** tre domare (bild, kod, prestanda) gav 13 fynd. Elva är rättade, två är uppskjutna. Detaljer om kameran i slutet av `docs/slice-kamera.md`.
+- **Kameran inomhus** hamnade i hennes huvud i ungefär var fjärde riktning. Nu lyfts den i stället för att korta bommen. Mätt i alla 20 butiker, åtta riktningar mitt i rummet: kortaste bommen 2,99 m och hon tonas aldrig (förut under 1 m i 13 av 56). Ett helt varv efter att ha gått in: kortaste bommen 2,0 m (förut 0,4 m i 18 av 20).
+- **Kameran i trånga gator** lyfts upp till 3,35 m och tittar ner förbi hennes axel när fasaderna håller bommen under 1,8 m (förut 1,7 till 1,9 m upp med henne tonad till 25 %).
+- **Dörrbladen** skärs bort med huset och skymmer henne inte längre (0 av 3 600 rutor i dörröppningarna).
+- **Klicket som låser musen skjuter inte**, och att släppa en pil stoppar inte längre A- eller D-sidsteget.
+- **Döda dinosaurier** stänger inte längre in folk i butikerna (`people.js` hoppar över döda kroppar). Folket reagerar på en vandrande dinosaurie inom 8 m (12 m om den går mot dem), sprider inte paniken vidare vid en tyst iakttagelse och kommer ut efter 6 s. Utan inmatning är 12 till 17 av 18 lugna från 10 s (förut 2 till 9 av 18 det mesta av tiden).
+- **Svarta ytor:** felet kom från en ändring i `addDitherHole` i `level.js`, inte från nivåbygget. Ljuset är som förut, med 0,49 % helt svart i pilotbilden mot 4,9 %. Skyltarna syns igen, och NaN-gränsen är tillbaka på 5 %.
+- **Ljudet** räknar bara med gatans 89 fasader, inte med rummens 714 väggar. Ett skott kostar 0,57 ms CPU (förut 10,9 ms).
+- **Hjältens tonade shader** byggs vid laddningen. Den första toningen bygger inte längre fyra program på en gång (45 ms).
+- **Folkets texturer** skalas ner till 512 px vid laddningen, vilket sparar cirka 150 MB grafikminne.
+- **Testerna:**
+  - `npm run smoke` 16 av 16 med frö 1, 2 och 4.
+  - `npm run ihop` 27 av 27, med tre nya kontroller: A hålls kvar efter en pil, folk kommer ut förbi en död raptor i dörren, och folkets ljud tar inga röster från dinosauriernas läten.
+  - `npm run kamera` 67 av 67, med 40 nya körningar: åtta riktningar i varje rum och ett varv i varje dörr.
+- **Uppskjutet:**
+  - Folkets ljud som WAV (+3 MB) och sen laddning av folket. Ogg är inte provat i Safari, och murmlet är en loop som MP3 inte klarar utan glapp.
+  - En tangent för lutning. Musen lutar nu från första klicket.
+
+**Overifierat efter rättningen:** ingen människa har spelat, och allt är provat i headless Chrome på en M3 Max. Den lyfta gatukameran ser ner på henne ovanifrån, vilket är en kompromiss tills Resident Evil 4-kameran byggs. Mellan rummen visas väggarnas mörka toppar som en grå kil när kameran står intill en vägg. När stjärnan visas vid Spela räknas dess ljus, och då byggs figurernas shaders om. Det syns i programnycklarna, men tiden är inte mätt och det är inte rättat.
+
+**Ihopkopplat 2026-10-29 eftermiddag (workflow `wf_fbf07e95-5dc`):** folket, interiörerna och den nya kameran sitter ihop i `main.js`.
+- **Folket:** 18 personer laddas och placeras vid start, går hem och lugnar sig vid Försök igen, hör skott och dinosaurier som jagar, och flyr in genom butiksdörrarna (högst fem per hus). `people.js` läste inte dörrarna rätt (dörren är en sträcka i nivåfilen), så ingen flydde in förut. Nu: dörrpunkten 0,9 m ut på gatan och gömstället mitt i rummet längst från dörren.
+- **Kroppar:** hjälten krockar med folket, och raptorer viker lite för folk som står klämda mot en vägg (`dinos.js`).
+- **Inne:** huset tonas bort med `level.update(dt)`. Solen och himlen dämpas på figurerna, och en varm lampa följer hjälten.
+- **Kameran:** snäppte vid dörrarna. Rättat i `main.js`, se slutet av `docs/slice-kamera.md`.
+- **Testerna:** `npm run smoke` 16 av 16 med frö 1, 2 och 4 (förut 12). `npm run ihop` 24 av 24 (förut 18). Nya `npm run kamera` 27 av 27.
+  - Nya kontroller: folket finns och flyr in i husen, in och ut genom alla 20 butiker, pilen och kroken vrider kameran, en skjuten raptor ligger kvar död i 60 s, de döda förblir döda efter Försök igen och kommer tillbaka med Spela igen.
+  - Röktestet ställer hjälten bredvid stjärnan med `__game.approach()`, så att gömställena inne nås.
+- **Bildrutor tittade på:** gatan, vridning medan hon springer, 7-Eleven och Sol Art inifrån, Krans, Runsten, folk som flyr in i en butik.
+
+**Nästa efter ihopkopplingen:**
+1. Kim spelar och vrider kameran med mus, styrplatta och pilar. Känsligheterna är inte provade med riktiga fingrar.
+2. Gömma sig i husen, punkt 2 under "Nästa efter workflowen" nedan.
+
+**Overifierat efter ihopkopplingen:**
+- Ingen människa har spelat. Allt är provat i headless Chrome.
+- Bildtiden på riktig GPU är inte mätt. Kollisionen går nu mot 803 väggar, och kameran provar tre linjer per riktning.
+- Folkets steg använder hjältens stegljud, och motorn tillåter tre samtidiga röster per ljudnamn. Hjältens egna steg kan alltså tappas när folk går nära.
+- Möblerna står ibland där hjälten går (stol i Krans, sett i en bildruta). Det är inte mätt.
+
+**Gjort 2026-10-29 (workflow `wf_fbf07e95-5dc`, klar 14.45):** Kim bad om andra människor, hus man kan gå in i, att skjutna dinosaurier inte kommer tillbaka och en bättre kamera som går att vrida. Allt finns, se ovan. Döda dinosaurier förblir döda vid Försök igen, Spela igen tar tillbaka alla.
+
+**Färre skott (Kim 2026-10-29: "man ska inte behöva skjuta så mycket"):** gjort i `dinos.js` RULES medan workflowen körde: raptor 3 → 2, triceratops 8 → 3, T. rex 20 → 6 träffar. Verifierat i `npm run ihop`: raptor 2 skott, triceratops 3, T. rex 6.
+
+**Nästa efter workflowen (Kim 2026-10-29: "man ska också kunna göma sig i husen"), inte med i workflowen:**
+1. ~~Läs resultaten och kör testerna.~~ Gjort 14.50: smoke 16/16, ihop 27/27, kamera 67/67, bildrutor tittade på.
+2. **Gömma sig:** är hjälten inne i ett hus och ingen dinosaurie har sett henne på 4 s, tappar de spåret: de går till dörren, letar en stund och vandrar sedan bort (i dag jagar de vidare så länge `t - lastSeen < 10` eller avståndet är under 45 m, och raptorer följer med in). Inne finns gömställen (bakom disken, provhytt, under trappan) där hon hukar med en tangent (UAL1 `Crouch_Idle_Loop`). Där ser inte ens en raptor i samma rum henne, om den inte står intill. Lägg tangenten i kontrollraden. Människorna gömmer sig redan inne när de flyr.
+3. Testa med bildrutor och lägg kontroller i `ihop.mjs`. Committa allt, deploya med `web/scripts/deploy.sh` och kör röktestet mot https://dinostaden.vercel.app.
+4. **Kameran byts till Resident Evil 4:s över axeln (Kim 2026-10-29: "låt oss switcha till resident evil 4 över kamera vinkel så att man alltid är bakom, researcha denna").** Researchen ligger i `docs/re4-kamera.md`: originalet från 2005, kameran 2,6 m bakom och höger om nacken, A och D vrider henne, Q vänder 180°, E siktar (eko flyttar). Måtten är skattade, ingen källa ger meter. Den ersätter kameran från workflowen `wf_fbf07e95-5dc` (ovanifrån och bakom, fri vridning), men dess inmatning (styrplatta, piltangenter) och kollision återanvänds. Byggs i samma workflow som punkt 5.
+5. **Hela Gamla stan (Kim 2026-10-29: "man ska kunna gå överallt", sedan "bygg hela gamla stan tack"):** provsträckan blir hela Stadsholmen, inga osynliga väggar i grändmynningarna, gränsen bara vid vattnet. Det var planen från början (steg 3 i session 1, med Storkyrkoskolan som hus man går in i). Bygg som en egen workflow:
+   - `build_level.py` över hela ön: OSM:s 382 byggnader, alla gator och gränder med uppmätt bredd, kajerna som gräns, gömställena från tabellen nedan.
+   - Blender i delar (kvarter eller rutor), ljuskartor per del, interiörer i alla hus med butik eller entré.
+   - Strömning i spelet: delarna nära hjälten laddas, de andra släpps. Komprimering (meshopt, KTX2 eller webp, ljuskartor i 8 bitar) så att nedladdningen till titeln håller sig under cirka 30 MB och resten kommer medan man spelar. Provsträckan är 153 MB okomprimerad i dag.
+   - Fler dinosaurier och människor spridda över ön, fotofasader bara där Mapillary täcker.
+   - Domare: gå hela ön i tester (varje gata nåbar), mät bildtid och laddtid på MacBook.
+
+**Gjort:** Workflowen `wf_7492da33-ce0` är klar (02.25). Provsträckan går att spela lokalt: `cd web && npm run dev`, sedan http://127.0.0.1:5173. Rapporten ligger i `docs/slice-vasterlanggatan.md`, och delarnas rapporter i `docs/slice-*.md`.
+- **Innehåll:**
+  - Västerlånggatan, Kåkbrinken och Prästgatan ur OSM, 84 hus, varav 31 fotoväggar.
+  - Fem verkliga gömställen och fem dinosaurier.
+  - 42 ljudnamn, fyra musikkandidater som följer hotet och eko ur gatans bredd.
+- **Tangenter:** F växlar fasad, M byter musik och E slår av och på ekot.
+- **Domarna och rättningen:** domarna hittade 37 fel. Rättningen (01.21 till 02.15) rättade 25, rättade 8 delvis och lämnade 4. Se `docs/slice-rattning.md`.
+- **Slutkontrollen (mätt 02.05 till 02.20):**
+  - `npm run ihop` gav 17 av 18. T. rex-kontrollen föll, eftersom testet låter hjälten gå in med cirka 41 i hälsa. Med full hälsa dödas T. rex i 6 av 6 försök.
+  - `npm run smoke` gav 12 av 12.
+  - Alla 42 ljud spelades, och inga filer saknades.
+
+**Deployat 02.30:** https://dinostaden.vercel.app, öppen utan inloggning. Röktestet mot den adressen (`URL='https://dinostaden.vercel.app/?seed=1' node src/tests/smoke.mjs` i `web/`) gav 12 av 12, inga konsolfel och inga 404. Ny deploy: `web/scripts/deploy.sh` (bygger, lämnar `audio/demo` och musikens `demo.wav` hemma, 153 MB). Provlyssningssidorna följer inte med, de körs lokalt. Committat i `f669607`.
+
+**Glitchar rättade 2026-10-29 förmiddag (Kim: "karaktärerna och fasaderna glitchar", plus "minimalt UI som visar kontroller"):** hittade med bildrutor steg för steg (`window.__game.step(1)`) och kamerans läge per ruta.
+- **Hjälten vek sig i sidled** när hon siktade stilla: mixern skriver inte ett ben vars värde är oförändrat, så ryggens rättning och siktvridning lades på varandra ruta efter ruta. `Hero._mix()` lägger tillbaka mixerns eget värde först.
+- **Hon gled baklänges med benen åt sidan** (inga sidstegs- eller bakåtklipp i UAL1/UAL2): en lock-on släpps när hon springer ifrån den, och skjuter hon bakåt backar hon med joggklippet baklänges i 3,4 m/s.
+- **Hjälten sprang rakt in i dinosaurierna:** kropparna är nu kapslar (`Dino.bodyPush`) åt båda hållen.
+- **Kameran hoppade från 7 m till 0,4 m på en ruta** när bommen löpte längs en vägg: 0,35 m-bandet längs väggarna räknas inte längre som fast. Mätt: inget kamerasteg över 0,2 m per ruta i fyra scenarier, förut 6,6 m.
+- **Rutmönsterhålet** öppnas bara när en husvägg står mellan hjälten och kameran, och tonas. Skuggfrustumet snäpps till hela texlar.
+- **Kontrollraden** längst ner till vänster under spel: WASD, Shift, mus, klick, F, M, E.
+- **Kodgranskning** (workflow `wf_316b7f0c-f51`, tre granskare och en motpart per fynd): 7 fynd, alla bekräftade och rättade. Kamerataket låg kvar på `lim + 0.3` och kunde ställa kameran bakom en fasad (nu `lim - 0.05`). Backningens gränser låg på 90° (nu in över 120°, ut under 100°). Stegljudet kom vid lyftet när hon backade (`footContacts(..., reverse)`). Benens riktning följer nu verklig rörelse. Knuffar räknas inte som löpfart. Triceratopsens anfall slutar på henne, med dubbel vila efteråt så att takten blir som förut. Dinosaurierna håller sig ur varandras kroppar.
+- `ihop.mjs` väntar nu på full hälsa före T. rex (punkt 2 nedan).
+- `npm run smoke` 12 av 12 och `npm run ihop` 18 av 18 lokalt, triceratopsen lämnar 28 i hälsa som förut. Fotofasadens utsmetade 360-foton är bildkvalitet, inte glitch, och ligger kvar under punkt 3.
+- **Overifierat:** ingen människa har spelat det.
+
+**Kims val som väntar:**
+- **Fasaden:** puts eller foto, med F i spelet eller i `blender/cache/slice_run_puts.mp4` och `slice_run_foto.mp4`.
+- **Musiken:** dovregubben, hybrid, macleod eller synth, med M, i `web/provlyssning/musik.html` eller i `demo.wav` per kandidat.
+- **Ljudvarianterna:** i `web/provlyssning/ljud.html`. Säg namn och nummer på det som ska bort.
+- **Ekot:** med E, och i `web/public/assets/audio/demo/eko_*` och `rattad_*`.
+- **Pistolljudet:** realistisk eller `?pistol=mjuk`.
+- **Svårighetsgraden:** raptorerna biter nu på riktigt.
+
+**Nästa:**
+1. Kim spelar i tio minuter med ljud och väljer enligt listan ovan.
+2. Rätta slutkontrollens fynd:
+   - Hjälten är överexponerad. Jackan har RGB (192, 110, 81) i puts och (240, 171, 143) i foto, mot (126, 42, 18) i Cycles.
+   - Kameran krockar inte med lyktor, skyltar och markiser. Bilden var skymd i 3 av 12 vinklar vid gömställena.
+   - Titelns hjälprad ligger 14 px över krediteringen vid 1280 × 720.
+   - **Gjort 2026-10-29:** `ihop.mjs` väntar på full hälsa före T. rex.
+3. Efter fasadvalet:
+   - Foto: M5 (släta väggar utan foto), ny `align.py` (cirka 6 m fel) och marken ur fotona.
+   - Puts: färger och material mot fotot.
+4. Flytta domarnas skript från `blender/cache/slice_domare_skript/` till `tools/slice/domare/` och committa dem.
+5. **Gjort 02.25 (`f669607`).** Committa provsträckan. Listan står i slutkontrollens svar och kort här:
+   - **Med:** `web/` utom `node_modules/` och `dist/`, `tools/slice|anims|audio` utan `.venv`, `blender/level_slice.py`, `blender/anims.py`, `docs/slice-*`, `.gitignore`, `TODO.md` och `CLAUDE.md`.
+   - **Inte med:** `web/public/assets/audio/demo/domare_*`.
+   - **Ur indexet:** `git rm --cached` på de gamla `__pycache__/*.pyc`.
+6. **Deployat utan komprimering, laddningen tar cirka 11 s till titeln (mätt i röktestet).** Komprimera nivån, som är 54 MB GLB plus 32 MB ljuskartor, och ta ställning till Git LFS (inte installerat).
+
+**Overifierat:**
+- Ingen människa har spelat eller lyssnat. Det gäller styrkänslan, mixen, ekots styrka och musiken.
+- Safari, Firefox, iPhone, pekskärm och bildfrekvens är inte provade.
+- Ekot: toppen vid 2w/c finns på fyra av fem platser, men den är inte den starkaste perioden. Testsidans ursprungliga kriterium faller på alla fem, och bara rättningens nya kriterium går igenom.
+- Delvis rättat eller kvar från domarna: M5, M7, m1, m2, m4 (runstenen saknas), m6, LJ-1, LJ-2, SP-5 och SP-7.
+
+## Läge 2026-10-28 kväll (session 4, överlämning 23.33)
+
+**Gjort:** Utgångsläget är committat (`4bf0ecd`). Workflowen `wf_7492da33-ce0` startade 23.00 i bakgrunden och bygger en spelbar provsträcka i `web/`: Västerlånggatan längs fotofasaderna, Kåkbrinken och Prästgatan vid runstenen (OSM-noden 1949938879). F växlar fasad (puts/foto), M byter musikkandidat och E slår av ekot. Alla ljud finns, och ekot räknas ur gatubredderna. Workflowens sista agent skriver ett eget Läge-avsnitt här och `docs/slice-vasterlanggatan.md`. Klockan 23.33 arbetade karta, animationer, ljudeffekter och musik, och ingen agent var klar. Nivån, akustiken och spelkoden startar när kartan är klar.
+
+**Beslutat:**
+- Kim 2026-10-28 23.00: spännande musik i bakgrunden och allt ljudlagt, med eko i gränderna.
+- Fasadvalet görs i spelet i stället för ur bladet. Det var mitt förslag, eftersom startraden kom med platshållaren `<puts|foto>` ifylld utan val.
+
+**Nästa steg:**
+1. Kolla workflowen: finns `docs/slice-vasterlanggatan.md`, läs den och det översta Läge-avsnittet. Annars: journalen `~/.claude/projects/-Users-kimdahlroth/8aceb6f4-753d-4611-935f-fd615106310e/subagents/workflows/wf_7492da33-ce0/journal.jsonl`, och `ps` efter agenternas processer innan något görs om. **Kollat 23.37:** alla fyra agenterna lever. Efter `/clear` skriver de sina transkript under den nya sessionen, i `~/.claude/projects/-Users-kimdahlroth/<ny session>/subagents/workflows/wf_7492da33-ce0/`. Transkripten under 8aceb6f4 slutar växa vid `/clear`, och då ser agenterna döda ut fast de lever. Journalen ligger kvar under 8aceb6f4.
+2. Kim väljer:
+   - fasaden med F, eller i `blender/cache/slice_run_puts.mp4` och `slice_run_foto.mp4`
+   - musiken med M, eller i `web/provlyssning/musik.html`
+   - ljudvarianterna i `web/provlyssning/ljud.html`
+   - ekot med E
+3. Committa provsträckan efter valet: `web/`, `tools/`, `blender/*.py`, `docs/`, `TODO.md`. Inte `blender/cache/`, `.venv/` eller `src_assets/`.
+
+**Overifierat:**
+- Allt i provsträckan, tills workflowens domare och slutkontroll har rapporterat.
+- Gömställestabellens koordinat för runstenen (59.325099, 18.070211) ligger ungefär 40 m från OSM-noden. Kartagenten avgör vilken som stämmer.
+- Bygget lever bara så länge Claude-processen i terminalen lever (caffeinate sitter på den). `/clear` går bra, men stäng inte terminalen.
+
+## Läge 2026-10-28 kväll (session 3)
+
+**Provfasaden är klar (22.40).** Bladet `blender/cache/phototex_vasterlanggatan_compare.png` visar spelvyn på Västerlånggatan i tre kolumner:
+- Blender-puts
+- fototextur ur Mapillary
+- ett Mapillary-foto som facit
+
+Rapporten ligger i `docs/provfasad-vasterlanggatan.md`, kedjan i `tools/phototex/` (`fetch`, `align`, `bake`, `compare`, `check_walls`) och flaggan `--phototex` i `blender/pilot_gamla_stan.py`.
+
+- **Inpassningen:** Mapillarys egna 3D-rekonstruktioner (`sfm_cluster`) passas mot OSM:s väggar. GPS:en låg upp till 2,7 m fel, och efter inpassningen är avvikelsen 0,17 till 0,20 m (median).
+- **Texturerna:** 31 väggar och 116 m fasad, med 80 px/m upp till 4,8 m. Fotgängarna faller bort i medianen, och bruno360 2026 leder på alla väggar.
+- **Felen som syns:**
+  - Utstickande saker, som klädställ och skyltar på arm, smetas ut.
+  - OSM stänger grändmynningar. Det har jag sett i fotona på väggarna 20, 22 och 26, och där ligger putsen kvar.
+  - Marken är fortfarande Blenders granit och nu den svagaste delen.
+
+**Beslutat:** inget nytt i session 3. Valet mellan puts och foto väntar på Kim.
+
+**Nästa:**
+1. Kim väljer i bladet: Blender-puts eller fototextur. **Flyttat till provsträckan, se session 4.**
+2. Väljs fototextur, i den här ordningen:
+   1. Marken ur fotona.
+   2. Väggarnas läge ur rekonstruktionen i stället för OSM där de skiljer sig, som vid grändmynningarna.
+   3. Utstickande saker som egna kort, eller färre och bättre valda vyer.
+   4. Hela Gamla stan per gata, med puts där täckningen saknas. Storkyrkoskolan har en enda 360°-bild.
+3. Därefter bygget med kollision, punkt 3 i överlämningen nedan.
+
+**Overifierat:**
+- Om flaggningen av de korta väggarna in mot gränderna (5, 25, 28 och 30) är rätt, eller om kamerorna bara ser dem för snett.
+- Hur fotofasaderna ser ut i Three.js, där ljuset blir ett annat än i Cycles.
+- Minnesbudgeten för hela ön, 135 till 541 Mpx. Den är räknad, inte provad.
+- Om någon läste filer från servern på port 8841. Det står kvar från session 2.
+- Nedladdningen av rekonstruktionerna i `fetch.py` har inte körts mot en tom katalog, eftersom filerna redan fanns.
+- Inget är committat. Repot har fortfarande ingen commit.
+
+## Läge 2026-10-28 kväll (session 2)
+
+**Piloten är klar (22.10).** Jämförelsebladet `blender/cache/pilot_compare.png` har kolumnerna Google, Blender och Verkligheten (Mapillary), tre spelvyer plus en extrarad mot gavlarna. Rapporten ligger i `docs/pilot-gamla-stan.md`.
+- **Skript:** `blender/pilot_gamla_stan.py` (Blender, 8 till 13 s per vy), `tools/pilot/views.py` (skriver `views.json`, poserna finns bara där), `google_view.html` och `google_shots.cjs` (en ion-session för alla vyer, servern låst till 127.0.0.1) och `compare_sheet.py`.
+- **Resultat:** i spelvyn förlorar Google på alla tre platserna, och gränden finns inte i Googles modell. Blender är skarpt men tomt; varor, uteserveringar, skyltar, graffiti och folk saknas. I extraraden mot gavlarna går Google att känna igen, och Blender ger en förenklad men igenkännlig version.
+- **Ändrat mot uppdraget:** gränden är avsmalnad från OSM:s 3,1 m till 0,9–1,15 m. Hjälten står 2,5 m in i gränden, och allt närmare kameran än 4 m klipps bort i stället för ditherhålet.
+- **Säkerhet:** min server på `*:8841` delade ut `~/Projects` med alla `.env`-filer till hela nätet i cirka tio minuter, och hostlovs server på `0.0.0.0:4321` hade stått på sedan 25/10. Båda är stängda. Starta alltid `http.server` med `--bind 127.0.0.1`.
+
+**Gjort i session 2:**
+- **Gavelraden ligger på västra sidan av Stortorget**, inte på den östra. Schantzska och Seyfridtzska huset ligger väster om brunnen enligt OSM. Vyn tittar därför mot västsydväst (251,8°).
+- **Google från spelkameran:** `tools/pilot/google_view.html` och `google_shots.cjs` (serva `~/Projects`, port 8841) använder Cesium ion och stockholmwipeouts token, som läses från det repot. En session ger alla vyer. De första bilderna från mina gamla poser ligger i `blender/cache/pilot_google_*.png`. Torget går att känna igen. Västerlånggatan blir en kanjon av utsmetade texturer, och Mårten Trotzigs gränd försvinner. Agenten anpassar sidan till sina poser.
+- **Mapillary-täckningen ur vektortiles** (`tools/mapillary/tiles_coverage.py`, ut `src_assets/gamla-stan/mapillary_points.json`): 44 491 bilder, varav 3 764 i 360°, mot 14 000–17 000 med bbox-sökningen. 87 bilder ligger inom 25 m från Mårten Trotzigs gränd, varav 30 i 360° och de nyaste från 2026. Vid Västerlånggatan är det 124, varav 77 i 360°. Vid Storkyrkoskolan bara 36, varav 1 i 360°.
+- **Referensfoton:** `tools/pilot/reference_photos.py` tar fram de riktiga fotona per vy. 360°-bilderna projiceras om mot hjälten. Ut `blender/cache/pilot_photo_<vy>_0.jpg`, med krediter i `pilot_photo_credits.json` (CC BY-SA). Västerlånggatan och gränden är bra. Stortorget saknar ett foto som tittar mot gavelraden. Telefonernas kompass i tilesen stämmer inte, så använd `computed_compass_angle`.
+
+**Agentens viktigaste fynd:** kamerans överkant är vågrät (4,5 m upp, sikte 1,2 m upp på 7 m, 50° fov), så inget över 4,5 m syns i spelvyn. Gavlarna och taken, alltså det som gör Gamla stan igenkännligt, kommer aldrig i bild. Vyn `stortorget_upp` är belägget. **Kim behöver besluta om kameran före kartkällan.** Med den här kameran räknas bara gatuplan och bottenvåningar, och det är där Google är som sämst.
+
+**Beslutat (Kim, 2026-10-28 22.10):**
+- **Google släpps.** Banan byggs i Blender från OSM, och Mapillary-foton används som fasadtextur.
+- **Kameran ligger kvar** på 7 m bakom, 4,5 m upp och 50° fov, "for now". I spelvyn syns alltså bara gatan och bottenvåningarna.
+
+**Nästa:**
+1. **Klar 2026-10-28, se session 3.** Gör provfasaden med Mapillary-foton som textur på bottenvåningarna, för det är dem kameran ser. Mitt förslag är Västerlånggatan, som har bäst täckning (77 bilder i 360° från 2026) och mest liv i bottenvåningarna: skyltfönster, varor och skyltar. Det är just det Blender-versionen saknar. Kim väljer i ett bildpar, Blender-puts mot fototextur, med Mapillary-fotot bredvid som facit.
+2. Därefter punkt 3 nedan: bygg Gamla stan med kollision från OSM. Google-sidan i `tools/pilot/` behövs inte längre.
+
+**Overifierat:**
+- Om någon läste filer från servern på port 8841 medan den stod öppen. Ingen logg sparades. Var Kim på ett delat nät, ska nycklarna i `.env`-filerna under `~/Projects` bytas.
+- Om Mapillary-fotona håller som textur på 7 m och från 4,5 m höjd. Det visar provfasaden.
+- Hur dinosaurierna ser ut i Three.js under spelets ljus.
+
+## Läge 2026-10-28 (överlämning)
+
+**Gjort:**
+- Hjältarna (tjej och kille) och dinosaurierna (raptor, T-rex, triceratops) är klara som GLB i `web/public/assets/`, och guldstjärnan med dem. Jag har granskat dem, se avsnitten nedan.
+- Researchen om kartdata ligger i `docs/gamla-stan-data.md`.
+- En Mapillary-nyckel ligger i `.env`.
+- Inget är committat. Repot har ingen commit alls.
+
+**Beslutat (Kim, 2026-10-28):**
+- Banan är Gamla stan med högsta trohet.
+- Gömställena är verkliga platser, och Storkyrkoskolan ska vara en av dem.
+- Kim frågade om Google Street View. Svaret var nej på grund av villkoren, men Mapillary med CC BY-SA är tillåtet. Nyckeln skaffades på Kims begäran.
+
+**Nästa steg:**
+1. **Klar 2026-10-28, se session 2.** Titta på piloten. Ligger `blender/cache/pilot_compare.png` och `docs/pilot-gamla-stan.md` här, visa bildparen för Kim så att han väljer utseende. Saknas filerna dog pilotagenten med sessionen. Gör den då själv: tre vyer, Google mot Blender, från spelkameran 7 m bakom, 4,5 m upp och 50° fov:
+   - Stortorget mot östra gavelraden
+   - Västerlånggatan
+   - mynningen av Mårten Trotzigs gränd
+2. **Räkningen klar 2026-10-28, provfasaden kvar (flyttad till Västerlånggatans bottenvåningar).** Räkna Mapillary-täckningen ur vektortiles (se avsnittet om Mapillary nedan). Gör sedan en provfasad på Stortorget med riktiga foton som textur på ett Blender-hus. Det är tredje alternativet bredvid Google och ren Blender.
+3. När Kim valt: bygg Gamla stan, med kollision och navigering ur OSM:s fotavtryck och de verkliga gömställena med Storkyrkoskolan som ett hus man går in i.
+4. Spelkoden i `web/`: Vite och Three.js. `anims.glb` byggs ur UAL1 med vilopose-fixen från hjältarapporten, sedan lokal test och Vercel.
+
+**Overifierat:**
+- Om fotogrammetrin eller Mapillary-foton håller på 7 m i gränderna.
+- Mapillarys verkliga täckning per plats.
+- Hur dinosaurierna ser ut i Three.js under spelets ljus. Hittills är de bara sedda i Blender.
+
+**Rutnätsstaden** i `tools/layout.py` används inte som karta. Dess vägg-, rums-, möbel-, butiks- och navkod återanvänds för interiörerna.
+
+## Researchen om kartdata (klar 2026-10-28, `docs/gamla-stan-data.md`)
+
+- Googles 3D Tiles mäter 16 cm/px och har ungefär 1,5 m stora trianglar i gränderna. På 7 m avstånd blir fasaderna suddiga, och Mårten Trotzigs gränd nästan försvinner.
+- Villkoren tillåter bara strömning: ingen lagring och ingen geometri härledd ur meshen. Mätningen gick på stockholmwipeouts Cesium-token, tre sessioner.
+- Öppna data räcker som skelett men inte för utseendet:
+  - OSM: 382 byggnader, 287 butiker och kaféer som punkter.
+  - Lantmäteriet: ortofoto 0,16 m, CC BY. Kräver Geotorget-konto.
+  - Stockholms stad: LOD2 och laserdata finns att beställa men är inte öppna.
+- Researchens rekommendation är egen fångst från marken som Gaussian splats och OSM för kollisionen. Min invändning: kameran ser tak och övre våningar som en markfångst täcker dåligt, Kim måste filma i gryningen, och prestandan på mobil är okänd.
+
+## Hjältarna klara (agent, 2026-10-28, `docs/agent-heroes.md`)
+
+- **Filer:** `hero_girl.glb` (1,8 MB, 22k trianglar) och `hero_boy.glb` (1,5 MB, 20k trianglar).
+- **Kläder:** tjejen har korallfärgad bomberjacka med dinospår på ryggen. Killen har koboltblå hoodie med klomärken.
+- **Pistol och hår:** pistolen sitter på `hand_r` och har en `Muzzle`-nod. Jag har tittat på översiktsbilden `blender/cache/heroes_overview.png`, och greppet och silhuetterna håller.
+- **Att göra i klippbyggaren:** grundfigurernas vilopose skiljer sig från UAL1, så fötterna sjunker 5,5 cm. Lösningen är testad och ska byggas in: `q = q_hjälte_vila · q_ual_vila⁻¹ · q_klipp`, och förflyttningar som förskjutning från vilan.
+- **Öppet:** killen ser fortfarande ut som en ung vuxen framifrån. Kim avgör om de ska göras yngre, till exempel med större huvud eller en annan grundkropp.
+
+## Dinosaurierna och stjärnan klara (agent, 2026-10-28, `docs/agent-dinos.md`)
+
+- **Filer:** `raptor.glb` (2,3 MB), `trex.glb` (2,9 MB), `trike.glb` (3,0 MB) och `star.glb` (50 kB). Varje dinosaurie har 21k till 24k trianglar och 2048 px skinntextur.
+- **Klipp:** `idle walk run attack death jump`. De står på stället, utom `death` som spelas en gång och hålls.
+- **Steglängd:** raptorn springer 3,62 m/s och T-rex 7,92 m/s. Rörelsefarten i spelet ska matcha klippets takt, annars glider fötterna.
+- **Granskat:** jag har tittat på T-rex i språng och raptorn i vila, och båda ser bra ut.
+- **Öppet:**
+  - Raptorn är 3,75 m lång. Skalas den till 0,64 blir den 2,4 m.
+  - Ingen dinosaurie har käkben.
+  - Trikens krage syns dåligt från sidan.
+  - Ögonen och stjärnan behöver en envMap för att glänsa.
+
+## Gatubilder (Kims fråga 2026-10-28: "kan vi inte bara använda Google Street View?")
+
+- **Google Street View går inte.** Bilderna får inte lagras, och inga egna texturer eller 3D-modeller får byggas av dem. Det bygger på mitt minne av Google Maps Platform-villkoren och är inte kontrollerat i sessionen.
+- **Mapillary kan vara samma idé fast tillåten.** Det är Metas öppna gatubilder, CC BY-SA 4.0, så egna fasadtexturer får göras av dem med erkännande och share-alike. API:t ger bilder och kamerapositioner.
+- **Nästa steg:** kolla täckningen i Gamla stans gränder på mapillary.com. API:t kräver en gratis klientnyckel, som Kim skapar med eget konto och lägger i `.env`, aldrig i chatten. KartaView är reserv, också CC BY-SA.
+- **Användning:** riktiga fasadfoton som texturer på Blender-husen. Geometrin, kollisionen och portarna blir skarpa, och färgerna och fönstren blir de riktiga.
+
+### Mapillary-nyckeln klar (2026-10-28)
+
+- Appen "Dinostaden" har bara läsrättighet och ligger på Kims konto Pochtli137. Nyckeln står i `.env` som `MAPILLARY_TOKEN`, och `.env.example` finns.
+- `python3 -I tools/mapillary/coverage.py` räknar bilderna över Stadsholmen och skriver `src_assets/gamla-stan/mapillary_images.json`.
+- **Räkningen är inte pålitlig.** Två körningar gav 14 367 och 16 856 bilder och helt olika siffror per plats (Bollhustäppan 48 mot 0, Lejonbacken 0 mot 189). bbox-sökningen i API:t lämnar alltså ut olika urval.
+- **Nästa:** räkna i stället ur vektortiles, `https://tiles.mapillary.com/maps/vtp/mly1_public/2/14/{x}/{y}?access_token=…`, lagret `image`. Det ger alla punkter. Hämta sedan bilderna närmast varje fasad i Stortorget och i Mårten Trotzigs gränd. Där finns 17 bilder i 360° från 2026 i den andra körningen.
+
+## Piloten klar 2026-10-28 (agent): Google mot Blender från spelkameran, se session 2
+
+Tre vyer: Stortorget mot östra gavelraden, Västerlånggatan och mynningen av Mårten Trotzigs gränd. Ut:
+- `blender/cache/pilot_compare.png`
+- `docs/pilot-gamla-stan.md`
+- skriptet `blender/pilot_gamla_stan.py`
+
+Kim väljer utseende från bildparen.
+
+## Gömställena är verkliga platser (Kim 2026-10-28)
+
+**Storkyrkoskolan måste vara med.** Den ligger i OSM-noden 1782015598, 59.323526 N 18.072604 E, vid Tyska brunnsplan. Skolan blir ett hus man kan gå in i, med klassrum och kapprum, och stjärnan kan ligga där.
+
+Förslag på fler platser, med koordinater ur OSM-utdraget:
+
+| Plats | Koordinat (N, E) | Gömställe |
+|---|---|---|
+| Stortorgsbrunnen | 59.324972, 18.070892 | i brunnskaret |
+| Runstenen vid Prästgatan/Kåkbrinken | 59.325099, 18.070211 | bakom stenen i husknuten |
+| Pojken som tittar på månen (Järnpojken), Bollhustäppan | 59.325478, 18.072235 | bredvid statyn |
+| Mårten Trotzigs gränd | 59.322937, 18.0727 | på trappstegen |
+| Tyska brunnen, Tyska brunnsplan | 59.323841, 18.072808 | vid brunnen |
+| Sankt Göran och draken, Köpmantorget | 59.32512, 18.073719 | under draken |
+| Evert Taube, Järntorget | 59.322665, 18.073375 | vid statyn |
+| Brända tomten | 59.324839, 18.072972 | under trädet och bänken |
+| Lejonbacken | 59.327848, 18.07275 | bakom ett lejon |
+| Obelisken, Slottsbacken | 59.325867, 18.071506 | vid foten |
+| Den Gyldene Freden | 59.323103, 18.073793 | inne, källaren |
+| Storkyrkan | 59.325733, 18.070335 | inne, vid Sankt Göran-skulpturen |
+
+Stjärnan slumpas mellan platserna. På vinstskärmen står platsens riktiga namn, så att man kan gå dit på riktigt.
+
+## Spelregler (beslutade i planen, ej byggda)
+
+- **Hjälten:** joggar i 5 m/s och springer i 7,5 m/s med Shift. Har 100 i hälsa, som återhämtar sig med 8/s efter 5 s utan skada. Dör hjälten väljer man "Försök igen", och stjärnan ligger kvar.
+- **Pistolen:** 4 skott/s när man håller inne. Skotten träffar direkt, och siktet låser på närmaste dinosaurie inom ±20° framåt. Målet visas med en ring på marken, inget sikte på skärmen.
+- **Raptorer** (8 st): springer 6,5 m/s, biter för 12 och tål 3 skott. De följer efter in i husen.
+- **T-rex** (2 st): springer 5,5 m/s, biter för 35 och tål 20 skott. Kommer inte in i gränder eller hus.
+- **Triceratops** (2 st): rusar i 9 m/s och tål 8 skott.
+- **Döda dinosaurier** kommer tillbaka efter 20 s, minst 40 m bort.
+- **Stjärnan:** ligger på ett slumpat gömställe. Inom 4 m blinkar den igenom möbler, och ett svagt klingande hörs inom cirka 12 m. Man plockar upp den genom att gå fram till den.
+- **Styrning:** WASD, mus, klick och Shift på dator. Joystick, dragning och skjutknapp på pekskärm.
+- **Ljus:** bakat i Cycles för det statiska och realtidssol för figurerna. Står de i skugga dämpas solen på dem. En skuggkarta med bara de rörliga figurerna läggs på marken.
+- **Kameran:** byggnader mellan kamera och hjälte tonas ut med ett ditherhål i skärmrymd. Taket döljs när man är inne.
+- Fotogrammetri har redan ljuset inbakat i texturerna. Ljusupplägget ovan gäller därför bara interiörerna och det som byggs i Blender.

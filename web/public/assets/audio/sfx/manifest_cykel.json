@@ -1,0 +1,190 @@
+{
+ "bike_bell": {
+  "files": [
+   "bike_bell_1.wav",
+   "bike_bell_2.wav",
+   "bike_bell_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.02,
+  "min_interval_ms": 250,
+  "radius_m": 60,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Ringklockan på styret, pling-pling: två slag på en liten stålkupa. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/cykel_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bike_bell_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ],
+   "bike_bell_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ],
+   "bike_bell_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -17.0,
+   "lufs": [
+    -17.0,
+    -17.0,
+    -17.0
+   ],
+   "true_peak_db": [
+    -7.8,
+    -10.9,
+    -11.6
+   ],
+   "duration_s": [
+    1.281,
+    1.252,
+    1.276
+   ]
+  }
+ },
+ "bike_roll": {
+  "files": [
+   "bike_roll_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 30,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Cykelns däck över kullerstenen, muller med korn av stenarna. Loop 4 s, spelet sätter nivån efter farten. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/cykel_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bike_roll_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -27.0,
+   "lufs": [
+    -27.0
+   ],
+   "true_peak_db": [
+    -11.8
+   ],
+   "duration_s": [
+    4.0
+   ]
+  }
+ },
+ "bike_freewheel": {
+  "files": [
+   "bike_freewheel_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 18,
+  "ref_m": 1.5,
+  "category": "world",
+  "notes": "Frihjulets tickande när hon rullar utan att trampa. Loop 2 s. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/cykel_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bike_freewheel_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -34.0,
+   "lufs": [
+    -34.0
+   ],
+   "true_peak_db": [
+    -11.3
+   ],
+   "duration_s": [
+    2.0
+   ]
+  }
+ },
+ "bike_bump": {
+  "files": [
+   "bike_bump_1.wav",
+   "bike_bump_2.wav",
+   "bike_bump_3.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 300,
+  "radius_m": 30,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Ett hjul mot en vägg eller en kant: en dov duns och skärmarnas skrammel. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/cykel_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bike_bump_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ],
+   "bike_bump_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ],
+   "bike_bump_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/cykel_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -22.0,
+   "lufs": [
+    -22.0,
+    -22.0,
+    -22.0
+   ],
+   "true_peak_db": [
+    -4.2,
+    -5.3,
+    -5.1
+   ],
+   "duration_s": [
+    0.45,
+    0.45,
+    0.45
+   ]
+  }
+ }
+}

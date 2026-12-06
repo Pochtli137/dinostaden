@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dinostaden – erkännanden</title>
+  <style>
+    :root { --ink: #fbf3e4; --dim: #c9bda8; --ochre: #e9a23b; --bg: #2a2622; --line: #4a423a;
+      --font: "Avenir Next", "Avenir", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.45; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: -0.02em; }
+    h2 { font-size: 21px; margin: 36px 0 8px; color: var(--ochre); }
+    p { margin: 6px 0; }
+    .lead { color: var(--dim); }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 10px 0; border-top: 1px solid var(--line); }
+    .w { font-weight: 600; }
+    .m { color: var(--dim); font-size: 15px; }
+    a { color: var(--ink); text-decoration-color: var(--ochre); text-underline-offset: 3px; }
+    blockquote { margin: 6px 0; padding-left: 12px; border-left: 3px solid var(--ochre); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Erkännanden</h1>
+  <p class="lead">Dinostaden bygger på öppet material. Här står varje verk med titel, upphovsperson, licens och källa. Ljuden och musiken är bearbetade: klippta, filtrerade och mixade.</p>
+  <div id="out"><p class="m">Läser manifesten …</p></div>
+</main>
+<script type="module">
+// Built from the three manifests the game reads, so the page follows the files.
+const LICENSE_URL = [
+  [/BY-SA 4\.0/, 'https://creativecommons.org/licenses/by-sa/4.0/deed.sv'],
+  [/BY-SA 3\.0/, 'https://creativecommons.org/licenses/by-sa/3.0/deed.sv'],
+  [/BY 4\.0/, 'https://creativecommons.org/licenses/by/4.0/deed.sv'],
+  [/BY 3\.0/, 'https://creativecommons.org/licenses/by/3.0/deed.sv'],
+  [/CC0/, 'https://creativecommons.org/publicdomain/zero/1.0/deed.sv'],
+  [/ODbL/, 'https://opendatacommons.org/licenses/odbl/1-0/'],
+  [/Open Font License/, 'https://openfontlicense.org/'],
+];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const licUrl = (l) => { for (const [re, u] of LICENSE_URL) if (re.test(l || '')) return u; return null; };
+const link = (u, t) => (/^https?:/.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t));
+const own = (c) => /^egen/i.test(c.license || '') || /^Dinostaden/i.test(c.author || '');
+const lic = (l) => { const u = licUrl(l); return u ? `<a href="${u}" target="_blank" rel="noopener">${esc(l.replace(/\s*\(https?:[^)]*\)/, ''))}</a>` : esc(l); };
+const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+const [level, sfx0, music, city, sfxM, sfxD] = await Promise.all([get('/assets/level/manifest.json'), get('/assets/audio/sfx/manifest.json'), get('/assets/audio/music/manifest.json'), get('/assets/city/manifest.json'),
+  get('/assets/audio/sfx/manifest_uppdrag.json'), get('/assets/audio/sfx/manifest_drama.json')]);
+const sfxH = await get('/assets/audio/sfx/manifest_hamn.json');
+const sfxG = await get('/assets/audio/sfx/manifest_gard.json');
+const sfxB = await get('/assets/audio/sfx/manifest_blaster.json');   // the toy blaster (tools/audio/sfx/blaster_sfx.py)
+const sfxC = await get('/assets/audio/sfx/manifest_cykel.json');     // the bicycle (tools/audio/sfx/cykel_sfx.py)
+// the missions', the director's, the quay's, the farm's and the blaster's sounds have manifests of their own (same format)
+const sfxS = await get('/assets/audio/sfx/manifest_sido.json');      // the side quests' own (the apple's bite, tools/audio/sfx/apple_sfx.py)
+const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxS || {}) };
+let html = '';
+
+html += '<h2>Karta, fasader och texturer</h2><ul>';
+// the island's manifest (with the street signs' typefaces) first, then the slice's
+const mapCredits = new Map();
+for (const c of [...((city && city.credits) || []), ...((city && city.signs && city.signs.credits) || []), ...((level && level.credits) || [])]) if (!mapCredits.has(c.title)) mapCredits.set(c.title, c);
+for (const c of mapCredits.values()) {
+  html += `<li><span class="w">${link(c.url, c.title)}</span><br>${esc(c.author)} · ${lic(c.license)}${c.note ? `<br><span class="m">${esc(c.note)}</span>` : ''}</li>`;
+}
+html += '<li><span class="w">' + link('https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/markhojdmodell-nedladdning/', 'Markhöjdmodell Nedladdning, grid 1') + '</span><br>Lantmäteriet, via ' + link('https://mapterhorn.com/attribution', 'Mapterhorn') + ' · ' + lic('CC0') + '<br><span class="m">Backarna och kullarna (tools/terrain/build_terrain.py)</span></li>';
+html += '<li><span class="w">Utsikten från Gamla stan</span><br>Husen, broarna, parkerna och träden runt Stadsholmen: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-bidragsgivare') + ' · ' + lic('ODbL 1.0') + '. Marken och vattnet: Markhöjdmodell grid 1, Lantmäteriet, via Mapterhorn · ' + lic('CC0') + '<br><span class="m">Byggd i tools/backdrop/build_backdrop.py</span></li>';
+html += '<li><span class="w">Hjältar, dinosaurier och stjärna</span><br>Quaternius (via Poly Pizza) · ' + lic('CC0') + '</li>';
+html += '<li><span class="w">Svanödlan vid färjan</span><br>Egen modell för Dinostaden, byggd i Blender · ' + lic('CC0') + '</li>';
+html += '<li><span class="w">Cyklarna vid Gamla Stans Cykel</span><br>Egen modell för Dinostaden, byggd i Blender (blender/cykel.py) · ' + lic('CC0') + '</li>';
+html += '<li><span class="w">' + link('https://commons.wikimedia.org/wiki/File:Sweden._Stockholm._Gamla_stan_027.JPG', 'Sweden. Stockholm. Gamla stan 027') + '</span><br>Albert Jankowski (Albertyanks), Wikimedia Commons · ' + lic('Public domain') + '<br><span class="m">S:t Göran och draken i Storkyrkan, bilden i sidouppdraget Draken och på dess vykort (assets/sido/sankt_goran.webp, nedskalad)</span></li>';
+html += '<li><span class="w">Folket på gatan</span><br>' + link('https://quaternius.com', 'Universal Base Characters') + ' och ' + link('https://quaternius.com', 'Universal Animation Library') + ', Quaternius · ' + lic('CC0') + '<br><span class="m">Klädda, hår och färger i Blender (blender/people.py), rörelserna anpassade i tools/anims/build_people_clips.py</span></li></ul>';
+
+// Sound effects: one row per source work, with the game sounds made from it.
+const works = new Map();
+for (const [name, e] of Object.entries(sfx || {})) {
+  for (const c of e.credits || []) {
+    if (own(c)) continue;
+    const k = c.url || c.title;
+    if (!works.has(k)) works.set(k, { c, sounds: [], sa: false });
+    const w = works.get(k);
+    w.sounds.push(name);
+    if (e.derivative_license) w.sa = e.derivative_license;
+  }
+}
+html += '<h2>Ljudeffekter</h2><p class="m">Bearbetade i tools/audio/sfx/build.py. Ljud som bygger på ett CC BY-SA-verk delas själva under CC BY-SA 4.0.</p><ul>';
+for (const w of [...works.values()].sort((a, b) => (a.c.author || '').localeCompare(b.c.author || '', 'sv'))) {
+  html += `<li><span class="w">${link(w.c.url, w.c.title)}</span><br>${esc(w.c.author)} · ${lic(w.c.license)}<br><span class="m">Bearbetad till ${esc(w.sounds.join(', '))}${w.sa ? ` · bearbetningen: ${lic(w.sa)}` : ''}</span></li>`;
+}
+html += '<li><span class="w">Övriga ljud</span><br>Egen syntes för Dinostaden · ' + lic('CC0') + '</li></ul>';
+
+html += '<h2>Musik</h2><ul>';
+// Gamla stan's candidates first, then Skeppsholmen's strings (manifest region, tools/audio/music/strings.py)
+for (const cand of (music && music.candidates) || []) {
+  const where = cand.region === 'skeppsholmen'
+    ? `Skeppsholmen${cand.role === 'dusk' ? ', skymningen på gården' : ''}: ${esc(cand.title || cand.id)}, bearbetad (slinga, nivå och AAC)`
+    : `Kandidat ${esc(cand.title || cand.id)}, bearbetad (lager och mix)`;
+  for (const c of cand.credits || []) {
+    html += `<li><span class="w">${link(c.url, c.title)}</span><br>${esc(c.author)} · ${lic(c.license)}<br><span class="m">${where}</span>${c.attribution ? `<blockquote>${esc(c.attribution)}</blockquote>` : ''}</li>`;
+  }
+}
+html += '</ul>';
+
+// The talks read aloud (web/src/voices.js, tools/audio/voices/build_voices.py): the voices and the synthesis
+const voices = await get('/assets/audio/voices/manifest.json');
+if (voices && voices.credits) {
+  html += '<h2>Röster</h2><p class="m">Replikerna i samtalen är talsyntes, gjord på datorn med Piper ur uppdragens text (' + esc(String((voices.totals && voices.totals.lines) || '')) + ' repliker). Varje person har egen tonhöjd och takt.</p><ul>';
+  for (const c of voices.credits) html += `<li><span class="w">${link(c.url, c.title)}</span><br>${esc(c.author)} · ${lic(c.license)}${c.note ? `<br><span class="m">${esc(c.note)}</span>` : ''}</li>`;
+  html += '</ul>';
+}
+
+// The missions' titles over the screen (announce.js), Wipeout Stockholm's typefaces.
+html += '<h2>Typsnitt</h2><ul>';
+html += '<li><span class="w">' + link('https://github.com/theleagueof/orbitron', 'Orbitron') + '</span><br>Matt McInerney och The Orbitron Project Authors · ' + lic('SIL Open Font License 1.1') + ' (' + '<a href="/assets/fonts/OFL-Orbitron.txt">licenstexten</a>' + ')<br><span class="m">Uppdragens namn och SKEPPSHOLMEN över skärmen, filen oförändrad</span></li>';
+html += '<li><span class="w">' + link('https://fonts.google.com/specimen/Rajdhani', 'Rajdhani Bold') + '</span><br>Indian Type Foundry · ' + lic('SIL Open Font License 1.1') + ' (' + '<a href="/assets/fonts/OFL-Rajdhani.txt">licenstexten</a>' + ')<br><span class="m">Raderna över och under uppdragens namn, delmängd med latinska tecken som WOFF2</span></li>';
+html += '</ul>';
+document.getElementById('out').innerHTML = html;
+</script>
+</body>
+</html>

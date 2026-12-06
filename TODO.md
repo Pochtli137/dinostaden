@@ -1,5 +1,23 @@
 # TODO
 
+## Läge 2026-12-06 21:50 (allt pausat på Kims order, inget av grenarna granskat eller ihopslaget)
+
+Kim: "pausa allt". Alla agenter stoppade, deras testservrar nedtagna. Pågående arbete är committat som "Pausat arbete" på varje gren och pushat till det privata repot (`origin`). **Inget av det är klart, granskat eller kört genom domarna av mig.** Master är `feb20c3` plus denna rad, deploy 7 (titelskärmen) är det som ligger ute.
+
+| Gren på origin | Worktree | Beställning | Läge när den stoppades |
+|---|---|---|---|
+| `storkyrkan` | `agent-a634b5f9be2ba17ee` | "man kommer inte in i storkyrkan" | Första varvet klart (`d20c845`: dorrar 101 av 101, skyddsnät 6 av 6). Rättningsvarv påbörjat: master ihopslagen, draperier, S:t Göran, portal och fast 1 på Köpmangatan inte rapporterade |
+| `fordon` | `fordon` | motorcykel vid Mynttorget, bil vid Slussen, "dom ska gå snabbt" | ingen rapport, 36 filer |
+| `gatuliv` | `gatuliv` | dubbelt så mycket folk, 50 % fler dinosaurier (segwaypolisen struken) | ingen rapport, 8 filer |
+| `traktor-escape` | `agent-ae17639106742ebb4` | "traktorspelet funkar inte alls. gör det enkelt top down"; "man måste kunna escapa ett minigame" | ingen rapport, domaren `ploja_spel.mjs` kördes före och efter när den stoppades |
+| `fredliga-dinosaurier` | `agent-a6d2175ae59de768d` | brontosaurier som betar vid träden på Skeppsholmen, pterodactyl under färjeturen (ändrar beslutet 2026-11-30) | ingen rapport, 38 filer |
+| `prov-ljus` | `agent-a2b55cfbf74c9bdd8` | prov bakom `?ljus=prov`, Kim väljer på blad | just påbörjat, stoppad mitt i en bakning (254 filer, kan vara halvfärdiga) |
+| `prov-figur` | `agent-ae20c06f95bb30425` | prov bakom `?figur=prov` | just påbörjat, 2 filer |
+| `hustak` | `hustak` | struket av Kim ("strunt i hustaken och hoppen") | ligger kvar, används inte |
+| `prov-utseende` | | tidigare prov | våt gatsten ser ut som frost, slås inte ihop |
+
+**Återuppta:** en gren i taget. Läs grenens diff och docs, kör domarna på den (skyddsnätet, grenens egen domare, kollisionsdomaren ensam), titta på bladen, slå sedan ihop. Grenarnas dokument är skrivna före rensningen och kan nämna barnet: `DRY=1 tools/publicera.sh` efter varje ihopslagning.
+
 ## Läge 2026-12-06 sent (repot publikt; rösterna väntar på ElevenLabs-nyckel)
 
 **GitHub (Kim 2026-12-06: "Publikt utan barnet och mejlen"):**

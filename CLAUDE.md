@@ -83,11 +83,18 @@ Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna
 
 `web/scripts/deploy.sh` (`DRY=1` räknar bara). Deploya bara när Kim ber om det. Cachen och laddningen: `docs/kod.md` avsnittet Laddningen.
 
+## Git
+
+Ett gemensamt, publikt arbetsrepo: `origin` är https://github.com/Pochtli137/dinostaden, grenen `main`. Andra bidrar genom grenar och pull requests. Det som fanns före 2026-12-06 (hela den gamla historiken och de pausade agentgrenarna) ligger i det privata arkivet, fjärren `arkiv`, lokalt `arkiv-master`. **Pusha aldrig `arkiv-master` eller en gren ur arkivet till `origin`**: historiken har en privat mejladress som författare och äldre texter med ett barns namn. Arbete ur arkivet förs över som en diff (`git diff a843ea7..<gren> | git apply --3way`) och committas på nytt.
+
+`tools/kontroll.sh` stoppar nycklar, env-filer, privata adresser och personuppgifter: före varje push (`.githooks/pre-push`, `git config core.hooksPath .githooks`) och på GitHub (`.github/workflows/kontroll.yml`). Författaradressen är GitHubs noreply-adress.
+
 ## Regler för agenter
 
 - Arbeta i en egen git-worktree av repot. Förbered den med länkar, inte kopior av det stora:
   `ln -s ~/Projects/dinostaden/src_assets src_assets` och `ln -s ~/Projects/dinostaden/web/node_modules web/node_modules`, och kopiera de gitignorerade tillgångarna under `web/public` ur huvudkatalogen (utom `city_next/`).
 - **Committa aldrig länkarna `web/node_modules` eller `src_assets`.**
+- Kopiera också `web/.env.local` ur huvudkatalogen (molnkopians adress; utan den är molnet av och `profil.mjs` faller).
 - Headless-webbläsare går genom `web/scripts/slot.sh` (platser för flera agenter); mätningar av bildtid med `SLOT_EXCLUSIVE=1`.
 - Lokala servrar binds till 127.0.0.1, aldrig till nätet.
 - Ett avslutat steg uppdaterar `TODO.md`:s läge i samma commit.

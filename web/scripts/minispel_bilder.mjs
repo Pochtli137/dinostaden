@@ -11,7 +11,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const require = createRequire(import.meta.url);
-const PW = '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+const PW = 'playwright';
 const { chromium } = require(PW);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../blender/cache/minispel');

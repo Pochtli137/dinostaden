@@ -23,8 +23,10 @@
 import { createStore, get, set } from 'idb-keyval';
 
 export const SCHEMA = 6;
-const CLOUD_URL = 'https://eankydzkdvjrprqjaeyi.supabase.co';
-const CLOUD_KEY = 'sb_publishable_NoK6DG9anBJdVGBctGLZ5Q_j1rW-rW8';
+// The cloud copy is on only when the build has an address for it (web/.env.local, see .env.example):
+// a clone or a fork without one saves locally only and never writes to someone else's database.
+const CLOUD_URL = import.meta.env.VITE_CLOUD_URL || '';
+const CLOUD_KEY = import.meta.env.VITE_CLOUD_KEY || '';
 const KEY = 'save';
 const SESSION = 'cloud-session';
 const AREAS = { gamla_stan: true, skeppsholmen: false };
@@ -168,7 +170,7 @@ const cloudData = (p) => { const { synced, ...d } = p; return d; };
 
 export class Saves {
   constructor({ enabled = true, cloud = true, log = () => {} } = {}) {
-    this.enabled = enabled; this.cloudOn = enabled && cloud; this.log = log;
+    this.enabled = enabled; this.cloudOn = enabled && cloud && !!CLOUD_URL; this.log = log;
     this.file = { schema: SCHEMA, current: null, profiles: {} };
     this.stored = false;            // IndexedDB works
     this.ready = false;

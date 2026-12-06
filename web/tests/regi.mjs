@@ -11,7 +11,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require('playwright');
 const BASE = process.env.URL || 'http://127.0.0.1:5203/';
 const OUT = process.env.OUT || '/private/tmp/claude-501/-Users-kimdahlroth/9cc5d559-8052-4027-890a-8c23be2cfb60/scratchpad/drama/regissor';
 fs.mkdirSync(path.join(OUT, 'frames'), { recursive: true });

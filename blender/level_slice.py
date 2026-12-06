@@ -136,7 +136,7 @@ def post_glb(path):
     print('post_glb', path, total // 1024, 'kB,', len(drop), 'embedded images dropped')
 
 
-SHOTS_JS = r"""const PW = '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+SHOTS_JS = r"""const PW = 'playwright';
 const { chromium } = require(PW);
 const out = '/Users/kimdahlroth/Projects/dinostaden/blender/cache/';
 const jobs = (process.argv[2] || 'puts,foto,lm').split(',').map((k) => {

@@ -21,7 +21,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PEK = process.env.PEK === '1', HERO = process.env.HJALTE === 'kille' ? 'kille' : 'tjej';
 const SHOTS = process.env.BILDER !== '0', CALM = process.env.FART === 'lugn';

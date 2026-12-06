@@ -214,7 +214,7 @@ fs.writeFileSync(path.join(OUT, 'sim_director.svg'), svg);
 
 try {
   const require = createRequire(import.meta.url);
-  const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+  const { chromium } = require('playwright');
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await b.newPage({ viewport: { width: W, height: H } });
   await p.setContent(svg);

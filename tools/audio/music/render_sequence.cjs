@@ -9,7 +9,7 @@
 // --hold jumps the eased level (setLevelNow) instead of easing: for level checks.
 // Reads the candidate from public/assets/audio/music/manifest.json when it exists,
 // otherwise uses {score: "<id>/score.json"}.
-const PW = process.env.PW || '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+const PW = process.env.PW || 'playwright';
 const pw = require(PW);
 const fs = require('fs');
 const PORT = process.env.PORT || 5183;

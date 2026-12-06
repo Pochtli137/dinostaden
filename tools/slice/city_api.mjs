@@ -3,7 +3,7 @@
 //   node tools/slice/city_api.mjs        (server: cd web && npx vite --host 127.0.0.1 --port 5192)
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require('playwright');
 const BASE = process.env.URL || 'http://127.0.0.1:5192';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });

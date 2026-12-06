@@ -2,7 +2,7 @@
 //   cd web && ROUTES='{"name":[[x,z],[x,z]]}' URL=http://127.0.0.1:5263 scripts/slot.sh node scripts/munkbro_ga.mjs
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require('playwright');
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 await page.goto(process.env.URL + '/?seed=1&debug=1&hjalte=tjej&uppdrag=0');

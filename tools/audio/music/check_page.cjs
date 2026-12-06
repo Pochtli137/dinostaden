@@ -3,7 +3,7 @@
 // page's own state through window.__musik. Prints JSON; console errors are listed.
 //   python3 -m http.server 5183 --bind 127.0.0.1 --directory web &
 //   node tools/audio/music/check_page.cjs [--webkit]
-const pw = require(process.env.PW || '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const pw = require(process.env.PW || 'playwright');
 const webkit = process.argv.includes('--webkit');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {

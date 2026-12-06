@@ -4,7 +4,7 @@
 // Writes dinostaden/blender/cache/pilot_<view>_google.png (1280x720) and pilot_google_log.json.
 // One page load = one Cesium ion session for every view (the free quota is shared with the Wipeout games).
 // Uses the Playwright that ships with playwright-cli, headless Chrome on the Metal GPU. Run it alone, never in parallel.
-const PW=process.env.PW||'/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+const PW=process.env.PW||'playwright';
 const {chromium}=require(PW); const path=require('path'); const fs=require('fs');
 const OUT=path.join(__dirname,'../../blender/cache');
 const ALL=JSON.parse(fs.readFileSync(path.join(__dirname,'views.json'),'utf8')).views.map(v=>v.name);

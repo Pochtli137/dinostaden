@@ -17,7 +17,7 @@ import { DRIVE } from './sido_spel47.mjs';   // how quests 4 to 7 are played
 import { klocka } from '../src/tests/klocka.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../blender/cache/sido');
 fs.mkdirSync(OUT, { recursive: true });

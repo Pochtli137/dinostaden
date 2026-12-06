@@ -4,7 +4,7 @@
 //   node web/src/audio/run_acoustics_test.cjs [port]
 const path = require('path');
 const fs = require('fs');
-const PW = '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+const PW = 'playwright';
 const { chromium } = require(PW);
 
 const port = process.argv[2] || '5181';

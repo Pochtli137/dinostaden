@@ -1,0 +1,20 @@
+name: kontroll
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  kontroll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Inga nycklar, env-filer eller personuppgifter
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            sh tools/kontroll.sh "origin/${{ github.base_ref }}..HEAD"
+          else
+            sh tools/kontroll.sh
+          fi

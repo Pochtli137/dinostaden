@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stops a push that would publish a secret, an env file, a private e-mail address or a named child.
+z40=0000000000000000000000000000000000000000
+while read lref lsha rref rsha; do
+  [ "$lsha" = "$z40" ] && continue
+  if [ "$rsha" = "$z40" ]; then range="$lsha --not --remotes=$1"; else range="$rsha..$lsha"; fi
+  git stash list >/dev/null 2>&1
+  ( cd "$(git rev-parse --show-toplevel)" && sh tools/kontroll.sh "$range" ) || exit 1
+done
+exit 0

@@ -8,7 +8,7 @@ import { createRequire } from 'module';
 import { klocka } from '../src/tests/klocka.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright');
+const { chromium } = require('playwright');
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const SEK = +(process.env.SEK || 180);
 const LOOP = [[-141.5, 111.5], [-100.6, 74.6], [-61.6, 40.0], [-25.5, 17.8], [-12, 2], [4, -12], [16, 0], [6, 12], [-25.5, 17.8], [-61.6, 40.0], [-80.5, 24.5], [-119.9, 51.0], [-161.5, 86.5], [-124.0, 134.0]];

@@ -23,7 +23,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
-const PW = '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+const PW = 'playwright';
 const { chromium } = require(PW);
 const BASE = process.env.URL || 'http://127.0.0.1:5173/';
 const OUT = process.env.OUT || '/private/tmp/claude-501/-Users-kimdahlroth/9cc5d559-8052-4027-890a-8c23be2cfb60/scratchpad/stan/gom';

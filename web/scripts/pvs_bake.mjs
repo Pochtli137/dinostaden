@@ -24,7 +24,7 @@ const RAW = path.join(CACHE, REGION + '.bin'), META = path.join(CACHE, REGION + 
 const MARGIN = +(process.env.MARGIN ?? 1);
 
 async function bakeIt() {
-  const PW = '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+  const PW = 'playwright';
   const { chromium } = require(PW);
   const BASE = process.env.URL || 'http://127.0.0.1:5209';
   const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });

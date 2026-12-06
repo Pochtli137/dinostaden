@@ -2,7 +2,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 const require = createRequire(import.meta.url);
-const PW = '/Users/kimdahlroth/.nvm/versions/node/v25.1.0/lib/node_modules/@playwright/cli/node_modules/playwright';
+const PW = 'playwright';
 const { chromium } = require(PW);
 const OUT = process.argv[2];
 const URLX = process.env.URL || 'http://127.0.0.1:5173/?seed=1';

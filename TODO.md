@@ -1,10 +1,15 @@
 # TODO
 
+## Läge 2026-12-06 natt (gemensamt publikt arbetsrepo; agenternas grenar pausade i arkivet)
+
+**Git (Kim: "gör det till ett gemensamt arbetsrepo"):** `origin` = https://github.com/Pochtli137/dinostaden, grenen `main`, publikt, det är här arbetet sker. Fjärren `arkiv` = det privata `dinostaden-privat` med den gamla historiken (`arkiv-master` `a843ea7`) och de pausade grenarna i tabellen nedan. Se avsnittet Git i `CLAUDE.md`: inget ur arkivet pushas till `origin`, det förs över som diff mot `a843ea7`. `tools/publicera.sh` är borta; `tools/kontroll.sh` kör före push och på GitHub. Playwright är ett vanligt utvecklingsberoende (`web/package.json`), ingen sökväg till en hemkatalog. Molnkopians adress står i `web/.env.local` (gitignorerad), utan den sparar spelet bara lokalt.
+**Overifierat / kvar:** ingen licens vald (Kim väljer; MIT föreslaget). `main` är inte skyddad med krav på pull request förrän Kim sagt hur han själv vill pusha. Agenternas worktrees under `.claude/worktrees/` står på arkivets historia.
+
 ## Läge 2026-12-06 21:50 (allt pausat på Kims order, inget av grenarna granskat eller ihopslaget)
 
-Kim: "pausa allt". Alla agenter stoppade, deras testservrar nedtagna. Pågående arbete är committat som "Pausat arbete" på varje gren och pushat till det privata repot (`origin`). **Inget av det är klart, granskat eller kört genom domarna av mig.** Master är `feb20c3` plus denna rad, deploy 7 (titelskärmen) är det som ligger ute.
+Kim: "pausa allt". Alla agenter stoppade, deras testservrar nedtagna. Pågående arbete är committat som "Pausat arbete" på varje gren och pushat till det privata repot (fjärren `arkiv`). **Inget av det är klart, granskat eller kört genom domarna av mig.** Master är `feb20c3` plus denna rad, deploy 7 (titelskärmen) är det som ligger ute.
 
-| Gren på origin | Worktree | Beställning | Läge när den stoppades |
+| Gren på arkiv | Worktree | Beställning | Läge när den stoppades |
 |---|---|---|---|
 | `storkyrkan` | `agent-a634b5f9be2ba17ee` | "man kommer inte in i storkyrkan" | Första varvet klart (`d20c845`: dorrar 101 av 101, skyddsnät 6 av 6). Rättningsvarv påbörjat: master ihopslagen, draperier, S:t Göran, portal och fast 1 på Köpmangatan inte rapporterade |
 | `fordon` | `fordon` | motorcykel vid Mynttorget, bil vid Slussen, "dom ska gå snabbt" | ingen rapport, 36 filer |
@@ -16,7 +21,7 @@ Kim: "pausa allt". Alla agenter stoppade, deras testservrar nedtagna. Pågående
 | `hustak` | `hustak` | struket av Kim ("strunt i hustaken och hoppen") | ligger kvar, används inte |
 | `prov-utseende` | | tidigare prov | våt gatsten ser ut som frost, slås inte ihop |
 
-**Återuppta:** en gren i taget. Läs grenens diff och docs, kör domarna på den (skyddsnätet, grenens egen domare, kollisionsdomaren ensam), titta på bladen, slå sedan ihop. Grenarnas dokument är skrivna före rensningen och kan nämna barnet: `DRY=1 tools/publicera.sh` efter varje ihopslagning.
+**Återuppta:** en gren i taget. Läs grenens diff och docs, kör domarna på den (skyddsnätet, grenens egen domare, kollisionsdomaren ensam), titta på bladen, slå sedan ihop. Grenarnas dokument är skrivna före rensningen och kan nämna barnet: `tools/kontroll.sh` efter varje överföring.
 
 ## Läge 2026-12-06 sent (repot publikt; rösterna väntar på ElevenLabs-nyckel)
 

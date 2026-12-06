@@ -1,5 +1,15 @@
 # TODO
 
+## Läge 2026-12-06 sent (repot publikt; rösterna väntar på ElevenLabs-nyckel)
+
+**GitHub (Kim 2026-12-06: "Publikt utan barnet och mejlen"):**
+- Publikt: https://github.com/Pochtli137/dinostaden, grenen `main`, ögonblicksbilder utan historik. Privat med hela historiken: `Pochtli137/dinostaden-privat` (fjärren `origin`, dit pushas master som vanligt).
+- Publicera: `PUBLIK_NAMN="Kim Dahlroth" PUBLIK_MEJL="72602823+Pochtli137@users.noreply.github.com" tools/publicera.sh` (`DRY=1` kör bara spärrarna). Skriptet stoppar om masters filer nämner barnet eller mejladressen, innehåller något som liknar en nyckel eller en env-fil, lägger masters träd som en commit på den lokala grenen `publik` och pushar den till fjärren `publik`. **Pusha aldrig master till fjärren `publik`**: historiken har mejladressen som författare och äldre texter med barnets namn.
+- Barnets namn och släktskap och mejladressen är borta ur filerna (`7 filer i web/src`, docs, TODO, CLAUDE.md). Agenternas grenar (fordon, gatuliv, Storkyrkan, prov-utseende) är skrivna före det och deras dokument kan nämna barnet: spärren fångar det vid nästa publicering, rätta då.
+- Ingen licensfil finns. Kims namn, hemkatalogens sökväg och Kimpas AB står kvar (Kim valde bort bara barnet och mejlen).
+
+**Röster med ElevenLabs (Kim 2026-12-06: "gör om alla röster med det. hitta bra karaktärer. ta inte med nån apinyckel i nåt git"): inte påbörjat, väntar på Kim.** Kontot måste Kim skapa själv (mejl, lösenord, betalning) och lägga nyckeln som `ELEVENLABS_API_KEY=` i `~/Projects/dinostaden/.env` (gitignorerad; aldrig i chatten). Sedan: rollbesättning per person ur `tools/audio/voices/build_voices.py` (i dag Piper, två svenska röster skiftade per person, 346 filer under `web/public/assets/audio/voices/`), prov på tio repliker som Kim lyssnar på, sedan alla. Kontrollera ElevenLabs licensvillkor för planen (kommersiell användning och kreditering) och uppdatera `krediter.html`. `publicera.sh` spärrar nyckelmönster.
+
 ## Läge 2026-12-06 kväll (deploy 6: färjan går hela tiden; fyra agenter bygger på egna grenar)
 
 **Deploy 6** (`ba921f9`) till https://dinostaden.vercel.app. Mot produktionen: smoke 16 av 16, `farja_tur.mjs` utan växel tur och retur i andra försöket (första kom inte i land inom testets gräns medan agenternas körningar belastade maskinen; ön laddade på 130 s speltid i det andra). Två 404 i färjeturens konsol, samma två som före deployen, inte utredda.

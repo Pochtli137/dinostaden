@@ -30,7 +30,7 @@ Skyddsnätet ska gå igenom före och efter varje ändring i koden.
 
 1. Slå på kontrollen före push, en gång per klon: `git config core.hooksPath .githooks`
 2. Använd GitHubs noreply-adress som författare: `git config user.email "<id>+<namn>@users.noreply.github.com"`
-3. Arbeta på en gren och öppna en pull request mot `main`.
+3. Inbjudna pushar direkt till `main` på lika villkor; övriga forkar och öppnar en pull request.
 
 Nycklar och lösenord hör hemma i `.env` och `web/.env.local`, som aldrig checkas in. `tools/kontroll.sh` stoppar nycklar, env-filer och privata adresser, lokalt och på GitHub.
 
@@ -44,4 +44,4 @@ Staden och figurerna byggs i Blender med skripten i `blender/` och `tools/`. Kä
 
 Kartdata från OpenStreetMap (ODbL), höjddata från Lantmäteriet (CC0), gatufoton från Mapillary (CC BY-SA 4.0), material från Poly Haven och figurer från Quaternius och Poly Pizza (CC0). Allt står per fil i spelet under Erkännanden (`web/krediter.html`) och i `docs/gamla-stan-data.md`.
 
-Koden har ännu ingen licens.
+Koden är fri under MIT-licensen (`LICENSE`). Den gäller koden och det som är gjort för spelet. Material från andra behåller sina egna licenser: fasadfotona från Mapillary är CC BY-SA 4.0 och kartdatan ODbL, med de villkor om erkännande och delning på samma villkor som följer av dem.

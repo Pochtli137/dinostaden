@@ -3,7 +3,8 @@
 ## Läge 2026-12-06 natt (gemensamt publikt arbetsrepo; agenternas grenar pausade i arkivet)
 
 **Git (Kim: "gör det till ett gemensamt arbetsrepo"):** `origin` = https://github.com/Pochtli137/dinostaden, grenen `main`, publikt, det är här arbetet sker. Fjärren `arkiv` = det privata `dinostaden-privat` med den gamla historiken (`arkiv-master` `a843ea7`) och de pausade grenarna i tabellen nedan. Se avsnittet Git i `CLAUDE.md`: inget ur arkivet pushas till `origin`, det förs över som diff mot `a843ea7`. `tools/publicera.sh` är borta; `tools/kontroll.sh` kör före push och på GitHub. Playwright är ett vanligt utvecklingsberoende (`web/package.json`), ingen sökväg till en hemkatalog. Molnkopians adress står i `web/.env.local` (gitignorerad), utan den sparar spelet bara lokalt.
-**Overifierat / kvar:** ingen licens vald (Kim väljer; MIT föreslaget). `main` är inte skyddad med krav på pull request förrän Kim sagt hur han själv vill pusha. Agenternas worktrees under `.claude/worktrees/` står på arkivets historia.
+MIT-licens (`LICENSE`, Kim 2026-12-06: "ta MIT"). `main` skyddas inte: "bjuder man in någon så måste dom vara equal", inbjudna pushar direkt. Oliver Glant ska bjudas in med skrivrätt, hans GitHub-namn hittades inte (Kim frågar honom).
+**Overifierat / kvar:** Agenternas worktrees under `.claude/worktrees/` står på arkivets historia.
 
 ## Läge 2026-12-06 21:50 (allt pausat på Kims order, inget av grenarna granskat eller ihopslaget)
 

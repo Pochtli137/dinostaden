@@ -85,7 +85,7 @@ Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna
 
 ## Git
 
-Ett gemensamt, publikt arbetsrepo: `origin` är https://github.com/Pochtli137/dinostaden, grenen `main`. Andra bidrar genom grenar och pull requests. Det som fanns före 2026-12-06 (hela den gamla historiken och de pausade agentgrenarna) ligger i det privata arkivet, fjärren `arkiv`, lokalt `arkiv-master`. **Pusha aldrig `arkiv-master` eller en gren ur arkivet till `origin`**: historiken har en privat mejladress som författare och äldre texter med ett barns namn. Arbete ur arkivet förs över som en diff (`git diff a843ea7..<gren> | git apply --3way`) och committas på nytt.
+Ett gemensamt, publikt arbetsrepo: `origin` är https://github.com/Pochtli137/dinostaden, grenen `main`. Inbjudna pushar direkt till `main` på lika villkor som Kim, grenen skyddas inte (Kim 2026-12-06); övriga forkar. Hämta alltid (`git pull --rebase`) före arbete och före push. MIT-licens. Det som fanns före 2026-12-06 (hela den gamla historiken och de pausade agentgrenarna) ligger i det privata arkivet, fjärren `arkiv`, lokalt `arkiv-master`. **Pusha aldrig `arkiv-master` eller en gren ur arkivet till `origin`**: historiken har en privat mejladress som författare och äldre texter med ett barns namn. Arbete ur arkivet förs över som en diff (`git diff a843ea7..<gren> | git apply --3way`) och committas på nytt.
 
 `tools/kontroll.sh` stoppar nycklar, env-filer, privata adresser och personuppgifter: före varje push (`.githooks/pre-push`, `git config core.hooksPath .githooks`) och på GitHub (`.github/workflows/kontroll.yml`). Författaradressen är GitHubs noreply-adress.
 

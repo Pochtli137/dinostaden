@@ -6,6 +6,16 @@
 MIT-licens (`LICENSE`, Kim 2026-12-06: "ta MIT"). `main` skyddas inte: "bjuder man in någon så måste dom vara equal", inbjudna pushar direkt. Oliver Glant ska bjudas in med skrivrätt, hans GitHub-namn hittades inte (Kim frågar honom).
 **Overifierat / kvar:** Agenternas worktrees under `.claude/worktrees/` står på arkivets historia.
 
+## Kö: när det finns tokens igen (Kim 2026-12-08)
+
+Ur källistan på skanstullauto.com/om.html (ett annat webbspel i Stockholm, samma kartkällor som vi; deras egna filer är skyddade och tas inte). Inget påbörjat.
+
+1. **Riktiga hushöjder ur Lantmäteriets laserdata** (CC BY 4.0). Bara 26 % av Gamla stans hus har höjd i OSM, resten är påhittade. Hämta laserrutan, räkna takfot och nock per fotavtryck, jämför mot de 100 hus som har höjd i OSM (det är domaren: felet i meter per hus), bygg om delarna om felet är litet, baka om `pvs/` och `things.json`. Laserdata Skog har 1,6 punkter per m² över Gamla stan (`docs/gamla-stan-data.md`): räcker till höjd, inte till takform.
+2. **Stockholms stads trädkronor** (öppna data): läge och kronstorlek per träd, mest för Skeppsholmen. Läs licensen för just det lagret först; researchen 28/10 hittade ingen tydlig licens för stadens 3D-data.
+3. **Basis Universal (KTX2) för texturerna**: våra är webp som packas upp helt i grafikminnet. Mät minne och bildtid före och efter på en riktig iPad innan något byts.
+4. **Bilmodeller från Sketchfab under CC BY 4.0** (Saab 900, Peugeot 405, Citroën BX med flera, länkarna står på deras sida) till bilen vid Slussen på den pausade grenen `fordon`, med erkännande i `krediter.html`.
+5. **ambientCG** (CC0) för fler material: puts, gatsten, målat trä, mossa, läckage.
+
 ## Läge 2026-12-06 21:50 (allt pausat på Kims order, inget av grenarna granskat eller ihopslaget)
 
 Kim: "pausa allt". Alla agenter stoppade, deras testservrar nedtagna. Pågående arbete är committat som "Pausat arbete" på varje gren och pushat till det privata repot (fjärren `arkiv`). **Inget av det är klart, granskat eller kört genom domarna av mig.** Master är `feb20c3` plus denna rad, deploy 7 (titelskärmen) är det som ligger ute.

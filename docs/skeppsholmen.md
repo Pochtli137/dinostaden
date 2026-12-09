@@ -42,8 +42,8 @@ z söder). Ön ligger mellan x 521 och 1157, z −350 och 383.
   (hö och spiltor längs väggarna, golvet fritt för djuren, dörren 3,2 m bred) och Skeppsholmens Café i Bagarstugan.
   Kaféerna inne i museihallarna (Moderna museet, Östasiatiska museet) är utelämnade: rummet bakom deras dörr blev
   1 100 till 3 300 m².
-- **Inga vapen** (`city.json` `weapons: false`) och **inga dinosaurier**: `spawn.dinos` och `spawn.dino_zones` är
-  tomma. Navet har ändå bitarna för raptor, triceratops och T. rex, till skymningen.
+- **Inga vapen** (`city.json` `weapons: false`) och **inga jagande dinosaurier**: `spawn.dinos` och `spawn.dino_zones` är
+  tomma. Brontosaurierna som betar ur träden (2026-12-06, avsnittet nedan) är inte regissörens djur. Navet har ändå bitarna för raptor, triceratops och T. rex, till skymningen.
 - **Starten:** `spawn.hero` står 3,5 m in från kajen där Djurgårdsfärjan lägger till (OSM-noden 271325222), vänd mot
   väster in mot gården: (1044,8; 2,0), riktning 280°.
 

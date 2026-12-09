@@ -110,7 +110,7 @@ Därför berättas det i spelet som en berättelse: Folke säger "det sägs" och
 
 `web/src/sido/quests/larmet.js`, `order: 13`, finns när Flaggkuppen är klar. Det enda av de tre med dinosaurier.
 
-**Regeln per ö (Kim 2026-12-01 valde dinosaurier här):** gården och resten av Skeppsholmen är utan dinosaurier som förut. På Kastellholmen finns de bara medan Larmet pågår, och bara i dess två scener: simmarna i kikaren och de tre som kommer upp ur vattnet nedanför terrassen. De är spelets egen raptor som figur i minispelens scener (`kit.js` `loadDino`), inte jagande djur: ingen jagas, ingen kan förlora, och när äventyret är klart eller avbryts finns ingen kvar (`kastell_spel.mjs` kontrollerar att `dinos` är tom före och efter). Blastern finns inte på Skeppsholmen; larmet löses med vakt, klocka, salut och flagga.
+**Regeln per ö (Kim 2026-12-01 valde dinosaurier här; 2026-12-06 kom de betande brontosaurierna på Skeppsholmen, `docs/skeppsholmen.md`):** gården och resten av Skeppsholmen är utan jagande dinosaurier som förut. På Kastellholmen finns de bara medan Larmet pågår, och bara i dess två scener: simmarna i kikaren och de tre som kommer upp ur vattnet nedanför terrassen. De är spelets egen raptor som figur i minispelens scener (`kit.js` `loadDino`), inte jagande djur: ingen jagas, ingen kan förlora, och när äventyret är klart eller avbryts finns ingen kvar (`kastell_spel.mjs` kontrollerar att `dinos` är tom före och efter). Blastern finns inte på Skeppsholmen; larmet löses med vakt, klocka, salut och flagga.
 
 | Vem | Var | Vad |
 |---|---|---|

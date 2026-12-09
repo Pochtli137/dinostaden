@@ -41,10 +41,10 @@ export function crossTo(to, from = null) {
   G.phase = 'ferry';
   G.target = null;
   setGoalLine('');
-  const ok = W.ferry.begin({ to, hero: W.hero, from, swap: () => enterRegion(to), arrive: (p) => ROUND.ashore(p) });
+  const ok = W.ferry.begin({ to, hero: W.hero, from, swap: () => enterRegion(to), arrive: (p) => { if (W.flyg) W.flyg.cancel(); ROUND.ashore(p); } });
   if (!ok) G.phase = was;
   // does the swan lizard come up beside her this time (svanodla.js)
-  else if (W.svan) W.svan.begin();
+  else { if (W.svan) W.svan.begin(); if (W.flyg) W.flyg.begin(); }
   return ok;
 }
 // The last mission's boat becomes Djurgårdsfärjan: she crosses to Skeppsholmen
@@ -79,6 +79,8 @@ export function updateFerry(dt, input = null) {
   if (W.svan) W.svan.update(dt, G.t);
   // (input: the keys and the stick, update.js: she walks the deck while the ferry crosses)
   W.ferry.update(dt, { t: G.t, hero: W.hero, camera, look, level: A.level, input, noCamera: !!(W.svan && W.svan.owns) });
+  // the pterosaur that flies past out on the water (flygodla.js)
+  if (W.flyg) W.flyg.update(dt, G.t);
   // Mormor waiting on the pier the first time (story.js)
   if (W.story && A.missions) W.story.ferryFrame(dt);
   G.terrLift = 0;

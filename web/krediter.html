@@ -54,7 +54,8 @@ const sfxB = await get('/assets/audio/sfx/manifest_blaster.json');   // the toy 
 const sfxC = await get('/assets/audio/sfx/manifest_cykel.json');     // the bicycle (tools/audio/sfx/cykel_sfx.py)
 // the missions', the director's, the quay's, the farm's and the blaster's sounds have manifests of their own (same format)
 const sfxS = await get('/assets/audio/sfx/manifest_sido.json');      // the side quests' own (the apple's bite, tools/audio/sfx/apple_sfx.py)
-const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxS || {}) };
+const sfxBr = await get('/assets/audio/sfx/manifest_bronto.json');   // the brontosaurs and the pterosaur (tools/audio/sfx/bronto_sfx.py)
+const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxS || {}), ...(sfxBr || {}) };
 let html = '';
 
 html += '<h2>Karta, fasader och texturer</h2><ul>';
@@ -68,6 +69,8 @@ html += '<li><span class="w">' + link('https://www.lantmateriet.se/sv/geodata/va
 html += '<li><span class="w">Utsikten från Gamla stan</span><br>Husen, broarna, parkerna och träden runt Stadsholmen: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-bidragsgivare') + ' · ' + lic('ODbL 1.0') + '. Marken och vattnet: Markhöjdmodell grid 1, Lantmäteriet, via Mapterhorn · ' + lic('CC0') + '<br><span class="m">Byggd i tools/backdrop/build_backdrop.py</span></li>';
 html += '<li><span class="w">Hjältar, dinosaurier och stjärna</span><br>Quaternius (via Poly Pizza) · ' + lic('CC0') + '</li>';
 html += '<li><span class="w">Svanödlan vid färjan</span><br>Egen modell för Dinostaden, byggd i Blender · ' + lic('CC0') + '</li>';
+html += '<li><span class="w">Brontosaurierna på Skeppsholmen</span><br>' + link('https://poly.pizza/m/fvo0x8Zk3z', 'Apatosaurus') + ', Quaternius (via Poly Pizza), utjämnad och med bakat skinn (blender/dinos.py) · ' + lic('CC0') + '</li>';
+html += '<li><span class="w">Flygödlan vid färjan</span><br>Egen modell för Dinostaden, byggd i Blender (blender/flygodla.py) · ' + lic('CC0') + '</li>';
 html += '<li><span class="w">Cyklarna vid Gamla Stans Cykel</span><br>Egen modell för Dinostaden, byggd i Blender (blender/cykel.py) · ' + lic('CC0') + '</li>';
 html += '<li><span class="w">' + link('https://commons.wikimedia.org/wiki/File:Sweden._Stockholm._Gamla_stan_027.JPG', 'Sweden. Stockholm. Gamla stan 027') + '</span><br>Albert Jankowski (Albertyanks), Wikimedia Commons · ' + lic('Public domain') + '<br><span class="m">S:t Göran och draken i Storkyrkan, bilden i sidouppdraget Draken och på dess vykort (assets/sido/sankt_goran.webp, nedskalad)</span></li>';
 html += '<li><span class="w">Folket på gatan</span><br>' + link('https://quaternius.com', 'Universal Base Characters') + ' och ' + link('https://quaternius.com', 'Universal Animation Library') + ', Quaternius · ' + lic('CC0') + '<br><span class="m">Klädda, hår och färger i Blender (blender/people.py), rörelserna anpassade i tools/anims/build_people_clips.py</span></li></ul>';

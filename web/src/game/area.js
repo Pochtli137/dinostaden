@@ -22,6 +22,7 @@ import { Announce } from '../announce.js';
 import { Harbour } from '../harbour.js';
 import { SideQuests } from '../sido/index.js';
 import { Kastellholmen } from '../kastellholmen.js';
+import { Brontos } from '../bronto.js';
 import { AIR } from '../look.js';
 import { SKY, camera, hemi, outdoorEnv, renderer, scene, sun, water } from './render.js';
 import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine } from './state.js';
@@ -128,6 +129,7 @@ function dropRegion() {
   if (W.beacons) W.beacons.setTrailBase(null);
   if (A.side) { A.side.dispose(); A.side = null; }
   if (A.kastell) { A.kastell.dispose(); A.kastell = null; }
+  if (A.bronto) { A.bronto.dispose(); A.bronto = null; }
   if (W.beacons) W.beacons.clear();
   for (const d of W.dinos.slice()) removeDino(d);
   W.dinos = [];
@@ -301,6 +303,8 @@ export function regionDrama() {
   }
   // Kastellholmen's flag, wreck, guns and board (kastellholmen.js): before the side quests, which use them
   if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('kastell') !== '0') A.kastell = new Kastellholmen({ scene, nav: A.level.nav });
+  // the brontosaurs that browse the trees (bronto.js): peaceful, not among W.dinos; ?bronto=0 without them
+  if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('bronto') !== '0') A.bronto = new Brontos({ scene, level: A.level, sound: W.sound, hero: () => W.hero });
   sideQuests();
 }
 

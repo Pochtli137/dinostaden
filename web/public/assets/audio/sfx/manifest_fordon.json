@@ -1,0 +1,256 @@
+{
+ "moto_engine": {
+  "files": [
+   "moto_engine_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 70,
+  "ref_m": 3.0,
+  "category": "world",
+  "notes": "Motorcykelns motor på tomgång, en liten tvåcylindrig. Loop; spelet sätter nivån och tonhöjden efter farten. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/fordon_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "moto_engine_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -25.0,
+   "lufs": [
+    -25.0
+   ],
+   "true_peak_db": [
+    -8.7
+   ],
+   "duration_s": [
+    2.182
+   ]
+  }
+ },
+ "car_engine": {
+  "files": [
+   "car_engine_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 70,
+  "ref_m": 3.0,
+  "category": "world",
+  "notes": "Bilens motor på tomgång, en liten fyrcylindrig. Loop; spelet sätter nivån och tonhöjden efter farten. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/fordon_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "car_engine_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS integrerad",
+   "target": -25.0,
+   "lufs": [
+    -25.0
+   ],
+   "true_peak_db": [
+    -11.6
+   ],
+   "duration_s": [
+    2.133
+   ]
+  }
+ },
+ "moto_horn": {
+  "files": [
+   "moto_horn_1.wav",
+   "moto_horn_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.01,
+  "min_interval_ms": 300,
+  "radius_m": 70,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Motorcykelns tuta, ett kort pip. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/fordon_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "moto_horn_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ],
+   "moto_horn_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -18.0,
+   "lufs": [
+    -18.0,
+    -18.0
+   ],
+   "true_peak_db": [
+    -16.4,
+    -15.7
+   ],
+   "duration_s": [
+    0.34,
+    0.34
+   ]
+  }
+ },
+ "car_horn": {
+  "files": [
+   "car_horn_1.wav",
+   "car_horn_2.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.01,
+  "min_interval_ms": 300,
+  "radius_m": 80,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Bilens tuta, två toner en ters isär. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/fordon_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "car_horn_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ],
+   "car_horn_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -17.0,
+   "lufs": [
+    -17.0,
+    -17.0
+   ],
+   "true_peak_db": [
+    -15.7,
+    -15.7
+   ],
+   "duration_s": [
+    0.46,
+    0.51
+   ]
+  }
+ },
+ "moto_start": {
+  "files": [
+   "moto_start_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.02,
+  "min_interval_ms": 500,
+  "radius_m": 50,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Motorcykeln startar: startmotorn och motorn som tänder. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/fordon_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "moto_start_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -21.0,
+   "lufs": [
+    -21.0
+   ],
+   "true_peak_db": [
+    -8.8
+   ],
+   "duration_s": [
+    1.135
+   ]
+  }
+ },
+ "car_start": {
+  "files": [
+   "car_start_1.wav"
+  ],
+  "gain_db": 0,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.02,
+  "min_interval_ms": 500,
+  "radius_m": 50,
+  "ref_m": 2.0,
+  "category": "world",
+  "notes": "Bilen startar: startmotorn och motorn som tänder. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/fordon_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "car_start_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/fordon_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -21.0,
+   "lufs": [
+    -21.0
+   ],
+   "true_peak_db": [
+    -7.4
+   ],
+   "duration_s": [
+    1.417
+   ]
+  }
+ }
+}

@@ -565,4 +565,5 @@ def main():
     print('[cykel] wrote', OUT, os.path.getsize(OUT), 'bytes')
 
 
-main()
+if __name__ == '__main__':   # (blender/fordon.py imports the Part class and the helpers from here)
+    main()

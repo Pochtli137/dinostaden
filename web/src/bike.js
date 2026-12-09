@@ -78,7 +78,7 @@ export const BIKE = {
 };
 
 // Where things are on the model and on her (metres), not for tuning by feel.
-const GEO = {
+export const GEO = {
   WHEEL_R: 0.335, WHEELBASE: 1.10, FRONT: 0.62, REAR: 0.56, WALL_R: 0.28, BODY_R: 0.4, THING_HW: 0.22,
   HIP_UP: 0.075,          // her hip joints over the saddle's top
   SOLE: 0.035,            // the ball joint over the pedal's top (the shoe's sole)
@@ -171,7 +171,9 @@ function riderOf(hero) {
 
 export class Bike {
   // env: { area(): A, hero(): W.hero, phase(): G.phase, camera, ferry(): W.ferry, lift(x, z): the ground's lift in the picture }
-  constructor({ scene, sound, log, env }) {
+  // cfg, geo: another vehicle's numbers and measures (vehicles.js: the motorcycle, the car); the bicycle's own when left out
+  constructor({ scene, sound, log, env, cfg, geo }) {
+    this.C = cfg || BIKE; this.G = geo || GEO;
     this.scene = scene; this.sound = sound; this.log = log || (() => {}); this.env = env;
     this.ready = false;
     this.riding = false;
@@ -191,16 +193,22 @@ export class Bike {
 
   // ---------------------------------------------------------------- the model
   async load(loader, envTex) {
-    const g = await loader.loadAsync('/assets/cykel.glb');
-    const root = g.scene.getObjectByName('Cykel') || g.scene;
-    const N = (n) => root.getObjectByName(n);
+    const g = await loader.loadAsync(this.C.FILE || '/assets/cykel.glb');
+    const root = g.scene.getObjectByName(this.C.ROOT || 'Cykel') || g.scene;
     this.root = root;
+    this._bind((n) => root.getObjectByName(n));
+    this._finish(root, envTex);
+  }
+  // the model's parts and the points her seat, hands and feet go to
+  _bind(N) {
     this.parts = { steer: N('Steer'), wheelF: N('WheelF'), wheelR: N('WheelR'), crank: N('Crank'), pedalL: N('PedalL'), pedalR: N('PedalR'), saddle: N('Saddle'), stand: N('Stand') };
     this.pts = { saddle: N('P_saddle'), gripL: N('P_grip_l'), gripR: N('P_grip_r'), gripxL: N('P_gripx_l'), gripxR: N('P_gripx_r'), pedalL: N('P_pedal_l'), pedalR: N('P_pedal_r') };
     this.steerAxis = V().subVectors(N('SteerTop').position, this.parts.steer.position).normalize();
     this.seatAxis = V().subVectors(N('SeatAxis').position, this.parts.saddle.position).normalize();
     this.saddle0 = this.parts.saddle.position.clone();
     this.crankLen = Math.abs(this.parts.pedalR.position.y);
+  }
+  _finish(root, envTex) {
     this.mats = {};
     root.traverse((o) => {
       if (!o.isMesh) return;
@@ -215,21 +223,23 @@ export class Bike {
     });
     this.paint = this.mats.CykelLack;
     // the shop's own bicycles first (baked from the same parts, parked), then hers
-    this._buildShop();
+    if (this.C.SHOP_SLOTS) this._buildShop();
     this.scene.add(root);
     root.visible = false;
     this.ready = true;
-    this.park(this.slotAt(BIKE.SHOP_SLOTS.length - 1), true);
+    this.park(this.home(), true);
     this._prompt();
   }
+  // where it stands from the start: her place in the row outside the shop
+  home() { return this.slotAt(this.C.SHOP_SLOTS.length - 1); }
 
   // a place in the row outside the shop: { x, z, heading }
   slotAt(i) {
-    const S = BIKE.SHOP, tx = -S.nz, tz = S.nx, o = BIKE.SHOP_SLOTS[i] * BIKE.SHOP_GAP;
-    const own = i === BIKE.SHOP_SLOTS.length - 1, out = own ? BIKE.SHOP_OWN_OUT : BIKE.SHOP_OUT;
+    const S = this.C.SHOP, tx = -S.nz, tz = S.nx, o = this.C.SHOP_SLOTS[i] * this.C.SHOP_GAP;
+    const own = i === this.C.SHOP_SLOTS.length - 1, out = own ? this.C.SHOP_OWN_OUT : this.C.SHOP_OUT;
     return {
       x: S.x + S.nx * out + tx * o, z: S.z + S.nz * out + tz * o,
-      heading: wrap(headingOf(S.nx, S.nz) + (own ? BIKE.SHOP_OWN_TURN : BIKE.SHOP_TURN) * DEG), slot: i,
+      heading: wrap(headingOf(S.nx, S.nz) + (own ? this.C.SHOP_OWN_TURN : this.C.SHOP_TURN) * DEG), slot: i,
     };
   }
 
@@ -253,14 +263,14 @@ export class Bike {
   _buildShop() {
     const wasWheel = this.wheel, wasCrank = this.crank;
     const geos = {};
-    const n = BIKE.SHOP_SLOTS.length - 1;
+    const n = this.C.SHOP_SLOTS.length - 1;
     for (let i = 0; i < n; i++) {
       const s = this.slotAt(i);
       this.pos.x = s.x; this.pos.z = s.z; this.heading = s.heading;
       this.lean = -8 * DEG; this.steerVis = -22 * DEG; this.wheel = i * 1.3; this.crank = 0.6 + i * 1.9;
       this._setParts(true);
       this._place();
-      const tint = new THREE.Color(BIKE.COLOURS[(i + 1) % BIKE.COLOURS.length]);
+      const tint = new THREE.Color(this.C.COLOURS[(i + 1) % this.C.COLOURS.length]);
       this.root.traverse((o) => {
         if (!o.isMesh) return;
         const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
@@ -297,21 +307,20 @@ export class Bike {
   _things(off = false) {
     const A = this.env.area(), nav = this.on && A && A.level ? A.level.nav : null;
     const T = nav ? thingsOf(nav) : null;
-    const box = (x, z, heading) => { const f = (GEO.FRONT - GEO.REAR) / 2, fx = Math.sin(heading), fz = -Math.cos(heading); return { x: x + fx * f, z: z + fz * f, hw: GEO.THING_HW, hd: (GEO.FRONT + GEO.REAR) / 2 + GEO.WHEEL_R, rot: Math.PI - heading }; };
+    const box = (x, z, heading) => { const f = (this.G.FRONT - this.G.REAR) / 2, fx = Math.sin(heading), fz = -Math.cos(heading); return { x: x + fx * f, z: z + fz * f, hw: this.G.THING_HW, hd: this.G.THING_HD ?? (this.G.FRONT + this.G.REAR) / 2 + this.G.WHEEL_R, rot: Math.PI - heading }; };
     if (T !== this._T) {
       this._T = T; this._ownBox = null; this._ownKey = null;
-      if (T) for (let i = 0; i < BIKE.SHOP_SLOTS.length - 1; i++) { const s = this.slotAt(i); T.addBox(box(s.x, s.z, s.heading), { owner: 'bike:shop' }); }
+      if (T && this.C.SHOP_SLOTS) for (let i = 0; i < this.C.SHOP_SLOTS.length - 1; i++) { const s = this.slotAt(i); T.addBox(box(s.x, s.z, s.heading), { owner: 'bike:shop' }); }
     }
     if (!T) return;
     const key = this.riding || off ? null : this.pos.x.toFixed(2) + ',' + this.pos.z.toFixed(2) + ',' + this.heading.toFixed(2);
     if (key === this._ownKey) return;
     this._ownKey = key;
     if (this._ownBox != null) { T.remove(this._ownBox); this._ownBox = null; }
-    if (key) this._ownBox = T.addBox(box(this.pos.x, this.pos.z, this.heading), { owner: 'bike:own' });
+    if (key) this._ownBox = T.addBox(box(this.pos.x, this.pos.z, this.heading), { owner: (this.C.OWNER || 'bike') + ':own' });
   }
   // a soft circle she walks round (hero.js bodies)
-  _body(x, z) {
-    const r0 = GEO.BODY_R;
+  _body(x, z, r0 = this.G.BODY_R) {
     return {
       pos: { x, z }, dead: false,
       bodyPush(px, pz, hx, hz, r) {
@@ -326,9 +335,13 @@ export class Bike {
   // what she walks round on foot: the shop's bicycles and her own where it stands
   bodies() {
     if (!this.on) return [];
-    if (!this._own) this._own = this._body(0, 0);
-    this._own.pos.x = this.pos.x; this._own.pos.z = this.pos.z;
-    return this.riding || this.k > 0.01 ? this.shopBodies : this.shopBodies.concat(this._own);
+    const shop = this.shopBodies || [];
+    if (this.riding || this.k > 0.01) return shop;
+    // (one circle at its middle; a car is several along its length: G.PUSH)
+    if (!this._own) this._own = (this.G.PUSH || [[0, this.G.BODY_R]]).map(([f, r]) => ({ f, b: this._body(0, 0, r) }));
+    const fx = Math.sin(this.heading), fz = -Math.cos(this.heading);
+    for (const o of this._own) { o.b.pos.x = this.pos.x + fx * o.f; o.b.pos.z = this.pos.z + fz * o.f; }
+    return shop.concat(this._own.map((o) => o.b));
   }
 
   // ---------------------------------------------------------------- where it may be
@@ -338,8 +351,8 @@ export class Bike {
     this.pos.x = at.x; this.pos.z = at.z; this.heading = at.heading;
     this.slot = at.slot ?? null;
     this.v = 0; this.yawRate = 0; this.steerIn = 0; this.wantOff = false;
-    this.paint.color.set(BIKE.COLOURS[this.colour % BIKE.COLOURS.length]);
-    if (!quiet) this.log({ type: 'bike', name: 'park', x: +at.x.toFixed(2), z: +at.z.toFixed(2) });
+    this.paint.color.set(this.C.COLOURS[this.colour % this.C.COLOURS.length]);
+    if (!quiet) this.log({ type: this.C.LOG || 'bike', name: 'park', x: +at.x.toFixed(2), z: +at.z.toFixed(2) });
   }
 
   // can she ride here at all: not with people following her (they cannot keep up: she stays with
@@ -348,6 +361,7 @@ export class Bike {
     const A = this.env.area(), h = this.env.hero();
     if (!h || h.dead) return 'hero';
     if (this.env.phase() !== 'play') return 'phase';
+    if (this.env.other && this.env.other(this)) return 'other';     // she rides another vehicle (vehicles.js)
     if (A.level.interiorAt && A.level.interiorAt(h.pos.x, h.pos.z)) return 'inside';
     if (A.crowd && A.crowd.followers && A.crowd.followers.some((p) => p.state === 'escort' || p.state === 'lost')) return 'escort';
     if ((A.side && A.side.owns) || (A.farm && A.farm.owns)) return 'scene';
@@ -357,22 +371,22 @@ export class Bike {
   offer() {
     const h = this.env.hero();
     if (!this.on || this.riding || !h || this.blocked()) return null;
-    if (dist2(h.pos.x, h.pos.z, this.pos.x, this.pos.z) <= BIKE.REACH) return 'own';
-    if (this.slot == null) {
-      const s = this.slotAt(BIKE.SHOP_SLOTS.length - 1);
+    if (dist2(h.pos.x, h.pos.z, this.pos.x, this.pos.z) <= this.C.REACH) return 'own';
+    if (this.slot == null && this.C.SHOP_SLOTS) {
+      const s = this.slotAt(this.C.SHOP_SLOTS.length - 1);
       const mid = this.slotAt(1);
-      if (dist2(h.pos.x, h.pos.z, s.x, s.z) <= BIKE.REACH + 0.4 || dist2(h.pos.x, h.pos.z, mid.x, mid.z) <= BIKE.REACH + 1.2) return 'shop';
+      if (dist2(h.pos.x, h.pos.z, s.x, s.z) <= this.C.REACH + 0.4 || dist2(h.pos.x, h.pos.z, mid.x, mid.z) <= this.C.REACH + 1.2) return 'shop';
     }
     return null;
   }
   // the touch button's word (game/touch.js), null when there is nothing to do
-  label() { return this.riding ? 'Kliv av' : this.offer() ? 'Cykla' : null; }
+  label() { return this.riding ? this.C.WORD_OFF || 'Kliv av' : this.offer() ? this.C.WORD_ON || 'Cykla' : null; }
 
   // E, the tap, the touch button
   act() {
     if (!this.on) return false;
     if (this.riding) {
-      if (Math.abs(this.v) > BIKE.OFF_SPEED) { this.wantOff = true; return true; }
+      if (Math.abs(this.v) > this.C.OFF_SPEED) { this.wantOff = true; return true; }
       return this.dismount('key');
     }
     const what = this.offer();
@@ -380,7 +394,7 @@ export class Bike {
     if (what === 'shop') {
       // a new one from the shop: the next colour, in her place in the row (the one she left is gone)
       this.colour++;
-      this.park(this.slotAt(BIKE.SHOP_SLOTS.length - 1));
+      this.park(this.slotAt(this.C.SHOP_SLOTS.length - 1));
     }
     return this.mount();
   }
@@ -407,7 +421,7 @@ export class Bike {
     h.pos.x = this.pos.x; h.pos.z = this.pos.z;
     h.vel.set(0, 0);
     this.stats.mounts++;
-    this.log({ type: 'bike', name: 'mount', x: +this.pos.x.toFixed(2), z: +this.pos.z.toFixed(2), colour: this.colour % BIKE.COLOURS.length });
+    this.log({ type: this.C.LOG || 'bike', name: 'mount', x: +this.pos.x.toFixed(2), z: +this.pos.z.toFixed(2), colour: this.colour % this.C.COLOURS.length });
     return true;
   }
 
@@ -422,10 +436,12 @@ export class Bike {
       if (!snap) {
         // beside the bicycle: left first (the stand's side), then right, then where she is
         const rx = Math.cos(this.heading), rz = Math.sin(this.heading);
+        let out = false;
         for (const s of [-1, 1]) {
-          const x = this.pos.x + rx * s * GEO.SIDE, z = this.pos.z + rz * s * GEO.SIDE;
-          if (nav.ok(x, z, BITS.hero) && nav.los(this.pos.x, this.pos.z, x, z)) { h.pos.x = x; h.pos.z = z; break; }
+          const x = this.pos.x + rx * s * this.G.SIDE, z = this.pos.z + rz * s * this.G.SIDE;
+          if (nav.ok(x, z, BITS.hero) && nav.los(this.pos.x, this.pos.z, x, z)) { h.pos.x = x; h.pos.z = z; out = true; break; }
         }
+        if (!out && this.G.EXITS) this._exit(h, nav);
       }
       h.heading = this.heading;
       h.vel.set(0, 0); h.speed = 0;
@@ -435,8 +451,25 @@ export class Bike {
     }
     this._stopLoops();
     this.stats.dismounts++;
-    this.log({ type: 'bike', name: 'dismount', why, x: +this.pos.x.toFixed(2), z: +this.pos.z.toFixed(2) });
+    this.log({ type: this.C.LOG || 'bike', name: 'dismount', why, x: +this.pos.x.toFixed(2), z: +this.pos.z.toFixed(2) });
     return true;
+  }
+
+  // A vehicle wider than she is (the car), with a wall close on both sides: out past its nose or
+  // its tail, and failing that the nearest ground she can stand on that is not under it.
+  _exit(h, nav) {
+    const G = this.G, fx = Math.sin(this.heading), fz = -Math.cos(this.heading), rx = -fz, rz = fx;
+    const free = (x, z) => {
+      if (!nav.ok(x, z, BITS.hero) || !nav.los(this.pos.x, this.pos.z, x, z)) return false;
+      const a = (x - this.pos.x) * fx + (z - this.pos.z) * fz, l = (x - this.pos.x) * rx + (z - this.pos.z) * rz;
+      return Math.abs(a) > G.THING_HD + 0.4 || Math.abs(l) > G.THING_HW + 0.4;
+    };
+    for (const [f, s] of G.EXITS) { const x = this.pos.x + fx * f + rx * s, z = this.pos.z + fz * f + rz * s; if (free(x, z)) { h.pos.x = x; h.pos.z = z; return true; } }
+    for (let r = 1.2; r <= 8; r += 0.4) for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2, x = this.pos.x + Math.cos(a) * r, z = this.pos.z + Math.sin(a) * r;
+      if (free(x, z)) { h.pos.x = x; h.pos.z = z; return true; }
+    }
+    return false;
   }
 
   // first in a frame (game/update.js): a scene that takes the frame over (a talk, a minigame, the
@@ -455,7 +488,7 @@ export class Bike {
   // The camera's controls (camera/re4.js) run between before() and controls(): they do the look,
   // and what they turned her (a test's turn, the bot) is taken as a wish the bicycle follows at
   // its own rate. The keys and the stick steer here: she turns in an arc that widens with speed.
-  before(R) { this._b0 = R.body; }
+  before(R) { this._b0 = R.body; this._h0 = this.heading; }
   controls(dt, input, R) {
     if (this._sync) {
       // onto the bicycle: the camera's body is the bicycle's heading now, and the camera cuts to behind
@@ -467,11 +500,11 @@ export class Bike {
       this._b0 = R.body = this.heading; R.turnV = 0;
     }
     const v = Math.abs(this.v);
-    const maxYaw = (v < 1 ? BIKE.TURN_STILL + (BIKE.TURN_MAX - BIKE.TURN_STILL) * v : Math.min(BIKE.TURN_MAX, BIKE.GRIP / v / DEG)) * DEG;
+    const maxYaw = (v < 1 ? this.C.TURN_STILL + (this.C.TURN_MAX - this.C.TURN_STILL) * v : Math.min(this.C.TURN_MAX, this.C.GRIP / v / DEG)) * DEG;
     const ext = wrap(R.body - this._b0);          // what the camera's controls or a bot turned her
     let want = 0, toLook = null;
     const st = input.stick;
-    this._uturn = false;
+    this._uturn = false; this._rev = false;
     if (Math.abs(ext) > 1e-5) {
       want = clamp(ext / (maxYaw * dt), -1, 1);
       this.steerIn = want;
@@ -480,12 +513,14 @@ export class Bike {
       toLook = wrap(R.lookYaw + Math.atan2(st.x, st.y));
       want = clamp(toLook / (32 * DEG), -1, 1);
       this._uturn = Math.abs(toLook) > 100 * DEG;
+      // (the car: the stick pulled back backs it straight, it does not turn round: vehicles.js STICK_REVERSE)
+      if (this.C.STICK_REVERSE && Math.abs(toLook) > 125 * DEG) { this._rev = true; this._uturn = false; want = 0; toLook = 0; }
     } else {
       want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       // W held while she looks aside: she steers toward the look
       if (!want && input.forward && Math.abs(R.lookYaw) > 1.5 * DEG) { toLook = R.lookYaw; want = clamp(toLook / (28 * DEG), -1, 1); }
     }
-    this.steerIn = rampTo(this.steerIn, want, dt / BIKE.STEER_EASE);
+    this.steerIn = rampTo(this.steerIn, want, dt / this.C.STEER_EASE);
     let d = this.steerIn * maxYaw * dt * (this.v < -0.2 ? -1 : 1);
     if (Math.abs(ext) > 1e-5) d = clamp(ext, -maxYaw * dt, maxYaw * dt);
     else if (toLook != null) {
@@ -507,15 +542,17 @@ export class Bike {
     // ---- a bite; off by itself: people who follow her, a door or the ferry ahead
     if (h.lastDamage !== this._hp) {
       this._hp = h.lastDamage;
-      if (BIKE.BITE_OFF) { this.dismount('bite'); return this._settle(dt, h); }
+      if (this.C.BITE_OFF) { this.dismount('bite'); return this._settle(dt, h); }
       // a bite: she stays on and loses speed (three minutes of free play with BITE_OFF took her off
       // fifteen times, each time beside the animal that bit her: scripts/cykel_regi.mjs)
-      this.v *= BIKE.BITE_SLOW;
-      this.log({ type: 'bike', name: 'bitten', v: +this.v.toFixed(2) });
+      this.v *= this.C.BITE_SLOW;
+      this.log({ type: this.C.LOG || 'bike', name: 'bitten', v: +this.v.toFixed(2) });
     }
     // (a door or the ferry's gangway: 1.3 m ahead, and as far ahead as she needs to stop)
-    const far = 1.3 + (this.v > 0 ? (this.v * this.v) / (2 * BIKE.BRAKE) : 0);
-    const stop = ctx.noRide ? (ctx.noRide(this.pos.x + fx * 1.3, this.pos.z + fz * 1.3) || ctx.noRide(this.pos.x + fx * far, this.pos.z + fz * far)) : null;
+    const near = this.G.NOSE ? this.G.NOSE + 0.6 : 1.3;      // (a long nose: the car's)
+    const far = near + (this.v > 0 ? (this.v * this.v) / (2 * this.C.BRAKE) : 0);
+    // (the car's nose meets the door's wall before a point 2.4 m ahead is in the house: one more point, further in)
+    const stop = ctx.noRide ? (ctx.noRide(this.pos.x + fx * near, this.pos.z + fz * near) || ctx.noRide(this.pos.x + fx * far, this.pos.z + fz * far) || (this.G.NOSE ? ctx.noRide(this.pos.x + fx * (near + 1.2), this.pos.z + fz * (near + 1.2)) : null)) : null;
     const here = ctx.noRide ? ctx.noRide(this.pos.x, this.pos.z) : null;
     if (here) {
       // she rode in where a bicycle does not go: it stays outside, she is off
@@ -530,44 +567,51 @@ export class Bike {
     else if (Math.abs(this.v) < 0.4 && input.forward) { this.dismount(stop); return this._settle(dt, h); }
 
     // ---- speed
-    const fwd = !!input.forward, back = !!input.back && !fwd;
-    let target = fwd ? (input.sprint ? BIKE.TOP : BIKE.CRUISE) : 0;
-    if (this._uturn) target = Math.min(target, BIKE.UTURN);
+    const fwd = !!input.forward && !this._rev, back = (!!input.back || !!this._rev) && !fwd;
+    this._fwdIn = fwd;      // (the gas as she holds it: this.gas goes off while the vehicle brakes by itself)
+    let target = fwd ? (input.sprint ? this.C.TOP : this.C.CRUISE) : 0;
+    if (this._uturn) target = Math.min(target, this.C.UTURN);
     let hard = 0;               // the bicycle brakes by itself this hard (m/s2)
-    if (this.wantOff || stop) { target = 0; hard = BIKE.BRAKE; }
+    if (this.wantOff || stop) { target = 0; hard = this.C.BRAKE; }
     // the hill under her: slower up, faster down
     const slope = (groundAt(this.pos.x + fx, this.pos.z + fz) - groundAt(this.pos.x - fx, this.pos.z - fz)) / 2;
-    if (target > 0) target *= 1 - clamp(slope * BIKE.HILL * 1.6, -0.12, 0.3);
+    if (target > 0) target *= 1 - clamp(slope * this.C.HILL * 1.6, -0.12, 0.3);
     // a wall ahead: no faster than she can stop before it
-    if (this.v > BIKE.WALL_SLOW && nav.ray) {
-      const look = (this.v * this.v) / (2 * BIKE.WALL_BRAKE) + BIKE.WALL_GAP + GEO.FRONT + 0.5;
+    if (this.v > this.C.WALL_SLOW && nav.ray) {
+      const nose = this.G.NOSE ?? this.G.FRONT;
+      const look = (this.v * this.v) / (2 * this.C.WALL_BRAKE) + this.C.WALL_GAP + nose + 0.5;
       let hit = nav.ray(this.pos.x, this.pos.z, fx, fz, look);
+      // (a wide vehicle looks along its sides too, and for an alley too narrow for it: vehicles.js)
+      if (this.G.RAYS) for (const s of this.G.RAYS) { if (!s) continue; const q = nav.ray(this.pos.x - fz * s, this.pos.z + fx * s, fx, fz, look); if (q && (!hit || q.t < hit.t)) hit = q; }
+      if (this._alley) { const al = this._alley(nav, fx, fz, look, 1); if (al >= 0 && (!hit || al < hit.t)) hit = { t: al }; }
       // (and a thing in the street as a wall: a stand, the shop's bicycles; obstacles.js)
-      const th = nav.things ? nav.things.ray(this.pos.x, this.pos.z, fx, fz, look, GEO.WALL_R) : -1;
+      const th = nav.things ? nav.things.ray(this.pos.x, this.pos.z, fx, fz, look, this.G.WALL_R) : -1;
       if (th >= 0 && (!hit || th < hit.t)) hit = { t: th };
       if (hit) {
-        const free = Math.max(0, hit.t - GEO.FRONT - BIKE.WALL_GAP);
-        const cap = Math.sqrt(2 * BIKE.WALL_BRAKE * free) + BIKE.WALL_SLOW;
-        if (cap < target || !fwd) { if (cap < this.v) hard = Math.max(hard, BIKE.WALL_BRAKE + 2); target = Math.min(target, cap); }
+        const free = Math.max(0, hit.t - nose - this.C.WALL_GAP);
+        const cap = Math.sqrt(2 * this.C.WALL_BRAKE * free) + this.C.WALL_SLOW;
+        if (cap < target || !fwd) { if (cap < this.v) hard = Math.max(hard, this.C.WALL_BRAKE + 2); target = Math.min(target, cap); }
       }
     }
     // people ahead: she rings, they step aside, and she slows down past them
-    const pc = this._people(dt, t, A, fx, fz);
-    if (pc != null && pc < target) { target = pc; if (pc < this.v) hard = Math.max(hard, 6); }
+    const pc = this._people(dt, t, A, fx, fz, ctx.bodies);
+    if (pc != null && pc < target) { target = pc; if (pc < this.v) hard = Math.max(hard, this.C.PEOPLE_BRAKE || 6); }
     let v = this.v;
-    if (back && v > 0.05) { v = Math.max(0, v - BIKE.BRAKE * dt); this._backT = 0; }
-    else if (back) { this._backT += dt; if (this._backT > 0.25) v = Math.max(-BIKE.REVERSE, v - 3 * dt); }
+    if (back && v > 0.05) { v = Math.max(0, v - this.C.BRAKE * dt); this._backT = 0; }
+    else if (back) { this._backT += dt; if (this._backT > 0.25) v = Math.max(-this.C.REVERSE, v - 3 * dt); }
     else {
       this._backT = 0;
-      if (v < target) v = Math.min(target, v + BIKE.ACCEL * (1 - 0.4 * clamp(v / BIKE.TOP, 0, 1)) * dt);
+      if (v < target) v = Math.min(target, v + this.C.ACCEL * (1 - 0.4 * clamp(v / this.C.TOP, 0, 1)) * dt);
       else if (v > target) {
-        const roll = hard || ((ctx.touch && !fwd ? BIKE.ROLL_TOUCH : BIKE.ROLL) + BIKE.DRAG * Math.abs(v) + 9.81 * slope * BIKE.HILL);
+        const roll = hard || ((ctx.touch && !fwd ? this.C.ROLL_TOUCH : this.C.ROLL) + this.C.DRAG * Math.abs(v) + 9.81 * slope * this.C.HILL);
         v = Math.max(Math.min(target, v), v - Math.max(roll, hard ? hard : -1.2) * dt);
       }
       if (v < 0 && !back) v = Math.min(0, v + 4 * dt);
     }
-    v = clamp(v, -BIKE.REVERSE, BIKE.TOP * 1.1);
-    this.pedalling = fwd && !hard && v > 0.15 && v <= target + 0.3;
+    v = clamp(v, -this.C.REVERSE, this.C.TOP * 1.1);
+    if (this._gate) v = this._gate(nav, v, fx, fz);      // where this vehicle does not go (the car and the alleys: vehicles.js)
+    this.gas = fwd && !hard;
+    this.pedalling = this.C.PEDALS !== false && fwd && !hard && v > 0.15 && v <= target + 0.3;
 
     // ---- the move, the bodies and the walls
     const ox = this.pos.x, oz = this.pos.z;
@@ -576,22 +620,38 @@ export class Bike {
       if (d.dead) continue;
       // (a little less than her own 0.35 on foot: the people make way for that circle (people.js
       // _separate), and with a larger one here someone standing in an alley stopped her for good)
-      const q = d.bodyPush(d.pos.x, d.pos.z, p.x, p.z, 0.33);
-      if (q) { p.x += q.x; p.z += q.z; }
+      if (!this.G.PUSH) {
+        const q = d.bodyPush(d.pos.x, d.pos.z, p.x, p.z, 0.33);
+        if (q) { p.x += q.x; p.z += q.z; }
+      } else for (const [f, r] of this.G.PUSH) {
+        const q = d.bodyPush(d.pos.x, d.pos.z, p.x + fx * f, p.z + fz * f, r);
+        if (!q) continue;
+        p.x += q.x; p.z += q.z;
+        // an animal square in front of a wide vehicle would hold it for good (d.type and d.radius: a
+        // dinosaur; the people step aside by themselves): with the gas in, the
+        // vehicle slides sideways past it, away from the animal's side (to the right when dead centre)
+        if (fwd && this.C.SIDESTEP && d.type && d.radius && (q.x * fx + q.z * fz) * Math.sign(v || 1) < 0) {
+          const lat = (d.pos.x - p.x) * -fz + (d.pos.z - p.z) * fx, k = (lat > 0.05 ? -1 : 1) * this.C.SIDESTEP * dt;
+          p.x += -fz * k; p.z += fx * k;
+        }
+      }
     }
     let turned = 0, lost = 0;
     if (nav.collide) {
       // the front wheel, the back wheel and her own circle; a wall that pushes a wheel aside
       // turns the bicycle along it, and what it stops of her way forward is speed lost
-      for (const off of [GEO.FRONT, -GEO.REAR]) {
-        const q = { x: p.x + fx * off, z: p.z + fz * off }, qx = q.x, qz = q.z;
-        nav.collide(q, GEO.WALL_R);
-        if (nav.things) nav.things.push(q, GEO.WALL_R);   // the things in the street (obstacles.js)
+      // (a car: its four corners and its sides, G.PROBES: [along, to the right, radius])
+      const PR = this.G.PROBES || this._probes || (this._probes = [[this.G.FRONT, 0, this.G.WALL_R], [-this.G.REAR, 0, this.G.WALL_R]]);
+      const sx = Math.cos(this.heading), sz = Math.sin(this.heading);
+      for (const [off, side, wr] of PR) {
+        const q = { x: p.x + fx * off + sx * side, z: p.z + fz * off + sz * side }, qx = q.x, qz = q.z;
+        nav.collide(q, wr);
+        if (nav.things) nav.things.push(q, wr);   // the things in the street (obstacles.js)
         const dx = q.x - qx, dz = q.z - qz;
         if (dx === 0 && dz === 0) continue;
         p.x += dx; p.z += dz;
         const lat = dx * Math.cos(this.heading) + dz * Math.sin(this.heading), along = dx * fx + dz * fz;
-        turned += clamp(lat / off, -4 * dt, 4 * dt);
+        if (off) turned += clamp(lat / off, -4 * dt, 4 * dt);
         if (along * Math.sign(v || 1) < 0) lost = Math.max(lost, Math.abs(along));
       }
       nav.collide(p, 0.35);
@@ -602,7 +662,23 @@ export class Bike {
       else if (standOk(nav, ox, p.z)) p.x = ox;
       else { p.x = ox; p.z = oz; }
     }
-    const real = ((p.x - ox) * fx + (p.z - oz) * fz) / Math.max(dt, 1e-4);
+    if (this.G.STRICT) {
+      // a step or a turn that leaves a corner beyond a wall is not taken (unless she already stood so: then any way out is)
+      const bad = this._beyond(nav, p.x, p.z, this.heading + turned);
+      if (bad && !this._wasBeyond) { p.x = ox; p.z = oz; turned = 0; this.heading = this._h0 ?? this.heading; this.yawRate = 0; }
+      else this._wasBeyond = bad;
+    }
+    let real = ((p.x - ox) * fx + (p.z - oz) * fz) / Math.max(dt, 1e-4);
+    // (the car, held with the gas in by a small thing that has open street beside it, a lamp post's base
+    // in a square: it slides sideways past it; vehicles.js _slipPast)
+    // (and stopped for someone who does not step aside, PEOPLE_WAIT seconds: sideways away from them)
+    if (this._slipPast) {
+      const waits = pc != null && pc < 0.3, held = fwd && !stop && !this.wantOff && Math.abs(real) < 0.3;
+      this._waitT = held && waits ? (this._waitT || 0) + dt : 0;
+      if (held && !waits && (Math.abs(real) < Math.abs(v) - 0.01 || this.narrow)) this._slipPast(nav, p, fx, fz, dt, this.heading + turned);
+      else if (this._waitT > (this.C.PEOPLE_WAIT ?? 1)) this._slipAside(nav, p, fx, fz, dt, this.heading + turned, this._blockLat > 0 ? -1 : 1);
+      else if (Math.abs(real) > 1.5) this._slip = 0;
+    }
     if (Math.abs(real) < Math.abs(v) - 0.01) {
       // held up: the speed is what she really made (a bump when it was a real stop)
       if (Math.abs(v) - Math.abs(real) > 2.5) { this.stats.bumps++; if (this.sound && Math.abs(v) > 3.5) this.sound.play('bike_bump', { x: p.x, y: 0.4, z: p.z }, { gain: clamp(Math.abs(v) / 8, 0.3, 1) }); }
@@ -612,16 +688,16 @@ export class Bike {
     this.pos.x = p.x; this.pos.z = p.z;
     this.v = v;
     this.stats.maxV = Math.max(this.stats.maxV, v);
-    if (this.wantOff && Math.abs(v) <= BIKE.OFF_SPEED) { this.dismount('key'); return this._settle(dt, h); }
+    if (this.wantOff && Math.abs(v) <= this.C.OFF_SPEED) { this.dismount('key'); return this._settle(dt, h); }
 
     // ---- the wheels, the crank, the handlebars and the lean
-    this.wheel += (v * dt) / GEO.WHEEL_R;
-    if (this.pedalling) this.crank += (v * dt) / (GEO.WHEEL_R * BIKE.GEAR);
+    this.wheel += (v * dt) / this.G.WHEEL_R;
+    if (this.pedalling) this.crank += (v * dt) / (this.G.WHEEL_R * this.C.GEAR);
     const stopped = Math.abs(v) < 0.5 && !fwd;
-    this.down = damp(this.down, stopped || v < -0.05 ? 1 : 0, stopped ? 7 : 12, dt);
-    const steerWant = Math.abs(v) > 0.6 ? Math.atan2(GEO.WHEELBASE * this.yawRate, Math.max(Math.abs(v), 1.2)) * Math.sign(v) : this.steerIn * 16 * DEG;
+    this.down = damp(this.down, this.C.FOOT_DOWN !== false && (stopped || v < -0.05) ? 1 : 0, stopped ? 7 : 12, dt);
+    const steerWant = Math.abs(v) > 0.6 ? Math.atan2(this.G.WHEELBASE * this.yawRate, Math.max(Math.abs(v), 1.2)) * Math.sign(v) : this.steerIn * 16 * DEG;
     this.steerVis = damp(this.steerVis, clamp(steerWant, -30 * DEG, 30 * DEG), 14, dt);
-    const leanWant = clamp(Math.atan2(v * this.yawRate, 9.81) * 0.85, -BIKE.LEAN_MAX * DEG, BIKE.LEAN_MAX * DEG) - 4.5 * DEG * this.down;
+    const leanWant = clamp(Math.atan2(v * this.yawRate, 9.81) * (this.C.LEAN_K ?? 0.85), -this.C.LEAN_MAX * DEG, this.C.LEAN_MAX * DEG) - 4.5 * DEG * this.down;
     this.lean = damp(this.lean, leanWant, 9, dt);
 
     // ---- she goes with it
@@ -632,14 +708,14 @@ export class Bike {
     h.crouch = false; h.backpedal = false; h.dominant = 'bike';
     if (!h.dead && t - h.lastDamage > 2.5 && h.health < 100) h.health = Math.min(100, h.health + 15 * dt);
     h.hitT = Math.max(0, h.hitT - dt);
-    this.k = Math.min(1, this.k + dt / BIKE.MOUNT_S);
+    this.k = Math.min(1, this.k + dt / this.C.MOUNT_S);
     const base = h.actions.stand ? 'stand' : 'idle';
     h.scripted(dt, { [base]: 1 });
     this._setParts(false);
     this._place();
     this._pose(h, smooth(this.k), t);
     // ---- the bell on the fire key (her hands are on the bars, the blaster is away)
-    if (input.fire && t - (this._bellT || -9) > 0.45) this._bell(t);
+    if (input.fire && t - (this._bellT || -9) > (this.C.HORN_GAP || 0.45)) this._bell(t);
     this._sounds(dt, true);
     return [];
   }
@@ -652,36 +728,55 @@ export class Bike {
 
   // People in the way (people.js): the nearest one ahead inside the bicycle's width sets a speed
   // she can pass at, hears the bell and steps aside. Returns that speed, or null.
-  _people(dt, t, A, fx, fz) {
-    const crowd = A.crowd;
-    if (!crowd || !crowd.people || this.v < 0.8) return null;
+  _people(dt, t, A, fx, fz, bodies) {
+    const C = this.C, crowd = A.crowd;
+    // (a vehicle that stops for people, the car, looks for them standing too: it waits until they have stepped aside)
+    if (this.v < 0.8 && !(C.PEOPLE_STOP && this._fwdIn)) return null;
     const rx = -fz, rz = fx;      // her right
+    // how far ahead: the bicycle's fixed reach, or as far as a faster vehicle needs to slow down in
+    const far = C.PEOPLE_DECEL ? Math.max(C.PEOPLE_R, (this.v * this.v) / (2 * C.PEOPLE_DECEL) + C.PEOPLE_GAP) : C.PEOPLE_R;
     let cap = null;
-    for (const p of crowd.people) {
+    if (crowd && crowd.people) for (const p of crowd.people) {
       if (!p.model || !p.model.visible) continue;
       const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z;
       const ahead = dx * fx + dz * fz;
-      if (ahead < 0.2 || ahead > BIKE.PEOPLE_R) continue;
+      if (ahead < 0.2 || ahead > far) continue;
       const lat = dx * rx + dz * rz;
-      if (Math.abs(lat) > BIKE.PEOPLE_W + (p.radius || 0.3)) continue;
+      if (Math.abs(lat) > C.PEOPLE_W + (p.radius || 0.3)) continue;
       // aside, away from her line (to the right when dead ahead), until she has passed
       let sg = lat >= 0 ? 1 : -1;
       // (the side with room: in an alley the wall may be on the side they stand toward)
       const nav = A.level.nav;
       if (!nav.ok(p.pos.x + rx * sg * 0.7, p.pos.z + rz * sg * 0.7, BITS.hero) && nav.ok(p.pos.x - rx * sg * 0.7, p.pos.z - rz * sg * 0.7, BITS.hero)) sg = -sg;
-      p.aside = { x: rx * sg * BIKE.PEOPLE_ASIDE, z: rz * sg * BIKE.PEOPLE_ASIDE };
-      const c = BIKE.PEOPLE_SLOW + Math.max(0, ahead - 2.2) * 1.5;
+      p.aside = { x: rx * sg * C.PEOPLE_ASIDE, z: rz * sg * C.PEOPLE_ASIDE };
+      const c = !C.PEOPLE_DECEL ? C.PEOPLE_SLOW + Math.max(0, ahead - 2.2) * 1.5
+        : C.PEOPLE_STOP && ahead < C.PEOPLE_STOP ? 0 : Math.sqrt(C.PEOPLE_SLOW * C.PEOPLE_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - C.PEOPLE_GAP));
+      if (cap == null || c < cap) { cap = c; this._blockLat = lat; }
+      if (t - (this._bellT || -9) > 2.2 && ahead < far) this._bell(t);
+    }
+    // a dinosaur in the way does not step aside: slower, and she slides round it (the push in ride)
+    if (C.DINO_SLOW && bodies) for (const d of bodies) {
+      if (d.dead || !d.kind || !d.pos) continue;
+      const dx = d.pos.x - this.pos.x, dz = d.pos.z - this.pos.z, r = d.radius || 0.6;
+      const ahead = dx * fx + dz * fz;
+      if (ahead < 0.2 || ahead > far + r || Math.abs(dx * rx + dz * rz) > C.PEOPLE_W + r) continue;
+      const c = Math.sqrt(C.DINO_SLOW * C.DINO_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - C.PEOPLE_GAP - r));
       if (cap == null || c < cap) cap = c;
-      if (t - (this._bellT || -9) > 2.2 && ahead < BIKE.PEOPLE_R) this._bell(t);
     }
     return cap;
+  }
+  // (the car: is a corner beyond a wall, seen from its middle?)
+  _beyond(nav, x, z, heading) {
+    const fx = Math.sin(heading), fz = -Math.cos(heading), sx = Math.cos(heading), sz = Math.sin(heading);
+    for (const [off, side] of this.G.PROBES) if (!nav.los(x, z, x + fx * off + sx * side, z + fz * off + sz * side)) return true;
+    return false;
   }
 
   _bell(t) {
     this._bellT = t;
     this.stats.bells++;
-    if (this.sound) this.sound.play('bike_bell', { x: this.pos.x, y: 1.0, z: this.pos.z }, {});
-    this.log({ type: 'bike', name: 'bell' });
+    if (this.sound) this.sound.play(this.C.HORN || 'bike_bell', { x: this.pos.x, y: 1.0, z: this.pos.z }, {});
+    this.log({ type: this.C.LOG || 'bike', name: 'bell' });
   }
 
   _sounds(dt, riding) {
@@ -712,13 +807,13 @@ export class Bike {
     this._fitFor = h;
     // the saddle's height: at the pedal's lowest point her leg is LEG_EXT of its length
     const bb = this.parts.crank.position, px = Math.abs(this.parts.pedalL.position.x);
-    const ankle = V().set(px, bb.y - this.crankLen + 0.012 + GEO.SOLE + 0.055, bb.z - 0.10);
-    const want = GEO.LEG_EXT * r.leg;
+    const ankle = V().set(px, bb.y - this.crankLen + 0.012 + this.G.SOLE + 0.055, bb.z - 0.10);
+    const want = this.G.LEG_EXT * r.leg;
     let lo = -0.16, hi = 0.14;
     for (let i = 0; i < 18; i++) {
       const s = (lo + hi) / 2;
       const hip = V().copy(this.saddle0).addScaledVector(this.seatAxis, s);
-      hip.y += GEO.HIP_UP + 0.008; hip.x = px * 0.7;
+      hip.y += this.G.HIP_UP + 0.008; hip.x = px * 0.7;
       if (hip.distanceTo(ankle) < want) lo = s; else hi = s;
     }
     this.seat = clamp((lo + hi) / 2, -0.16, 0.14);
@@ -749,8 +844,8 @@ export class Bike {
       flat[s] = Q().setFromAxisAngle(Y, -yaw).multiply(rel);
     }
     // ---- the torso: forward from the hips, more at speed; the head stays up and looks into the turn
-    const fast = clamp((Math.abs(this.v) - BIKE.CRUISE) / Math.max(0.1, BIKE.TOP - BIKE.CRUISE), 0, 1);
-    const lean = BIKE.TORSO * DEG + BIKE.TORSO_FAST * DEG * fast;
+    const fast = clamp((Math.abs(this.v) - this.C.CRUISE) / Math.max(0.1, this.C.TOP - this.C.CRUISE), 0, 1);
+    const lean = this.C.TORSO * DEG + this.C.TORSO_FAST * DEG * fast;
     const rock = Math.sin(this.crank) * 2.2 * DEG * (this.pedalling ? 1 : 0) * k;
     const chest0 = (r.spine[2] || r.pelvis).getWorldQuaternion(Q());   // (the head undoes most of the chest's lean, below)
     turnWorld(rig, r.pelvis, Q().setFromAxisAngle(left, lean * 0.55 * k).premultiply(Q().setFromAxisAngle(fw, rock)));
@@ -758,7 +853,7 @@ export class Bike {
     if (r.spine[2]) turnWorld(rig, r.spine[2], Q().setFromAxisAngle(left, lean * 0.15 * k).premultiply(Q().setFromAxisAngle(fw, -rock * 0.8)).premultiply(Q().setFromAxisAngle(up, -this.steerVis * 0.45 * k)));
     // ---- her hips on the saddle
     const hipNow = r.legs.l.thigh.getWorldPosition(V()).add(r.legs.r.thigh.getWorldPosition(V())).multiplyScalar(0.5);
-    const hipTo = this.pts.saddle.getWorldPosition(V()).addScaledVector(up, GEO.HIP_UP);
+    const hipTo = this.pts.saddle.getWorldPosition(V()).addScaledVector(up, this.G.HIP_UP);
     M.position.addScaledVector(hipTo.sub(hipNow), k);
     M.updateMatrixWorld(true);
     let eFoot = 0, eHand = 0;       // how far the feet and hands ended from the pedals and grips (state().fit)
@@ -766,9 +861,9 @@ export class Bike {
     for (const s of ['l', 'r']) {
       const L = r.legs[s], sg = s === 'l' ? 1 : -1;
       const ph = this.crank + (s === 'l' ? Math.PI : 0);
-      const tilt = (8 + 9 * Math.sin(ph + 0.5)) * DEG;                       // the heel a little up, more at the back of the stroke
+      const tilt = (this.C.FOOT_TILT ?? 8 + 9 * Math.sin(ph + 0.5)) * DEG;                       // the heel a little up, more at the back of the stroke
       const footQ = bq.clone().multiply(Q().setFromAxisAngle(X, tilt)).multiply(flat[s]);
-      const ball = (s === 'l' ? this.pts.pedalL : this.pts.pedalR).getWorldPosition(V()).addScaledVector(up, GEO.SOLE);
+      const ball = (s === 'l' ? this.pts.pedalL : this.pts.pedalR).getWorldPosition(V()).addScaledVector(up, this.G.SOLE);
       const off = L.ball ? L.ball.position.clone().multiplyScalar(r.scale).applyQuaternion(footQ) : V();
       const ankle = ball.clone().sub(off);
       if (s === 'l' && this.down > 0.001) {
@@ -790,10 +885,10 @@ export class Bike {
       const ax = (s === 'l' ? this.pts.gripxL : this.pts.gripxR).getWorldPosition(V()).sub(g).normalize();
       const f0 = s === 'l' ? V().crossVectors(ax, up) : V().crossVectors(up, ax);
       f0.normalize();
-      const c = Math.cos(GEO.FINGER_DOWN), sn = Math.sin(GEO.FINGER_DOWN);
+      const c = Math.cos(this.G.FINGER_DOWN), sn = Math.sin(this.G.FINGER_DOWN);
       const f = f0.clone().multiplyScalar(c).addScaledVector(up, -sn);
       const p = up.clone().multiplyScalar(-c).addScaledVector(f0, -sn);
-      return { f, p, wrist: g.clone().addScaledVector(f, -GEO.PALM * r.scale).addScaledVector(p, -GEO.PALM_T * r.scale) };
+      return { f, p, wrist: g.clone().addScaledVector(f, -this.G.PALM * r.scale).addScaledVector(p, -this.G.PALM_T * r.scale) };
     };
     // a grip further off than the arm is long (the bars turned): she leans to it from the chest, twice over
     for (let it = 0; it < 2; it++) {
@@ -822,7 +917,7 @@ export class Bike {
         const a = axis.clone();
         chain.forEach((b, i) => {
           rig.keep(b);
-          b.quaternion.premultiply(Q().setFromAxisAngle(a, GEO.CURL[i] * DEG * k));
+          b.quaternion.premultiply(Q().setFromAxisAngle(a, this.G.CURL[i] * DEG * k));
           a.applyQuaternion(b.quaternion.clone().invert());
         });
       }
@@ -844,20 +939,20 @@ export class Bike {
     if (!this.ready) return;
     const on = this.on;
     if (this.root.visible !== on) this.root.visible = on;
-    if (this.shop.visible !== on) this.shop.visible = on;
+    if (this.shop && this.shop.visible !== on) this.shop.visible = on;
     if (!on) { this._hidePrompt(); this._stopLoops(); return; }
     const h = this.env.hero();
     if (!this.riding) {
       // parked: on its stand, leaning left, the bars turned; the wheels run out
       this.v = 0;
-      this.lean = damp(this.lean, -8 * DEG, 8, dt);
-      this.steerVis = damp(this.steerVis, -22 * DEG, 6, dt);
+      this.lean = damp(this.lean, (this.C.PARK_LEAN ?? -8) * DEG, 8, dt);
+      this.steerVis = damp(this.steerVis, (this.C.PARK_STEER ?? -22) * DEG, 6, dt);
       this.down = 0;
       this._setParts(true);
       this._place();
       if (this.k > 0 && h) {
         // her pose lets go: hero.update() has run with her own clips, this lays what is left over them
-        this.k = Math.max(0, this.k - dt / (BIKE.MOUNT_S * 0.8));
+        this.k = Math.max(0, this.k - dt / (this.C.MOUNT_S * 0.8));
         this._from = null;
         if (this.k > 0) this._pose(h, smooth(this.k), ctx.t);
       }
@@ -881,8 +976,8 @@ export class Bike {
   _screen(camera) {
     const what = this.offer();
     if (!what) return null;
-    const at = what === 'own' ? this.pos : this.slotAt(BIKE.SHOP_SLOTS.length - 1);
-    const v = V().set(at.x, 1.05 + (this.env.lift ? this.env.lift(at.x, at.z) : 0), at.z).project(camera);
+    const at = what === 'own' ? this.pos : this.slotAt(this.C.SHOP_SLOTS.length - 1);
+    const v = V().set(at.x, (this.C.PROMPT_Y || 1.05) + (this.env.lift ? this.env.lift(at.x, at.z) : 0), at.z).project(camera);
     if (v.z > 1) return null;
     return { what, x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
   }
@@ -924,10 +1019,10 @@ export class Bike {
     return {
       ready: this.ready, on: this.ready && this.on, riding: this.riding, x: r2(this.pos.x), z: r2(this.pos.z), heading: r2(((this.heading / DEG) % 360 + 360) % 360),
       v: r2(this.v), lean: r2(this.lean / DEG), steer: r2(this.steerVis / DEG), crank: r2(this.crank), k: r2(this.k), down: r2(this.down),
-      slot: this.slot, colour: this.colour % BIKE.COLOURS.length, offer: this.ready ? this.offer() : null, blocked: this.ready ? this.blocked() : null,
+      slot: this.slot, colour: this.colour % this.C.COLOURS.length, offer: this.ready ? this.offer() : null, blocked: this.ready ? this.blocked() : null,
       prompt: !!(this.promptEl && !this.promptEl.hidden), target: this.target ? { x: Math.round(this.target.x), y: Math.round(this.target.y) } : null,
       label: this.ready ? this.label() : null, seat: r2(this.seat || 0), stats: { ...this.stats, maxV: r2(this.stats.maxV) },
-      shop: this.slotAt(BIKE.SHOP_SLOTS.length - 1), pedalling: !!this.pedalling,
+      shop: this.home(), pedalling: !!this.pedalling, kind: this.C.KIND || 'bike', narrow: !!this.narrow,
       fit: { foot: +this.fit.foot.toFixed(3), hand: +this.fit.hand.toFixed(3), maxFoot: +this.fit.maxFoot.toFixed(3), maxHand: +this.fit.maxHand.toFixed(3) },
     };
   }

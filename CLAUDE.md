@@ -46,6 +46,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `tools/slice/munkbro_slussen.py`, `blender/landmarks/munkbro_slussen.py` | Munkbroleden, Centralbrons viadukt och Slussen ur färsk OSM: markeringar, möbler, bassängen, Slussbron; kedjan i `tools/slice/munkbro_slussen_bygg.sh` (`docs/munkbroleden-slussen.md`) |
 | `tools/slice/storkyrkan.py`, `blender/landmarks/storkyrkan_inne.py` | Storkyrkan inifrån: dörren på Trångsund, kyrkorummet med pelare, valv och inredning, det plana golvet (`terrain.js` `setFlatZone`); kedjan i `tools/slice/storkyrkan_bygg.sh` (`docs/storkyrkan.md`) |
 | `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
+| `web/src/vehicles.js`, `blender/fordon.py` | Motorcykeln på Mynttorget och bilen på Slussplan: tas med E som cykeln, går snabbare; delar klassen i `bike.js`, rattarna i `MOTO` och `CAR` överst, domaren `web/scripts/fordon_spel.mjs` (`docs/fordon.md`) |
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
 | `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |
 | `web/src/audio/`, `sound.js` | Ljudmotorn och bryggan till den (`docs/slice-ljud.md`) |

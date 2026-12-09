@@ -124,7 +124,7 @@ export function update(dt) {
   if (W.story) W.story.restore();
   if (A.side) A.side.restore();   // bones a quest's extra posed last frame (sido/apple.js)
   // a scene that takes the frame (a talk, a minigame, the story, the ferry) takes her off the bicycle (bike.js)
-  if (W.bike) W.bike.guard();
+  if (W.rides) W.rides.guard();
   if (W.rmusic) W.rmusic.tick(G.phase === 'ferry' ? W.ferry : null, A.region.id, A.missions);
   // what stands in the street and may have moved (obstacles.js: the tracked sets)
   if (A.level && A.level.nav && A.level.nav.things) A.level.nav.things.update(dt);
@@ -191,7 +191,8 @@ export function update(dt) {
   }
   // On the bicycle (bike.js) the keys and the stick steer it in an arc: the camera's controls get
   // only the look, and what a bot turns her is the bicycle's wish. The blaster is away.
-  const bike = W.bike && W.bike.on ? W.bike : null;
+  // (bike: whichever she rides or may take, the bicycle, the motorcycle or the car: vehicles.js Garage)
+  const bike = W.rides && W.rides.on ? W.rides : null;
   const riding = !!(bike && bike.riding);
   if (bike) bike.restore();
   if (riding) { IN.quickQueued = false; bike.before(R); }
@@ -201,6 +202,7 @@ export function update(dt) {
   if (R.backBlock && !riding) input.back = false;
   if (playing && (G.auto || G.fight)) botSteer(dt, input);
   if (riding) { bike.controls(dt, playing ? input : {}, R); G.ctrlHeading = R.body; G.camHeading = wrap(R.body + R.lookYaw); }
+  G.rideCam = riding ? bike.cam() : null;      // (the camera's rig for the motorcycle and the car: camera/re4.js)
   if (bike && bike.snapCam) { bike.snapCam = false; G.camSnap = true; }
   // Crouch and the hiding spot she is on (hide.js), before she moves.
   if (A.hide) A.hide.update(G.t, W.hero, playing ? input : {});
@@ -316,7 +318,7 @@ export function update(dt) {
 
   updateCamera(dt);
   // the bicycle where it stands, her pose letting go after she stepped off, the E by it (bike.js)
-  if (W.bike) W.bike.update(dt, { t: G.t, camera, playing });
+  if (W.rides) W.rides.update(dt, { t: G.t, camera, playing });
   // the laser sight from the muzzle (combat.js), with the camera where it is this frame
   updateLaser();
   checkCamProxy();
@@ -327,6 +329,8 @@ export function update(dt) {
     G.terrLift = G.terrLift == null || Math.abs(g - G.terrLift) > 2.5 ? g : damp(G.terrLift, g, 9, dt);
   }
   // The island streams round her and the camera (city.js).
+  // (on the motorcycle or in the car: and round the place she is at in five seconds, vehicles.js lead)
+  if (A.level.setLead) A.level.setLead(W.rides && W.rides.lead ? W.rides.lead() : null);
   if (A.level.setFocus) A.level.setFocus(W.hero.pos.x, W.hero.pos.z, camera.position.x, camera.position.z);
   // The cutaway's fade, then the figures' light from it.
   if (typeof A.level.update === 'function') A.level.update(dt);

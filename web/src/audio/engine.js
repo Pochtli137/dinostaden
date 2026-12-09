@@ -721,6 +721,7 @@ export class AudioEngine {
         voice: v, dead: false, positional: false,
         setPos() {},
         setGain: (g) => { user = g; vg.gain.setTargetAtTime(base * g, ctx.currentTime, 0.05); },
+        setRate: (r) => { src.playbackRate.setTargetAtTime(r, ctx.currentTime, 0.06); },     // (an engine's pitch: vehicles.js)
         stop: (fade = 0.3) => { h.dead = true; this._stopLoop(v, vg, fade); this.loops.delete(h); },
         _send: send,
       };
@@ -737,6 +738,7 @@ export class AudioEngine {
         voice: v, dead: false, positional: true, pos: { x: pos.x, y: pos.y ?? 1, z: pos.z },
         setPos: (p) => { h.pos = { x: p.x, y: p.y ?? 1, z: p.z }; },
         setGain: (g) => { user = g; vg.gain.setTargetAtTime(base * g, ctx.currentTime, 0.05); },
+        setRate: (r) => { src.playbackRate.setTargetAtTime(r, ctx.currentTime, 0.06); },
         stop: (fade = 0.3) => { h.dead = true; this._stopLoop(v, vg, fade); this.loops.delete(h); },
         _upd: (tau) => {
           const dp = this._directPath(h.pos, m.ref_m || REF);

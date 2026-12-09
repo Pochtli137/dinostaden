@@ -52,10 +52,11 @@ const sfxH = await get('/assets/audio/sfx/manifest_hamn.json');
 const sfxG = await get('/assets/audio/sfx/manifest_gard.json');
 const sfxB = await get('/assets/audio/sfx/manifest_blaster.json');   // the toy blaster (tools/audio/sfx/blaster_sfx.py)
 const sfxC = await get('/assets/audio/sfx/manifest_cykel.json');     // the bicycle (tools/audio/sfx/cykel_sfx.py)
+const sfxF = await get('/assets/audio/sfx/manifest_fordon.json');    // the motorcycle and the car (tools/audio/sfx/fordon_sfx.py)
 // the missions', the director's, the quay's, the farm's and the blaster's sounds have manifests of their own (same format)
 const sfxS = await get('/assets/audio/sfx/manifest_sido.json');      // the side quests' own (the apple's bite, tools/audio/sfx/apple_sfx.py)
 const sfxBr = await get('/assets/audio/sfx/manifest_bronto.json');   // the brontosaurs and the pterosaur (tools/audio/sfx/bronto_sfx.py)
-const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxS || {}), ...(sfxBr || {}) };
+const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxF || {}), ...(sfxS || {}), ...(sfxBr || {}) };
 let html = '';
 
 html += '<h2>Karta, fasader och texturer</h2><ul>';

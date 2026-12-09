@@ -15,7 +15,7 @@
 // doors, the ferry's landing) is in a thing.
 //   SLOT_LIGHT=1 scripts/slot.sh node scripts/kollision.mjs      (from web/)
 //   URL=http://127.0.0.1:5195  SEK=40  TAG=fore  PLATS=stortorget,gard  BILDER=10  TRYCK=0  O=gamla,skepps
-//   GANG=spring,gå,cykel  INNE=0 (no shut-in check)  MOT=<tag> (goals that tag could not reach either are not counted)
+//   GANG=spring,gå,cykel (also motorcykel and bil, not in the default so the sums compare with older runs)  INNE=0 (no shut-in check)  MOT=<tag> (goals that tag could not reach either are not counted)
 // Out: the table (passes per minute per sort, the worst first), blender/cache/kollision/<TAG>.json
 // and pictures of the first cases of each sort, <TAG>_<nn>_<sort>.png. Exit 1 when she got
 // through something or stuck, was shut in, a footprint did not follow its thing, the crowd or a
@@ -154,12 +154,12 @@ async function push(h, name, gait) {
     return [...out.filter((t) => t.from.length).sort((a, b) => b.n - a.n).slice(0, 40), ...lone.filter((t) => t.from.length).slice(0, 24)];
   });
   const res = { gait, things: things.length, tries: 0, stuck: [], shake: [], by: {}, boxThrough: [] };
-  const bike = gait === 'cykel';
-  if (bike && !(await h.g(() => { const b = window.__game.cykeln && window.__game.cykeln(); return !!(b && b.ready && b.on); }))) return null;
-  await h.g(([g, bike]) => { const K = window.__kol; const b0 = window.__game.cykeln && window.__game.cykeln(); if (bike && b0) K.bikeWas = { x: b0.pos.x, z: b0.pos.z, heading: b0.heading, slot: b0.slot }; K.tag = 'tryck ' + g; K.skipOwn = bike; if (bike) K.build(K.cx, K.cz); window.__game.quiet(true); }, [gait, bike]);
+  const kind = { cykel: 'bike', motorcykel: 'moto', bil: 'car' }[gait], bike = !!kind;
+  if (bike && !(await h.g((kind) => { const G = window.__game; window.__kol.ride = () => (G.fordon ? G.fordon(kind) : kind === 'bike' && G.cykeln ? G.cykeln() : null); const b = window.__kol.ride(); return !!(b && b.ready && b.on); }, kind))) return null;
+  await h.g(([g, bike]) => { const K = window.__kol; const b0 = bike ? K.ride() : null; if (bike && b0) K.bikeWas = { x: b0.pos.x, z: b0.pos.z, heading: b0.heading, slot: b0.slot }; K.tag = 'tryck ' + g; K.skipOwn = bike; if (bike) K.build(K.cx, K.cz); window.__game.quiet(true); }, [gait, bike]);
   // put her (or her on the bicycle) at a place with a heading, the keys held
   const go = (x, z, hd) => h.g(([x, z, hd, bike, sprint]) => {
-    const G = window.__game, b = G.cykeln && G.cykeln();
+    const G = window.__game, b = bike ? window.__kol.ride() : null;
     G.setInput(null);
     if (b && b.riding) b.dismount('key', true);
     G.teleport(x, z, hd);
@@ -212,7 +212,7 @@ async function push(h, name, gait) {
       }
     }
   }
-  await h.g(() => { const G = window.__game, b = G.cykeln && G.cykeln(); G.setInput(null); if (b && b.riding) b.dismount('key', true); const K = window.__kol; K.tag = ''; K.trace = null; if (K.skipOwn) { if (K.bikeWas) b.park(K.bikeWas, true); K.skipOwn = false; K.build(K.cx, K.cz); } G.quiet(false); });
+  await h.g((bike) => { const G = window.__game, b = bike ? window.__kol.ride() : null; G.setInput(null); if (b && b.riding) b.dismount('key', true); const K = window.__kol; K.tag = ''; K.trace = null; if (K.skipOwn) { if (K.bikeWas) b.park(K.bikeWas, true); K.skipOwn = false; K.build(K.cx, K.cz); } G.quiet(false); }, bike);
   return res;
 }
 

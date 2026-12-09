@@ -218,6 +218,10 @@ window.__game = {
   bike: () => (W.bike ? W.bike.state() : null),
   bikeAct: () => (W.bike ? W.bike.act() : false),
   cykeln: () => W.bike,
+  // the three vehicles (vehicles.js): each one's state, E as from the touch button, and a live one ('bike', 'moto', 'car')
+  rides: () => (W.rides ? W.rides.state() : null),
+  rideAct: () => (W.rides ? W.rides.act() : false),
+  fordon: (kind) => (W.rides ? W.rides.get(kind) : null),
   // Kastellholmen's things (kastellholmen.js): where they stand, and the ground's height (the hills) at a point
   kastell: () => (A.kastell ? A.kastell.state() : null),
   // the brontosaurs on Skeppsholmen (bronto.js) and the pterosaur by the ferry (flygodla.js), for the tests

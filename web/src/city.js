@@ -54,6 +54,7 @@ const RECENTRE = 60;
 const BUCKET = 4;              // m, wall grid
 const INTERIOR_R = 30;         // a tile's rooms are drawn only when the camera is this close to the tile
 const REVEAL_PER_FRAME = 3;
+const LEAD_REVEAL = 3;        // times as many meshes and lightmaps a frame while she rides the motorcycle or the car (setLead)
 // No fog since Kim 2026-11-22 ("ta bort all dimma"): a tile streamed in or out
 // farther than FADE_NEAR from the focus cross-fades with its silhouette block
 // over FADE_S (level.js addDitherHole, the same Bayer pattern both ways), so
@@ -629,6 +630,11 @@ export class CityLevel extends Level {
     this.focus = { x, z };
     if (cx !== undefined) this.camFocus = { x: cx, z: cz };
   }
+  // She rides something fast (vehicles.js lead): the place she is at in a few seconds, or null. Tiles
+  // within LOAD_R of it are loaded too, and loaded tiles are revealed LEAD_REVEAL times as fast: at
+  // 16 m/s with the CPU at a quarter she rode out of the shown tiles in 200 m of Stora Nygatan and on
+  // between the backdrop's blocks (docs/fordon.md).
+  setLead(p) { this.lead = p || null; }
 
   // Street facades within r of (x, z), as [x1, z1, x2, z2]: what the audio engine needs near the listener.
   streetWallsNear(x, z, r = 60) {
@@ -703,10 +709,11 @@ export class CityLevel extends Level {
     this._fadeStep(Math.min(dt, 0.1));
     // reveal one mesh and upload one lightmap per frame
     const t0 = performance.now();
-    const up = this._uploads.shift();
-    if (up && this.renderer) { this.renderer.initTexture(up); }
+    const fast = this.lead ? LEAD_REVEAL : 1;
+    let up = null;
+    for (let k = 0; k < fast && this._uploads.length; k++) { up = this._uploads.shift(); if (this.renderer) this.renderer.initTexture(up); }
     let rv = null;
-    for (let k = 0; k < REVEAL_PER_FRAME && this._reveal.length; k++) {
+    for (let k = 0; k < REVEAL_PER_FRAME * fast && this._reveal.length; k++) {
       // the hills' splitting has a budget per frame: the rest waits for the next
       if (this.terrain && k > 0 && !this._reveal[0].obj.userData.onHills && performance.now() - t0 > HILLS_MS) break;
       rv = this._reveal.shift();
@@ -736,7 +743,8 @@ export class CityLevel extends Level {
 
   _stream(f) {
     const c = this.camFocus || f;
-    for (const t of this.tiles) t.dist = Math.min(this._dist(t, f.x, f.z), this._dist(t, c.x, c.z));
+    const ld = this.lead;
+    for (const t of this.tiles) { t.dist = Math.min(this._dist(t, f.x, f.z), this._dist(t, c.x, c.z)); if (ld) t.dist = Math.min(t.dist, this._dist(t, ld.x, ld.z)); }
     const loading = this.tiles.filter((t) => t.state === 'loading').length;
     const R = this._held ? INITIAL_R : LOAD_R;
     const now = performance.now();

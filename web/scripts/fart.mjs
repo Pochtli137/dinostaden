@@ -9,6 +9,7 @@
 //   lillanygatan: standing by the bicycles outside Gamla Stans Cykel; lopslinga and cykelslinga: the bot runs,
 //   then rides, the same loop (Kåkbrinken up to Stortorget and back by Yxsmedsgränd, SLINGA_SEK=40 s of it) and the
 //   streaming is watched: the nearest tile not yet shown, frame by frame (docs/cykel.md)
+//   FORDON=moto|car: cykelslinga rides the motorcycle or the car instead of the bicycle (docs/fordon.md)
 //   PROF=1   the CPU profile of every place: the functions with the most time (self and total)
 //   HEAP=1   the sampled heap profile of the start: where the live JS memory was allocated
 //   ABL=1    each place drawn by hand with gl.finish(), with parts turned off one at a time
@@ -260,8 +261,9 @@ async function measure(name, { pan = true, warm = 1500, sek = SEK, tiles = false
       if (tiles) {
         // the streaming behind or ahead of her: the nearest tile that is not shown yet, and how far she went
         const D = window.__dbg, L = D.level, h = D.hero, S = window.__st;
-        let near = 1e9;
-        for (const t of L.tiles || []) if (t.state !== 'shown' && t.state !== 'failed') { const d = L._dist(t, h.pos.x, h.pos.z); if (d < near) near = d; }
+        let near = 1e9, which = null;
+        for (const t of L.tiles || []) if (t.state !== 'shown' && t.state !== 'failed') { const d = L._dist(t, h.pos.x, h.pos.z); if (d < near) { near = d; which = t; } }
+        if (near < S.near && which) S.nearAt = [Math.round(h.pos.x), Math.round(h.pos.z), which.state, S.frames];
         S.frames++; S.near = Math.min(S.near, near); if (near < 60) S.within60++; if (near < 100) S.within100++;
         if (S.last) S.d += Math.hypot(h.pos.x - S.last[0], h.pos.z - S.last[1]);
         S.last = [h.pos.x, h.pos.z]; S.top = Math.max(S.top, h.speed);
@@ -270,7 +272,7 @@ async function measure(name, { pan = true, warm = 1500, sek = SEK, tiles = false
     };
     requestAnimationFrame(f); }, [pan, tiles]);
   await page.waitForTimeout(warm);   // the first frames after the switch to real time out
-  await g((gt) => { window.__game.perf(true); window.__game.gpu(gt, true); window.__dr = []; const S = window.__st; S.near = 1e9; S.within60 = S.within100 = S.frames = 0; S.d = 0; S.top = 0; }, GPUTID);
+  await g((gt) => { window.__game.perf(true); window.__game.gpu(gt, true); window.__dr = []; const S = window.__st; S.near = 1e9; S.nearAt = null; S.within60 = S.within100 = S.frames = 0; S.d = 0; S.top = 0; }, GPUTID);
   if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   let prof = null;
   if (process.env.PROF) prof = await profileWindow(sek); else await page.waitForTimeout(sek * 1000);
@@ -284,7 +286,7 @@ async function measure(name, { pan = true, warm = 1500, sek = SEK, tiles = false
   if (prof) out.prof = prof;
   // the people at the place (people.js stats of the last frame): how many, and how many of them posed
   out.folk = await g(() => { const p = window.__game.state().people; return p ? { n: p.n, animated: p.animated, cheap: p.cheap, frozen: p.frozen, ms: p.ms, within40: p.people.filter((q) => Math.hypot(q.x - window.__dbg.hero.pos.x, q.z - window.__dbg.hero.pos.z) < 40).length } : null; });
-  if (tiles) { const S = await g(() => window.__st); out.stream = { nearestNotShownM: S.near > 1e8 ? null : +S.near.toFixed(1), framesWithin60: S.within60, framesWithin100: S.within100, frames: S.frames, metres: +S.d.toFixed(0), mps: +(S.d / sek).toFixed(2), top: +S.top.toFixed(2) }; }
+  if (tiles) { const S = await g(() => window.__st); out.stream = { nearestNotShownM: S.near > 1e8 ? null : +S.near.toFixed(1), framesWithin60: S.within60, framesWithin100: S.within100, frames: S.frames, metres: +S.d.toFixed(0), mps: +(S.d / sek).toFixed(2), top: +S.top.toFixed(2), nearestAt: S.nearAt || null }; }
   res.places[name] = out;
   console.log(`${name}: ${JSON.stringify({ ...out, prof: undefined })}`);
   if (prof) { console.log('  själv %:', prof.self.slice(0, 15).map(([k, v]) => `${v} ${k}`).join(' | ')); console.log('  totalt %:', prof.total.slice(0, 30).map(([k, v]) => `${v} ${k}`).join(' | ')); console.log(`  gc ${prof.gc} %, idle ${prof.idle} %`); }
@@ -357,14 +359,14 @@ for (const name of ['lopslinga', 'cykelslinga']) {
   if (RAKA) await g(() => { window.__game.teleport(9, 210, 321); window.__game.step(2); });
   else await g(() => { window.__game.teleport(-124.6, 135.0, 300); window.__game.step(2); });
   await settle();
-  if (bike) await g((raka) => { const G = window.__game, S = raka ? { x: 9.6, z: 210.6, heading: 321 * Math.PI / 180 } : G.bike().shop; G.cykeln().park(S); G.step(5); G.bikeAct(); G.step(40); }, !!RAKA);
+  if (bike) await g((raka) => { const G = window.__game, S = raka[0] ? { x: 9.6, z: 210.6, heading: 321 * Math.PI / 180 } : G.bike().shop; const kind = raka[1], v = kind && G.fordon ? G.fordon(kind) : G.cykeln(); v.park(S); G.step(5); if (kind) v.mount(); else G.bikeAct(); G.step(40); }, [!!RAKA, process.env.FORDON || null]);
   if (SLINGA_MBIT > 0) { await cdp.send('Network.setCacheDisabled', { cacheDisabled: true }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: +(process.env.LATENCY || 60), downloadThroughput: SLINGA_MBIT * 1e6 / 8, uploadThroughput: 1.5e6 / 8 }); }
   await g(([pts, loop]) => { window.__game.auto(pts, { sprint: true, loop }); window.__game.step(30); }, [RAKA ? RAKA.slice(1) : SLINGA, !RAKA]);
   const r = await measure(name + (RAKA ? '_raka' : ''), { pan: false, warm: RAKA ? 300 : 2500, sek: SLINGA_SEK, tiles: true });
   if (SLINGA_MBIT > 0) { await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await cdp.send('Network.setCacheDisabled', { cacheDisabled: false }); }
   r.riding = bike ? await g(() => window.__game.bike().riding) : false;
   console.log(`  ${name}: ${JSON.stringify(r.stream)}${bike ? ' cyklar: ' + r.riding : ''}`);
-  await g(() => { window.__game.auto(null); const b = window.__game.bike ? window.__game.bike() : null; if (b && b.riding) window.__game.bikeAct(); window.__game.step(60); });
+  await g(() => { window.__game.auto(null); const b = window.__game.bike ? window.__game.bike() : null; if (b && b.riding) window.__game.bikeAct(); for (const k of ['moto', 'car']) { const v = window.__game.fordon && window.__game.fordon(k); if (v && v.riding) v.dismount('key', true); } window.__game.step(60); });
 }
 
 // after the walk round Gamla stan: the tiles within 150 m of three places streamed in

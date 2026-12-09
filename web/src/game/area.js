@@ -323,7 +323,7 @@ function sideQuests() {
     hero: () => W.hero, teleport: (x, z, hd) => window.__game.teleport(x, z, hd),
     setPhase: (p) => { G.phase = p; if (p === 'play') G.camSnap = true; }, phase: () => G.phase,
     main: () => A.missions, dinos: () => W.dinos, removeDino, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0),
-    pause: (on) => ROUND.pause && ROUND.pause(on), riding: () => !!(W.bike && W.bike.riding),
+    pause: (on) => ROUND.pause && ROUND.pause(on), riding: () => !!(W.rides && W.rides.riding),
   });
   A.side.load().catch((e) => console.warn('side quests', e));
 }

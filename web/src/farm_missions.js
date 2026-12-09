@@ -198,7 +198,7 @@ export const FARM_TALKS = {
   },
   gard_ploja: async (T) => {
     await T.say('Åkern måste plöjas innan vi kan så.');
-    await T.ask('Kör traktorn längs fårorna. Rakt som en linjal, okej?', ['Okej!', 'Jag kör!']);
+    await T.ask('Kör traktorn över all gul stubb, tills hela åkern är brun. Okej?', ['Okej!', 'Jag kör!']);
     await T.say('Kör lugnt. Traktorn är nästan lika gammal som jag.');
   },
   gard_gris: async (T) => {

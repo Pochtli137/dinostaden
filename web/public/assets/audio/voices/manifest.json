@@ -2794,14 +2794,14 @@
    "lufs_i": -24.2,
    "tp": -8.4
   },
-  "Mormor|Kör traktorn längs fårorna. Rakt som en linjal, okej?": {
-   "file": "mormor/319e701741ad.m4a",
-   "dur": 5.434,
+  "Mormor|Kör traktorn över all gul stubb, tills hela åkern är brun. Okej?": {
+   "file": "mormor/77e3eafb4331.m4a",
+   "dur": 6.905,
    "said": null,
    "quest": "gard_ploja",
    "lufs_m": -18.0,
-   "lufs_i": -24.1,
-   "tp": -8.7
+   "lufs_i": -24.0,
+   "tp": -7.5
   },
   "Mormor|Lugnt och fint. Rosa tycker om när man sjunger lite.": {
    "file": "mormor/b174ddbe573c.m4a",
@@ -3949,7 +3949,7 @@
  },
  "totals": {
   "lines": 345,
-  "seconds": 1334.7,
-  "bytes": 11480583
+  "seconds": 1336.2,
+  "bytes": 11492979
  }
 }

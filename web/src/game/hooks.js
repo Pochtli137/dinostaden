@@ -220,6 +220,11 @@ window.__game = {
   cykeln: () => W.bike,
   // Kastellholmen's things (kastellholmen.js): where they stand, and the ground's height (the hills) at a point
   kastell: () => (A.kastell ? A.kastell.state() : null),
+  // the brontosaurs on Skeppsholmen (bronto.js) and the pterosaur by the ferry (flygodla.js), for the tests
+  bronto: () => (A.bronto ? A.bronto.status() : null),
+  brontos: () => A.bronto,
+  flygodla: () => (W.flyg ? W.flyg.status() : null),
+  flygodlan: () => W.flyg,
   ground: (x, z) => groundAt(x, z),
   mem() {
     const m = performance.memory, info = renderer.info;

@@ -18,8 +18,8 @@ Läget och nästa steg står i `TODO.md`. Läs dess första avsnitt, inte hela f
 - Färjan till Skeppsholmen går hela tiden efter tidtabell, från första uppdraget, inget låses upp (2026-12-06; förut först efter de fem uppdragen).
 - Sidouppdragen: tio, inga vapen, varje slutar med en sann bit historia och ett vykort (`docs/sidouppdrag.md`).
 - Ingen flygning över riktiga Stockholm; innerstaden väntar.
-- Inga dinosaurier på Skeppsholmen (2026-11-30): Skymningen är bara djuren in i ladan.
-- Dinosaurier per ö (2026-12-01): gården och resten av Skeppsholmen utan; på Kastellholmen bara medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande. Ingen blaster på Skeppsholmen.
+- Inga jagande dinosaurier på Skeppsholmen (2026-12-06; förut inga alls, 2026-11-30): Skymningen är bara djuren in i ladan. Tre brontosaurier betar fridfullt ur träden på ön, jagar ingen och kan inte skadas (`docs/skeppsholmen.md`).
+- Dinosaurier per ö (2026-12-06; förut 2026-12-01): på Skeppsholmen bara de betande brontosaurierna, inte på gården bland djuren; över färjan en flygödla som bara flyger förbi; på Kastellholmen dessutom medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande. Ingen blaster på Skeppsholmen.
 - Kastellholmens tre äventyr låses upp i ordningen A, C, B efter gårdens dag (2026-12-01, `docs/kastellholmen.md`); svanödlan vid färjan (`docs/skargarden.md`).
 - Radion i Gamla stan får kräva att man skjuter (2026-11-30: "det är okej om man skjuter inne i gamla stan").
 
@@ -41,6 +41,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/sido/`, `web/src/minigames/` | Sidouppdragen och minispelen (`docs/sidouppdrag.md`, `docs/minispel.md`) |
 | `web/src/kastellholmen.js` | Kastellholmens saker i kod: flaggan, vraket, kanonerna, tavlan (`docs/kastellholmen.md`) |
 | `web/src/ferry.js`, `game/ferryflow.js`, `svanodla.js` | Djurgårdsfärjan, gången på däck och svanödlan som matas med tårta (`docs/skargarden.md`) |
+| `web/src/bronto.js`, `flygodla.js` | Brontosaurierna som betar ur träden på Skeppsholmen (`docs/skeppsholmen.md`) och flygödlan över färjan (`docs/skargarden.md`); rattarna i `BRONTO` och `FLYGODLA` överst |
 | `tools/slice/tunnelbanan.py`, `blender/landmarks/tunnelbanan.py` | Tunnelbanestationen Gamla stan (stängd) och Munkbroleden: taket som var ett hus, kedjan i `tools/slice/tunnelbanan_bygg.sh` (`docs/tunnelbanan.md`) |
 | `tools/slice/munkbro_slussen.py`, `blender/landmarks/munkbro_slussen.py` | Munkbroleden, Centralbrons viadukt och Slussen ur färsk OSM: markeringar, möbler, bassängen, Slussbron; kedjan i `tools/slice/munkbro_slussen_bygg.sh` (`docs/munkbroleden-slussen.md`) |
 | `tools/slice/storkyrkan.py`, `blender/landmarks/storkyrkan_inne.py` | Storkyrkan inifrån: dörren på Trångsund, kyrkorummet med pelare, valv och inredning, det plana golvet (`terrain.js` `setFlatZone`); kedjan i `tools/slice/storkyrkan_bygg.sh` (`docs/storkyrkan.md`) |

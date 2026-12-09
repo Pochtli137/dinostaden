@@ -41,6 +41,11 @@ CFG = {
                    regions={'Brown': 'horn', 'LightBrown': 'belly', 'Purple': 'skin'},
                    small_patch_region='claw',   # small LightBrown patches are the toenails, the big one the belly
                    eyes=[[441, 442, 444, 447, 451, 452], [197, 198, 200, 206, 208]]),
+    # the brontosaur that browses the trees on Skeppsholmen (web/src/bronto.js): Quaternius' Apatosaurus,
+    # https://poly.pizza/m/fvo0x8Zk3z (CC0), fetched 2026-12-06
+    'bronto': dict(src='apatosaurus_src.glb', fit=('length', 21.0), tex=2048, ao_dist=1.4, max_tris=16000,
+                   regions={'Brown': 'skin', 'Material': 'belly'}, small_patch_region='claw',
+                   eyes=[[485, 486, 487, 490, 491, 492], [699, 700, 702, 704, 705, 706]]),
 }
 REGION_ID = {'skin': 0, 'claw': 1, 'tooth': 2, 'mouth': 3, 'horn': 4, 'beak': 5}
 
@@ -719,6 +724,11 @@ LOOKS = {
         claw_base='#8d7c5e', claw_tip='#d6c9a8', horn_base='#7f6c4f', horn_tip='#ece0c2',
         beak='#8f7d5e', frill_in='#f39a3a', frill_out='#d4421f', frill_rim='#5b1610', frill_spot='#f7dca0',
         iris_in='#ffd24d', iris_out='#d8780f', rim='#2e1205', lid='#262b26', rough=0.64),
+    'bronto': dict(
+        back='#4f6a66', flank='#7d927f', belly='#d9cfa6', pattern='mottle', pat_col='#3b4f4c',
+        large=0.8, scale=0.04, plate=0.14, plate_amt=0.5, relief=0.005, belly_normal=0.6, scute=0.16,
+        claw_base='#8d8266', claw_tip='#ddd3b4',
+        iris_in='#c98a3a', iris_out='#6b3b12', rim='#241208', lid='#2c3a38', rough=0.66),
 }
 
 

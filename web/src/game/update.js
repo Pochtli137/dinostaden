@@ -129,6 +129,7 @@ export function update(dt) {
   // what stands in the street and may have moved (obstacles.js: the tracked sets)
   if (A.level && A.level.nav && A.level.nav.things) A.level.nav.things.update(dt);
   if (A.kastell) A.kastell.update(dt, G.t, camera);
+  if (A.bronto) A.bronto.update(dt, G.t, camera);
   const keysOn = G.phase === 'play';
   // The goal line shows in play, and after a mission failed for another
   // reason than her death (the reason, with the retry screen).

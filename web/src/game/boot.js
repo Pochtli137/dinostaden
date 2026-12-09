@@ -26,6 +26,7 @@ import { PROXY, buildCamProxy } from './camera/proxy.js';
 import { R } from './camera/re4.js';
 import { Story } from '../story.js';
 import { Svan } from '../svanodla.js';
+import { Flyg } from '../flygodla.js';
 import { Bike } from '../bike.js';
 import { groundAt, liftAt } from '../terrain.js';
 import { berthAt, berthGangway } from '../ferry.js';
@@ -136,6 +137,8 @@ export async function boot() {
   placeFerry();
   // the swan lizard that comes up beside her out on the water (svanodla.js)
   W.svan = new Svan({ scene, camera, canvas, ferry: () => W.ferry, hero: () => W.hero, sound: W.sound, saves, log, params, setLine: setGoalLine });
+  // the pterosaur that flies past the ferry (flygodla.js): after the swan lizard's stretch of the way
+  W.flyg = new Flyg({ scene, camera, renderer, ferry: () => W.ferry, hero: () => W.hero, svan: () => W.svan, sound: W.sound, log, params });
 
   // the bicycle outside Gamla Stans Cykel (bike.js); the game goes on without it if the model fails
   W.bike = new Bike({ scene, sound: W.sound, log, env: { area: () => A, hero: () => W.hero, phase: () => G.phase, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0) } });

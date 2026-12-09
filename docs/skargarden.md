@@ -132,3 +132,16 @@ En enorm, snäll svanödla (plesiosaurie) kommer upp bredvid färjan ute på vat
 - **Domare:** `web/scripts/farja_dack.mjs` (se nedan).
 
 **Domare för däcket och svanödlan:** `web/scripts/farja_dack.mjs` spelar en överfart headless med tangenter eller fingrar (`PEK=1`): ombord, längs sidodäcket till fördäck, svanödlan stiger, runt salongen till relingen i aktern, matningen med spelets egna bra drag, hon dyker, till fördäck igen, områdesbytet ute på vattnet, i land från fördäck. Den kontrollerar att varje läge under gången ligger på däck (aldrig i salongen, aldrig över relingen), att vägen i land går runt salongen, att färjan saktat in och att områdena bytts, och tar en bild var 0,6 s av gången och av matningen till `blender/cache/farja/dack_*` så att rörelsen kan granskas ruta för ruta. `SVAN=0` utan svanödla (ett helt varv runt däcket).
+
+## Flygödlan (Kim 2026-12-06: "En flygande pterodactyl när man åker båt")
+
+Under varje överfart kommer en flygödla ner bakifrån, glider längs med färjan lågt över vattnet på den sida hon står, långsamt förbi, gör en vid sväng ut över vattnet för om och kommer in igen vid sidan, och stiger bort framåt. Fredlig, bara att titta på: inget att göra, ingen textrad, inget stopp. Den ropar två gånger på håll.
+
+- **När:** efter att områdena bytts (0,42 av sträckan, bytet sker vid 0,40). Svanödlan kommer före bytet och håller färjan kvar där, så de två möts aldrig; flygödlan väntar dessutom tills svanödlan är borta.
+- **Vägen** står i `FLYGODLA.VAG` överst i `web/src/flygodla.js`, i färjans egen ram räknat från där hon står: sekunder, meter ut åt hennes sida, meter över vattnet, meter för om henne. Nära färjan håller den sig tvärs om henne (för om skymmer salongen) och 12 till 15 m ut, 3 till 4,5 m över vattnet. Vyn vänder sig mot den mellan sekund 5,5 och 30 om spelaren inte själv vrider vyn.
+- **Modellen:** ingen CC0-flygödla hittades, den är byggd i Blender (`blender/flygodla.py`, egen, CC0): 1 304 trianglar i ett nät, 11 ben, ett ritanrop, inga skuggor. Vingspann 12,5 m (`STORLEK` 1,9). Vingslaget, glidet, lutningen i svängarna och huvudet som vänder sig mot färjan ställs i kod.
+- **Ljud:** `flygodla_call_1..2` (syntetiska, egna, CC0, `tools/audio/sfx/bronto_sfx.py`).
+- **Rattar:** `FLYGODLA`. `?flygodla=0` stänger av den.
+- **Bilder** (tittade på): `docs/bronto/flygodla_fran_dack.jpg`, 23 bilder med 1,5 s mellan från spelarens kamera på däck i verklig färjefart: i bild från sekund 6 till 32, 17 till 24 m bort under de två passagerna, 50 m i svängen. Rättat efter bilderna: den var för liten och för hög och skymdes av salongen (vägen räknas nu från där hon står och ligger tvärs om henne, storleken 1,45 till 1,9).
+- **Domare:** `farja_tur.mjs` en tur och retur: errors []. Bildtid under överfarten (`bronto_fart.mjs`, från 0,42 till 0,93 av sträckan, ms på processorn p50 / p95 / max): till Skeppsholmen 3,4 / 4,5 / 19,6 före och 3,3 / 4,5 / 21,0 efter; till Gamla stan 3,0 / 4,0 / 14,7 före och 3,2 / 4,2 / 12,9 efter. En bildruta på 33,3 ms efter (till Skeppsholmen), ingen före.
+

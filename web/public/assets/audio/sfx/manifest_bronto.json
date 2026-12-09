@@ -1,0 +1,204 @@
+{
+ "bronto_chew": {
+  "files": [
+   "bronto_chew_1.wav",
+   "bronto_chew_2.wav",
+   "bronto_chew_3.wav"
+  ],
+  "gain_db": -4,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 900,
+  "radius_m": 34,
+  "ref_m": 4.0,
+  "category": "world",
+  "notes": "En brontosaurie tuggar löv: två eller tre långsamma tag, kvistar som ger efter. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/bronto_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bronto_chew_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ],
+   "bronto_chew_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ],
+   "bronto_chew_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -24.0,
+   "lufs": [
+    -24.0,
+    -24.0,
+    -24.0
+   ],
+   "true_peak_db": [
+    -9.0,
+    -7.0,
+    -10.1
+   ],
+   "duration_s": [
+    1.49,
+    2.11,
+    1.49
+   ]
+  }
+ },
+ "bronto_call": {
+  "files": [
+   "bronto_call_1.wav",
+   "bronto_call_2.wav"
+  ],
+  "gain_db": -3,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 6000,
+  "radius_m": 110,
+  "ref_m": 8.0,
+  "category": "world",
+  "notes": "Brontosauriens dova läte, lågt och mjukt. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/bronto_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bronto_call_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ],
+   "bronto_call_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -22.0,
+   "lufs": [
+    -22.0,
+    -22.0
+   ],
+   "true_peak_db": [
+    -14.2,
+    -14.7
+   ],
+   "duration_s": [
+    2.6,
+    3.1
+   ]
+  }
+ },
+ "bronto_step": {
+  "files": [
+   "bronto_step_1.wav",
+   "bronto_step_2.wav",
+   "bronto_step_3.wav"
+  ],
+  "gain_db": -5,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.07,
+  "min_interval_ms": 250,
+  "radius_m": 50,
+  "ref_m": 4.0,
+  "category": "world",
+  "notes": "En tung fot sätts ner i gräs: en mjuk duns. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/bronto_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "bronto_step_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ],
+   "bronto_step_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ],
+   "bronto_step_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -23.0,
+   "lufs": [
+    -23.0,
+    -23.0,
+    -23.0
+   ],
+   "true_peak_db": [
+    -6.6,
+    -6.6,
+    -6.8
+   ],
+   "duration_s": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  }
+ },
+ "flygodla_call": {
+  "files": [
+   "flygodla_call_1.wav",
+   "flygodla_call_2.wav"
+  ],
+  "gain_db": -2,
+  "positional": true,
+  "loop": false,
+  "pitch_var": 0.05,
+  "min_interval_ms": 2000,
+  "radius_m": 260,
+  "ref_m": 25.0,
+  "category": "world",
+  "notes": "Flygödlans rop på håll över vattnet: två raspiga stavelser. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/bronto_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "flygodla_call_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ],
+   "flygodla_call_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/bronto_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -22.0,
+   "lufs": [
+    -22.0,
+    -22.0
+   ],
+   "true_peak_db": [
+    -10.1,
+    -10.5
+   ],
+   "duration_s": [
+    1.25,
+    1.25
+   ]
+  }
+ }
+}

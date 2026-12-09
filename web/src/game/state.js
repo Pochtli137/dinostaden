@@ -188,6 +188,7 @@ export const A = {
   farm: null,
   side: null,             // the side quests (sido/index.js): Gamla stan's ten, Kastellholmen's adventures on Skeppsholmen
   kastell: null,          // Kastellholmen's things in code (kastellholmen.js), Skeppsholmen only
+  bronto: null,           // the brontosaurs that browse the trees (bronto.js), Skeppsholmen only
   missionsOn: false,
   missionBot: false,
 };

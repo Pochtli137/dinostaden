@@ -143,16 +143,17 @@ async function push(h, name, gait) {
     // the foot of a rock are part of something too large to be a thing above): one every 2.5 m,
     // nearest first, as 'låda <kind>'
     const T = nav.things, lone = [];
-    if (T) for (const b of [...T.boxes.values()].filter((b) => b.solid && /^nivå:/.test(b.owner) && Math.hypot(b.x - K.cx, b.z - K.cz) <= 28).sort((a, b) => Math.hypot(a.x - K.cx, a.z - K.cz) - Math.hypot(b.x - K.cx, b.z - K.cz))) {
+    if (T) for (const b of [...T.boxes.values()].filter((b) => b.solid && /^(nivå|bronto):/.test(b.owner) && Math.hypot(b.x - K.cx, b.z - K.cz) <= 28).sort((a, b) => Math.hypot(a.x - K.cx, a.z - K.cz) - Math.hypot(b.x - K.cx, b.z - K.cz))) {
       if (out.some((t) => Math.abs(t.cx - b.x) < t.hw + 0.5 && Math.abs(t.cz - b.z) < t.hd + 0.5) || lone.some((t) => Math.hypot(t.cx - b.x, t.cz - b.z) < 2.5)) continue;
       const c = Math.abs(b.c), s = Math.abs(b.s);
-      lone.push({ kind: 'låda ' + b.owner.slice(5), cx: b.x, cz: b.z, hw: c * b.hw + s * b.hd, hd: s * b.hw + c * b.hd, n: 0, inside: !!(window.__dbg.level.interiorAt && window.__dbg.level.interiorAt(b.x, b.z)) });
+      // (a brontosaur is a skinned figure the probe does not draw: its box is what she is tried against, bronto.js)
+      lone.push({ kind: /^bronto:/.test(b.owner) ? 'låda brontosaurie' : 'låda ' + b.owner.slice(5), box: /^bronto:/.test(b.owner) ? [b.x, b.z, b.hw, b.hd, b.c, b.s] : null, cx: b.x, cz: b.z, hw: c * b.hw + s * b.hd, hd: s * b.hw + c * b.hd, n: 0, inside: !!(window.__dbg.level.interiorAt && window.__dbg.level.interiorAt(b.x, b.z)) });
     }
     // from where: 1.6 m outside the box on four sides, where she may stand
     for (const t of [...out, ...lone]) t.from = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [t.cx + dx * (t.hw + 1.6), t.cz + dz * (t.hd + 1.6)]).filter(([x, z]) => nav.ok(x, z, 1) && nav.los(x, z, t.cx, t.cz));
     return [...out.filter((t) => t.from.length).sort((a, b) => b.n - a.n).slice(0, 40), ...lone.filter((t) => t.from.length).slice(0, 24)];
   });
-  const res = { gait, things: things.length, tries: 0, stuck: [], shake: [], by: {} };
+  const res = { gait, things: things.length, tries: 0, stuck: [], shake: [], by: {}, boxThrough: [] };
   const bike = gait === 'cykel';
   if (bike && !(await h.g(() => { const b = window.__game.cykeln && window.__game.cykeln(); return !!(b && b.ready && b.on); }))) return null;
   await h.g(([g, bike]) => { const K = window.__kol; const b0 = window.__game.cykeln && window.__game.cykeln(); if (bike && b0) K.bikeWas = { x: b0.pos.x, z: b0.pos.z, heading: b0.heading, slot: b0.slot }; K.tag = 'tryck ' + g; K.skipOwn = bike; if (bike) K.build(K.cx, K.cz); window.__game.quiet(true); }, [gait, bike]);
@@ -179,6 +180,13 @@ async function push(h, name, gait) {
         await play(h, 1.2, name);
         const p = await where();
         const moved = Math.hypot(p.x - x, p.z - z);
+        // a thing that is only a box (a brontosaur): was her middle ever more than 0.15 m inside it
+        if (t.box) {
+          const [bx, bz, hw, hd2, bc, bs] = t.box;
+          let deep = 0;
+          for (let k = 0; k < p.t.length / 2; k++) { const dx = p.t[k * 2] - bx, dz = p.t[k * 2 + 1] - bz, lx = dx * bc - dz * bs, lz = dx * bs + dz * bc; deep = Math.max(deep, Math.min(hw - Math.abs(lx), hd2 - Math.abs(lz))); }
+          if (deep > 0.15) { row.through = (row.through || 0) + 1; res.boxThrough.push({ kind: t.kind, deep: +deep.toFixed(2), from: [+x.toFixed(2), +z.toFixed(2), Math.round(hd + off)] }); }
+        }
         // the last 0.4 s: the way she went against how far she came (a shake goes far and comes nowhere)
         const n = p.t.length / 2, k0 = Math.max(0, n - 24);
         let way = 0;
@@ -224,9 +232,12 @@ async function place(h, [name, x, z, hd, loop]) {
     const K = window.__kol, O = K.O, N = Math.round((O.HALF * 2) / O.CELL), T = window.__dbg.level.nav.things, R = Math.round(0.5 / O.CELL);
     if (!T) return { m2: 0, at: [] };
     let n = 0; const by = new Map();
+    // (a brontosaur's box has its geometry in a skinned figure, which the probe does not draw)
+    const fig = [...T.boxes.values()].filter((b) => /^bronto:/.test(b.owner));
+    const inFig = (x, z) => fig.some((b) => { const dx = x - b.x, dz = z - b.z; return Math.abs(dx * b.c - dz * b.s) < b.hw + 0.3 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.3; });
     for (let i = R; i < N - R; i++) for (let j = R; j < N - R; j++) {
       const x = K.x0 + (j + 0.5) * O.CELL, z = K.z0 + (i + 0.5) * O.CELL;
-      if (!T.near(x, z) || !T.floor(x, z) || !T.blocked(x, z, 0.01)) continue;
+      if (!T.near(x, z) || !T.floor(x, z) || !T.blocked(x, z, 0.01) || inFig(x, z)) continue;
       let any = false;
       for (let di = -R; di <= R && !any; di++) for (let dj = -R; dj <= R; dj++) if (K.grid[(i + di) * N + j + dj]) { any = true; break; }
       if (any) continue;
@@ -262,6 +273,33 @@ async function place(h, [name, x, z, hd, loop]) {
   const thr = (r) => Object.entries(r.events).filter(([, a]) => a.through).map(([k, a]) => `${k} ${a.through}`).join(', ') || 'inga';
   const gs = Object.keys(res.push || {});
   console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
+}
+
+// A brontosaur walks on to its next tree with her standing in its way, 5 m ahead of it on its round:
+// it must wait (bronto.js WAY) and its box must never come over her; when she steps aside it walks on.
+async function brontoWay(h) {
+  const at = await h.g(() => {
+    const b = window.__game.brontos().list[0], P = b._at(b.s + 5.5, {});
+    window.__game.setInput(null); window.__game.auto(null);
+    window.__dbg.level.nav.recentre(P.x, P.z, true);
+    window.__game.teleport(P.x, P.z, 0);
+    b.far = false; b.left = 0.5;
+    return { x: P.x, z: P.z, s: b.s };
+  });
+  await h.K.settle();
+  const inBox = () => h.g(() => { const b = window.__game.brontos().list[0], p = window.__game.state().hero, T = window.__dbg.level.nav.things; const q = { x: p.x, z: p.z }; return { in: T.blocked(q.x, q.z, 0.05), d: +Math.hypot(p.x - b.x, p.z - b.z).toFixed(2), s: b.s, state: b.state, waiting: b.waiting, v: b.v }; });
+  let inside = 0, waited = false, minD = 1e9;
+  for (let i = 0; i < 60; i++) { await h.K.advance(0.5); const r = await inBox(); if (r.in) inside++; if (r.waiting) waited = true; minD = Math.min(minD, r.d); }
+  const mid = await inBox();
+  // she steps well aside, out from its round
+  await h.g(() => { const b = window.__game.brontos().list[0], H = b.home, dx = b.x - H.x, dz = b.z - H.z, d = Math.hypot(dx, dz) || 1; window.__game.teleport(b.x + (dx / d) * 9, b.z + (dz / d) * 9, 0); });
+  let moved = 0;
+  for (let i = 0; i < 60; i++) { await h.K.advance(0.5); const r = await inBox(); if (r.in) inside++; moved = r.s - mid.s; }
+  const end = await inBox();
+  await h.g(() => { for (const b of window.__game.brontos().list) b.left = 1e9; });
+  all.brontoWay = { inside, waited, minD, stoodS: +(mid.s - at.s).toFixed(2), movedAfter: +moved.toFixed(2), end: end.state };
+  console.log(`bronto i vägen: hon stod 5,5 m framför den i 30 s: den gick ${(mid.s - at.s).toFixed(2)} m och ${waited ? 'väntade' : 'VÄNTADE INTE'}, närmast ${minD} m från dess mitt, hon i dess låda ${inside} mätningar av 120; när hon gått undan gick den ${moved.toFixed(2)} m på 30 s (${end.state})`);
+  if (inside || !waited || moved < 1) all.errors.push(`bronto i vägen: i lådan ${inside}, väntade ${waited}, gick sedan ${moved.toFixed(2)} m`);
 }
 
 // Every goal can still be reached from the area's start: mission steps, doors, star spots, the side
@@ -457,6 +495,16 @@ if (AREAS.includes('skepps') && SKEPPS.some((p) => want(p[0]))) {
     return true;
   };
   await over();
+  // the brontosaurs (bronto.js) stand at their trees while she is pushed at things; a place beside the first one
+  const bronto = await h.g(async () => {
+    const B = window.__game.brontos && window.__game.brontos();
+    if (!B) return null;
+    await B.ready;
+    for (const b of B.list) b.left = 1e9;
+    const b = B.list[0];
+    return b ? [b.x + Math.cos(b.heading) * 6, b.z - Math.sin(b.heading) * 6, b.home.x, b.home.z] : null;
+  });
+  if (bronto) SKEPPS.push(['bronto', bronto[0], bronto[1], Math.atan2(bronto[2] - bronto[0], -(bronto[3] - bronto[1])) * 180 / Math.PI, 'stand']);
   await reach(h, 'skeppsholmen');
   for (const p of SKEPPS) {
     if (!want(p[0])) continue;
@@ -465,6 +513,7 @@ if (AREAS.includes('skepps') && SKEPPS.some((p) => want(p[0]))) {
     if (await over()) { console.log(`   ${p[0]}: färjan tog henne tillbaka under mätningen`); all.errors.push(p[0] + ': hon åkte med färjan under mätningen'); }
   }
   for (const p of await sets(h)) if (want(p[0]) || want('sido')) { await place(h, p); await over(); }
+  if (bronto && want('bronto')) await brontoWay(h);
   if (INNE) { await follows(h, 'skeppsholmen'); await inside(h, 'skeppsholmen'); }
   await h.page.close();
 }
@@ -487,7 +536,7 @@ for (const [name, p] of Object.entries(all.places)) {
   add(sum.street, p.street, name);
   for (const [g, r] of Object.entries(p.pushReport || {})) {
     add(sum.push, r, name);
-    for (const [kind, row] of Object.entries(p.push[g].by)) { const t = (kinds[kind] || (kinds[kind] = {}))[g] || (kinds[kind][g] = { tries: 0, through: 0, stop: 0, slide: 0, stuck: 0, shake: 0 }); for (const k of ['tries', 'stop', 'slide', 'stuck', 'shake']) t[k] += row[k]; }
+    for (const [kind, row] of Object.entries(p.push[g].by)) { const t = (kinds[kind] || (kinds[kind] = {}))[g] || (kinds[kind][g] = { tries: 0, through: 0, stop: 0, slide: 0, stuck: 0, shake: 0 }); for (const k of ['tries', 'stop', 'slide', 'stuck', 'shake']) t[k] += row[k]; t.through += row.through || 0; }
     for (const [k, a] of Object.entries(r.events)) { const q = /^hjälten(?: på cykel)? genom (.+)$/.exec(k); if (!q || !a.through) continue; const t = (kinds[q[1]] || (kinds[q[1]] = {}))[g] || (kinds[q[1]][g] = { tries: 0, through: 0, stop: 0, slide: 0, stuck: 0, shake: 0 }); t.through += a.through; }
   }
   for (const l of p.loose) { const a = looseBy[l.kind] || (looseBy[l.kind] = { n: 0, m2: 0, at: [] }); a.n++; a.m2 += l.m2; if (a.at.length < 4) a.at.push(`${name} ${l.x}, ${l.z} (${l.w} x ${l.d} m)`); }
@@ -510,7 +559,9 @@ all.sum = sum; all.looseBy = looseBy; all.kinds = kinds;
 fs.writeFileSync(path.join(OUT, TAG + '.json'), JSON.stringify(all));
 if (all.errors.length) console.log('sidfel: ' + all.errors.length + '\n   ' + [...new Set(all.errors)].slice(0, 6).join('\n   '));
 const through = (r, re) => Object.entries(r.events).filter(([k]) => re.test(k)).reduce((s, [, a]) => s + a.through, 0);
-const heroThrough = through(sum.street, /^hjälten/) + through(sum.push, /^hjälten/);
+// (and through a thing that is only a box, a brontosaur: push() counts those itself)
+const boxThrough = Object.values(all.places).reduce((s, p) => s + Object.values(p.push || {}).reduce((q, r) => q + (r.boxThrough || []).length, 0), 0);
+const heroThrough = through(sum.street, /^hjälten/) + through(sum.push, /^hjälten/) + boxThrough;
 const folkThrough = through(sum.street, /^(folk|följe|sidoperson) /);
 // the dinosaurs through things, in the street as it is and while she comes at the things. Not through
 // houses and rooms: a triceratops that rams a shop's door and a T. rex with its head through a

@@ -42,8 +42,8 @@ z söder). Ön ligger mellan x 521 och 1157, z −350 och 383.
   (hö och spiltor längs väggarna, golvet fritt för djuren, dörren 3,2 m bred) och Skeppsholmens Café i Bagarstugan.
   Kaféerna inne i museihallarna (Moderna museet, Östasiatiska museet) är utelämnade: rummet bakom deras dörr blev
   1 100 till 3 300 m².
-- **Inga vapen** (`city.json` `weapons: false`) och **inga dinosaurier**: `spawn.dinos` och `spawn.dino_zones` är
-  tomma. Navet har ändå bitarna för raptor, triceratops och T. rex, till skymningen.
+- **Inga vapen** (`city.json` `weapons: false`) och **inga jagande dinosaurier**: `spawn.dinos` och `spawn.dino_zones` är
+  tomma. Brontosaurierna som betar ur träden (2026-12-06, avsnittet nedan) är inte regissörens djur. Navet har ändå bitarna för raptor, triceratops och T. rex, till skymningen.
 - **Starten:** `spawn.hero` står 3,5 m in från kajen där Djurgårdsfärjan lägger till (OSM-noden 271325222), vänd mot
   väster in mot gården: (1044,8; 2,0), riktning 280°.
 
@@ -123,6 +123,41 @@ texturer. **Saknas hos Quaternius:** get, anka, tupp och kalv. **Stilfrågan:** 
 (lågpolygon, mjuk), gris, får och höns bara i Cube World Kit (blockig); att blanda dem är ett val för den som bygger
 djuren. Ultimate-filerna har varje klipp två gånger (med och utan prefixet `AnimalArmature|`); utan prefix är de
 fullständiga, och att skala bort dubbletterna halverar troligen filen (inte provat).
+
+## Brontosaurierna (Kim 2026-12-06: "Lite brontosaurus som betar fridfullt från träden på Skeppsholmen")
+
+Tre brontosaurier står vid träd och betar ur kronorna: halsen går upp, huvudet tuggar och rycker i en gren, halsen går ner, och efter 24 till 46 sekunder går de långsamt (0,7 m/s) till nästa träd på sin runda. De jagar ingen, skadar ingen och kan inte skadas. De finns inte bland `dinos.js` och `director.js` dinosaurier, så varken gårdens djur eller folket är rädda för dem, och inget vapen delas ut. Detta ändrar beslutet från 2026-11-30 ("ta bort alla dinosaurier från skeppsholmen"): jagande dinosaurier finns fortfarande inte på ön.
+
+- **Var de står och varför** (`BRONTO.HERD` överst i `web/src/bronto.js`): varje djur har en egen runda, en cirkel på en gräsmatta, vald mot öns nav, träd och gator så att den ligger på gångbar mark, inte korsar någon väg, inte ligger på gården bland djuren, inte vid bryggan och inte vid någon uppdragsplats. (838, −44) radie 12 m: gräsmattan norr om gårdens hagar, syns från fägatan, 5 träd inom halsens räckvidd. (990, 60) radie 10 m: gräsmattan söder om bryggan, vid vägen mot Kastellholmen, 3 träd; den ser man först när man går i land. (826, 102) radie 10 m: lundens kant i söder, 4 träd.
+- **Stoppen** räknas vid start: platser på rundan där avståndet från halsens rot till bettet i en krona är 0,80 till 0,95 av halsens längd (halsen nästan sträckt) och trädet ligger högst 50 grader åt sidan. Bettet ligger i kronans underkant (`BITE_Y`), högst 8,6 m över marken.
+- **Modellen:** Quaternius Apatosaurus (CC0, https://poly.pizza/m/fvo0x8Zk3z) genom `blender/dinos.py` som de andra dinosaurierna, 21 m från nos till svans, 15 920 trianglar i ett nät (ett ritanrop per djur och pass). Bara vilans andning spelas ur filen. Ben, hals och svans ställs i kod varje bildruta: källans gångklipp flyttar de fyra fötterna i fyra olika farter över marken (0,42 till 1,41 m/s), så ingen kroppsfart hindrar dem från att glida. Här står en fot kvar där den sattes, och benet löses mot den (tre fötter på marken åt gången).
+- **Kollision:** kroppen är en låda i `obstacles.js` (2,6 × 6,8 m) som följer med djuret; hon går runt den och navet planerar runt den. Hals och svans ingår inte i lådan (de är över hennes huvud respektive tunna). Står hon i dess väg väntar den (`WAY`) tills hon gått undan, den går aldrig över henne.
+- **Ljud** (`tools/audio/sfx/bronto_sfx.py`, syntetiska, egna, CC0, i `manifest_bronto.json`): tugg inom 30 m, dova steg inom 45 m, ett lågt rop inom 90 m var 28:e till 60:e sekund.
+- **Kostnad:** längre bort än 190 m från kameran ritas de inte, längre bort än 130 m ställs de inte. Shader och texturer byggs direkt när området laddats (annars kom en bildruta på 50 ms när den första kom inom synhåll från färjan).
+- **Rattar:** `BRONTO` överst i `web/src/bronto.js`. `?bronto=0` stänger av dem.
+
+**Domare (2026-12-09, på `dinosaurier-main`, före = `origin/main` `9fad95d`):**
+
+| Domare | Före | Efter |
+|---|---|---|
+| Skyddsnätet | 6 av 6 | 6 av 6 |
+| `gard_spel.mjs` | 2 av 7, FEL gard_baka steg 0: inte framme på 4 min | 2 av 7, FEL gard_baka steg 0: inte framme på 4 min (samma) |
+| `kastell_spel.mjs` (ensam) | 44 av 44 | 44 av 44 |
+| `farja_tur.mjs` (en tur och retur) | errors [] | errors [] |
+| `kollision.mjs` `O=skepps` (ensam) | hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 (87 av 89) | hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 (87 av 89) |
+
+`gard_spel` faller alltså redan på main (gard_baka), oberoende av brontosaurierna. De två mål som inte nås är samma före och efter (`vraket.vrak`, `larmet.salut`: ingen gångbar ruta inom 3 m). Kollisionsdomaren har en ny plats `bronto` (hon springer och går mot dess låda från åtta håll: genom 0, fast 0, darrar 0) och provet "bronto i vägen": hon stod 5,5 m framför den i 30 s, den väntade och gick 0,00 m, hon var i dess låda 0 mätningar av 120; när hon gått undan gick den 20 m på 30 s.
+
+**Bildtid** (`web/scripts/bronto_fart.mjs`, verklig tid, ensam i webbläsarkön, 10 s per plats med vyn panorerande, två varv; ms per bildruta på processorn, p50 / p95 / max):
+
+| Plats | Före | Efter |
+|---|---|---|
+| lunden, en brontosaurie i bild | 4,3 / 5,6 / 6,7 och 4,3 / 4,9 / 5,6 | 4,4 / 5,4 / 7,2 och 4,5 / 6,0 / 8,0 |
+| kajen, en brontosaurie i bild | 4,3 / 5,5 / 9,7 och 4,4 / 6,1 / 7,7 | 4,7 / 6,9 / 9,6 och 4,8 / 7,3 / 9,6 |
+
+Ingen bildruta över 16,8 ms på någon av platserna, före eller efter. Ritanrop: lunden 354 före, 349 till 357 efter; kajen 518 till 521 före, 517 till 519 efter. Maskinen delades med andra agenters körningar (load 5 till 10 före, 2 till 3 efter).
+
+**Bilder** (tittade på, `web/scripts/bronto_bilder.mjs`): `docs/bronto/bronto_fran_sidan.jpg` (kajens djur från sidan: äter i kronan, halsen ner, går, 30 s), `docs/bronto/bronto_lunden_fran_sidan.jpg`, `docs/bronto/bronto_fran_henne.jpg` (lundens djur från hennes kamera på 14 m). Mätt i samma serier: en fot på marken flyttar sig 0,0 mm mellan två bilder, munnen är som mest 0,4 till 0,9 m från bettet. Rättat efter bilderna: djuret svävade 10 m över gräset (spelet är platt och lyfts i shadern), källans hals stod rakt upp med huvudet som en krok (nu ställs alla tre halsbenen), stoppen valdes så att halsen är nästan sträckt.
 
 ## Kedjan
 

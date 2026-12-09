@@ -227,7 +227,7 @@ export class Svan {
       if (!this.coming || !this.fig || F.phase !== 'sailing' || F.swapped || !F.L || F.s < SVANODLA.VAR * F.L || F.s > 0.3 * F.L) return;
       this.side = F.deck && F.deck.x < 0 ? -1 : 1;
       this.spot = { x: 2.25, z: 10.0 };
-      this.state = 'rising'; this.st = 0;
+      this.state = 'rising'; this.st = 0; this.again = false;
       F.hold = true;
       this.group.visible = true;
       this.fig.rise = 0; this.fig.goal = null; this.fig.mouth = 0;
@@ -261,11 +261,17 @@ export class Svan {
       this.marker.update(dt, { t, camera: this.c.camera, on: true, near: false, x: m.x, y: m.y + 1.0, z: m.z });
       const D = F.deck;
       const near = D && Math.sign(D.x) === this.side && Math.hypot(D.x - this.side * this.spot.x, D.z - this.spot.z) < 2.6;
-      if (near || this.st > SVANODLA.VANTA) this._play();
+      // (after she left the feeding, Escape or the cross: it begins again only when she has stepped
+      // away from the rail and come back, and if she does not within VANTA s the swan lizard dives)
+      if (this.again) {
+        if (!near) this.away = true;
+        if (near && this.away) this._play();
+        else if (this.st > SVANODLA.VANTA) this._dive();
+      } else if (near || this.st > SVANODLA.VANTA) this._play();
     } else if (this.state === 'playing') {
       const run = this.run;
       run.update(dt);
-      if (run.finished) this._played();
+      if (run.finished) { if (run.left) this._left(); else this._played(); }
     } else if (this.state === 'leaving') {
       fig.goal = null; fig.mouth = 0;
       fig.rise = Math.max(0, 1 - this.st / SVANODLA.STIGER);
@@ -277,6 +283,8 @@ export class Svan {
   _play() {
     const F = this.c.ferry(), hero = this.c.hero(), c = this.c;
     if (this.marker) this.marker.update(0, { t: 0, camera: c.camera, on: false, near: false, x: 0, y: -50, z: 0 });
+    // where she stood on the deck: back there if she leaves the feeding
+    this._from = F.deck ? { x: F.deck.x, z: F.deck.z } : null;
     // she stands at the rail, facing out
     F.freeze = { x: this.side * this.spot.x, z: this.spot.z, heading: this.side * Math.PI / 2 };
     c.setLine('');
@@ -307,6 +315,28 @@ export class Svan {
     { const fr0 = this._frame(); F.camLook = { x: fr0.x - Math.sin(fr0.heading) * 9, z: fr0.z - Math.cos(fr0.heading) * 9, until: 1e12 }; this._lookOff = true; }
     this.c.setLine(SVANODLA.TACK);
     this.c.log({ type: 'game', name: 'svan_fed', stars: r ? r.stars : 0, caught: r && r.detail ? r.detail.caught : 0 });
+  }
+
+  // She left the feeding (minigames/index.js leave()): nothing is counted or saved. She stands where
+  // she stood, and the swan lizard waits at the rail with the triangle as before.
+  _left() {
+    const F = this.c.ferry();
+    this.run = null; this.result = null;
+    if (this.fig.root.parent !== this.group) this.group.add(this.fig.root);
+    F.freeze = null;
+    if (this._from && F.deck) { F.deck.x = this._from.x; F.deck.z = this._from.z; }
+    this.state = 'waiting'; this.st = 0; this.again = true; this.away = false;
+    this.c.setLine(SVANODLA.RAD);
+    this.c.log({ type: 'game', name: 'svan_left' });
+  }
+  // she dives without having been fed (the feeding was left and not taken up again)
+  _dive() {
+    const F = this.c.ferry();
+    F.freeze = null; F.hold = false;
+    if (this.marker) this.marker.update(0, { t: 0, camera: this.c.camera, on: false, near: false, x: 0, y: -50, z: 0 });
+    this.state = 'leaving'; this.st = 0; this.again = false;
+    this.c.setLine('');
+    this.c.log({ type: 'game', name: 'svan_unfed' });
   }
 
   // the crossing was cut short, or a new one begins

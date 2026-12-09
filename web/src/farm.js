@@ -626,6 +626,8 @@ export class Farm {
     const sp = this.spot(game);
     if (!sp) { this.log({ type: 'farm', name: 'minigame_no_spot', game }); return null; }
     const hero = hooks.hero ? hooks.hero() : null;
+    // where she stood: back there if she leaves the game (Escape or the cross)
+    const from = hero ? { x: hero.pos.x, z: hero.pos.z, h: hero.heading * 180 / Math.PI } : null;
     // she stands by the set (the streaming, the cutaway and the sound follow her), unseen while it plays
     if (hero && hooks.teleport) hooks.teleport(sp.stand.x, sp.stand.z, sp.stand.h);
     if (hero) hero.model.visible = false;
@@ -644,11 +646,12 @@ export class Farm {
     const done = () => {
       for (const a of hide) { a.hidden = false; a._apply(); }
       if (hero) hero.model.visible = true;
-      if (hero && hooks.teleport) hooks.teleport(sp.exit.x, sp.exit.z, sp.exit.h);
+      const to = run.left && from ? from : sp.exit;
+      if (hero && hooks.teleport) hooks.teleport(to.x, to.z, to.h);
       if (hooks.setPhase) hooks.setPhase('play');
       this.run = null;
     };
-    run._farmDone = done;
+    run._farmDone = done; run._from = from;
     const cancel = run.cancel.bind(run), skip = run.skip.bind(run);
     run.cancel = () => { cancel(); if (this.run === run) done(); };
     run.skip = (s) => { skip(s); if (this.run === run) done(); };

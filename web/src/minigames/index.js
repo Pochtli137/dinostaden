@@ -6,6 +6,8 @@
 //   run.result              // { game, stars, score, passed, time, detail }
 //   run.skip()              // the mission bot: done at once with two stars
 //   run.cancel()            // away without a result
+//   run.leave()             // the player's way out: Escape or the cross in the corner. run.left is true,
+//                           // there is no result, and whoever started the game puts her back where she stood
 //
 // The runner owns the input (keys, mouse, touch), the screen (kit Hud) and
 // the sounds, keeps the camera's state and gives it back when the game is
@@ -49,10 +51,23 @@ export class MinigameRunner {
     this.hud = ctx.hud || new Hud(ctx.parent || document.body);
     this.hud.input = this.input;
     this.sfx = ctx.sfx || new Sfx(ctx.sound);
-    const mod = await entry.load();
-    this.game = new mod.default();
-    await this.game.start({ ...ctx, hud: this.hud, sfx: this.sfx });
+    // the way out (Kim 2026-12-06: "man måste kunna escapa ett minigame"): Escape, or the cross in
+    // the corner. The key stops here, so it does not pause the game underneath as well.
+    this._esc = (e) => {
+      if (e.code !== 'Escape' || this.state === 'done') return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) this.leave();
+    };
+    addEventListener('keydown', this._esc, true);
+    this.hud.closeButton(() => this.leave());
+    try {
+      const mod = await entry.load();
+      this.game = new mod.default();
+      await this.game.start({ ...ctx, hud: this.hud, sfx: this.sfx });
+    } catch (e) { this._unhook(); throw e; }
+    if (this.state === 'done') return;      // cancelled while it loaded
     this.state = 'play';
+    if (this._leaveEarly) { this.leave(); return; }
     if (ctx.log) ctx.log({ type: 'minigame', name: 'start', game: name });
   }
 
@@ -64,6 +79,7 @@ export class MinigameRunner {
       this.game.update(dt, inp);
       if (this.game.done) {
         this.state = 'result';
+        this.hud.hideClose();   // it is played: the stars are not left
         this.result = this.game.result();
         this.sfx.great();
         this.hud.result(this.result.stars, this.sfx).then(() => this._close());
@@ -72,8 +88,14 @@ export class MinigameRunner {
     } else if (this.game.after) this.game.after(dt);   // the set keeps living under the stars
   }
 
+  _unhook() {
+    if (this._esc) { removeEventListener('keydown', this._esc, true); this._esc = null; }
+    if (this.hud && this.hud.hideClose) this.hud.hideClose();
+  }
+
   _close() {
     if (this.state === 'done') return;
+    this._unhook();
     this.result = this.game.end();
     const c = this._cam, cam = this.ctx.camera;
     cam.position.copy(c.pos); cam.quaternion.copy(c.q); cam.fov = c.fov; cam.near = c.near; cam.far = c.far; cam.updateProjectionMatrix();
@@ -87,12 +109,31 @@ export class MinigameRunner {
   cancel() {
     if (this.state === 'done') return;
     if (this.game) { if (!this.game.done) this.game.finish(0, { cancelled: true }); this._close(); }
+    else {
+      // before the game's file had loaded: only the runner's own things to take away
+      this._unhook();
+      if (!this.ctx.hud && this.hud) this.hud.dispose();
+      if (!this.ctx.input && this.input) this.input.dispose();
+      if (!this.ctx.sfx && this.sfx) this.sfx.dispose();
+    }
     this.result = null;
     this.state = 'done';
   }
 
+  // The player's way out, at any time before the stars: nothing is counted, neither done nor failed.
+  // (cancel() is the one the farm and the side quests wrap: it gives her and the camera back.)
+  leave() {
+    if (this.state === 'done' || this.state === 'result') return false;
+    if (this.state !== 'play') { this._leaveEarly = true; return true; }   // still loading: as soon as it has
+    this.left = true;
+    if (this.ctx.log) this.ctx.log({ type: 'minigame', name: 'left', game: this.name });
+    this.cancel();
+    return true;
+  }
+
   skip(stars = 2) {
     if (this.state === 'done') return;
+    this._unhook();
     if (this.game && !this.game.done) this.game.finish(stars / 3 - 0.01, { skipped: true });
     if (this.game) this._close();
     else this.state = 'done';

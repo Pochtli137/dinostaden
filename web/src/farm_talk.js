@@ -46,6 +46,9 @@ function asPerson(f, name) {
   };
 }
 
+// m she walks from where she was put back after leaving a game before the talk begins by itself again
+const AGAIN_AWAY = 2.5;
+
 export class FarmTalk {
   constructor({ scene, camera, level, sound = null, log = () => {}, hero, setPhase, phase = null, saves = null, lift = null }) {
     this.camera = camera; this.log = log; this.heroFn = hero; this.setPhase = setPhase; this.phaseFn = phase || (() => 'play');
@@ -93,10 +96,14 @@ export class FarmTalk {
   get on() { return this.talk.on; }
 
   // a step that wants a talk asks every tick; it holds while the mission stands on that step
-  want(M, who, fn, { inside = null, r = 3.2, hold = 6 } = {}) {
+  // again: she left the game this talk leads to and stands where she stood; the talk then waits
+  // for E or a tap, and begins by itself only once she has walked away and come back
+  want(M, who, fn, { inside = null, r = 3.2, hold = 6, again = false } = {}) {
     const q = this.req;
-    if (q && q.M === M && q.i === M.i && q.si === M.si) return;
-    this.req = { M, who, fn, i: M.i, si: M.si, done: false, inside, r, hold };
+    // (again counts the times she has left the game this talk leads to: each time the talk is asked anew)
+    const n = +again || 0;
+    if (q && q.M === M && q.i === M.i && q.si === M.si && q.n === n) return;
+    this.req = { M, who, fn, i: M.i, si: M.si, done: false, inside, r, hold, n, away: !n };
     this.nearT = 0;
   }
   _live() {
@@ -125,7 +132,14 @@ export class FarmTalk {
     else if (!this.promptEl.hidden) this.promptEl.hidden = true;
     // by her long enough without E or a tap: the talk begins anyway
     this.nearT = this.near ? this.nearT + dt : 0;
-    if (this.near && this.nearT >= q.hold) this.interact('hold');
+    // (asked again after she left the game: "away" is she herself having walked from where she
+    // was put back, not Mormor's distance, which changes when Mormor walks)
+    if (q && hero && play && !q.away) {
+      q.t = (q.t || 0) + dt;
+      if (q.t > 0.5 && !q.at) q.at = { x: hero.pos.x, z: hero.pos.z };
+      if (q.at && dist2(q.at.x, q.at.z, hero.pos.x, hero.pos.z) > AGAIN_AWAY) q.away = true;
+    }
+    if (this.near && q.away && this.nearT >= q.hold) this.interact('hold');
   }
 
   _screen(f) {

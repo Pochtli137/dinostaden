@@ -36,7 +36,7 @@ Mormor (folkets `p07`, äldre kvinna) står där varje uppgift görs och ger den
 | 1 | Äggen | Ladan (bakre rummet) | `agg` | Hönsen har gömt äggen i höet! |
 | 2 | Mjölkningen | Ladan (främre rummet) | `mjolka` | Vänster, höger, i takt! |
 | 3 | Kakorna | Köket (bänk mot bakre väggen) | `baka` | Ägg, mjölk, mjöl och smör! |
-| 4 | Åkern | Åkern, längs fårorna | `ploja` | Håll traktorn på linjen! |
+| 4 | Åkern | Åkern, uppifrån | `ploja` | Plöj hela åkern! |
 | 5 | Grisen | Gårdsplanen | `gris` | Grisen har rymt! Fånga den! |
 | 6 | Fåren | Fårhagen | `valla` | Spring runt fåren, inte rakt på! |
 | 7 | Skymningen | Gården och ladan | (ingen) | Solen går ner. Djuren måste in! |

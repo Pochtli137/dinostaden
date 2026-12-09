@@ -105,7 +105,7 @@ html += '</ul>';
 // The talks read aloud (web/src/voices.js, tools/audio/voices/build_voices.py): the voices and the synthesis
 const voices = await get('/assets/audio/voices/manifest.json');
 if (voices && voices.credits) {
-  html += '<h2>Röster</h2><p class="m">Replikerna i samtalen är talsyntes, gjord på datorn med Piper ur uppdragens text (' + esc(String((voices.totals && voices.totals.lines) || '')) + ' repliker). Varje person har egen tonhöjd och takt.</p><ul>';
+  html += '<h2>Röster</h2><p class="m">Replikerna i samtalen är talsyntes ur uppdragens text (' + esc(String((voices.totals && voices.totals.lines) || '')) + ' repliker), ' + (voices.engine === 'eleven' ? 'gjord med ElevenLabs. Varje person har en egen röst.' : 'gjord på datorn med Piper. Varje person har egen tonhöjd och takt.') + '</p><ul>';
   for (const c of voices.credits) html += `<li><span class="w">${link(c.url, c.title)}</span><br>${esc(c.author)} · ${lic(c.license)}${c.note ? `<br><span class="m">${esc(c.note)}</span>` : ''}</li>`;
   html += '</ul>';
 }

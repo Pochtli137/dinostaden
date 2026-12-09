@@ -82,6 +82,79 @@ PEOPLE = {
     "Prästen": dict(base="nst", semi=-1.0, length=1.08, noise=0.6),       # the priest: calm
     "Morfar":  dict(base="nst", semi=-2.5, length=1.12, noise=0.6),       # a grandfather
 }
+# ---------------------------------------------------------------- ElevenLabs (Kim 2026-12-09: "använd rätt röster för rätt karaktär")
+# One voice per person. Library voices are native Swedish speakers; the six old people are voices designed
+# for the game (Voice Design, saved on the account). ElevenLabs does not make children's voices, so the
+# children are young women's voices raised (semi), as before. The key is read from the environment or from
+# ELEVENLABS_API_KEY= in ~/.claude/.env or the project's .env, never from the repository.
+EL_MODEL = "eleven_multilingual_v2"
+EL = lambda voice, label, sex="f", semi=0.0, stab=0.5, style=0.15: dict(engine="eleven", voice=voice, label=label, sex=sex, semi=semi, stab=stab, style=style)
+CAST = {
+    # designed for the game
+    "Mormor":  EL("mMTl7yUQG3NE03shZq3d", "Dinostaden Mormor (designad)", stab=0.55),
+    "Ingrid":  EL("kTNLulksH1p81CFVGDTw", "Dinostaden Ingrid (designad)", stab=0.6, style=0.05),
+    "Greta":   EL("gW0UIv8nJzKdAVOQ6k03", "Dinostaden Greta (designad)", stab=0.6, style=0.05),
+    "Kungen":  EL("yLDS7QIu61slT4l1LMVn", "Dinostaden Kungen (designad)", "m", stab=0.55),
+    "Sixten":  EL("wdn3jtTnN6CWsXEpD18M", "Dinostaden Sixten (designad)", "m", stab=0.75, style=0.0),
+    "Morfar":  EL("ivYWXeZIJje9iypuxSMi", "Dinostaden Morfar (designad)", "m", stab=0.55),
+    # women
+    "Lena":            EL("kPdGSxhZAqy4bmPAf9iJ", "Evelina"),                         # the head teacher: calm, clear
+    "Nora":            EL("tPrL2xYfkQnwJhHMMdRM", "Saga", stab=0.4, style=0.3),       # the courier: young, quick
+    "Agnes":           EL("4Ct5uMEndw4cJ7q0Jx0l", "Elin"),                            # the guide
+    "Rut":             EL("ZSHzpa6aUvhjzShiBmYw", "Sanna Hartfield (Sassy)", stab=0.4, style=0.3),  # the fishmonger
+    "Elsa":            EL("QLfvbukvQvrPOx9HXQ3x", "Louise (Warm and Friendly)"),
+    "Maja":            EL("6t6kdi8hAnBYTTvzE62o", "Malin (Commercial)", stab=0.45, style=0.25),
+    "Flaggkonstapeln": EL("a2RZfOPKpyNO38vDv3DD", "Annie", stab=0.55, style=0.1),     # military: low, serious
+    "Vakten":          EL("4xkUqaR9MYOJHoaC1Nak", "Sanna Hartfield (Direct)"),
+    # the children: young women's voices, raised
+    "Tyra":  EL("cLAH1kXlkAivJHxCW601", "Olivia", semi=3.0, stab=0.4, style=0.3),
+    "Ella":  EL("ycdKCM2Fj0Us7dTwCGoM", "Lisa", semi=3.5, stab=0.4, style=0.3),
+    "Saga":  EL("tPrL2xYfkQnwJhHMMdRM", "Saga", semi=4.0, stab=0.4, style=0.3),
+    "Milo":  EL("ycdKCM2Fj0Us7dTwCGoM", "Lisa", "m", semi=1.5, stab=0.45, style=0.2),
+    "Omar":  EL("cLAH1kXlkAivJHxCW601", "Olivia", "m", semi=1.0, stab=0.45, style=0.2),
+    "Leo":   EL("6t6kdi8hAnBYTTvzE62o", "Malin (Commercial)", "m", semi=2.5, stab=0.45, style=0.2),
+    # men
+    "Bashqim":       EL("5HcCNGCkBaCskqPXwg0A", "Jonas Andersson", "m", stab=0.4, style=0.3),      # the greengrocer: warm, lively
+    "Kocken":        EL("1uZ0SLDbZd88cfCPzFQo", "Mathias", "m", stab=0.4, style=0.3),              # the cook: quick, busy
+    "Mogge":         EL("GQpJntYFtxTvvviYnfFj", "Niklas", "m"),
+    "Olle":          EL("6eknYWL7D5Z4nRkDy15t", "Tommy Thunstroem", "m"),
+    "Folke":         EL("ralbuCZ5vQOe3OwaYhYc", "Kalle", "m", stab=0.45, style=0.25),              # tells the story of the flag
+    "Prästen":       EL("tJVXwQliT1gkYUnkFGiV", "Stefan Karlsson", "m", stab=0.6, style=0.05),
+    "Fartygschefen": EL("x0u3EW21dbrORJzOq1m9", "Adam Composer", "m", stab=0.55, style=0.1),
+    "Kanonjären":    EL("TIMFVcMCO4bdy7J79GWF", "Andreas", "m", stab=0.55, style=0.1),
+    "Viggo":         EL("JhAQDwsLijg4qbxGNQGH", "Max F. Baumgartner", "m"),
+}
+EL_CREDIT = {"title": "ElevenLabs talsyntes (" + EL_MODEL + ")", "author": "ElevenLabs; rösterna ur röstbiblioteket och sex röster designade för spelet",
+             "license": "ElevenLabs villkor, betald plan med kommersiell licens", "url": "https://elevenlabs.io",
+             "note": "En röst per person; barnens röster är unga vuxna röster höjda i tonläge"}
+
+
+def el_key():
+    k = os.environ.get("ELEVENLABS_API_KEY")
+    for f in (Path.home() / ".claude" / ".env", ROOT / ".env"):
+        if not k and f.exists():
+            for line in f.read_text().splitlines():
+                if line.startswith("ELEVENLABS_API_KEY="):
+                    k = line.split("=", 1)[1].strip().strip('"')
+    if not k:
+        sys.exit("ELEVENLABS_API_KEY saknas (miljön, ~/.claude/.env eller projektets .env)")
+    return k
+
+
+def el_speech(text, v):
+    body = {"text": text, "model_id": EL_MODEL, "voice_settings": {"stability": v["stab"], "similarity_boost": 0.8, "style": v["style"], "use_speaker_boost": True}}
+    req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{v['voice']}?output_format=mp3_44100_128", data=json.dumps(body).encode(),
+                                 headers={"xi-api-key": el_key(), "Content-Type": "application/json", "User-Agent": "curl/8"})
+    for attempt in range(4):
+        try:
+            return urllib.request.urlopen(req, timeout=120).read()
+        except urllib.error.HTTPError as e:
+            msg = e.read()[:300].decode(errors="replace")
+            if e.code in (429, 500, 502, 503) and attempt < 3:
+                import time; time.sleep(4 * (attempt + 1)); continue
+            sys.exit(f"ElevenLabs {e.code} för {v['label']}: {msg}")
+
+
 # a person not listed: from their figure (people.json role and sex)
 DEFAULT = {
     ("child", "f"): dict(base="alma", semi=4.5, length=0.9, noise=0.8),
@@ -96,6 +169,7 @@ TARGET_M = -18.0
 CEIL_TP = -1.5
 SR_OUT = 44100
 BITRATE = "64k"
+ENGINE = "eleven"   # or "piper" (--engine piper): the old voices, run on this Mac
 CHAIN = "v4"      # bump to make every file again when the processing changes
 
 # words Piper says better spelled another way (only for the speech; the screen keeps the real spelling)
@@ -162,9 +236,13 @@ def slug(name):
 
 
 def voice_for(name, spec, variants):
-    if spec and spec.get("voice"):
+    if spec and spec.get("voice") and ENGINE != "eleven":
         v = dict(DEFAULT[("", "f")]); v.update(spec["voice"]); return v
     vid = f"{name}@{(spec or {}).get('variant') or ''}"
+    if ENGINE == "eleven":
+        if name not in CAST:
+            sys.exit(f"{name} har ingen röst i CAST")
+        return dict(CAST[name], base="alma" if CAST[name]["sex"] == "f" else "nst", length=1.0)
     if vid in PEOPLE:
         return dict(PEOPLE[vid])
     if name in PEOPLE:
@@ -216,10 +294,15 @@ def piper_voice(base):
 
 
 def synth(text, v, out_m4a, tmp):
-    from piper import SynthesisConfig
     raw = Path(tmp) / "raw.wav"
-    with wave.open(str(raw), "wb") as w:
-        piper_voice(v["base"]).synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=v["length"], noise_scale=v.get("noise", 0.667), noise_w_scale=0.8))
+    if v.get("engine") == "eleven":
+        mp3 = Path(tmp) / "raw.mp3"
+        mp3.write_bytes(el_speech(text, v))
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(mp3), "-ac", "1", str(raw)])
+    else:
+        from piper import SynthesisConfig
+        with wave.open(str(raw), "wb") as w:
+            piper_voice(v["base"]).synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=v["length"], noise_scale=v.get("noise", 0.667), noise_w_scale=0.8))
     sr = wave.open(str(raw)).getframerate()
     r = 2 ** (v["semi"] / 12)
     # pitch (and with it the voice's size) by resampling, the pace kept; silence trimmed at both ends with
@@ -267,8 +350,13 @@ def main():
     ap.add_argument("--all", action="store_true", help="make every file again")
     ap.add_argument("--check", action="store_true", help="make nothing, list what is missing")
     ap.add_argument("--fetch", action="store_true", help="fetch the two voices into src_assets/piper")
+    ap.add_argument("--engine", choices=("eleven", "piper"), default="eleven")
+    ap.add_argument("--only", help="comma separated names: make only these people's lines (the others keep their files)")
     a = ap.parse_args()
-    if a.fetch or not all((MODELS / B["file"]).exists() for B in BASES.values()):
+    global ENGINE
+    ENGINE = a.engine
+    only = set(a.only.split(",")) if a.only else None
+    if ENGINE == "piper" and (a.fetch or not all((MODELS / B["file"]).exists() for B in BASES.values())):
         fetch_models()
     variants = json.loads((WEB / "public/assets/people/people.json").read_text())["variants"]
     data = read_lines()
@@ -294,15 +382,25 @@ def main():
             who, text = l["who"], l["text"]
             v = voices[f"{who}@{l.get('variant') or ''}"]
             say = speakable(text)
-            key = hashlib.sha1(json.dumps([CHAIN, v["base"], v["semi"], v["length"], v.get("noise"), say], ensure_ascii=False).encode()).hexdigest()[:12]
+            ident = [CHAIN, "el1", EL_MODEL, v["voice"], v["semi"], v["stab"], v["style"], say] if v.get("engine") == "eleven" else [CHAIN, v["base"], v["semi"], v["length"], v.get("noise"), say]
+            key = hashlib.sha1(json.dumps(ident, ensure_ascii=False).encode()).hexdigest()[:12]
             rel = f"{v['dir']}/{key}.m4a"
             f = OUT / rel
             prev = old["lines"].get(who + "|" + text)
-            if f.exists() and not a.all and prev and prev.get("file") == rel:
-                entries[who + "|" + text] = prev
+            if f.exists() and not a.all:
+                if prev and prev.get("file") == rel:
+                    entries[who + "|" + text] = prev
+                else:     # made by a run that stopped before the manifest was written: measure, do not make again
+                    m = ebur(f)
+                    entries[who + "|" + text] = {"file": rel, "dur": round(duration(f), 3), "said": say if say != text else None, "quest": l.get("quest"),
+                                                 "lufs_m": m["M"], "lufs_i": m["I"], "tp": m["TP"]}
                 continue
             if a.check:
                 missing.append(who + "|" + text)
+                continue
+            if only and who not in only:
+                if prev:
+                    entries[who + "|" + text] = prev
                 continue
             synth(say, v, f, tmp)
             m = ebur(f)
@@ -332,7 +430,8 @@ def main():
         "loudness": {"measure": "LUFS momentan max (400 ms), ffmpeg ebur128", "target": TARGET_M, "ceiling_tp": CEIL_TP,
                      "min": min(ms) if ms else None, "max": max(ms) if ms else None},
         "format": {"codec": "AAC", "bitrate": BITRATE, "channels": 1, "sample_rate": SR_OUT},
-        "credits": [BASES["alma"]["credit"], BASES["nst"]["credit"], SOFTWARE],
+        "credits": [EL_CREDIT] if ENGINE == "eleven" else [BASES["alma"]["credit"], BASES["nst"]["credit"], SOFTWARE],
+        "engine": ENGINE,
         "speakers": speakers,
         "voices": voices,
         "lines": dict(sorted(entries.items())),

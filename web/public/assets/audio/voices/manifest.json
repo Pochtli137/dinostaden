@@ -5,8 +5,8 @@
   "measure": "LUFS momentan max (400 ms), ffmpeg ebur128",
   "target": -18.0,
   "ceiling_tp": -1.5,
-  "min": -18.2,
-  "max": -17.4
+  "min": -18.3,
+  "max": -17.3
  },
  "format": {
   "codec": "AAC",
@@ -16,1556 +16,1833 @@
  },
  "credits": [
   {
-   "title": "Piper-rösten sv_SE-alma-medium",
-   "author": "Daniel Nylander (yeagersthlm), tränad på NST:s svenska taldatabas (Språkbanken, Nasjonalbiblioteket)",
-   "license": "CC BY 4.0",
-   "url": "https://huggingface.co/yeagersthlm/piper-voice-sv-alma",
-   "note": "Kvinnorösten: Lena, Nora, Ingrid, Mormor och barnen, var och en med egen tonhöjd och takt"
-  },
-  {
-   "title": "Piper-rösten sv_SE-nst-medium",
-   "author": "KBLab, Kungliga biblioteket, tränad på NST:s svenska taldatabas (Språkbanken, Nasjonalbiblioteket)",
-   "license": "CC0 (datamängden), MIT (piper-voices)",
-   "url": "https://huggingface.co/rhasspy/piper-voices/tree/main/sv/sv_SE/nst/medium",
-   "note": "Mansrösten: Bashqim, kungen och kocken, var och en med egen tonhöjd och takt"
-  },
-  {
-   "title": "Piper (talsyntesen)",
-   "author": "Michael Hansen och Open Home Foundation",
-   "license": "MIT (piper-tts 1.x), körd lokalt",
-   "url": "https://github.com/OHF-Voice/piper1-gpl",
-   "note": "Programmet ger inga rättigheter till ljudet; rösternas licenser ovan gäller"
+   "title": "ElevenLabs talsyntes (eleven_multilingual_v2)",
+   "author": "ElevenLabs; rösterna ur röstbiblioteket och sex röster designade för spelet",
+   "license": "ElevenLabs villkor, betald plan med kommersiell licens",
+   "url": "https://elevenlabs.io",
+   "note": "En röst per person; barnens röster är unga vuxna röster höjda i tonläge"
   }
  ],
+ "engine": "eleven",
  "speakers": {
   "Agnes": {
+   "engine": "eleven",
+   "voice": "4Ct5uMEndw4cJ7q0Jx0l",
+   "label": "Elin",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "alma",
-   "semi": 0.8,
-   "length": 0.97,
-   "noise": 0.65,
-   "web_pitch": 1.05,
-   "web_rate": 1.03,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "agnes"
   },
   "Bashqim": {
+   "engine": "eleven",
+   "voice": "5HcCNGCkBaCskqPXwg0A",
+   "label": "Jonas Andersson",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "nst",
-   "semi": 2.5,
-   "length": 0.98,
-   "noise": 0.8,
-   "web_pitch": 0.92,
-   "web_rate": 1.02,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "bashqim"
   },
   "Ella": {
+   "engine": "eleven",
+   "voice": "ycdKCM2Fj0Us7dTwCGoM",
+   "label": "Lisa",
+   "sex": "f",
+   "semi": 3.5,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 4.5,
-   "length": 0.9,
-   "noise": 0.8,
-   "web_pitch": 1.3,
-   "web_rate": 1.11,
+   "length": 1.0,
+   "web_pitch": 1.22,
+   "web_rate": 1.0,
    "dir": "ella"
   },
   "Elsa": {
+   "engine": "eleven",
+   "voice": "QLfvbukvQvrPOx9HXQ3x",
+   "label": "Louise (Warm and Friendly)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "alma",
-   "semi": 0.2,
-   "length": 0.941,
-   "noise": 0.67,
-   "web_pitch": 1.01,
-   "web_rate": 1.06,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "elsa"
   },
   "Fartygschefen": {
+   "engine": "eleven",
+   "voice": "x0u3EW21dbrORJzOq1m9",
+   "label": "Adam Composer",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.1,
    "base": "nst",
-   "semi": -0.5,
-   "length": 0.912,
-   "noise": 0.67,
-   "web_pitch": 0.78,
-   "web_rate": 1.1,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "fartygschefen"
   },
   "Flaggkonstapeln": {
+   "engine": "eleven",
+   "voice": "a2RZfOPKpyNO38vDv3DD",
+   "label": "Annie",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.1,
    "base": "alma",
-   "semi": -1.0,
-   "length": 1.007,
-   "noise": 0.67,
-   "web_pitch": 0.94,
-   "web_rate": 0.99,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "flaggkonstapeln"
   },
   "Folke": {
+   "engine": "eleven",
+   "voice": "ralbuCZ5vQOe3OwaYhYc",
+   "label": "Kalle",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.45,
+   "style": 0.25,
    "base": "nst",
-   "semi": 0.1,
-   "length": 0.921,
-   "noise": 0.67,
+   "length": 1.0,
    "web_pitch": 0.8,
-   "web_rate": 1.09,
+   "web_rate": 1.0,
    "dir": "folke"
   },
   "Greta": {
+   "engine": "eleven",
+   "voice": "gW0UIv8nJzKdAVOQ6k03",
+   "label": "Dinostaden Greta (designad)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.6,
+   "style": 0.05,
    "base": "alma",
-   "semi": -1.3,
-   "length": 1.08,
-   "noise": 0.62,
-   "web_pitch": 0.93,
-   "web_rate": 0.93,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "greta"
   },
   "Ingrid": {
+   "engine": "eleven",
+   "voice": "kTNLulksH1p81CFVGDTw",
+   "label": "Dinostaden Ingrid (designad)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.6,
+   "style": 0.05,
    "base": "alma",
-   "semi": -1.0,
-   "length": 1.02,
-   "noise": 0.6,
-   "web_pitch": 0.94,
-   "web_rate": 0.98,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "ingrid"
   },
   "Kanonjären": {
+   "engine": "eleven",
+   "voice": "TIMFVcMCO4bdy7J79GWF",
+   "label": "Andreas",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.1,
    "base": "nst",
-   "semi": -1.0,
-   "length": 0.902,
-   "noise": 0.67,
-   "web_pitch": 0.76,
-   "web_rate": 1.11,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "kanonjaren"
   },
   "Kocken": {
-   "base": "nst",
+   "engine": "eleven",
+   "voice": "1uZ0SLDbZd88cfCPzFQo",
+   "label": "Mathias",
+   "sex": "m",
    "semi": 0.0,
-   "length": 0.86,
-   "noise": 0.85,
+   "stab": 0.4,
+   "style": 0.3,
+   "base": "nst",
+   "length": 1.0,
    "web_pitch": 0.8,
-   "web_rate": 1.16,
+   "web_rate": 1.0,
    "dir": "kocken"
   },
   "Kungen": {
+   "engine": "eleven",
+   "voice": "yLDS7QIu61slT4l1LMVn",
+   "label": "Dinostaden Kungen (designad)",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.15,
    "base": "nst",
-   "semi": -1.5,
-   "length": 1.14,
-   "noise": 0.6,
-   "web_pitch": 0.73,
-   "web_rate": 0.88,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "kungen"
   },
   "Lena": {
-   "base": "alma",
+   "engine": "eleven",
+   "voice": "kPdGSxhZAqy4bmPAf9iJ",
+   "label": "Evelina",
+   "sex": "f",
    "semi": 0.0,
-   "length": 0.95,
-   "noise": 0.67,
+   "stab": 0.5,
+   "style": 0.15,
+   "base": "alma",
+   "length": 1.0,
    "web_pitch": 1.0,
-   "web_rate": 1.05,
+   "web_rate": 1.0,
    "dir": "lena"
   },
   "Leo": {
-   "base": "alma",
-   "semi": 3.5,
-   "length": 0.88,
-   "noise": 0.8,
-   "web_pitch": 1.22,
-   "web_rate": 1.14,
+   "engine": "eleven",
+   "voice": "6t6kdi8hAnBYTTvzE62o",
+   "label": "Malin (Commercial)",
+   "sex": "m",
+   "semi": 2.5,
+   "stab": 0.45,
+   "style": 0.2,
+   "base": "nst",
+   "length": 1.0,
+   "web_pitch": 0.92,
+   "web_rate": 1.0,
    "dir": "leo"
   },
   "Maja": {
+   "engine": "eleven",
+   "voice": "6t6kdi8hAnBYTTvzE62o",
+   "label": "Malin (Commercial)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.45,
+   "style": 0.25,
    "base": "alma",
-   "semi": -0.7,
-   "length": 0.902,
-   "noise": 0.67,
-   "web_pitch": 0.96,
-   "web_rate": 1.11,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "maja"
   },
   "Milo": {
-   "base": "alma",
-   "semi": 2.8,
-   "length": 0.891,
-   "noise": 0.8,
-   "web_pitch": 1.18,
-   "web_rate": 1.12,
+   "engine": "eleven",
+   "voice": "ycdKCM2Fj0Us7dTwCGoM",
+   "label": "Lisa",
+   "sex": "m",
+   "semi": 1.5,
+   "stab": 0.45,
+   "style": 0.2,
+   "base": "nst",
+   "length": 1.0,
+   "web_pitch": 0.87,
+   "web_rate": 1.0,
    "dir": "milo"
   },
   "Mogge": {
+   "engine": "eleven",
+   "voice": "GQpJntYFtxTvvviYnfFj",
+   "label": "Niklas",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "nst",
-   "semi": 1.2,
-   "length": 0.94,
-   "noise": 0.8,
-   "web_pitch": 0.86,
-   "web_rate": 1.06,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "mogge"
   },
   "Morfar": {
+   "engine": "eleven",
+   "voice": "ivYWXeZIJje9iypuxSMi",
+   "label": "Dinostaden Morfar (designad)",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.15,
    "base": "nst",
-   "semi": -2.5,
-   "length": 1.12,
-   "noise": 0.6,
-   "web_pitch": 0.69,
-   "web_rate": 0.89,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "morfar"
   },
   "Mormor": {
+   "engine": "eleven",
+   "voice": "mMTl7yUQG3NE03shZq3d",
+   "label": "Dinostaden Mormor (designad)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.15,
    "base": "alma",
-   "semi": -2.5,
-   "length": 1.1,
-   "noise": 0.62,
-   "web_pitch": 0.87,
-   "web_rate": 0.91,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "mormor"
   },
   "Nora": {
+   "engine": "eleven",
+   "voice": "tPrL2xYfkQnwJhHMMdRM",
+   "label": "Saga",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 1.5,
-   "length": 0.88,
-   "noise": 0.75,
-   "web_pitch": 1.09,
-   "web_rate": 1.14,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "nora"
   },
   "Olle": {
+   "engine": "eleven",
+   "voice": "6eknYWL7D5Z4nRkDy15t",
+   "label": "Tommy Thunstroem",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "nst",
-   "semi": -0.8,
-   "length": 1.04,
-   "noise": 0.75,
-   "web_pitch": 0.76,
-   "web_rate": 0.96,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "olle"
   },
   "Omar": {
-   "base": "alma",
-   "semi": 2.5,
-   "length": 0.94,
-   "noise": 0.8,
-   "web_pitch": 1.16,
-   "web_rate": 1.06,
+   "engine": "eleven",
+   "voice": "cLAH1kXlkAivJHxCW601",
+   "label": "Olivia",
+   "sex": "m",
+   "semi": 1.0,
+   "stab": 0.45,
+   "style": 0.2,
+   "base": "nst",
+   "length": 1.0,
+   "web_pitch": 0.85,
+   "web_rate": 1.0,
    "dir": "omar"
   },
   "Prästen": {
+   "engine": "eleven",
+   "voice": "tJVXwQliT1gkYUnkFGiV",
+   "label": "Stefan Karlsson",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.6,
+   "style": 0.05,
    "base": "nst",
-   "semi": -1.0,
-   "length": 1.08,
-   "noise": 0.6,
-   "web_pitch": 0.76,
-   "web_rate": 0.93,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "prasten"
   },
   "Rut": {
+   "engine": "eleven",
+   "voice": "ZSHzpa6aUvhjzShiBmYw",
+   "label": "Sanna Hartfield (Sassy)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": -0.5,
-   "length": 0.95,
-   "noise": 0.72,
-   "web_pitch": 0.97,
-   "web_rate": 1.05,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "rut"
   },
   "Saga": {
+   "engine": "eleven",
+   "voice": "tPrL2xYfkQnwJhHMMdRM",
+   "label": "Saga",
+   "sex": "f",
+   "semi": 4.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 5.0,
-   "length": 0.92,
-   "noise": 0.8,
-   "web_pitch": 1.33,
-   "web_rate": 1.09,
+   "length": 1.0,
+   "web_pitch": 1.26,
+   "web_rate": 1.0,
    "dir": "saga"
   },
   "Sixten": {
+   "engine": "eleven",
+   "voice": "wdn3jtTnN6CWsXEpD18M",
+   "label": "Dinostaden Sixten (designad)",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.75,
+   "style": 0.0,
    "base": "nst",
-   "semi": -1.8,
-   "length": 1.078,
-   "noise": 0.6,
-   "web_pitch": 0.72,
-   "web_rate": 0.93,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "sixten"
   },
   "Tyra": {
+   "engine": "eleven",
+   "voice": "cLAH1kXlkAivJHxCW601",
+   "label": "Olivia",
+   "sex": "f",
+   "semi": 3.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 4.7,
-   "length": 0.891,
-   "noise": 0.8,
-   "web_pitch": 1.31,
-   "web_rate": 1.12,
+   "length": 1.0,
+   "web_pitch": 1.19,
+   "web_rate": 1.0,
    "dir": "tyra"
   },
   "Vakten": {
+   "engine": "eleven",
+   "voice": "4xkUqaR9MYOJHoaC1Nak",
+   "label": "Sanna Hartfield (Direct)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "alma",
-   "semi": -1.0,
-   "length": 0.969,
-   "noise": 0.67,
-   "web_pitch": 0.94,
-   "web_rate": 1.03,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "vakten"
   },
   "Viggo": {
+   "engine": "eleven",
+   "voice": "JhAQDwsLijg4qbxGNQGH",
+   "label": "Max F. Baumgartner",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "nst",
-   "semi": -0.4,
-   "length": 0.988,
-   "noise": 0.67,
-   "web_pitch": 0.78,
-   "web_rate": 1.01,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "viggo"
   }
  },
  "voices": {
   "Agnes@p11": {
+   "engine": "eleven",
+   "voice": "4Ct5uMEndw4cJ7q0Jx0l",
+   "label": "Elin",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "alma",
-   "semi": 0.8,
-   "length": 0.97,
-   "noise": 0.65,
-   "web_pitch": 1.05,
-   "web_rate": 1.03,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "agnes"
   },
   "Bashqim@p06": {
+   "engine": "eleven",
+   "voice": "5HcCNGCkBaCskqPXwg0A",
+   "label": "Jonas Andersson",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "nst",
-   "semi": 2.5,
-   "length": 0.98,
-   "noise": 0.8,
-   "web_pitch": 0.92,
-   "web_rate": 1.02,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "bashqim"
   },
   "Ella@p09": {
+   "engine": "eleven",
+   "voice": "ycdKCM2Fj0Us7dTwCGoM",
+   "label": "Lisa",
+   "sex": "f",
+   "semi": 3.5,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 4.5,
-   "length": 0.9,
-   "noise": 0.8,
-   "web_pitch": 1.3,
-   "web_rate": 1.11,
+   "length": 1.0,
+   "web_pitch": 1.22,
+   "web_rate": 1.0,
    "dir": "ella"
   },
   "Elsa@p03": {
+   "engine": "eleven",
+   "voice": "QLfvbukvQvrPOx9HXQ3x",
+   "label": "Louise (Warm and Friendly)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "alma",
-   "semi": 0.2,
-   "length": 0.941,
-   "noise": 0.67,
-   "web_pitch": 1.01,
-   "web_rate": 1.06,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "elsa"
   },
   "Fartygschefen@p12": {
+   "engine": "eleven",
+   "voice": "x0u3EW21dbrORJzOq1m9",
+   "label": "Adam Composer",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.1,
    "base": "nst",
-   "semi": -0.5,
-   "length": 0.912,
-   "noise": 0.67,
-   "web_pitch": 0.78,
-   "web_rate": 1.1,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "fartygschefen"
   },
   "Flaggkonstapeln@p01": {
+   "engine": "eleven",
+   "voice": "a2RZfOPKpyNO38vDv3DD",
+   "label": "Annie",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.1,
    "base": "alma",
-   "semi": -1.0,
-   "length": 1.007,
-   "noise": 0.67,
-   "web_pitch": 0.94,
-   "web_rate": 0.99,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "flaggkonstapeln"
   },
   "Folke@p02": {
+   "engine": "eleven",
+   "voice": "ralbuCZ5vQOe3OwaYhYc",
+   "label": "Kalle",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.45,
+   "style": 0.25,
    "base": "nst",
-   "semi": 0.1,
-   "length": 0.921,
-   "noise": 0.67,
+   "length": 1.0,
    "web_pitch": 0.8,
-   "web_rate": 1.09,
+   "web_rate": 1.0,
    "dir": "folke"
   },
   "Greta@p07": {
+   "engine": "eleven",
+   "voice": "gW0UIv8nJzKdAVOQ6k03",
+   "label": "Dinostaden Greta (designad)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.6,
+   "style": 0.05,
    "base": "alma",
-   "semi": -1.3,
-   "length": 1.08,
-   "noise": 0.62,
-   "web_pitch": 0.93,
-   "web_rate": 0.93,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "greta"
   },
   "Ingrid@p07": {
+   "engine": "eleven",
+   "voice": "kTNLulksH1p81CFVGDTw",
+   "label": "Dinostaden Ingrid (designad)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.6,
+   "style": 0.05,
    "base": "alma",
-   "semi": -1.0,
-   "length": 1.02,
-   "noise": 0.6,
-   "web_pitch": 0.94,
-   "web_rate": 0.98,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "ingrid"
   },
   "Kanonjären@p12": {
+   "engine": "eleven",
+   "voice": "TIMFVcMCO4bdy7J79GWF",
+   "label": "Andreas",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.1,
    "base": "nst",
-   "semi": -1.0,
-   "length": 0.902,
-   "noise": 0.67,
-   "web_pitch": 0.76,
-   "web_rate": 1.11,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "kanonjaren"
   },
   "Kocken@p04": {
-   "base": "nst",
+   "engine": "eleven",
+   "voice": "1uZ0SLDbZd88cfCPzFQo",
+   "label": "Mathias",
+   "sex": "m",
    "semi": 0.0,
-   "length": 0.86,
-   "noise": 0.85,
+   "stab": 0.4,
+   "style": 0.3,
+   "base": "nst",
+   "length": 1.0,
    "web_pitch": 0.8,
-   "web_rate": 1.16,
+   "web_rate": 1.0,
    "dir": "kocken"
   },
   "Kungen@p08": {
+   "engine": "eleven",
+   "voice": "yLDS7QIu61slT4l1LMVn",
+   "label": "Dinostaden Kungen (designad)",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.15,
    "base": "nst",
-   "semi": -1.5,
-   "length": 1.14,
-   "noise": 0.6,
-   "web_pitch": 0.73,
-   "web_rate": 0.88,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "kungen"
   },
   "Lena@p03": {
-   "base": "alma",
+   "engine": "eleven",
+   "voice": "kPdGSxhZAqy4bmPAf9iJ",
+   "label": "Evelina",
+   "sex": "f",
    "semi": 0.0,
-   "length": 0.95,
-   "noise": 0.67,
+   "stab": 0.5,
+   "style": 0.15,
+   "base": "alma",
+   "length": 1.0,
    "web_pitch": 1.0,
-   "web_rate": 1.05,
+   "web_rate": 1.0,
    "dir": "lena"
   },
   "Leo@p10": {
-   "base": "alma",
-   "semi": 3.5,
-   "length": 0.88,
-   "noise": 0.8,
-   "web_pitch": 1.22,
-   "web_rate": 1.14,
+   "engine": "eleven",
+   "voice": "6t6kdi8hAnBYTTvzE62o",
+   "label": "Malin (Commercial)",
+   "sex": "m",
+   "semi": 2.5,
+   "stab": 0.45,
+   "style": 0.2,
+   "base": "nst",
+   "length": 1.0,
+   "web_pitch": 0.92,
+   "web_rate": 1.0,
    "dir": "leo"
   },
   "Maja@p11": {
+   "engine": "eleven",
+   "voice": "6t6kdi8hAnBYTTvzE62o",
+   "label": "Malin (Commercial)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.45,
+   "style": 0.25,
    "base": "alma",
-   "semi": -0.7,
-   "length": 0.902,
-   "noise": 0.67,
-   "web_pitch": 0.96,
-   "web_rate": 1.11,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "maja"
   },
   "Milo@p10": {
-   "base": "alma",
-   "semi": 2.8,
-   "length": 0.891,
-   "noise": 0.8,
-   "web_pitch": 1.18,
-   "web_rate": 1.12,
+   "engine": "eleven",
+   "voice": "ycdKCM2Fj0Us7dTwCGoM",
+   "label": "Lisa",
+   "sex": "m",
+   "semi": 1.5,
+   "stab": 0.45,
+   "style": 0.2,
+   "base": "nst",
+   "length": 1.0,
+   "web_pitch": 0.87,
+   "web_rate": 1.0,
    "dir": "milo"
   },
   "Mogge@p02": {
+   "engine": "eleven",
+   "voice": "GQpJntYFtxTvvviYnfFj",
+   "label": "Niklas",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "nst",
-   "semi": 1.2,
-   "length": 0.94,
-   "noise": 0.8,
-   "web_pitch": 0.86,
-   "web_rate": 1.06,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "mogge"
   },
   "Morfar@p08": {
+   "engine": "eleven",
+   "voice": "ivYWXeZIJje9iypuxSMi",
+   "label": "Dinostaden Morfar (designad)",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.15,
    "base": "nst",
-   "semi": -2.5,
-   "length": 1.12,
-   "noise": 0.6,
-   "web_pitch": 0.69,
-   "web_rate": 0.89,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "morfar"
   },
   "Mormor@p07": {
+   "engine": "eleven",
+   "voice": "mMTl7yUQG3NE03shZq3d",
+   "label": "Dinostaden Mormor (designad)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.55,
+   "style": 0.15,
    "base": "alma",
-   "semi": -2.5,
-   "length": 1.1,
-   "noise": 0.62,
-   "web_pitch": 0.87,
-   "web_rate": 0.91,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "mormor"
   },
   "Nora@p11": {
+   "engine": "eleven",
+   "voice": "tPrL2xYfkQnwJhHMMdRM",
+   "label": "Saga",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 1.5,
-   "length": 0.88,
-   "noise": 0.75,
-   "web_pitch": 1.09,
-   "web_rate": 1.14,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "nora"
   },
   "Olle@p04": {
+   "engine": "eleven",
+   "voice": "6eknYWL7D5Z4nRkDy15t",
+   "label": "Tommy Thunstroem",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "nst",
-   "semi": -0.8,
-   "length": 1.04,
-   "noise": 0.75,
-   "web_pitch": 0.76,
-   "web_rate": 0.96,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "olle"
   },
   "Omar@p10": {
-   "base": "alma",
-   "semi": 2.5,
-   "length": 0.94,
-   "noise": 0.8,
-   "web_pitch": 1.16,
-   "web_rate": 1.06,
+   "engine": "eleven",
+   "voice": "cLAH1kXlkAivJHxCW601",
+   "label": "Olivia",
+   "sex": "m",
+   "semi": 1.0,
+   "stab": 0.45,
+   "style": 0.2,
+   "base": "nst",
+   "length": 1.0,
+   "web_pitch": 0.85,
+   "web_rate": 1.0,
    "dir": "omar"
   },
   "Prästen@p12": {
+   "engine": "eleven",
+   "voice": "tJVXwQliT1gkYUnkFGiV",
+   "label": "Stefan Karlsson",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.6,
+   "style": 0.05,
    "base": "nst",
-   "semi": -1.0,
-   "length": 1.08,
-   "noise": 0.6,
-   "web_pitch": 0.76,
-   "web_rate": 0.93,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "prasten"
   },
   "Rut@p05": {
+   "engine": "eleven",
+   "voice": "ZSHzpa6aUvhjzShiBmYw",
+   "label": "Sanna Hartfield (Sassy)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": -0.5,
-   "length": 0.95,
-   "noise": 0.72,
-   "web_pitch": 0.97,
-   "web_rate": 1.05,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "rut"
   },
   "Saga@p09": {
+   "engine": "eleven",
+   "voice": "tPrL2xYfkQnwJhHMMdRM",
+   "label": "Saga",
+   "sex": "f",
+   "semi": 4.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 5.0,
-   "length": 0.92,
-   "noise": 0.8,
-   "web_pitch": 1.33,
-   "web_rate": 1.09,
+   "length": 1.0,
+   "web_pitch": 1.26,
+   "web_rate": 1.0,
    "dir": "saga"
   },
   "Sixten@p08": {
+   "engine": "eleven",
+   "voice": "wdn3jtTnN6CWsXEpD18M",
+   "label": "Dinostaden Sixten (designad)",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.75,
+   "style": 0.0,
    "base": "nst",
-   "semi": -1.8,
-   "length": 1.078,
-   "noise": 0.6,
-   "web_pitch": 0.72,
-   "web_rate": 0.93,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "sixten"
   },
   "Tyra@p09": {
+   "engine": "eleven",
+   "voice": "cLAH1kXlkAivJHxCW601",
+   "label": "Olivia",
+   "sex": "f",
+   "semi": 3.0,
+   "stab": 0.4,
+   "style": 0.3,
    "base": "alma",
-   "semi": 4.7,
-   "length": 0.891,
-   "noise": 0.8,
-   "web_pitch": 1.31,
-   "web_rate": 1.12,
+   "length": 1.0,
+   "web_pitch": 1.19,
+   "web_rate": 1.0,
    "dir": "tyra"
   },
   "Vakten@p05": {
+   "engine": "eleven",
+   "voice": "4xkUqaR9MYOJHoaC1Nak",
+   "label": "Sanna Hartfield (Direct)",
+   "sex": "f",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "alma",
-   "semi": -1.0,
-   "length": 0.969,
-   "noise": 0.67,
-   "web_pitch": 0.94,
-   "web_rate": 1.03,
+   "length": 1.0,
+   "web_pitch": 1.0,
+   "web_rate": 1.0,
    "dir": "vakten"
   },
   "Viggo@p04": {
+   "engine": "eleven",
+   "voice": "JhAQDwsLijg4qbxGNQGH",
+   "label": "Max F. Baumgartner",
+   "sex": "m",
+   "semi": 0.0,
+   "stab": 0.5,
+   "style": 0.15,
    "base": "nst",
-   "semi": -0.4,
-   "length": 0.988,
-   "noise": 0.67,
-   "web_pitch": 0.78,
-   "web_rate": 1.01,
+   "length": 1.0,
+   "web_pitch": 0.8,
+   "web_rate": 1.0,
    "dir": "viggo"
   }
  },
  "lines": {
   "Agnes|Alla fem! Du har ögon som en örn.": {
-   "file": "agnes/3257e677d169.m4a",
-   "dur": 2.18,
+   "file": "agnes/680ebb0dc236.m4a",
+   "dur": 4.732,
    "said": null,
    "quest": "sankt_goran",
    "lufs_m": -18.0,
-   "lufs_i": -20.0,
-   "tp": -6.6
-  },
-  "Agnes|Den är mest gjord av ek. Konstnären hette troligen Bernt Notke och bodde i Lübeck.": {
-   "file": "agnes/17a3a253a3e0.m4a",
-   "dur": 4.979,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -8.4
-  },
-  "Agnes|Det här är S:t Göran som slåss mot draken. Fast det är en kopia, av brons.": {
-   "file": "agnes/5f53d6312971.m4a",
-   "dur": 4.755,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -21.8,
-   "tp": -6.4
-  },
-  "Agnes|Du klarar det! Jag väntar här.": {
-   "file": "agnes/3ce3406765d9.m4a",
-   "dur": 2.07,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.1,
-   "lufs_i": -20.8,
-   "tp": -7.2
-  },
-  "Agnes|Hej igen, detektiven! Skolklassen hittade allt, tack vare dig.": {
-   "file": "agnes/f6af72666148.m4a",
-   "dur": 3.862,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -17.9,
-   "lufs_i": -20.8,
-   "tp": -6.8
-  },
-  "Agnes|Hej! Du ser upptagen ut.": {
-   "file": "agnes/3f6613843d93.m4a",
-   "dur": 2.134,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -6.8
-  },
-  "Agnes|Hej! Jag heter Agnes och är guide här i Gamla stan.": {
-   "file": "agnes/c3aaa3149c8d.m4a",
-   "dur": 3.202,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.1,
-   "lufs_i": -20.5,
-   "tp": -6.8
-  },
-  "Agnes|Här är en stor bild av originalet. Hitta de fem sakerna överst!": {
-   "file": "agnes/5ff2543dcf9d.m4a",
-   "dur": 4.199,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -17.7,
-   "lufs_i": -21.5,
-   "tp": -6.5
-  },
-  "Agnes|I morgon kommer en skolklass. Vill du testa min letlek först?": {
-   "file": "agnes/6761da0e7ae9.m4a",
-   "dur": 3.646,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.1,
-   "lufs_i": -22.5,
-   "tp": -10.4
-  },
-  "Agnes|Kommer du ihåg vad drakens taggar är gjorda av? Riktiga älghorn!": {
-   "file": "agnes/76979b0afe1f.m4a",
-   "dur": 3.948,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -21.8,
-   "tp": -7.7
-  },
-  "Agnes|Kopian här i brons sattes upp 1912, på dagen för slaget vid Brunkeberg.": {
-   "file": "agnes/2f762384ca28.m4a",
-   "dur": 5.005,
-   "said": "Kopian här i brons sattes upp nittonhundratolv, på dagen för slaget vid Brunkeberg.",
-   "quest": "sankt_goran",
-   "lufs_m": -18.1,
-   "lufs_i": -20.8,
-   "tp": -5.9
-  },
-  "Agnes|Okej! Draken ligger kvar här. Den har legat där sedan 1912.": {
-   "file": "agnes/f1b81a9dbb2e.m4a",
-   "dur": 4.826,
-   "said": "Okej! Draken ligger kvar här. Den har legat där sedan nittonhundratolv.",
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -7.8
-  },
-  "Agnes|Originalet står inne i Storkyrkan. Det är av trä och fullt av små hemligheter!": {
-   "file": "agnes/5303bc499083.m4a",
-   "dur": 4.993,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -17.8,
-   "lufs_i": -21.8,
-   "tp": -7.1
-  },
-  "Agnes|Skulpturen i kyrkan visades första gången på nyårsafton år 1489.": {
-   "file": "agnes/a03dbfe08f11.m4a",
-   "dur": 5.141,
-   "said": "Skulpturen i kyrkan visades första gången på nyårsafton år fjortonhundraåttionio.",
-   "quest": "sankt_goran",
-   "lufs_m": -18.1,
-   "lufs_i": -20.6,
-   "tp": -6.6
-  },
-  "Agnes|Sten Sture lät göra den efter att han hade vunnit slaget vid Brunkeberg 1471.": {
-   "file": "agnes/c1f1a3c0c715.m4a",
-   "dur": 5.326,
-   "said": "Sten Sture lät göra den efter att han hade vunnit slaget vid Brunkeberg fjortonhundrasjuttioett.",
-   "quest": "sankt_goran",
-   "lufs_m": -18.1,
-   "lufs_i": -20.9,
-   "tp": -6.8
-  },
-  "Agnes|Tack igen för hjälpen!": {
-   "file": "agnes/c381fd0c27ca.m4a",
-   "dur": 1.303,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -19.6,
-   "tp": -4.7
-  },
-  "Agnes|Titta noga på bilden. Fem saker!": {
-   "file": "agnes/5b274e876783.m4a",
-   "dur": 2.267,
-   "said": null,
-   "quest": "sankt_goran",
-   "lufs_m": -18.0,
-   "lufs_i": -20.4,
-   "tp": -7.6
-  },
-  "Bashqim|Bilen står där borta. Lådorna väntar!": {
-   "file": "bashqim/be8e2948ea73.m4a",
-   "dur": 3.417,
-   "said": null,
-   "quest": "bashqim",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -5.4
-  },
-  "Bashqim|Bilen är full med lådor, men min rygg säger \"aj aj aj\" i dag.": {
-   "file": "bashqim/a81b0540f3d7.m4a",
-   "dur": 5.307,
-   "said": "Bilen är full med lådor, men min rygg säger aj aj aj i dag.",
-   "quest": "bashqim",
-   "lufs_m": -18.0,
-   "lufs_i": -22.8,
-   "tp": -4.6
-  },
-  "Bashqim|Den ön heter Riddarholmen i dag. Och Kornhamnstorg där borta?": {
-   "file": "bashqim/a920687461f6.m4a",
-   "dur": 4.569,
-   "said": null,
-   "quest": "bashqim",
-   "lufs_m": -18.1,
    "lufs_i": -22.3,
    "tp": -6.1
   },
-  "Bashqim|Där lastade båtar från Mälaren av säd, alltså korn, redan på medeltiden.": {
-   "file": "bashqim/26e6facd995c.m4a",
-   "dur": 4.546,
+  "Agnes|Den är mest gjord av ek. Konstnären hette troligen Bernt Notke och bodde i Lübeck.": {
+   "file": "agnes/c4dc2c7cb66d.m4a",
+   "dur": 9.919,
    "said": null,
-   "quest": "bashqim",
-   "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -5.0
-  },
-  "Bashqim|Där är du ju! Ståndet har aldrig sett så fint ut.": {
-   "file": "bashqim/ca9c97a3c578.m4a",
-   "dur": 3.545,
-   "said": null,
-   "quest": "bashqim",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -6.0
-  },
-  "Bashqim|Ett äpple om dagen räcker! Kom tillbaka en annan gång, så får du ett till.": {
-   "file": "bashqim/d1a38e652e7c.m4a",
-   "dur": 4.865,
-   "said": null,
-   "quest": "bashqim",
+   "quest": "sankt_goran",
    "lufs_m": -18.1,
-   "lufs_i": -22.1,
+   "lufs_i": -22.2,
+   "tp": -5.9
+  },
+  "Agnes|Det här är S:t Göran som slåss mot draken. Fast det är en kopia, av brons.": {
+   "file": "agnes/a64401c8edd0.m4a",
+   "dur": 9.489,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
    "tp": -4.1
   },
-  "Bashqim|Folk har handlat vid vattnet här i flera hundra år. Precis som jag!": {
-   "file": "bashqim/35bb8d49a445.m4a",
-   "dur": 4.432,
+  "Agnes|Du klarar det! Jag väntar här.": {
+   "file": "agnes/f0857bd2fcec.m4a",
+   "dur": 2.56,
    "said": null,
-   "quest": "bashqim",
+   "quest": "sankt_goran",
    "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -5.7
+   "lufs_i": -21.7,
+   "tp": -6.2
   },
-  "Bashqim|Hej hej! Välkommen till Bashqims frukt och grönt!": {
-   "file": "bashqim/db5cf561d7fd.m4a",
-   "dur": 4.014,
-   "said": "Hej hej! Välkommen till Basjkims frukt och grönt!",
-   "quest": "bashqim",
-   "lufs_m": -18.1,
-   "lufs_i": -22.8,
-   "tp": -5.9
-  },
-  "Bashqim|Kan du bära lådorna från bilen till ståndet åt mig?": {
-   "file": "bashqim/78344cc62f72.m4a",
-   "dur": 3.126,
+  "Agnes|Hej igen, detektiven! Skolklassen hittade allt, tack vare dig.": {
+   "file": "agnes/a4d0285369d6.m4a",
+   "dur": 4.626,
    "said": null,
-   "quest": "bashqim",
+   "quest": "sankt_goran",
    "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -4.9
+   "lufs_i": -25.0,
+   "tp": -7.6
   },
-  "Bashqim|Okej! Jag står här hela dagen. Tomaterna springer ingenstans.": {
-   "file": "bashqim/000a2c789dac.m4a",
-   "dur": 4.806,
+  "Agnes|Hej! Du ser upptagen ut.": {
+   "file": "agnes/71d73aab92e0.m4a",
+   "dur": 1.952,
    "said": null,
-   "quest": "bashqim",
+   "quest": "sankt_goran",
+   "lufs_m": -17.9,
+   "lufs_i": -23.2,
+   "tp": -6.4
+  },
+  "Agnes|Hej! Jag heter Agnes och är guide här i Gamla stan.": {
+   "file": "agnes/139e34d6bb12.m4a",
+   "dur": 4.4,
+   "said": null,
+   "quest": "sankt_goran",
    "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -4.3
+   "lufs_i": -22.5,
+   "tp": -5.6
   },
-  "Bashqim|Ta ett äpple på vägen. Det är på huset!": {
-   "file": "bashqim/4e1b86ed11d5.m4a",
-   "dur": 3.175,
+  "Agnes|Här är en stor bild av originalet. Hitta de fem sakerna överst!": {
+   "file": "agnes/465890e9998a.m4a",
+   "dur": 5.34,
    "said": null,
-   "quest": "bashqim",
+   "quest": "sankt_goran",
    "lufs_m": -18.0,
    "lufs_i": -22.1,
-   "tp": -5.9
+   "tp": -5.8
   },
-  "Bashqim|Toppen! Ta lådan jag pekar på, och håll den rak när du går.": {
-   "file": "bashqim/0d40f84418a4.m4a",
-   "dur": 4.761,
+  "Agnes|I morgon kommer en skolklass. Vill du testa min letlek först?": {
+   "file": "agnes/a75b686a71cc.m4a",
+   "dur": 4.327,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -25.1,
+   "tp": -8.0
+  },
+  "Agnes|Kommer du ihåg vad drakens taggar är gjorda av? Riktiga älghorn!": {
+   "file": "agnes/407f3e9d7c37.m4a",
+   "dur": 4.344,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -22.8,
+   "tp": -7.0
+  },
+  "Agnes|Kopian här i brons sattes upp 1912, på dagen för slaget vid Brunkeberg.": {
+   "file": "agnes/5cf40dace293.m4a",
+   "dur": 6.709,
+   "said": "Kopian här i brons sattes upp nittonhundratolv, på dagen för slaget vid Brunkeberg.",
+   "quest": "sankt_goran",
+   "lufs_m": -17.9,
+   "lufs_i": -23.9,
+   "tp": -7.3
+  },
+  "Agnes|Okej! Draken ligger kvar här. Den har legat där sedan 1912.": {
+   "file": "agnes/53fa18d92fd2.m4a",
+   "dur": 5.521,
+   "said": "Okej! Draken ligger kvar här. Den har legat där sedan nittonhundratolv.",
+   "quest": "sankt_goran",
+   "lufs_m": -18.1,
+   "lufs_i": -22.7,
+   "tp": -3.0
+  },
+  "Agnes|Originalet står inne i Storkyrkan. Det är av trä och fullt av små hemligheter!": {
+   "file": "agnes/512ab72e860e.m4a",
+   "dur": 9.623,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.1,
+   "lufs_i": -23.3,
+   "tp": -6.3
+  },
+  "Agnes|Skulpturen i kyrkan visades första gången på nyårsafton år 1489.": {
+   "file": "agnes/103dbfad908a.m4a",
+   "dur": 8.584,
+   "said": "Skulpturen i kyrkan visades första gången på nyårsafton år fjortonhundraåttionio.",
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -23.0,
+   "tp": -7.3
+  },
+  "Agnes|Sten Sture lät göra den efter att han hade vunnit slaget vid Brunkeberg 1471.": {
+   "file": "agnes/0ec091a91edc.m4a",
+   "dur": 9.1,
+   "said": "Sten Sture lät göra den efter att han hade vunnit slaget vid Brunkeberg fjortonhundrasjuttioett.",
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -24.0,
+   "tp": -7.0
+  },
+  "Agnes|Tack igen för hjälpen!": {
+   "file": "agnes/ed6236e3ee8c.m4a",
+   "dur": 1.551,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -6.8
+  },
+  "Agnes|Titta noga på bilden. Fem saker!": {
+   "file": "agnes/cd99bc10ddaf.m4a",
+   "dur": 2.602,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -21.4,
+   "tp": -4.5
+  },
+  "Bashqim|Bilen står där borta. Lådorna väntar!": {
+   "file": "bashqim/16e92730e093.m4a",
+   "dur": 2.539,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -20.3,
+   "tp": -7.5
+  },
+  "Bashqim|Bilen är full med lådor, men min rygg säger \"aj aj aj\" i dag.": {
+   "file": "bashqim/08da7bbf5c65.m4a",
+   "dur": 3.383,
+   "said": "Bilen är full med lådor, men min rygg säger aj aj aj i dag.",
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -21.4,
+   "tp": -4.6
+  },
+  "Bashqim|Den ön heter Riddarholmen i dag. Och Kornhamnstorg där borta?": {
+   "file": "bashqim/8915d71325c7.m4a",
+   "dur": 3.662,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -20.1,
+   "tp": -5.3
+  },
+  "Bashqim|Där lastade båtar från Mälaren av säd, alltså korn, redan på medeltiden.": {
+   "file": "bashqim/63a69e006612.m4a",
+   "dur": 4.245,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -22.4,
+   "tp": -1.8
+  },
+  "Bashqim|Där är du ju! Ståndet har aldrig sett så fint ut.": {
+   "file": "bashqim/0fec5645f39a.m4a",
+   "dur": 2.764,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -21.7,
+   "tp": -9.7
+  },
+  "Bashqim|Ett äpple om dagen räcker! Kom tillbaka en annan gång, så får du ett till.": {
+   "file": "bashqim/e1be3dfba4b7.m4a",
+   "dur": 5.542,
    "said": null,
    "quest": "bashqim",
    "lufs_m": -18.1,
+   "lufs_i": -23.7,
+   "tp": -3.9
+  },
+  "Bashqim|Folk har handlat vid vattnet här i flera hundra år. Precis som jag!": {
+   "file": "bashqim/ecc8da9c1f65.m4a",
+   "dur": 3.337,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.1,
+   "lufs_i": -21.3,
+   "tp": -4.8
+  },
+  "Bashqim|Hej hej! Välkommen till Bashqims frukt och grönt!": {
+   "file": "bashqim/bfd3d080260a.m4a",
+   "dur": 3.331,
+   "said": "Hej hej! Välkommen till Basjkims frukt och grönt!",
+   "quest": "bashqim",
+   "lufs_m": -17.7,
+   "lufs_i": -23.0,
+   "tp": -7.5
+  },
+  "Bashqim|Kan du bära lådorna från bilen till ståndet åt mig?": {
+   "file": "bashqim/140140ab11f9.m4a",
+   "dur": 2.866,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
    "lufs_i": -21.4,
-   "tp": -4.2
+   "tp": -6.6
+  },
+  "Bashqim|Okej! Jag står här hela dagen. Tomaterna springer ingenstans.": {
+   "file": "bashqim/93c2c8044973.m4a",
+   "dur": 3.534,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -20.7,
+   "tp": -3.7
+  },
+  "Bashqim|Ta ett äpple på vägen. Det är på huset!": {
+   "file": "bashqim/707ff3bd3959.m4a",
+   "dur": 2.274,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -23.1,
+   "tp": -10.2
+  },
+  "Bashqim|Toppen! Ta lådan jag pekar på, och håll den rak när du går.": {
+   "file": "bashqim/7aaed5b20e7c.m4a",
+   "dur": 3.931,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -20.0,
+   "tp": -9.6
   },
   "Bashqim|Vet du varför det heter Munkbron här? Förr gick en bro härifrån till munkarnas ö.": {
-   "file": "bashqim/f4d5a4e142d0.m4a",
-   "dur": 5.641,
+   "file": "bashqim/d525140e5d98.m4a",
+   "dur": 4.781,
    "said": null,
    "quest": "bashqim",
-   "lufs_m": -18.0,
-   "lufs_i": -22.0,
-   "tp": -5.6
+   "lufs_m": -18.1,
+   "lufs_i": -21.1,
+   "tp": -5.8
   },
   "Bashqim|Wow! Alla lådor på plats. Du är starkare än du ser ut!": {
-   "file": "bashqim/5e46127241a3.m4a",
-   "dur": 4.691,
+   "file": "bashqim/f66f1e36f8a4.m4a",
+   "dur": 3.119,
    "said": null,
    "quest": "bashqim",
-   "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -5.6
+   "lufs_m": -18.1,
+   "lufs_i": -24.1,
+   "tp": -3.1
   },
   "Ella|Och det är 36 trappsteg. Jag har räknat!": {
-   "file": "ella/6db11ef6751d.m4a",
-   "dur": 2.889,
+   "file": "ella/f9a0b51d2ac3.m4a",
+   "dur": 3.003,
    "said": "Och det är trettiosex trappsteg. Jag har räknat!",
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -8.1
+   "lufs_i": -22.7,
+   "tp": -3.0
   },
   "Ella|Visste du att det här är Stockholms smalaste gränd? Bara 90 centimeter där den är smalast.": {
-   "file": "ella/bce63e2d1fbf.m4a",
-   "dur": 5.221,
+   "file": "ella/172f3a438aea.m4a",
+   "dur": 5.232,
    "said": "Visste du att det här är Stockholms smalaste gränd? Bara nittio centimeter där den är smalast.",
    "quest": "lena",
-   "lufs_m": -18.1,
-   "lufs_i": -22.2,
-   "tp": -8.0
+   "lufs_m": -17.9,
+   "lufs_i": -22.9,
+   "tp": -3.4
   },
   "Ella|Åh nej, du hittade mig!": {
-   "file": "ella/79d84be24f15.m4a",
-   "dur": 1.364,
+   "file": "ella/3652556bd311.m4a",
+   "dur": 1.227,
    "said": null,
    "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -20.4,
-   "tp": -6.5
+   "lufs_m": -18.1,
+   "lufs_i": -19.9,
+   "tp": -5.3
   },
   "Elsa|Bron byggdes 1640. Femton gamla skepp sänktes som grund.": {
-   "file": "elsa/553a683d1fbb.m4a",
-   "dur": 4.219,
+   "file": "elsa/edfbcc7e2c71.m4a",
+   "dur": 5.358,
    "said": "Bron byggdes sextonhundrafyrtio. Femton gamla skepp sänktes som grund.",
    "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -21.7,
-   "tp": -9.0
+   "lufs_m": -18.0,
+   "lufs_i": -22.7,
+   "tp": -3.7
   },
   "Elsa|Länge trodde man att vraket var det danska skeppet Grå Ulv.": {
-   "file": "elsa/8b8dd9e8a6d1.m4a",
-   "dur": 3.105,
+   "file": "elsa/84a701e184bf.m4a",
+   "dur": 3.134,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -21.0,
+   "tp": -4.5
+  },
+  "Elsa|Men Grå Ulv sänktes först 1670. Då hade bron stått i trettio år!": {
+   "file": "elsa/9e78e13232e1.m4a",
+   "dur": 5.337,
+   "said": "Men Grå Ulv sänktes först sextonhundrasjuttio. Då hade bron stått i trettio år!",
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.5,
+   "tp": -3.7
+  },
+  "Elsa|Men när? Hjälp mig lägga årtalen i ordning på tidslinjen.": {
+   "file": "elsa/d0bccaad3fa0.m4a",
+   "dur": 3.151,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -24.4,
+   "tp": -8.9
+  },
+  "Elsa|Skeppet blev en bro! Man fyllde gamla skepp med sten och byggde bron ovanpå.": {
+   "file": "elsa/70268dc822af.m4a",
+   "dur": 5.242,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -22.8,
+   "tp": -3.2
+  },
+  "Elsa|Så vem är hon? Viggo vid Kolskjulet kan allt om gamla skepp.": {
+   "file": "elsa/bff0e1520ecb.m4a",
+   "dur": 3.235,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -21.6,
+   "tp": -5.2
+  },
+  "Elsa|Tavlan står kvar. Jag också!": {
+   "file": "elsa/752a7967de21.m4a",
+   "dur": 1.679,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -20.1,
+   "tp": -3.7
+  },
+  "Elsa|Välkommen! Jag guidar här på Kastellholmen.": {
+   "file": "elsa/8dabb4e6fa60.m4a",
+   "dur": 2.31,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
    "lufs_i": -21.2,
-   "tp": -7.1
-  },
-  "Elsa|Men Grå Ulv sänktes först 1670. Då hade bron stått i trettio år!": {
-   "file": "elsa/86c1bfdcaa9d.m4a",
-   "dur": 4.798,
-   "said": "Men Grå Ulv sänktes först sextonhundrasjuttio. Då hade bron stått i trettio år!",
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -23.6,
-   "tp": -9.6
-  },
-  "Elsa|Men när? Hjälp mig lägga årtalen i ordning på tidslinjen.": {
-   "file": "elsa/8eb54fe767f3.m4a",
-   "dur": 3.51,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -8.9
-  },
-  "Elsa|Skeppet blev en bro! Man fyllde gamla skepp med sten och byggde bron ovanpå.": {
-   "file": "elsa/3a9d82602b3e.m4a",
-   "dur": 4.565,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -8.5
-  },
-  "Elsa|Så vem är hon? Viggo vid Kolskjulet kan allt om gamla skepp.": {
-   "file": "elsa/5f12b5624c0d.m4a",
-   "dur": 3.452,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -8.0
-  },
-  "Elsa|Tavlan står kvar. Jag också!": {
-   "file": "elsa/eb1d1d36e8ea.m4a",
-   "dur": 1.987,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -21.4,
    "tp": -5.9
   },
-  "Elsa|Välkommen! Jag guidar här på Kastellholmen.": {
-   "file": "elsa/115fb19994e3.m4a",
-   "dur": 2.709,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.1
-  },
   "Fartygschefen|Den flaggan har hälsat skeppen i över trehundra år.": {
-   "file": "fartygschefen/9ced8aca3897.m4a",
-   "dur": 3.343,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.1,
-   "lufs_i": -21.4,
-   "tp": -3.6
-  },
-  "Fartygschefen|Matros! Ser du Kastellet? Flaggstången är tom.": {
-   "file": "fartygschefen/7b799da5782f.m4a",
-   "dur": 4.393,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -17.9,
-   "lufs_i": -22.0,
-   "tp": -5.4
-  },
-  "Fartygschefen|När vi glider förbi skjuter vi svensk lösen. Två skott. Då ska flaggan vara uppe!": {
-   "file": "fartygschefen/9dda35a84665.m4a",
-   "dur": 5.082,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.1,
-   "lufs_i": -21.4,
-   "tp": -5.1
-  },
-  "Fartygschefen|Ta vår egen örlogsflagga, smyg upp och hissa den. Vi lägger ut strax!": {
-   "file": "fartygschefen/2d50bac4b063.m4a",
-   "dur": 4.805,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.1,
-   "lufs_i": -21.6,
-   "tp": -4.9
-  },
-  "Fartygschefen|Upp till Kastellet med flaggan, matros!": {
-   "file": "fartygschefen/3d27a691896e.m4a",
-   "dur": 2.767,
+   "file": "fartygschefen/25fe993050f0.m4a",
+   "dur": 2.917,
    "said": null,
    "quest": "flaggkuppen",
    "lufs_m": -18.0,
    "lufs_i": -20.7,
-   "tp": -2.1
+   "tp": -5.3
   },
-  "Fartygschefen|Vaktmästaren går sin runda i backen. Håll dig bakom honom, så går det bra.": {
-   "file": "fartygschefen/e2d21244a211.m4a",
-   "dur": 5.05,
+  "Fartygschefen|Matros! Ser du Kastellet? Flaggstången är tom.": {
+   "file": "fartygschefen/90bb7fe558b5.m4a",
+   "dur": 4.652,
    "said": null,
    "quest": "flaggkuppen",
    "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -4.4
+   "lufs_i": -22.0,
+   "tp": -4.6
+  },
+  "Fartygschefen|När vi glider förbi skjuter vi svensk lösen. Två skott. Då ska flaggan vara uppe!": {
+   "file": "fartygschefen/baf5252c5a9b.m4a",
+   "dur": 5.325,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -17.9,
+   "lufs_i": -21.7,
+   "tp": -6.0
+  },
+  "Fartygschefen|Ta vår egen örlogsflagga, smyg upp och hissa den. Vi lägger ut strax!": {
+   "file": "fartygschefen/0cc3dbf65de0.m4a",
+   "dur": 5.18,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -17.9,
+   "lufs_i": -21.4,
+   "tp": -4.6
+  },
+  "Fartygschefen|Upp till Kastellet med flaggan, matros!": {
+   "file": "fartygschefen/11894d9a4d16.m4a",
+   "dur": 2.313,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -20.5,
+   "tp": -5.6
+  },
+  "Fartygschefen|Vaktmästaren går sin runda i backen. Håll dig bakom honom, så går det bra.": {
+   "file": "fartygschefen/0af8e327b318.m4a",
+   "dur": 4.527,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -20.6,
+   "tp": -3.5
   },
   "Flaggkonstapeln|Bra! Ingen ska jaga någon. Vi vaktar, varnar och skrämmer bort dem.": {
-   "file": "flaggkonstapeln/41dc30fff026.m4a",
-   "dur": 4.392,
+   "file": "flaggkonstapeln/790b4a8f7307.m4a",
+   "dur": 5.728,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.0,
+   "lufs_i": -24.5,
+   "tp": -5.6
+  },
+  "Flaggkonstapeln|De vände! Alla tre, rakt ut i vattnet igen.": {
+   "file": "flaggkonstapeln/e3550ee08419.m4a",
+   "dur": 2.659,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.0,
+   "lufs_i": -22.9,
+   "tp": -5.1
+  },
+  "Flaggkonstapeln|Dinosaurier simmar över från Gamla stan. De kommer hitåt!": {
+   "file": "flaggkonstapeln/1fbeabe353be.m4a",
+   "dur": 4.789,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
    "lufs_i": -22.2,
-   "tp": -8.9
-  },
-  "Flaggkonstapeln|De vände! Alla tre, rakt ut i vattnet igen.": {
-   "file": "flaggkonstapeln/fb24ac5e0949.m4a",
-   "dur": 2.993,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -6.4
-  },
-  "Flaggkonstapeln|Dinosaurier simmar över från Gamla stan. De kommer hitåt!": {
-   "file": "flaggkonstapeln/e05881001f3d.m4a",
-   "dur": 4.195,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -22.6,
-   "tp": -9.0
+   "tp": -6.0
   },
   "Flaggkonstapeln|Du klarar det! Jag väntar här.": {
-   "file": "flaggkonstapeln/4b2a4780bae9.m4a",
-   "dur": 2.058,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -20.5,
-   "tp": -6.5
-  },
-  "Flaggkonstapeln|Då håller jag utkik själv. Kom tillbaka om du ändrar dig.": {
-   "file": "flaggkonstapeln/9cdfb81b82de.m4a",
-   "dur": 3.532,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -7.5
-  },
-  "Flaggkonstapeln|Fyra salutkanoner står här på terrassen. De hälsar örlogsskepp som kommer på besök.": {
-   "file": "flaggkonstapeln/cd44685171ee.m4a",
-   "dur": 5.146,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -22.6,
-   "tp": -6.7
-  },
-  "Flaggkonstapeln|Hej! Du ser upptagen ut.": {
-   "file": "flaggkonstapeln/72606e26694b.m4a",
-   "dur": 2.171,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.1,
-   "lufs_i": -20.6,
-   "tp": -6.3
-  },
-  "Flaggkonstapeln|Hörde du? Två skott från batteriet. Det är larmet!": {
-   "file": "flaggkonstapeln/204c60a9d4ad.m4a",
-   "dur": 3.357,
+   "file": "flaggkonstapeln/803209effe88.m4a",
+   "dur": 2.311,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
    "lufs_i": -21.7,
-   "tp": -7.6
+   "tp": -6.2
   },
-  "Flaggkonstapeln|I kväll räckte det med tre skott. Tack för vakten!": {
-   "file": "flaggkonstapeln/2a78e29603fc.m4a",
-   "dur": 2.922,
+  "Flaggkonstapeln|Då håller jag utkik själv. Kom tillbaka om du ändrar dig.": {
+   "file": "flaggkonstapeln/13421f7ed3d3.m4a",
+   "dur": 2.625,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -21.1,
-   "tp": -7.6
+   "lufs_i": -22.1,
+   "tp": -3.8
   },
-  "Flaggkonstapeln|Jag håller ställningarna här. Skynda dig!": {
-   "file": "flaggkonstapeln/cc3e6cd7d4e0.m4a",
-   "dur": 2.446,
+  "Flaggkonstapeln|Fyra salutkanoner står här på terrassen. De hälsar örlogsskepp som kommer på besök.": {
+   "file": "flaggkonstapeln/404aeab020c4.m4a",
+   "dur": 5.806,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -9.0
+   "lufs_i": -22.8,
+   "tp": -7.1
   },
-  "Flaggkonstapeln|Kanonerna får vila tills nästa örlogsskepp kommer på besök.": {
-   "file": "flaggkonstapeln/50bb06ea53f7.m4a",
-   "dur": 3.356,
+  "Flaggkonstapeln|Hej! Du ser upptagen ut.": {
+   "file": "flaggkonstapeln/46eb554edc0b.m4a",
+   "dur": 1.73,
    "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -22.7,
-   "tp": -9.4
-  },
-  "Flaggkonstapeln|Kastellet har vaktat inloppet i hundratals år. Hjälper du mig vakta i kväll?": {
-   "file": "flaggkonstapeln/05699b933fd1.m4a",
-   "dur": 4.904,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -6.3
-  },
-  "Flaggkonstapeln|Kastellet är från 1848. Det gamla flög i luften 1845, när krutet i det exploderade.": {
-   "file": "flaggkonstapeln/2afd34dfea69.m4a",
-   "dur": 7.169,
-   "said": "Kastellet är från artonhundrafyrtioåtta. Det gamla flög i luften artonhundrafyrtiofem, när krutet i det exploderade.",
    "quest": "larmet",
    "lufs_m": -18.0,
    "lufs_i": -21.8,
-   "tp": -7.8
+   "tp": -6.7
   },
-  "Flaggkonstapeln|Kusten är klar! Och ingen blev jagad, varken vi eller de.": {
-   "file": "flaggkonstapeln/0f14b8b50407.m4a",
-   "dur": 3.717,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.1,
-   "lufs_i": -20.8,
-   "tp": -6.6
-  },
-  "Flaggkonstapeln|Kusten är klar, och flaggan vajar.": {
-   "file": "flaggkonstapeln/b2365f8125aa.m4a",
-   "dur": 2.295,
+  "Flaggkonstapeln|Hörde du? Två skott från batteriet. Det är larmet!": {
+   "file": "flaggkonstapeln/b7c5a6abf531.m4a",
+   "dur": 4.209,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -6.4
+   "lufs_i": -22.0,
+   "tp": -6.3
   },
-  "Flaggkonstapeln|Nu hissar vi flaggan. Då vet hela stan att kusten är klar.": {
-   "file": "flaggkonstapeln/8b8adb44c3da.m4a",
-   "dur": 3.909,
+  "Flaggkonstapeln|I kväll räckte det med tre skott. Tack för vakten!": {
+   "file": "flaggkonstapeln/55f077a81c55.m4a",
+   "dur": 3.26,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -8.2
+   "lufs_i": -20.9,
+   "tp": -4.6
   },
-  "Flaggkonstapeln|Spring till Milo på östra klippan. Han har kikaren.": {
-   "file": "flaggkonstapeln/ea954cf743b0.m4a",
-   "dur": 3.177,
+  "Flaggkonstapeln|Jag håller ställningarna här. Skynda dig!": {
+   "file": "flaggkonstapeln/cf43d5c6dcbc.m4a",
+   "dur": 2.78,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -9.0
-  },
-  "Flaggkonstapeln|Tack igen för hjälpen!": {
-   "file": "flaggkonstapeln/9cd644a3243d.m4a",
-   "dur": 1.376,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -17.4,
-   "lufs_i": -19.4,
-   "tp": -3.2
-  },
-  "Folke|Blunda. Nu är det den 2 april 1990, och du är matros på korvetten HMS Stockholm.": {
-   "file": "folke/7626693d5622.m4a",
-   "dur": 7.548,
-   "said": "Blunda. Nu är det den andra april nittonhundranittio, och du är matros på korvetten HMS Stockholm.",
-   "quest": "flaggkuppen",
-   "lufs_m": -17.9,
-   "lufs_i": -23.5,
-   "tp": -4.8
-  },
-  "Folke|Det sägs att den har vajat där sedan 1660-talet. Varje dag.": {
-   "file": "folke/ea49449f0607.m4a",
-   "dur": 5.468,
-   "said": "Det sägs att den har vajat där sedan sextonhundrasextiotalet. Varje dag.",
-   "quest": "flaggkuppen",
-   "lufs_m": -17.9,
-   "lufs_i": -23.4,
-   "tp": -5.4
-  },
-  "Folke|Det sägs att flaggan på Kastellet betyder att Sverige är i fred.": {
-   "file": "folke/e040f43a949f.m4a",
-   "dur": 4.344,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -5.4
-  },
-  "Folke|Du klarar det! Jag väntar här.": {
-   "file": "folke/8875e4b0f92d.m4a",
-   "dur": 2.267,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.1,
-   "lufs_i": -20.6,
-   "tp": -3.7
-  },
-  "Folke|Där flög den! Och skeppet sköt sina två skott.": {
-   "file": "folke/2f518df98ed0.m4a",
-   "dur": 3.307,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -5.3
-  },
-  "Folke|Där på bron står dagens vakt. Vill du gå med och se hur det går till?": {
-   "file": "folke/e468f2db1e82.m4a",
-   "dur": 4.854,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.1,
-   "tp": -5.0
-  },
-  "Folke|Flaggan halades igen samma dag. Fartygschefen fick en rejäl utskällning, sägs det.": {
-   "file": "folke/1d04389dd249.m4a",
-   "dur": 6.042,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -5.2
-  },
-  "Folke|Hej! Du ser upptagen ut.": {
-   "file": "folke/1c004bcddf52.m4a",
-   "dur": 2.372,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -5.3
-  },
-  "Folke|Hur matroserna kom in i tornet den där dagen berättas på olika sätt. Jag var inte där.": {
-   "file": "folke/73652331a852.m4a",
-   "dur": 5.438,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.1,
-   "lufs_i": -22.6,
-   "tp": -5.9
-  },
-  "Folke|Jag berättar, du gör. Så blir historien bäst.": {
-   "file": "folke/9b5efefa5f16.m4a",
-   "dur": 3.22,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -5.9
-  },
-  "Folke|Jag sitter kvar. En bänk med utsikt är inte det sämsta.": {
-   "file": "folke/7afaccb546f3.m4a",
-   "dur": 3.752,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -4.0
-  },
-  "Folke|Men 1990 flyttade flottan härifrån. Då halades flaggan. För gott, trodde man.": {
-   "file": "folke/9bab7a94099b.m4a",
-   "dur": 6.499,
-   "said": "Men nittonhundranittio flyttade flottan härifrån. Då halades flaggan. För gott, trodde man.",
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -4.4
-  },
-  "Folke|Men det blev sådant liv att de som bestämde ändrade sig.": {
-   "file": "folke/53acff73d774.m4a",
-   "dur": 3.793,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -2.8
-  },
-  "Folke|Men flaggan, den kan du se själv. Varje dag.": {
-   "file": "folke/c44c3686e52c.m4a",
-   "dur": 3.323,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.1,
-   "lufs_i": -21.1,
-   "tp": -5.3
-  },
-  "Folke|Och där vajar den igen. Tretungad, blå och gul.": {
-   "file": "folke/35ad7bbd816a.m4a",
-   "dur": 3.524,
-   "said": null,
-   "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
+   "lufs_i": -20.4,
    "tp": -5.5
   },
+  "Flaggkonstapeln|Kanonerna får vila tills nästa örlogsskepp kommer på besök.": {
+   "file": "flaggkonstapeln/c47f3b363dc0.m4a",
+   "dur": 3.241,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -22.6,
+   "tp": -8.1
+  },
+  "Flaggkonstapeln|Kastellet har vaktat inloppet i hundratals år. Hjälper du mig vakta i kväll?": {
+   "file": "flaggkonstapeln/31e3874a06ad.m4a",
+   "dur": 5.721,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -21.7,
+   "tp": -5.3
+  },
+  "Flaggkonstapeln|Kastellet är från 1848. Det gamla flög i luften 1845, när krutet i det exploderade.": {
+   "file": "flaggkonstapeln/2d3c4f8e83c3.m4a",
+   "dur": 9.449,
+   "said": "Kastellet är från artonhundrafyrtioåtta. Det gamla flög i luften artonhundrafyrtiofem, när krutet i det exploderade.",
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -23.4,
+   "tp": -4.1
+  },
+  "Flaggkonstapeln|Kusten är klar! Och ingen blev jagad, varken vi eller de.": {
+   "file": "flaggkonstapeln/a92b7f24b19d.m4a",
+   "dur": 4.43,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -22.1,
+   "tp": -5.4
+  },
+  "Flaggkonstapeln|Kusten är klar, och flaggan vajar.": {
+   "file": "flaggkonstapeln/42f8b4444071.m4a",
+   "dur": 2.789,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -20.5,
+   "tp": -2.9
+  },
+  "Flaggkonstapeln|Nu hissar vi flaggan. Då vet hela stan att kusten är klar.": {
+   "file": "flaggkonstapeln/9b24cb15ae3e.m4a",
+   "dur": 3.702,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.0,
+   "lufs_i": -21.1,
+   "tp": -6.8
+  },
+  "Flaggkonstapeln|Spring till Milo på östra klippan. Han har kikaren.": {
+   "file": "flaggkonstapeln/bfce054602ee.m4a",
+   "dur": 3.704,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.2,
+   "lufs_i": -23.8,
+   "tp": -8.3
+  },
+  "Flaggkonstapeln|Tack igen för hjälpen!": {
+   "file": "flaggkonstapeln/ffffe44973ca.m4a",
+   "dur": 1.256,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -17.9,
+   "lufs_i": -19.8,
+   "tp": -4.9
+  },
+  "Folke|Blunda. Nu är det den 2 april 1990, och du är matros på korvetten HMS Stockholm.": {
+   "file": "folke/81147c9f1e7b.m4a",
+   "dur": 6.441,
+   "said": "Blunda. Nu är det den andra april nittonhundranittio, och du är matros på korvetten HMS Stockholm.",
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -23.1,
+   "tp": -3.1
+  },
+  "Folke|Det sägs att den har vajat där sedan 1660-talet. Varje dag.": {
+   "file": "folke/30e6a0297c35.m4a",
+   "dur": 4.962,
+   "said": "Det sägs att den har vajat där sedan sextonhundrasextiotalet. Varje dag.",
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -23.4,
+   "tp": -6.7
+  },
+  "Folke|Det sägs att flaggan på Kastellet betyder att Sverige är i fred.": {
+   "file": "folke/cb96c0873a07.m4a",
+   "dur": 3.221,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -23.2,
+   "tp": -6.0
+  },
+  "Folke|Du klarar det! Jag väntar här.": {
+   "file": "folke/78729e8257f1.m4a",
+   "dur": 1.68,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.2,
+   "tp": -3.5
+  },
+  "Folke|Där flög den! Och skeppet sköt sina två skott.": {
+   "file": "folke/aa1bf9f8fce8.m4a",
+   "dur": 2.992,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -23.9,
+   "tp": -2.2
+  },
+  "Folke|Där på bron står dagens vakt. Vill du gå med och se hur det går till?": {
+   "file": "folke/81759d688363.m4a",
+   "dur": 3.24,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -3.2
+  },
+  "Folke|Flaggan halades igen samma dag. Fartygschefen fick en rejäl utskällning, sägs det.": {
+   "file": "folke/6bca3bd147fa.m4a",
+   "dur": 4.602,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -22.3,
+   "tp": -2.3
+  },
+  "Folke|Hej! Du ser upptagen ut.": {
+   "file": "folke/b3c035cd6e61.m4a",
+   "dur": 1.552,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -4.1
+  },
+  "Folke|Hur matroserna kom in i tornet den där dagen berättas på olika sätt. Jag var inte där.": {
+   "file": "folke/5716b766cbdc.m4a",
+   "dur": 4.775,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.0,
+   "lufs_i": -25.4,
+   "tp": -4.1
+  },
+  "Folke|Jag berättar, du gör. Så blir historien bäst.": {
+   "file": "folke/4d49a38694f7.m4a",
+   "dur": 2.511,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -23.2,
+   "tp": -3.2
+  },
+  "Folke|Jag sitter kvar. En bänk med utsikt är inte det sämsta.": {
+   "file": "folke/349249d9809f.m4a",
+   "dur": 3.149,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -2.5
+  },
+  "Folke|Men 1990 flyttade flottan härifrån. Då halades flaggan. För gott, trodde man.": {
+   "file": "folke/d86870f04970.m4a",
+   "dur": 5.477,
+   "said": "Men nittonhundranittio flyttade flottan härifrån. Då halades flaggan. För gott, trodde man.",
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -21.6,
+   "tp": -1.5
+  },
+  "Folke|Men det blev sådant liv att de som bestämde ändrade sig.": {
+   "file": "folke/0a3ad59aa38c.m4a",
+   "dur": 3.021,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -1.9
+  },
+  "Folke|Men flaggan, den kan du se själv. Varje dag.": {
+   "file": "folke/5ebb6332ff93.m4a",
+   "dur": 2.305,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": 1.4
+  },
+  "Folke|Och där vajar den igen. Tretungad, blå och gul.": {
+   "file": "folke/73c25f48aae1.m4a",
+   "dur": 2.887,
+   "said": null,
+   "quest": "flaggkuppen",
+   "lufs_m": -17.8,
+   "lufs_i": -21.8,
+   "tp": -1.4
+  },
   "Folke|Sedan den 6 juni 1990 hissar två vakter ur högvakten flaggan. Varje dag.": {
-   "file": "folke/5ced89967895.m4a",
-   "dur": 5.769,
+   "file": "folke/fd956be2a02b.m4a",
+   "dur": 6.089,
    "said": "Sedan den sjätte juni nittonhundranittio hissar två vakter ur högvakten flaggan. Varje dag.",
    "quest": "flaggkuppen",
    "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -3.0
+   "lufs_i": -24.2,
+   "tp": -0.9
   },
   "Folke|Sätt dig en stund, så ska du få höra om flaggan på Kastellet.": {
-   "file": "folke/29580b43ead5.m4a",
-   "dur": 3.356,
+   "file": "folke/ec2107e5a585.m4a",
+   "dur": 3.253,
    "said": null,
    "quest": "flaggkuppen",
-   "lufs_m": -17.8,
-   "lufs_i": -21.3,
-   "tp": -3.5
+   "lufs_m": -18.1,
+   "lufs_i": -21.2,
+   "tp": -2.8
   },
   "Folke|Tack igen för hjälpen!": {
-   "file": "folke/eee8c3b934a4.m4a",
-   "dur": 1.919,
+   "file": "folke/04b959089e3c.m4a",
+   "dur": 1.105,
    "said": null,
    "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -20.1,
-   "tp": -3.8
+   "lufs_m": -18.3,
+   "lufs_i": -19.9,
+   "tp": -1.3
   },
   "Folke|Titta upp mot Kastellet. Där vajar den, i dag också.": {
-   "file": "folke/2c9a70d1e923.m4a",
-   "dur": 3.622,
+   "file": "folke/109994700868.m4a",
+   "dur": 2.716,
    "said": null,
    "quest": "flaggkuppen",
    "lufs_m": -18.0,
-   "lufs_i": -22.5,
-   "tp": -4.0
+   "lufs_i": -21.9,
+   "tp": -1.5
   },
   "Folke|Två vakter ur högvakten hissar den varje morgon. Det har de gjort sedan 1990.": {
-   "file": "folke/808e72ed4a72.m4a",
-   "dur": 5.904,
+   "file": "folke/b2a211634f98.m4a",
+   "dur": 6.125,
    "said": "Två vakter ur högvakten hissar den varje morgon. Det har de gjort sedan nittonhundranittio.",
    "quest": "flaggkuppen",
-   "lufs_m": -17.8,
-   "lufs_i": -23.3,
-   "tp": -3.6
+   "lufs_m": -18.1,
+   "lufs_i": -25.5,
+   "tp": -6.7
   },
   "Folke|Vill du höra hur den kom upp igen? Så här brukar vi sjömän berätta det.": {
-   "file": "folke/40878766df8f.m4a",
-   "dur": 4.208,
+   "file": "folke/81ba48b5ce4b.m4a",
+   "dur": 3.471,
    "said": null,
    "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -20.1,
-   "tp": -4.5
+   "lufs_m": -18.1,
+   "lufs_i": -22.7,
+   "tp": -1.4
   },
   "Greta|Alla är inne. Jag har låst och satt på kaffe.": {
-   "file": "greta/77fd4c345d32.m4a",
-   "dur": 2.805,
+   "file": "greta/38ff41fb12bb.m4a",
+   "dur": 3.232,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -6.7
+   "lufs_i": -22.0,
+   "tp": -3.4
   },
   "Greta|Dinosaurier? Här? Då ringer vi i klockan, så går alla in.": {
-   "file": "greta/b1138b85f497.m4a",
-   "dur": 4.583,
+   "file": "greta/6f4484320ef2.m4a",
+   "dur": 4.022,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.1,
-   "lufs_i": -21.9,
-   "tp": -9.7
-  },
-  "Greta|Dra i repet, vänster och höger, lugnt och jämnt.": {
-   "file": "greta/585c25d47f4d.m4a",
-   "dur": 3.21,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -7.1
-  },
-  "Greta|Hör du så tyst det blev? Alla är inne.": {
-   "file": "greta/cc5bb06c77ac.m4a",
-   "dur": 2.666,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -6.5
-  },
-  "Greta|Paviljongen byggdes 1882 åt en skridskoklubb. I kväll är den vårt gömställe.": {
-   "file": "greta/0061f82ec70e.m4a",
-   "dur": 5.627,
-   "said": "Paviljongen byggdes artonhundraåttiotvå åt en skridskoklubb. I kväll är den vårt gömställe.",
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -7.9
-  },
-  "Greta|Spring upp till batteriet! Kanonjären behöver en laddare.": {
-   "file": "greta/f8263509ab2c.m4a",
-   "dur": 3.622,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.1,
-   "lufs_i": -21.3,
-   "tp": -8.8
-  },
-  "Ingrid|Den stora ordlistan har vi gjort ända sedan 1874. Det är många ord!": {
-   "file": "ingrid/61f88f3958c1.m4a",
-   "dur": 5.404,
-   "said": "Den stora ordlistan har vi gjort ända sedan artonhundrasjuttiofyra. Det är många ord!",
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -22.5,
-   "tp": -10.0
-  },
-  "Ingrid|Det här huset heter Börshuset. Det byggdes på 1770-talet, för börsen.": {
-   "file": "ingrid/2d7ec9f58663.m4a",
-   "dur": 5.222,
-   "said": "Det här huset heter Börshuset. Det byggdes på sjuttonhundrasjuttiotalet, för börsen.",
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -7.2
-  },
-  "Ingrid|Du klarar det! Jag väntar här.": {
-   "file": "ingrid/6e6be547c176.m4a",
-   "dur": 2.131,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.1,
-   "lufs_i": -20.7,
-   "tp": -7.1
-  },
-  "Ingrid|Hej igen! Ordlistan för barn är nästan klar, tack vare dig.": {
-   "file": "ingrid/e32e9bf7b98a.m4a",
-   "dur": 3.421,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -20.1,
-   "tp": -5.5
-  },
-  "Ingrid|Hej! Du ser upptagen ut.": {
-   "file": "ingrid/abbbcb9bda2e.m4a",
-   "dur": 2.214,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.1,
-   "lufs_i": -21.0,
+   "lufs_i": -22.6,
    "tp": -6.7
   },
-  "Ingrid|Hej! Jag heter Ingrid och jobbar på Svenska Akademien, här i Börshuset.": {
-   "file": "ingrid/104f6e763c98.m4a",
-   "dur": 4.424,
+  "Greta|Dra i repet, vänster och höger, lugnt och jämnt.": {
+   "file": "greta/b27a0d21e796.m4a",
+   "dur": 3.387,
    "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -20.0,
-   "tp": -6.9
-  },
-  "Ingrid|Jag gör en ordlista för barn. Men vinden tog alla mina ordkort!": {
-   "file": "ingrid/4f1c9c545697.m4a",
-   "dur": 3.944,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -22.5,
-   "tp": -10.1
-  },
-  "Ingrid|Nere i huset finns Nobelprismuseet. Gå dit någon gång!": {
-   "file": "ingrid/f68ffa2b73f8.m4a",
-   "dur": 3.825,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -8.7
-  },
-  "Ingrid|Nu ligger de huller om buller. Kan du lägga dem i bokstavsordning?": {
-   "file": "ingrid/134915e7277b.m4a",
-   "dur": 4.223,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.1,
-   "lufs_i": -22.2,
-   "tp": -9.6
-  },
-  "Ingrid|Och kom ihåg: på svenska kommer Å, Ä och Ö allra sist.": {
-   "file": "ingrid/952ec35b6202.m4a",
-   "dur": 3.331,
-   "said": null,
-   "quest": "borshuset",
+   "quest": "larmet",
    "lufs_m": -18.0,
    "lufs_i": -20.6,
    "tp": -5.6
   },
+  "Greta|Hör du så tyst det blev? Alla är inne.": {
+   "file": "greta/ab78f840ff1f.m4a",
+   "dur": 2.776,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -17.9,
+   "lufs_i": -22.6,
+   "tp": -5.7
+  },
+  "Greta|Paviljongen byggdes 1882 åt en skridskoklubb. I kväll är den vårt gömställe.": {
+   "file": "greta/571a7b5d131d.m4a",
+   "dur": 7.527,
+   "said": "Paviljongen byggdes artonhundraåttiotvå åt en skridskoklubb. I kväll är den vårt gömställe.",
+   "quest": "larmet",
+   "lufs_m": -17.9,
+   "lufs_i": -24.1,
+   "tp": -7.7
+  },
+  "Greta|Spring upp till batteriet! Kanonjären behöver en laddare.": {
+   "file": "greta/edd1161b29c8.m4a",
+   "dur": 3.92,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -17.9,
+   "lufs_i": -23.9,
+   "tp": -7.8
+  },
+  "Ingrid|Den stora ordlistan har vi gjort ända sedan 1874. Det är många ord!": {
+   "file": "ingrid/34d71e59fef8.m4a",
+   "dur": 5.824,
+   "said": "Den stora ordlistan har vi gjort ända sedan artonhundrasjuttiofyra. Det är många ord!",
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -23.4,
+   "tp": -11.5
+  },
+  "Ingrid|Det här huset heter Börshuset. Det byggdes på 1770-talet, för börsen.": {
+   "file": "ingrid/d616b5a99142.m4a",
+   "dur": 5.716,
+   "said": "Det här huset heter Börshuset. Det byggdes på sjuttonhundrasjuttiotalet, för börsen.",
+   "quest": "borshuset",
+   "lufs_m": -18.1,
+   "lufs_i": -24.5,
+   "tp": -9.1
+  },
+  "Ingrid|Du klarar det! Jag väntar här.": {
+   "file": "ingrid/dd3aa8caefcf.m4a",
+   "dur": 2.238,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -20.4,
+   "tp": -9.3
+  },
+  "Ingrid|Hej igen! Ordlistan för barn är nästan klar, tack vare dig.": {
+   "file": "ingrid/c9af93d26e1b.m4a",
+   "dur": 3.81,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -21.9,
+   "tp": -10.0
+  },
+  "Ingrid|Hej! Du ser upptagen ut.": {
+   "file": "ingrid/e109be194e8d.m4a",
+   "dur": 1.732,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -19.3,
+   "tp": -8.4
+  },
+  "Ingrid|Hej! Jag heter Ingrid och jobbar på Svenska Akademien, här i Börshuset.": {
+   "file": "ingrid/635edd396039.m4a",
+   "dur": 4.748,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -22.7,
+   "tp": -9.4
+  },
+  "Ingrid|Jag gör en ordlista för barn. Men vinden tog alla mina ordkort!": {
+   "file": "ingrid/dd6043b15412.m4a",
+   "dur": 4.995,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -17.9,
+   "lufs_i": -23.4,
+   "tp": -9.6
+  },
+  "Ingrid|Nere i huset finns Nobelprismuseet. Gå dit någon gång!": {
+   "file": "ingrid/14263b40a87c.m4a",
+   "dur": 3.941,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -23.5,
+   "tp": -9.8
+  },
+  "Ingrid|Nu ligger de huller om buller. Kan du lägga dem i bokstavsordning?": {
+   "file": "ingrid/fdd86a0830a9.m4a",
+   "dur": 4.03,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -22.0,
+   "tp": -10.9
+  },
+  "Ingrid|Och kom ihåg: på svenska kommer Å, Ä och Ö allra sist.": {
+   "file": "ingrid/e3b11e6b0b66.m4a",
+   "dur": 4.856,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -23.3,
+   "tp": -9.5
+  },
   "Ingrid|Och varje höst berättar Akademien här i huset vem som får Nobelpriset i litteratur.": {
-   "file": "ingrid/83c907bdde5b.m4a",
-   "dur": 5.097,
+   "file": "ingrid/3d8a539630a1.m4a",
+   "dur": 6.022,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -23.9,
+   "tp": -8.9
+  },
+  "Ingrid|Okej. Orden springer ingenstans. De ligger bara och skräpar.": {
+   "file": "ingrid/f7b70a7fcab5.m4a",
+   "dur": 4.141,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -23.4,
+   "tp": -10.6
+  },
+  "Ingrid|Orden ligger på bordet. Vilket kommer först i alfabetet?": {
+   "file": "ingrid/68998f53c816.m4a",
+   "dur": 3.824,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -10.5
+  },
+  "Ingrid|Tack igen för hjälpen!": {
+   "file": "ingrid/197aa1f03f57.m4a",
+   "dur": 1.486,
    "said": null,
    "quest": "borshuset",
    "lufs_m": -18.0,
    "lufs_i": -21.8,
-   "tp": -2.7
+   "tp": -6.5
   },
-  "Ingrid|Okej. Orden springer ingenstans. De ligger bara och skräpar.": {
-   "file": "ingrid/f1644b8ba2e7.m4a",
-   "dur": 4.09,
+  "Ingrid|Tolv ord i rätt ordning! Du skulle kunna jobba här.": {
+   "file": "ingrid/fd5c1eff7614.m4a",
+   "dur": 3.243,
    "said": null,
    "quest": "borshuset",
    "lufs_m": -18.1,
-   "lufs_i": -22.0,
-   "tp": -9.0
-  },
-  "Ingrid|Orden ligger på bordet. Vilket kommer först i alfabetet?": {
-   "file": "ingrid/0bedb38072cd.m4a",
-   "dur": 3.789,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -23.6,
-   "tp": -10.1
-  },
-  "Ingrid|Tack igen för hjälpen!": {
-   "file": "ingrid/55137e886a0b.m4a",
-   "dur": 1.401,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -19.6,
-   "tp": -4.6
-  },
-  "Ingrid|Tolv ord i rätt ordning! Du skulle kunna jobba här.": {
-   "file": "ingrid/c13550b5e87d.m4a",
-   "dur": 3.017,
-   "said": null,
-   "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -7.6
+   "lufs_i": -21.3,
+   "tp": -9.8
   },
   "Ingrid|Underbart! Det ord som börjar tidigast i alfabetet kommer först.": {
-   "file": "ingrid/ce0ab8ebe79f.m4a",
-   "dur": 4.077,
+   "file": "ingrid/2f238e6a7bec.m4a",
+   "dur": 4.941,
    "said": null,
    "quest": "borshuset",
    "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -7.1
+   "lufs_i": -23.8,
+   "tp": -10.7
   },
   "Ingrid|År 1786 bildades Svenska Akademien här, uppe i den stora salen.": {
-   "file": "ingrid/a78a1316ebea.m4a",
-   "dur": 4.974,
+   "file": "ingrid/56983253cb42.m4a",
+   "dur": 5.655,
    "said": "År sjuttonhundraåttiosex bildades Svenska Akademien här, uppe i den stora salen.",
    "quest": "borshuset",
-   "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -8.4
+   "lufs_m": -18.1,
+   "lufs_i": -24.8,
+   "tp": -10.4
   },
   "Kanonjären|De går i land nedanför oss. Tre har tagit sig upp ur vattnet!": {
-   "file": "kanonjaren/310fd62fd979.m4a",
-   "dur": 4.687,
+   "file": "kanonjaren/b1e5c30b1a00.m4a",
+   "dur": 3.986,
    "said": null,
    "quest": "larmet",
-   "lufs_m": -17.9,
-   "lufs_i": -21.5,
-   "tp": -5.0
+   "lufs_m": -18.2,
+   "lufs_i": -20.6,
+   "tp": -4.0
   },
   "Kanonjären|Ingen kula. Salutkanoner hälsar på skepp. I kväll hälsar de på dinosaurier.": {
-   "file": "kanonjaren/268feb4e9042.m4a",
-   "dur": 6.059,
+   "file": "kanonjaren/6d7e75ed57b8.m4a",
+   "dur": 5.28,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
@@ -1573,2106 +1850,2106 @@
    "tp": -4.5
   },
   "Kanonjären|Krut, förladdning, laddstake, eld. Glöm inte det.": {
-   "file": "kanonjaren/c3e7be4370c8.m4a",
-   "dur": 3.792,
+   "file": "kanonjaren/22b1471fa8c9.m4a",
+   "dur": 3.677,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -5.0
+   "lufs_i": -20.5,
+   "tp": -2.9
   },
   "Kanonjären|Krut, förladdning, laddstake, eld. I den ordningen. Klar?": {
-   "file": "kanonjaren/6474e65b9c40.m4a",
-   "dur": 4.679,
+   "file": "kanonjaren/3b700a2493ef.m4a",
+   "dur": 3.557,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -20.1,
+   "tp": -2.1
+  },
+  "Kanonjären|Lugn. Vi skjuter salut. Bara krut, ingen kula. Smällen räcker.": {
+   "file": "kanonjaren/1bf474edfd07.m4a",
+   "dur": 5.383,
    "said": null,
    "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -4.9
-  },
-  "Kanonjären|Lugn. Vi skjuter salut. Bara krut, ingen kula. Smällen räcker.": {
-   "file": "kanonjaren/c3ba632ac627.m4a",
-   "dur": 5.365,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.1,
-   "lufs_i": -21.9,
-   "tp": -5.8
+   "lufs_i": -22.5,
+   "tp": -4.2
   },
   "Kocken|Anders Zorn ville att köttbullarna alltid skulle finnas här. Det gör de!": {
-   "file": "kocken/c822c97f4143.m4a",
-   "dur": 4.767,
-   "said": null,
-   "quest": "freden",
-   "lufs_m": -18.1,
-   "lufs_i": -22.8,
-   "tp": -5.7
-  },
-  "Kocken|Bordet väntar! Gaffel, kniv och glas.": {
-   "file": "kocken/3894f1fadda4.m4a",
-   "dur": 2.966,
+   "file": "kocken/23846eff9470.m4a",
+   "dur": 5.055,
    "said": null,
    "quest": "freden",
    "lufs_m": -18.0,
    "lufs_i": -21.7,
-   "tp": -4.7
+   "tp": -4.1
+  },
+  "Kocken|Bordet väntar! Gaffel, kniv och glas.": {
+   "file": "kocken/8f800003e171.m4a",
+   "dur": 3.312,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -6.9
   },
   "Kocken|Den Gyldene Freden har haft öppet sedan 1722. Över 300 år!": {
-   "file": "kocken/10cbd48e3c08.m4a",
-   "dur": 6.217,
+   "file": "kocken/51e2682c3d59.m4a",
+   "dur": 5.377,
    "said": "Den Gyllene Freden har haft öppet sedan sjuttonhundratjugotvå. Över trehundra år!",
    "quest": "freden",
-   "lufs_m": -18.1,
-   "lufs_i": -22.2,
-   "tp": -5.0
+   "lufs_m": -18.0,
+   "lufs_i": -24.1,
+   "tp": -8.7
   },
   "Kocken|Du klarar det! Jag väntar här.": {
-   "file": "kocken/1d896875cb7d.m4a",
-   "dur": 2.097,
+   "file": "kocken/274b68da5c69.m4a",
+   "dur": 2.177,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -18.3,
+   "lufs_i": -22.1,
+   "tp": -7.7
+  },
+  "Kocken|Där är du ju! Gästerna sa att bordet var det finaste de sett.": {
+   "file": "kocken/d5f489ded724.m4a",
+   "dur": 4.066,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -17.9,
+   "lufs_i": -25.2,
+   "tp": -6.2
+  },
+  "Kocken|Hej! Du ser upptagen ut.": {
+   "file": "kocken/e1c96db4897b.m4a",
+   "dur": 1.708,
    "said": null,
    "quest": "freden",
    "lufs_m": -18.0,
    "lufs_i": -20.7,
-   "tp": -3.7
-  },
-  "Kocken|Där är du ju! Gästerna sa att bordet var det finaste de sett.": {
-   "file": "kocken/432f624cec41.m4a",
-   "dur": 4.064,
-   "said": null,
-   "quest": "freden",
-   "lufs_m": -17.9,
-   "lufs_i": -23.7,
-   "tp": -5.0
-  },
-  "Kocken|Hej! Du ser upptagen ut.": {
-   "file": "kocken/fd82f805a04d.m4a",
-   "dur": 2.129,
-   "said": null,
-   "quest": "freden",
-   "lufs_m": -18.1,
-   "lufs_i": -21.2,
-   "tp": -5.9
+   "tp": -2.6
   },
   "Kocken|I kväll kommer gäster, och köttbullarna fräser i pannan!": {
-   "file": "kocken/af5167cbfaae.m4a",
-   "dur": 3.972,
+   "file": "kocken/730e27a3b733.m4a",
+   "dur": 3.787,
    "said": null,
-   "quest": "freden",
-   "lufs_m": -17.9,
-   "lufs_i": -20.8,
-   "tp": -4.6
-  },
-  "Kocken|Kan du duka långbordet åt mig?": {
-   "file": "kocken/748c8534608c.m4a",
-   "dur": 1.758,
-   "said": null,
-   "quest": "freden",
-   "lufs_m": -17.9,
-   "lufs_i": -20.3,
-   "tp": -4.5
-  },
-  "Kocken|Konstnären Anders Zorn köpte krogen 1919, när den skulle stänga.": {
-   "file": "kocken/b78d83af5bbb.m4a",
-   "dur": 4.998,
-   "said": "Konstnären Anders Zorn köpte krogen nittonhundranitton, när den skulle stänga.",
    "quest": "freden",
    "lufs_m": -18.0,
-   "lufs_i": -20.8,
+   "lufs_i": -20.6,
+   "tp": -3.8
+  },
+  "Kocken|Kan du duka långbordet åt mig?": {
+   "file": "kocken/7a348f5f8930.m4a",
+   "dur": 1.853,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -17.8,
+   "lufs_i": -20.4,
+   "tp": -4.0
+  },
+  "Kocken|Konstnären Anders Zorn köpte krogen 1919, när den skulle stänga.": {
+   "file": "kocken/b7105f230252.m4a",
+   "dur": 5.283,
+   "said": "Konstnären Anders Zorn köpte krogen nittonhundranitton, när den skulle stänga.",
+   "quest": "freden",
+   "lufs_m": -18.1,
+   "lufs_i": -22.0,
    "tp": -4.0
   },
   "Kocken|Nu äger Svenska Akademien huset. De äter middag här på torsdagar.": {
-   "file": "kocken/2825909d1878.m4a",
-   "dur": 5.009,
+   "file": "kocken/7a48a42800d8.m4a",
+   "dur": 4.962,
    "said": null,
    "quest": "freden",
-   "lufs_m": -18.1,
-   "lufs_i": -22.8,
-   "tp": -5.9
+   "lufs_m": -17.3,
+   "lufs_i": -24.1,
+   "tp": -4.4
   },
   "Kocken|Och glaset ställer du ovanför kniven. Lätt som en plätt!": {
-   "file": "kocken/12e319b1e574.m4a",
-   "dur": 3.921,
+   "file": "kocken/af704aafa348.m4a",
+   "dur": 3.845,
    "said": null,
    "quest": "freden",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -5.3
+   "lufs_m": -17.3,
+   "lufs_i": -22.1,
+   "tp": -2.6
   },
   "Kocken|Okej! Köttbullarna och jag klarar oss. Kanske.": {
-   "file": "kocken/62b31d84745c.m4a",
-   "dur": 3.179,
+   "file": "kocken/b88a2086c895.m4a",
+   "dur": 3.508,
    "said": null,
    "quest": "freden",
-   "lufs_m": -17.9,
+   "lufs_m": -18.0,
    "lufs_i": -21.0,
-   "tp": -4.1
+   "tp": -6.3
   },
   "Kocken|Perfekt dukat! Du kan börja jobba här när du vill.": {
-   "file": "kocken/2d2fc5b3eeb1.m4a",
-   "dur": 3.673,
+   "file": "kocken/5157cdf8789a.m4a",
+   "dur": 3.183,
    "said": null,
    "quest": "freden",
-   "lufs_m": -17.9,
-   "lufs_i": -20.6,
-   "tp": -1.7
+   "lufs_m": -18.0,
+   "lufs_i": -22.0,
+   "tp": -5.9
   },
   "Kocken|Tack igen för hjälpen!": {
-   "file": "kocken/730b514ba311.m4a",
-   "dur": 1.703,
+   "file": "kocken/9cef5ea80b5f.m4a",
+   "dur": 1.299,
    "said": null,
    "quest": "freden",
    "lufs_m": -18.0,
-   "lufs_i": -20.1,
-   "tp": -4.2
-  },
-  "Kocken|Tack! Gaffeln till vänster om tallriken, kniven till höger.": {
-   "file": "kocken/f0664ccfe7ba.m4a",
-   "dur": 4.164,
-   "said": null,
-   "quest": "freden",
-   "lufs_m": -18.0,
-   "lufs_i": -20.3,
-   "tp": -3.7
-  },
-  "Kocken|Till och med Carl Michael Bellman skrev om Freden, för mer än 200 år sedan.": {
-   "file": "kocken/8e3444240bb9.m4a",
-   "dur": 5.449,
-   "said": "Till och med Carl Michael Bellman skrev om Freden, för mer än tvåhundra år sedan.",
-   "quest": "freden",
-   "lufs_m": -18.1,
-   "lufs_i": -22.3,
+   "lufs_i": -20.0,
    "tp": -3.2
   },
-  "Kocken|Visesångaren Evert Taube hade ett eget bord här inne.": {
-   "file": "kocken/740726abcd03.m4a",
-   "dur": 3.152,
+  "Kocken|Tack! Gaffeln till vänster om tallriken, kniven till höger.": {
+   "file": "kocken/b2131fd681b5.m4a",
+   "dur": 4.592,
    "said": null,
    "quest": "freden",
+   "lufs_m": -17.7,
+   "lufs_i": -23.7,
+   "tp": -4.8
+  },
+  "Kocken|Till och med Carl Michael Bellman skrev om Freden, för mer än 200 år sedan.": {
+   "file": "kocken/2bb903fbd24a.m4a",
+   "dur": 5.066,
+   "said": "Till och med Carl Michael Bellman skrev om Freden, för mer än tvåhundra år sedan.",
+   "quest": "freden",
    "lufs_m": -18.0,
-   "lufs_i": -20.5,
-   "tp": -3.1
+   "lufs_i": -21.1,
+   "tp": -3.3
+  },
+  "Kocken|Visesångaren Evert Taube hade ett eget bord här inne.": {
+   "file": "kocken/9c53a8e8bafb.m4a",
+   "dur": 3.77,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -3.5
   },
   "Kocken|Välkommen till Den Gyldene Freden! Jag är kocken här.": {
-   "file": "kocken/ed14b74d39ac.m4a",
-   "dur": 3.336,
+   "file": "kocken/0b847169bb70.m4a",
+   "dur": 4.117,
    "said": "Välkommen till Den Gyllene Freden! Jag är kocken här.",
    "quest": "freden",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -5.0
+   "lufs_m": -17.4,
+   "lufs_i": -24.3,
+   "tp": -2.3
   },
   "Kungen|Ah, min vän med den fina hälsningen! Välkommen tillbaka.": {
-   "file": "kungen/8c510c1130a8.m4a",
-   "dur": 4.283,
+   "file": "kungen/5f5df3e702e7.m4a",
+   "dur": 3.251,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -4.7
+   "lufs_i": -23.0,
+   "tp": -8.9
   },
   "Kungen|Bravo! Det var den finaste hälsningen jag sett i dag.": {
-   "file": "kungen/04b11c41f969.m4a",
-   "dur": 3.955,
+   "file": "kungen/896950758c60.m4a",
+   "dur": 3.48,
    "said": null,
    "quest": "kungen",
-   "lufs_m": -17.8,
-   "lufs_i": -22.4,
-   "tp": -5.5
+   "lufs_m": -18.1,
+   "lufs_i": -21.2,
+   "tp": -7.0
   },
   "Kungen|Det gamla slottet hette Tre Kronor. Det brann ner den 7 maj 1697.": {
-   "file": "kungen/7bb091981bca.m4a",
-   "dur": 7.116,
+   "file": "kungen/58c8b7221c40.m4a",
+   "dur": 6.254,
    "said": "Det gamla slottet hette Tre Kronor. Det brann ner den sjunde maj sextonhundranittiosju.",
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -23.1,
-   "tp": -5.1
+   "lufs_i": -22.4,
+   "tp": -8.6
   },
   "Kungen|Du klarar det! Jag väntar här.": {
-   "file": "kungen/139f8820d910.m4a",
-   "dur": 2.515,
+   "file": "kungen/1c783f67e89b.m4a",
+   "dur": 2.128,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -4.0
+   "lufs_i": -21.2,
+   "tp": -9.2
   },
   "Kungen|Då ses vi en annan dag. Jag är oftast hemma.": {
-   "file": "kungen/78a571f80b59.m4a",
-   "dur": 3.576,
+   "file": "kungen/21ef41014e2e.m4a",
+   "dur": 2.686,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -4.8
+   "lufs_i": -20.7,
+   "tp": -8.3
   },
   "Kungen|En arkitekt som hette Tessin ritade det nya slottet bara några veckor efter branden.": {
-   "file": "kungen/3def738fa484.m4a",
-   "dur": 6.227,
+   "file": "kungen/08e7551256da.m4a",
+   "dur": 5.562,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -22.6,
-   "tp": -3.7
+   "lufs_i": -22.8,
+   "tp": -8.1
   },
   "Kungen|Hej! Du ser upptagen ut.": {
-   "file": "kungen/4cf0cb348471.m4a",
-   "dur": 2.765,
+   "file": "kungen/681ecdaff440.m4a",
+   "dur": 1.996,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -4.3
+   "lufs_i": -21.1,
+   "tp": -7.2
   },
   "Kungen|Här på slottet hälsar man på kungen med en fin fransk bugning.": {
-   "file": "kungen/85487ca5e508.m4a",
-   "dur": 4.293,
+   "file": "kungen/cfecaa288b49.m4a",
+   "dur": 3.888,
    "said": null,
    "quest": "kungen",
-   "lufs_m": -17.8,
-   "lufs_i": -22.1,
-   "tp": -3.5
+   "lufs_m": -18.1,
+   "lufs_i": -21.6,
+   "tp": -7.5
   },
   "Kungen|Här på slottet hälsar man på kungen med en fin fransk nigning.": {
-   "file": "kungen/00e8caf82417.m4a",
-   "dur": 4.326,
+   "file": "kungen/3d43bee1991c.m4a",
+   "dur": 4.066,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -3.7
+   "lufs_i": -22.5,
+   "tp": -7.5
   },
   "Kungen|Håll nere knappen och släpp när det känns lagom. Inte för fort!": {
-   "file": "kungen/cbde5803a15b.m4a",
-   "dur": 5.656,
+   "file": "kungen/f656c3a5ceff.m4a",
+   "dur": 4.19,
    "said": null,
    "quest": "kungen",
-   "lufs_m": -18.1,
-   "lufs_i": -20.3,
-   "tp": -3.7
+   "lufs_m": -18.0,
+   "lufs_i": -22.4,
+   "tp": -8.5
   },
   "Kungen|Men det tog så lång tid att bygga att kungafamiljen flyttade in först 1754!": {
-   "file": "kungen/e53906e2074f.m4a",
-   "dur": 6.538,
+   "file": "kungen/40abf1b4c84f.m4a",
+   "dur": 6.806,
    "said": "Men det tog så lång tid att bygga att kungafamiljen flyttade in först sjuttonhundrafemtiofyra!",
    "quest": "kungen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -4.1
+   "lufs_m": -18.1,
+   "lufs_i": -22.6,
+   "tp": -7.7
   },
   "Kungen|Nej men god dag! Välkommen till mitt slott.": {
-   "file": "kungen/a75453b2d15f.m4a",
-   "dur": 4.075,
+   "file": "kungen/f370d803e3fb.m4a",
+   "dur": 2.497,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -4.8
+   "lufs_i": -20.6,
+   "tp": -8.4
   },
   "Kungen|Nå? Jag väntar på en fin hälsning!": {
-   "file": "kungen/cdb946d117be.m4a",
-   "dur": 3.342,
+   "file": "kungen/6cb5ed2bdbef.m4a",
+   "dur": 2.401,
    "said": null,
-   "quest": "kungen",
-   "lufs_m": -18.0,
-   "lufs_i": -21.8,
-   "tp": -3.6
-  },
-  "Kungen|Slottet har över 600 rum. Jag har inte hittat alla själv än.": {
-   "file": "kungen/2716f04cc6a2.m4a",
-   "dur": 4.662,
-   "said": "Slottet har över sexhundra rum. Jag har inte hittat alla själv än.",
    "quest": "kungen",
    "lufs_m": -18.1,
-   "lufs_i": -20.6,
-   "tp": -4.4
+   "lufs_i": -22.0,
+   "tp": -8.1
+  },
+  "Kungen|Slottet har över 600 rum. Jag har inte hittat alla själv än.": {
+   "file": "kungen/09dce16f0dc0.m4a",
+   "dur": 4.15,
+   "said": "Slottet har över sexhundra rum. Jag har inte hittat alla själv än.",
+   "quest": "kungen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.7,
+   "tp": -7.3
   },
   "Kungen|Tack igen för hjälpen!": {
-   "file": "kungen/76dce74fde05.m4a",
-   "dur": 2.204,
+   "file": "kungen/d3c8e933e314.m4a",
+   "dur": 1.41,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -4.3
+   "lufs_i": -23.1,
+   "tp": -4.5
   },
   "Kungen|Vet du att det här slottet är nytt? Nåja, nästan 300 år gammalt.": {
-   "file": "kungen/7bfc0c970fe9.m4a",
-   "dur": 6.374,
+   "file": "kungen/794bbfd638e0.m4a",
+   "dur": 5.096,
    "said": "Vet du att det här slottet är nytt? Nåja, nästan trehundra år gammalt.",
    "quest": "kungen",
    "lufs_m": -18.1,
-   "lufs_i": -21.8,
-   "tp": -4.4
+   "lufs_i": -22.1,
+   "tp": -7.3
   },
   "Kungen|Vill du försöka? Jag lovar att inte skratta. Nästan inte.": {
-   "file": "kungen/23a19d7ab3aa.m4a",
-   "dur": 4.672,
+   "file": "kungen/e0a4ce27591c.m4a",
+   "dur": 4.151,
    "said": null,
    "quest": "kungen",
    "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -5.2
+   "lufs_i": -20.9,
+   "tp": -6.9
   },
   "Lena|Alla fyra! Du är bättre på kurragömma än jag.": {
-   "file": "lena/52737300c4dd.m4a",
-   "dur": 2.668,
+   "file": "lena/2f26413a3716.m4a",
+   "dur": 2.439,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -5.2
+  },
+  "Lena|Det är en av de allra äldsta skolorna i Stockholm. Tack för hjälpen!": {
+   "file": "lena/2aa6fc77a0f6.m4a",
+   "dur": 3.657,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.1,
-   "lufs_i": -21.3,
-   "tp": -8.0
-  },
-  "Lena|Det är en av de allra äldsta skolorna i Stockholm. Tack för hjälpen!": {
-   "file": "lena/ad68ea219108.m4a",
-   "dur": 4.024,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -21.8,
-   "tp": -7.5
+   "lufs_i": -20.4,
+   "tp": -3.8
   },
   "Lena|Du klarar det! Jag väntar här.": {
-   "file": "lena/505777926e5a.m4a",
-   "dur": 2.068,
+   "file": "lena/6132f98bf050.m4a",
+   "dur": 2.439,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -20.5,
-   "tp": -6.9
+   "lufs_i": -21.2,
+   "tp": -6.3
   },
   "Lena|Ella älskar trappor. Ju smalare desto bättre, säger hon. Omar vill alltid hälsa på sin lilla kompis bakom Finska kyrkan.": {
-   "file": "lena/6f1798724070.m4a",
-   "dur": 6.998,
+   "file": "lena/b65809875439.m4a",
+   "dur": 8.478,
    "said": null,
    "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -8.1
-  },
-  "Lena|Har du hittat dem? Fyra stycken, alla med mössa!": {
-   "file": "lena/eb171bb27cd3.m4a",
-   "dur": 2.759,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -20.4,
-   "tp": -6.1
-  },
-  "Lena|Hej igen! I dag sitter alla barn i klassrummet. Tror jag.": {
-   "file": "lena/cf75a132d880.m4a",
-   "dur": 3.422,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -17.5,
-   "lufs_i": -20.2,
+   "lufs_m": -18.1,
+   "lufs_i": -23.6,
    "tp": -6.7
   },
-  "Lena|Hej! Du ser upptagen ut.": {
-   "file": "lena/a5e6aa8fef97.m4a",
-   "dur": 2.064,
+  "Lena|Har du hittat dem? Fyra stycken, alla med mössa!": {
+   "file": "lena/7efe5dd34f51.m4a",
+   "dur": 4.136,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.1,
+   "lufs_i": -21.6,
+   "tp": -3.7
+  },
+  "Lena|Hej igen! I dag sitter alla barn i klassrummet. Tror jag.": {
+   "file": "lena/551ff783faf7.m4a",
+   "dur": 3.487,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -20.5,
-   "tp": -6.2
+   "lufs_i": -21.1,
+   "tp": -4.2
+  },
+  "Lena|Hej! Du ser upptagen ut.": {
+   "file": "lena/1b735478ad02.m4a",
+   "dur": 1.623,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -19.6,
+   "tp": -5.0
   },
   "Lena|Hej! Jag heter Lena och är rektor här på Storkyrkoskolan.": {
-   "file": "lena/b5454b996e38.m4a",
-   "dur": 3.805,
+   "file": "lena/cfbec5c6b0df.m4a",
+   "dur": 3.554,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.6
+   "lufs_i": -19.4,
+   "tp": -3.5
   },
   "Lena|Kan du hjälpa mig att hitta dem?": {
-   "file": "lena/da93d29c11f7.m4a",
-   "dur": 1.83,
+   "file": "lena/3d4aeaafde3a.m4a",
+   "dur": 1.597,
    "said": null,
    "quest": "lena",
-   "lufs_m": -17.8,
-   "lufs_i": -22.0,
-   "tp": -8.3
+   "lufs_m": -18.1,
+   "lufs_i": -21.2,
+   "tp": -2.5
   },
   "Lena|Okej. Om du ser fyra barn som fnissar bakom en hörna, säg till!": {
-   "file": "lena/4db5c489511a.m4a",
-   "dur": 3.622,
+   "file": "lena/12346c35a08b.m4a",
+   "dur": 4.9,
    "said": null,
    "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -20.6,
-   "tp": -6.6
+   "lufs_m": -18.1,
+   "lufs_i": -23.3,
+   "tp": -3.9
   },
   "Lena|Rasten är slut, men fyra barn leker fortfarande kurragömma någonstans i Gamla stan!": {
-   "file": "lena/866e1451e5b2.m4a",
-   "dur": 4.973,
+   "file": "lena/b83e49a6b3f3.m4a",
+   "dur": 4.816,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -21.8,
-   "tp": -8.5
+   "lufs_i": -22.2,
+   "tp": -6.2
   },
   "Lena|Saga sitter gärna vid en brunn. Inte den stora, den andra. Leo gömmer sig alltid på det stora torget. Han tror att ingen ser honom där.": {
-   "file": "lena/1e5af7f109f3.m4a",
-   "dur": 7.926,
+   "file": "lena/9d54cc81b78e.m4a",
+   "dur": 9.503,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -8.4
+   "lufs_i": -22.2,
+   "tp": -4.0
   },
   "Lena|Skicka tillbaka dem hit till skolan. Tack, du är en räddare!": {
-   "file": "lena/6e2fdfbdf1ed.m4a",
-   "dur": 3.311,
+   "file": "lena/cfc5d5a5c3b5.m4a",
+   "dur": 3.139,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
    "lufs_i": -21.8,
-   "tp": -7.1
+   "tp": -5.3
   },
   "Lena|Tack igen för hjälpen!": {
-   "file": "lena/6824c132684e.m4a",
-   "dur": 1.35,
+   "file": "lena/22c2d40a0ef3.m4a",
+   "dur": 1.346,
    "said": null,
    "quest": "lena",
-   "lufs_m": -17.9,
-   "lufs_i": -19.8,
-   "tp": -5.7
+   "lufs_m": -17.7,
+   "lufs_i": -19.4,
+   "tp": -1.2
   },
   "Lena|Visste du att Storkyrkoskolan nämns redan år 1315?": {
-   "file": "lena/bd53fdd982e0.m4a",
+   "file": "lena/f1d27488092a.m4a",
    "dur": 3.882,
    "said": "Visste du att Storkyrkoskolan nämns redan år trettonhundrafemton?",
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -8.4
+   "lufs_i": -21.1,
+   "tp": -4.5
   },
   "Leo|Hur visste du att jag var här?": {
-   "file": "leo/6113aa3d354f.m4a",
-   "dur": 1.652,
+   "file": "leo/672e2d13b36c.m4a",
+   "dur": 1.339,
    "said": null,
    "quest": "lena",
-   "lufs_m": -18.2,
+   "lufs_m": -18.1,
    "lufs_i": -21.7,
-   "tp": -8.7
+   "tp": -4.6
   },
   "Leo|Och brunnen ritades år 1778. Den är äldre än min farfars farfars farfar!": {
-   "file": "leo/d85f1312a052.m4a",
-   "dur": 5.216,
+   "file": "leo/82a702df2f03.m4a",
+   "dur": 6.363,
    "said": "Och brunnen ritades år sjuttonhundrasjuttioåtta. Den är äldre än min farfars farfars farfar!",
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -22.0,
-   "tp": -8.5
-  },
-  "Leo|Stortorget är Stockholms äldsta torg. Förr köpte man mat här.": {
-   "file": "leo/8e443a513d70.m4a",
-   "dur": 3.751,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -18.1,
-   "lufs_i": -21.4,
-   "tp": -7.3
-  },
-  "Maja|Bra lyst! Hon är trettiotvå meter lång och sex och en halv meter bred.": {
-   "file": "maja/42fc8b9a9c52.m4a",
-   "dur": 4.082,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -17.9,
-   "lufs_i": -20.8,
-   "tp": -7.5
-  },
-  "Maja|Där nere ligger hon. När vattnet är lågt sticker spanten upp.": {
-   "file": "maja/de2c28d7a376.m4a",
-   "dur": 3.488,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -17.8,
-   "lufs_i": -21.7,
-   "tp": -7.0
-  },
-  "Maja|Hej! Jag är marinarkeolog. Jag letar efter skepp som har sjunkit.": {
-   "file": "maja/4af55b1e190e.m4a",
-   "dur": 4.109,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.7
-  },
-  "Maja|Hon ligger kvar där nere. Det gör hon nog i fyrahundra år till.": {
-   "file": "maja/8f38c623bbde.m4a",
-   "dur": 3.675,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -8.6
-  },
-  "Maja|Man har hittat kanonkulor i henne också. Hon var ett krigsskepp.": {
-   "file": "maja/aa6685c902e3.m4a",
-   "dur": 3.598,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -17.8,
-   "lufs_i": -21.8,
-   "tp": -6.5
-  },
-  "Maja|Men varför sänker man ett skepp? Elsa vid tavlan uppe på ön vet.": {
-   "file": "maja/6bb6ab4a9872.m4a",
-   "dur": 3.94,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -17.9,
-   "lufs_i": -22.1,
-   "tp": -7.8
-  },
-  "Maja|Och hon är full av sten. Någon sänkte henne med flit!": {
-   "file": "maja/666fa5478336.m4a",
-   "dur": 3.394,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -22.5,
-   "tp": -9.0
-  },
-  "Maja|Skeppen här är från slutet av 1500-talet och början av 1600-talet.": {
-   "file": "maja/c7c438b9d97a.m4a",
-   "dur": 4.867,
-   "said": "Skeppen här är från slutet av femtonhundratalet och början av sextonhundratalet.",
-   "quest": "vraket",
-   "lufs_m": -17.9,
-   "lufs_i": -21.3,
-   "tp": -6.2
-  },
-  "Maja|Spanten är skeppets revben. De håller ihop skrovet.": {
-   "file": "maja/8c5e38a0be76.m4a",
-   "dur": 3.157,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -22.7,
-   "tp": -8.9
-  },
-  "Maja|Ta lampan och lys på spanten, så mäter vi henne!": {
-   "file": "maja/0ac250f73baf.m4a",
-   "dur": 2.76,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -6.7
-  },
-  "Milo|De här gör det. Fråga mig inte hur.": {
-   "file": "milo/6f587ba46101.m4a",
-   "dur": 2.37,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -17.8,
-   "lufs_i": -20.5,
-   "tp": -6.7
-  },
-  "Milo|Där! Ser du? Det rör sig i vattnet.": {
-   "file": "milo/c7b723be4feb.m4a",
-   "dur": 2.525,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -8.2
-  },
-  "Milo|Fem stycken! De siktar på stranden nedanför Kastellet.": {
-   "file": "milo/7014319b8775.m4a",
-   "dur": 3.249,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -9.5
-  },
-  "Milo|Folket vid Skridskopaviljongen måste in. Greta har klockan!": {
-   "file": "milo/73099f476d6c.m4a",
-   "dur": 3.565,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -7.4
-  },
-  "Milo|Jag ser dem fortfarande. De simmar bra för att vara dinosaurier.": {
-   "file": "milo/f7cf6489e0f5.m4a",
-   "dur": 4.13,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -21.2,
-   "tp": -7.4
-  },
-  "Milo|Spring dit, så håller jag utkik.": {
-   "file": "milo/6e1c2cc500f9.m4a",
-   "dur": 1.864,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.1,
-   "lufs_i": -20.8,
-   "tp": -8.1
-  },
-  "Milo|Ta kikaren och leta upp dem. Vi måste veta hur många de är!": {
-   "file": "milo/302fb93545cd.m4a",
-   "dur": 3.762,
-   "said": null,
-   "quest": "larmet",
-   "lufs_m": -18.0,
-   "lufs_i": -22.7,
-   "tp": -9.5
-  },
-  "Mogge|Du klarar det! Jag väntar här.": {
-   "file": "mogge/2e8411c4c6d6.m4a",
-   "dur": 2.227,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.2,
-   "tp": -5.1
-  },
-  "Mogge|Där såldes den som snabbmat från stånd på gatan. Och bitarna var ungefär tre gånger så stora som dina!": {
-   "file": "mogge/0fb52e17782a.m4a",
-   "dur": 6.727,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.1,
-   "lufs_i": -23.1,
-   "tp": -4.9
-  },
-  "Mogge|En maki är en rulle. Börja med sjögräset, sedan riset och sist fyllningen. Rulla och skär!": {
-   "file": "mogge/0a6010624953.m4a",
-   "dur": 6.681,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -22.0,
-   "tp": -5.3
-  },
-  "Mogge|En nigiri är en risbit med fisk ovanpå. Ta riset först och sedan fisken.": {
-   "file": "mogge/8b2e7ac6b38c.m4a",
-   "dur": 5.256,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.1,
-   "lufs_i": -20.9,
-   "tp": -4.5
-  },
-  "Mogge|Fisken lades i kokt ris som fick jäsa och bli surt. Då höll den sig länge. Ordet sushi betyder just sur!": {
-   "file": "mogge/5379a22fe567.m4a",
-   "dur": 7.661,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -4.7
-  },
-  "Mogge|Hej igen, sushimästaren! Gästerna pratar fortfarande om dina rullar.": {
-   "file": "mogge/c88c766c85ca.m4a",
-   "dur": 5.381,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -22.6,
-   "tp": -4.8
-  },
-  "Mogge|Hej! Du ser upptagen ut.": {
-   "file": "mogge/409b92e83e92.m4a",
-   "dur": 2.218,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.1,
-   "tp": -5.0
-  },
-  "Mogge|I kväll är det fullt av beställningar. Och fiskbilen har ställt lådan med lax utanför dörren!": {
-   "file": "mogge/8a59565986b1.m4a",
-   "dur": 6.323,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -17.9,
-   "lufs_i": -21.4,
-   "tp": -5.2
-  },
-  "Mogge|Kan du bära in den åt mig? Sedan får du prova att göra sushi själv.": {
-   "file": "mogge/d46249912b3a.m4a",
-   "dur": 3.944,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -4.0
-  },
-  "Mogge|Kom ihåg: det är riset som gör det till sushi!": {
-   "file": "mogge/d40032390026.m4a",
-   "dur": 3.119,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -3.2
-  },
-  "Mogge|Lådan står precis utanför dörren. Följ lapparna!": {
-   "file": "mogge/ab84313df642.m4a",
-   "dur": 3.822,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -5.6
-  },
-  "Mogge|Nu är det din tur. Lappen visar vad gästen vill ha.": {
-   "file": "mogge/23317cf8ebd7.m4a",
-   "dur": 3.896,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -21.2,
-   "tp": -5.0
-  },
-  "Mogge|Okej! Riset håller sig varmt en stund till.": {
-   "file": "mogge/00a5be4572e3.m4a",
-   "dur": 3.421,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -22.0,
-   "tp": -5.0
-  },
-  "Mogge|Perfekt, där är laxen! Ställ lådan här, så tar jag hand om den.": {
-   "file": "mogge/a1d24ee4b32d.m4a",
-   "dur": 4.349,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -22.5,
-   "tp": -3.4
-  },
-  "Mogge|Risbiten med fisk ovanpå kom till på 1820-talet i staden Edo i Japan. I dag heter den Tokyo.": {
-   "file": "mogge/85879e6a41a6.m4a",
-   "dur": 7.633,
-   "said": "Risbiten med fisk ovanpå kom till på artonhundratjugotalet i staden Edo i Japan. I dag heter den Tokyo.",
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -3.8
-  },
-  "Mogge|Tack igen för hjälpen!": {
-   "file": "mogge/2cd22e2697c5.m4a",
-   "dur": 1.808,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.1,
-   "lufs_i": -20.3,
-   "tp": -4.8
-  },
-  "Mogge|Tack! Lådan står precis utanför dörren. Den är vit med blå tejp.": {
-   "file": "mogge/6fef0d348249.m4a",
-   "dur": 4.913,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -20.6,
-   "tp": -4.6
-  },
-  "Mogge|Vet du att sushi från början var ett sätt att spara fisk?": {
-   "file": "mogge/4b86cb10dd4c.m4a",
-   "dur": 3.237,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -17.8,
-   "lufs_i": -22.7,
-   "tp": -4.2
-  },
-  "Mogge|Vilka fina bitar! Gästerna kommer att bli jätteglada.": {
-   "file": "mogge/e6baf2ce4136.m4a",
-   "dur": 3.829,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.1,
-   "lufs_i": -21.5,
-   "tp": -4.2
-  },
-  "Mogge|Välkommen in! Jag heter Mogge, och det är jag som gör sushin här.": {
-   "file": "mogge/c1e385dce85c.m4a",
-   "dur": 4.268,
-   "said": null,
-   "quest": "mogges",
-   "lufs_m": -18.0,
-   "lufs_i": -20.2,
-   "tp": -3.9
-  },
-  "Morfar|Tyra är så ivrig. Leta bakom kyrkan, du!": {
-   "file": "morfar/57d570b10918.m4a",
-   "dur": 4.108,
-   "said": null,
-   "quest": "jarnpojken",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -4.1
-  },
-  "Mormor|Den är snabb, men du är snabbare.": {
-   "file": "mormor/3eafa81f2be6.m4a",
-   "dur": 2.196,
-   "said": null,
-   "quest": "gard_gris",
-   "lufs_m": -18.1,
-   "lufs_i": -19.8,
-   "tp": -7.4
-  },
-  "Mormor|Djuren sover tryggast i ladan med porten stängd.": {
-   "file": "mormor/483b2d78ed86.m4a",
-   "dur": 2.917,
-   "said": null,
-   "quest": "gard_skymning",
-   "lufs_m": -18.1,
-   "lufs_i": -21.9,
-   "tp": -9.2
-  },
-  "Mormor|Fåren går alltid dit där du inte är. Tänk på det!": {
-   "file": "mormor/3b4d9e0fe08f.m4a",
-   "dur": 3.287,
-   "said": null,
-   "quest": "gard_valla",
-   "lufs_m": -17.9,
-   "lufs_i": -22.5,
-   "tp": -8.3
-  },
-  "Mormor|Fåren ska in i fårhagen innan det blir kväll.": {
-   "file": "mormor/169c9b4fe52e.m4a",
-   "dur": 2.917,
-   "said": null,
-   "quest": "gard_valla",
-   "lufs_m": -17.9,
-   "lufs_i": -21.4,
-   "tp": -7.8
-  },
-  "Mormor|God morgon, vännen! Har du sovit gott?": {
-   "file": "mormor/ae62283c52a3.m4a",
-   "dur": 2.592,
-   "said": null,
-   "quest": "gard_agg",
-   "lufs_m": -17.9,
-   "lufs_i": -22.1,
-   "tp": -8.5
-  },
-  "Mormor|Gå ut till hagarna och hämta dem, så följer de dig hit. Jag håller lyktan i porten.": {
-   "file": "mormor/0d1fabc04dca.m4a",
-   "dur": 5.27,
-   "said": null,
-   "quest": "gard_skymning",
-   "lufs_m": -18.0,
-   "lufs_i": -22.0,
-   "tp": -8.0
-  },
-  "Mormor|Hjälp! Grisen har rymt ur stian igen!": {
-   "file": "mormor/e490e18f5dae.m4a",
-   "dur": 2.94,
-   "said": null,
-   "quest": "gard_gris",
-   "lufs_m": -18.0,
-   "lufs_i": -20.9,
-   "tp": -8.5
-  },
-  "Mormor|Hönsen har gömt äggen i höet igen. Busiga höns!": {
-   "file": "mormor/df49493f4c58.m4a",
-   "dur": 3.695,
-   "said": null,
-   "quest": "gard_agg",
-   "lufs_m": -18.0,
-   "lufs_i": -22.7,
-   "tp": -9.1
-  },
-  "Mormor|Kan du fånga den lilla rackaren?": {
-   "file": "mormor/a87b4ab1a449.m4a",
-   "dur": 1.94,
-   "said": null,
-   "quest": "gard_gris",
-   "lufs_m": -17.9,
-   "lufs_i": -20.4,
-   "tp": -8.4
-  },
-  "Mormor|Kan du leta upp dem åt mig?": {
-   "file": "mormor/ead6c66c8c10.m4a",
-   "dur": 1.888,
-   "said": null,
-   "quest": "gard_agg",
-   "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -8.0
-  },
-  "Mormor|Kör lugnt. Traktorn är nästan lika gammal som jag.": {
-   "file": "mormor/5484632ce385.m4a",
-   "dur": 3.342,
-   "said": null,
-   "quest": "gard_ploja",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.4
-  },
-  "Mormor|Kör traktorn längs fårorna. Rakt som en linjal, okej?": {
-   "file": "mormor/58c486442a87.m4a",
-   "dur": 3.541,
-   "said": null,
-   "quest": "gard_ploja",
-   "lufs_m": -18.0,
-   "lufs_i": -22.6,
-   "tp": -8.6
-  },
-  "Mormor|Lugnt och fint. Rosa tycker om när man sjunger lite.": {
-   "file": "mormor/05f0ed404e51.m4a",
-   "dur": 3.501,
-   "said": null,
-   "quest": "gard_mjolka",
-   "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -8.8
-  },
-  "Mormor|Med äggen och mjölken kan vi baka kakor!": {
-   "file": "mormor/049288e13142.m4a",
-   "dur": 2.589,
-   "said": null,
-   "quest": "gard_baka",
-   "lufs_m": -18.0,
-   "lufs_i": -20.9,
-   "tp": -6.8
-  },
-  "Mormor|Min mormor lärde mig de här kakorna när jag var lika gammal som du.": {
-   "file": "mormor/1e1b1dd2c415.m4a",
-   "dur": 3.779,
-   "said": null,
-   "quest": "gard_baka",
-   "lufs_m": -18.0,
-   "lufs_i": -23.6,
-   "tp": -10.9
-  },
-  "Mormor|Nu är det Rosas tur. Hon vill bli mjölkad.": {
-   "file": "mormor/22123e936fb2.m4a",
-   "dur": 3.212,
-   "said": null,
-   "quest": "gard_mjolka",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -9.1
-  },
-  "Mormor|Solen går ner. Djuren måste in i ladan!": {
-   "file": "mormor/4f81efb73c79.m4a",
-   "dur": 3.213,
-   "said": null,
-   "quest": "gard_skymning",
-   "lufs_m": -18.1,
-   "lufs_i": -21.1,
-   "tp": -9.2
-  },
-  "Mormor|Spring runt dem, inte rakt på. Kan du vara vallhund?": {
-   "file": "mormor/390a13340816.m4a",
-   "dur": 3.319,
-   "said": null,
-   "quest": "gard_valla",
-   "lufs_m": -18.0,
-   "lufs_i": -21.1,
-   "tp": -7.9
-  },
-  "Mormor|Tack! Titta noga i höet. Ägg är bra på att gömma sig.": {
-   "file": "mormor/2b98e7d6d718.m4a",
-   "dur": 3.723,
-   "said": null,
-   "quest": "gard_agg",
-   "lufs_m": -18.0,
-   "lufs_i": -22.0,
-   "tp": -8.5
-  },
-  "Mormor|Vänster hand, höger hand, i takt. Vill du prova?": {
-   "file": "mormor/45dea4721fac.m4a",
-   "dur": 3.293,
-   "said": null,
-   "quest": "gard_mjolka",
-   "lufs_m": -18.0,
-   "lufs_i": -21.8,
-   "tp": -6.0
-  },
-  "Mormor|Ägg, mjölk, mjöl och smör. Hjälper du mig?": {
-   "file": "mormor/296bd1653f0a.m4a",
-   "dur": 3.202,
-   "said": null,
-   "quest": "gard_baka",
-   "lufs_m": -17.9,
-   "lufs_i": -20.5,
-   "tp": -7.1
-  },
-  "Mormor|Åkern måste plöjas innan vi kan så.": {
-   "file": "mormor/27f78490023c.m4a",
-   "dur": 2.289,
-   "said": null,
-   "quest": "gard_ploja",
-   "lufs_m": -18.0,
-   "lufs_i": -20.4,
-   "tp": -7.6
-  },
-  "Nora|Alla tre kom igenom! Du är världens bästa paketvridare.": {
-   "file": "nora/66bfd84e8629.m4a",
-   "dur": 3.312,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -20.9,
-   "tp": -6.5
-  },
-  "Nora|Den har 36 trappsteg. Räkna dem när du går ner!": {
-   "file": "nora/056e67da0dcd.m4a",
-   "dur": 3.335,
-   "said": "Den har trettiosex trappsteg. Räkna dem när du går ner!",
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -7.6
-  },
-  "Nora|Du klarar det! Jag väntar här.": {
-   "file": "nora/2d12dd07c186.m4a",
-   "dur": 1.998,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.1,
-   "lufs_i": -20.3,
-   "tp": -6.5
-  },
-  "Nora|Han kom från Tyskland år 1581 och sålde vin, kryddor och tyger.": {
-   "file": "nora/3b22682a1edd.m4a",
-   "dur": 4.547,
-   "said": "Han kom från Tyskland år femtonhundraåttioett och sålde vin, kryddor och tyger.",
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.4
-  },
-  "Nora|Han köpte hus här vid gränden. Förr hette den bara Trappgränden.": {
-   "file": "nora/b0b012e29474.m4a",
-   "dur": 3.408,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -8.0
-  },
-  "Nora|Hej igen! Alla paket kom fram, inte ett enda skrapmärke.": {
-   "file": "nora/09529187920f.m4a",
-   "dur": 3.182,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -17.9,
-   "lufs_i": -20.7,
-   "tp": -5.2
-  },
-  "Nora|Hej! Du ser upptagen ut.": {
-   "file": "nora/b99fae85b39b.m4a",
-   "dur": 1.955,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -6.7
-  },
-  "Nora|Hej! Jag heter Nora och kör bud. Jag har tre paket till Västerlånggatan.": {
-   "file": "nora/f4140d05361f.m4a",
-   "dur": 4.59,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -21.1,
-   "tp": -7.2
-  },
-  "Nora|Nu tar jag alltid gränden. Mårten Trotzig hade varit stolt.": {
-   "file": "nora/100629358010.m4a",
-   "dur": 3.699,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.1,
-   "lufs_i": -22.9,
-   "tp": -9.7
-  },
-  "Nora|Paketen står vid gränden. Vrid dem så de får plats!": {
-   "file": "nora/f42e74380288.m4a",
-   "dur": 3.335,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.1,
-   "lufs_i": -20.6,
-   "tp": -8.3
-  },
-  "Nora|På det smalaste stället är den bara 90 centimeter. Hjälper du mig?": {
-   "file": "nora/e332b27a9be8.m4a",
-   "dur": 3.896,
-   "said": "På det smalaste stället är den bara nittio centimeter. Hjälper du mig?",
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -7.2
-  },
-  "Nora|Runt hela kvarteret med tre paket? Puh. Säg till om du ändrar dig!": {
-   "file": "nora/1f28507f7489.m4a",
-   "dur": 3.933,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -6.8
-  },
-  "Nora|Snabbaste vägen är ner för den här gränden. Men den är så smal!": {
-   "file": "nora/2b3ceb35f3e6.m4a",
-   "dur": 3.723,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -8.8
-  },
-  "Nora|Tack igen för hjälpen!": {
-   "file": "nora/876242993e28.m4a",
-   "dur": 1.273,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.1,
-   "lufs_i": -19.4,
-   "tp": -6.0
-  },
-  "Nora|Toppen! Vrid paketet tills det får plats, och tryck sedan på.": {
-   "file": "nora/9e3080541ffd.m4a",
-   "dur": 3.616,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -18.0,
-   "lufs_i": -21.2,
-   "tp": -7.0
-  },
-  "Nora|Vet du vem gränden heter efter? En köpman som hette Mårten Trotzig.": {
-   "file": "nora/188734622939.m4a",
-   "dur": 4.079,
-   "said": null,
-   "quest": "trotzig",
-   "lufs_m": -17.7,
-   "lufs_i": -20.7,
-   "tp": -7.3
-  },
-  "Olle|De sålde fisk året om. På vintern var det iskallt att sitta på torget.": {
-   "file": "olle/6b6e8fd417db.m4a",
-   "dur": 4.742,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -3.2
-  },
-  "Olle|Du klarar det! Jag väntar här.": {
-   "file": "olle/928d5ed49f60.m4a",
-   "dur": 2.29,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.1,
-   "lufs_i": -20.7,
-   "tp": -4.9
-  },
-  "Olle|En kund har beställt fisk till i kväll, men fiskbilen har fastnat i en bilkö!": {
-   "file": "olle/561c5860f57c.m4a",
-   "dur": 5.282,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.1,
-   "lufs_i": -21.3,
-   "tp": -2.2
-  },
-  "Olle|Hej där! Jag heter Olle och hjälper till i fiskaffären här.": {
-   "file": "olle/45ff5e418654.m4a",
-   "dur": 4.614,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -17.6,
-   "lufs_i": -22.4,
-   "tp": -3.4
-  },
-  "Olle|Hej igen, mästerfiskaren! Kunden blev jätteglad.": {
-   "file": "olle/2f8a0ba194ca.m4a",
-   "dur": 4.548,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -17.9,
-   "lufs_i": -22.1,
-   "tp": -4.6
-  },
-  "Olle|Hej! Du ser upptagen ut.": {
-   "file": "olle/0e630688b6be.m4a",
-   "dur": 2.62,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.1,
-   "lufs_i": -21.8,
-   "tp": -5.3
-  },
-  "Olle|Kajen ligger rakt ner mot vattnet. Följ lapparna!": {
-   "file": "olle/1104a9d68665.m4a",
-   "dur": 3.759,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -17.9,
-   "lufs_i": -21.3,
-   "tp": -4.5
-  },
-  "Olle|Kan du meta upp fiskarna åt mig nere vid kajen? Spöt står redan där.": {
-   "file": "olle/741666f8cc20.m4a",
-   "dur": 4.736,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -4.7
-  },
-  "Olle|Närmast kajen stod fiskgummorna och sålde färsk fisk, kräftor och salt strömming.": {
-   "file": "olle/96d675ef37d7.m4a",
-   "dur": 6.881,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.1,
-   "lufs_i": -23.0,
-   "tp": -4.1
-  },
-  "Olle|Och akta flötet för de andra fiskarna. De nappar på allt!": {
-   "file": "olle/fd60a2f9dd5e.m4a",
-   "dur": 4.666,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -20.3,
-   "tp": -3.5
-  },
-  "Olle|Okej! Fiskarna simmar kvar. Det är ju det de gör.": {
-   "file": "olle/9e0782ab4608.m4a",
-   "dur": 4.512,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -22.8,
-   "tp": -6.6
-  },
-  "Olle|Så de satt i en halv tunna fylld med halm! Den andra halvan blev ryggstöd.": {
-   "file": "olle/9746fabef2e1.m4a",
-   "dur": 5.262,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.1,
-   "lufs_i": -20.8,
-   "tp": -3.5
-  },
-  "Olle|Tack igen för hjälpen!": {
-   "file": "olle/967037a6c088.m4a",
-   "dur": 2.007,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -17.9,
-   "lufs_i": -20.0,
-   "tp": -3.6
-  },
-  "Olle|Tack! Bubblan visar vilken fisk jag vill ha. Lägg flötet framför just den!": {
-   "file": "olle/f6fb2510e86d.m4a",
-   "dur": 5.815,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -4.2
-  },
-  "Olle|Tunnan med halm står här om du vill provsitta.": {
-   "file": "olle/edc49fe8d80d.m4a",
-   "dur": 2.951,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -24.3,
-   "tp": -4.1
-  },
-  "Olle|Vet du att det såldes fisk på Kornhamnstorg här bredvid för mer än 170 år sedan?": {
-   "file": "olle/d5034646156f.m4a",
-   "dur": 6.172,
-   "said": "Vet du att det såldes fisk på Kornhamnstorg här bredvid för mer än etthundrasjuttio år sedan?",
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -23.7,
-   "tp": -4.2
-  },
-  "Olle|Vilken fångst! Abborre, gös, gädda och havsöring. Du kan ju alla fiskarna nu!": {
-   "file": "olle/378ce6271fb2.m4a",
-   "dur": 5.915,
-   "said": null,
-   "quest": "fiskaffaren",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -4.7
-  },
-  "Omar|Han här heter Järnpojken. Han är bara 15 centimeter hög!": {
-   "file": "omar/addfb778953d.m4a",
-   "dur": 3.549,
-   "said": "Han här heter Järnpojken. Han är bara femton centimeter hög!",
-   "quest": "lena",
-   "lufs_m": -17.9,
-   "lufs_i": -21.3,
-   "tp": -7.0
-  },
-  "Omar|Han är Sveriges minsta staty. Folk klappar honom på huvudet för att få tur.": {
-   "file": "omar/c179bb649844.m4a",
-   "dur": 4.516,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -6.6
-  },
-  "Omar|Psst, säg inget! Jo okej, du vann.": {
-   "file": "omar/c26fb05036cc.m4a",
-   "dur": 2.652,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -20.9,
-   "tp": -7.0
-  },
-  "Prästen|Det har varit konserter i Storkyrkan ända sedan slutet av 1700-talet.": {
-   "file": "prasten/18bd2cb83b15.m4a",
-   "dur": 5.954,
-   "said": "Det har varit konserter i Storkyrkan ända sedan slutet av sjuttonhundratalet.",
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -4.6
-  },
-  "Prästen|Du klarar det! Jag väntar här.": {
-   "file": "prasten/6bd4b0a7a023.m4a",
-   "dur": 2.485,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.1,
-   "lufs_i": -21.3,
-   "tp": -5.3
-  },
-  "Prästen|Hej igen! Konserten blev fin. Alla satt i dina raka rader.": {
-   "file": "prasten/5d82d0aa7da5.m4a",
-   "dur": 5.018,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -4.4
-  },
-  "Prästen|Hej och välkommen! Jag är präst här i Storkyrkan.": {
-   "file": "prasten/b6d1f5543819.m4a",
-   "dur": 4.086,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -22.7,
-   "tp": -5.9
-  },
-  "Prästen|Hej! Du ser upptagen ut.": {
-   "file": "prasten/51e84d412b15.m4a",
-   "dur": 2.491,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -4.7
-  },
-  "Prästen|Här har kungar och drottningar krönts. Den sista kröningen var år 1873.": {
-   "file": "prasten/65ba9980222f.m4a",
-   "dur": 6.259,
-   "said": "Här har kungar och drottningar krönts. Den sista kröningen var år artonhundrasjuttiotre.",
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -4.3
-  },
-  "Prästen|I kväll är det konsert ute på Slottsbacken. Men stolarna står kvar på vagnen!": {
-   "file": "prasten/70ade4551d79.m4a",
-   "dur": 5.766,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -17.6,
-   "lufs_i": -22.1,
-   "tp": -3.4
-  },
-  "Prästen|Ingen fara. Stolarna har fyra ben men går ingenstans.": {
-   "file": "prasten/729863361c3e.m4a",
-   "dur": 4.262,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -22.9,
-   "tp": -4.5
-  },
-  "Prästen|Inne i kyrkan finns en drake av trä. Fråga guiden på Köpmantorget om den!": {
-   "file": "prasten/020d498aad48.m4a",
-   "dur": 5.921,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -4.1
-  },
-  "Prästen|Kan du hjälpa mig att ställa ut dem i fina rader?": {
-   "file": "prasten/027b2b36d138.m4a",
-   "dur": 3.627,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.1,
-   "lufs_i": -21.6,
-   "tp": -3.6
-  },
-  "Prästen|Och kronprinsessan Victoria gifte sig här år 2010.": {
-   "file": "prasten/e1362175a6ea.m4a",
-   "dur": 4.396,
-   "said": "Och kronprinsessan Victoria gifte sig här år tvåtusentio.",
-   "quest": "stolar",
-   "lufs_m": -18.1,
-   "lufs_i": -21.5,
-   "tp": -3.8
-  },
-  "Prästen|Så fina rader! Nu kan konserten börja.": {
-   "file": "prasten/c9bbf9cd5459.m4a",
-   "dur": 3.206,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.1,
-   "lufs_i": -20.7,
-   "tp": -4.8
-  },
-  "Prästen|Tack igen för hjälpen!": {
-   "file": "prasten/89a2f9472256.m4a",
-   "dur": 2.086,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -4.5
-  },
-  "Prästen|Tack! Gå till vagnen och ta en stol. Ställ den på en ring.": {
-   "file": "prasten/224f6a5dbd8d.m4a",
-   "dur": 4.966,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -5.2
-  },
-  "Prästen|Vagnen står där borta. Åtta stolar, två rader!": {
-   "file": "prasten/e427820a43c7.m4a",
-   "dur": 4.038,
-   "said": null,
-   "quest": "stolar",
-   "lufs_m": -18.1,
-   "lufs_i": -21.8,
-   "tp": -4.6
-  },
-  "Prästen|Vet du vad? Storkyrkan är Stockholms äldsta kyrka. Den nämns redan år 1279.": {
-   "file": "prasten/6d14dc9558e4.m4a",
-   "dur": 8.886,
-   "said": "Vet du vad? Storkyrkan är Stockholms äldsta kyrka. Den nämns redan år tolvhundrasjuttionio.",
-   "quest": "stolar",
-   "lufs_m": -18.1,
-   "lufs_i": -23.2,
-   "tp": -4.5
-  },
-  "Rut|Du klarar det! Jag väntar här.": {
-   "file": "rut/393d95582243.m4a",
-   "dur": 1.99,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -7.5
-  },
-  "Rut|Hej hej! Jag heter Rut och säljer fisk här vid Strömmen.": {
-   "file": "rut/12023de2c2e9.m4a",
-   "dur": 3.276,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.2
-  },
-  "Rut|Hej igen, fiskaren! Kunden älskade abborren.": {
-   "file": "rut/3f60cb9378c1.m4a",
-   "dur": 2.752,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -9.3
-  },
-  "Rut|Hej! Du ser upptagen ut.": {
-   "file": "rut/cb675565172b.m4a",
-   "dur": 2.126,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.1,
-   "lufs_i": -21.4,
-   "tp": -6.9
-  },
-  "Rut|Kajkanten är där borta. Lycka till med fisket!": {
-   "file": "rut/718360420dc8.m4a",
-   "dur": 2.826,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -19.7,
-   "tp": -4.7
-  },
-  "Rut|Kan du fiska upp tre fiskar åt mig? Du får låna mitt spö.": {
-   "file": "rut/19659c84c4b1.m4a",
-   "dur": 3.804,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -22.2,
-   "tp": -8.1
-  },
-  "Rut|Men i dag har jag sålt slut, och en kund vill ha fisk till middag!": {
-   "file": "rut/11b36b3566e3.m4a",
-   "dur": 3.525,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -22.1,
-   "tp": -8.0
-  },
-  "Rut|Och ibland kommer det till och med en lax förbi.": {
-   "file": "rut/4d3bdd018a53.m4a",
-   "dur": 2.395,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -7.5
-  },
-  "Rut|Okej! Fisken simmar ingenstans. Jo, förresten, det gör den ju.": {
-   "file": "rut/603876f0dec1.m4a",
-   "dur": 4.058,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -17.9,
-   "lufs_i": -20.5,
-   "tp": -7.8
-  },
-  "Rut|På våren simmar strömming och nors hit för att leka.": {
-   "file": "rut/9067008ee4fa.m4a",
-   "dur": 2.848,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -17.9,
-   "lufs_i": -20.6,
-   "tp": -7.8
-  },
-  "Rut|Spöt står här om du vill fiska igen en annan dag.": {
-   "file": "rut/d9e66db5f4ff.m4a",
-   "dur": 2.875,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -21.1,
-   "tp": -7.9
-  },
-  "Rut|Ställ dig vid kajkanten. Kasta, vänta på napp och veva in!": {
-   "file": "rut/527510058c03.m4a",
-   "dur": 3.37,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.1,
-   "lufs_i": -21.3,
-   "tp": -7.0
-  },
-  "Rut|Tack igen för hjälpen!": {
-   "file": "rut/c8ade3d2b012.m4a",
-   "dur": 1.39,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.1,
-   "lufs_i": -19.6,
-   "tp": -5.2
-  },
-  "Rut|Titta vad du fick! Du är ju en riktig fiskare.": {
-   "file": "rut/6f131e07200a.m4a",
-   "dur": 2.844,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -17.9,
-   "lufs_i": -21.0,
-   "tp": -7.7
-  },
-  "Rut|Varje år släpper staden ut små havsöringar här, så att det finns fisk sen också.": {
-   "file": "rut/7cfd79f02d7d.m4a",
-   "dur": 4.885,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -17.8,
-   "lufs_i": -21.7,
-   "tp": -6.7
-  },
-  "Rut|Visste du att alla får fiska här i Strömmen? Mitt i stan, med spö, gratis.": {
-   "file": "rut/8c7854afe6a9.m4a",
-   "dur": 4.386,
-   "said": null,
-   "quest": "fisk",
-   "lufs_m": -18.0,
-   "lufs_i": -20.1,
+   "lufs_i": -24.2,
    "tp": -6.1
   },
-  "Saga|Förr vände brandkårens häst och vagn just här, på 1780-talet.": {
-   "file": "saga/01dd329a1bb5.m4a",
-   "dur": 4.081,
-   "said": "Förr vände brandkårens häst och vagn just här, på sjuttonhundraåttiotalet.",
-   "quest": "lena",
-   "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -6.6
-  },
-  "Saga|Hej! Jag lekte att jag var brandkåren.": {
-   "file": "saga/213e2401bb13.m4a",
-   "dur": 2.414,
-   "said": null,
-   "quest": "lena",
-   "lufs_m": -18.1,
-   "lufs_i": -21.5,
-   "tp": -7.8
-  },
-  "Saga|Och brunnen byggdes ungefär samtidigt. Fin va?": {
-   "file": "saga/f33e1afd8d1c.m4a",
-   "dur": 2.856,
+  "Leo|Stortorget är Stockholms äldsta torg. Förr köpte man mat här.": {
+   "file": "leo/5b7ab97fbd9e.m4a",
+   "dur": 3.7,
    "said": null,
    "quest": "lena",
    "lufs_m": -18.0,
-   "lufs_i": -21.0,
-   "tp": -8.5
-  },
-  "Sixten|Börja hos Maja på kajen. Hon är marinarkeolog och letar efter gamla skepp.": {
-   "file": "sixten/fb4b8920a4fb.m4a",
-   "dur": 5.712,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -22.4,
-   "tp": -5.4
-  },
-  "Sixten|Det trodde man länge. Men Grå Ulv sänktes 1670, och bron byggdes 1640.": {
-   "file": "sixten/e52b6b62fd00.m4a",
-   "dur": 8.783,
-   "said": "Det trodde man länge. Men Grå Ulv sänktes sextonhundrasjuttio, och bron byggdes sextonhundrafyrtio.",
-   "quest": "vraket",
-   "lufs_m": -18.1,
    "lufs_i": -23.0,
-   "tp": -5.4
+   "tp": -4.4
   },
-  "Sixten|Du klarar det! Jag väntar här.": {
-   "file": "sixten/74aad5f1a3e8.m4a",
-   "dur": 2.371,
+  "Maja|Bra lyst! Hon är trettiotvå meter lång och sex och en halv meter bred.": {
+   "file": "maja/cbb0b5afc3ab.m4a",
+   "dur": 4.122,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -5.0
+   "lufs_i": -25.1,
+   "tp": -4.8
   },
-  "Sixten|En gåta som ingen har löst på fyrahundra år. Inte illa, va?": {
-   "file": "sixten/77ac00b69d67.m4a",
-   "dur": 4.375,
+  "Maja|Där nere ligger hon. När vattnet är lågt sticker spanten upp.": {
+   "file": "maja/cfe698835438.m4a",
+   "dur": 3.539,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -4.1
+   "lufs_i": -22.5,
+   "tp": -2.7
   },
-  "Sixten|Ett av femton skepp som blev en bro år 1640. Forskarna letar fortfarande.": {
-   "file": "sixten/32631f54d6b4.m4a",
-   "dur": 6.165,
-   "said": "Ett av femton skepp som blev en bro år sextonhundrafyrtio. Forskarna letar fortfarande.",
+  "Maja|Hej! Jag är marinarkeolog. Jag letar efter skepp som har sjunkit.": {
+   "file": "maja/7775a11658e7.m4a",
+   "dur": 4.192,
+   "said": null,
    "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -23.1,
-   "tp": -4.5
+   "lufs_m": -18.1,
+   "lufs_i": -23.2,
+   "tp": -6.1
   },
-  "Sixten|Fyrahundra år gammalt. Och ingen vet vad det heter!": {
-   "file": "sixten/cb3f54b63607.m4a",
-   "dur": 4.295,
+  "Maja|Hon ligger kvar där nere. Det gör hon nog i fyrahundra år till.": {
+   "file": "maja/11749e4a7ff3.m4a",
+   "dur": 3.823,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -5.0
+   "lufs_i": -22.9,
+   "tp": -4.0
   },
-  "Sixten|Ha! Vasa sjönk 1628 och står på museum på Djurgården.": {
-   "file": "sixten/d6a72846232e.m4a",
-   "dur": 5.976,
-   "said": "Ha! Vasa sjönk sextonhundratjugoåtta och står på museum på Djurgården.",
+  "Maja|Man har hittat kanonkulor i henne också. Hon var ett krigsskepp.": {
+   "file": "maja/2d183c42f73c.m4a",
+   "dur": 3.786,
+   "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
    "lufs_i": -22.0,
-   "tp": -3.2
+   "tp": -4.6
   },
-  "Sixten|Hallå där! Vet du att det ligger ett gammalt krigsskepp under vattnet här?": {
-   "file": "sixten/3cef86202c67.m4a",
-   "dur": 5.185,
+  "Maja|Men varför sänker man ett skepp? Elsa vid tavlan uppe på ön vet.": {
+   "file": "maja/a8b9addb0087.m4a",
+   "dur": 4.3,
    "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -24.6,
+   "tp": -4.7
+  },
+  "Maja|Och hon är full av sten. Någon sänkte henne med flit!": {
+   "file": "maja/2d5e9729be4e.m4a",
+   "dur": 3.887,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -24.1,
+   "tp": -8.1
+  },
+  "Maja|Skeppen här är från slutet av 1500-talet och början av 1600-talet.": {
+   "file": "maja/bba3e43f4f52.m4a",
+   "dur": 4.533,
+   "said": "Skeppen här är från slutet av femtonhundratalet och början av sextonhundratalet.",
    "quest": "vraket",
    "lufs_m": -18.1,
    "lufs_i": -23.4,
-   "tp": -5.0
+   "tp": -2.0
   },
-  "Sixten|Hej igen! Skeppet har fortfarande inget namn.": {
-   "file": "sixten/5b55b65720af.m4a",
-   "dur": 3.466,
+  "Maja|Spanten är skeppets revben. De håller ihop skrovet.": {
+   "file": "maja/e134c365560a.m4a",
+   "dur": 3.185,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.1,
+   "lufs_i": -24.3,
+   "tp": -5.8
+  },
+  "Maja|Ta lampan och lys på spanten, så mäter vi henne!": {
+   "file": "maja/05cc6dd7985d.m4a",
+   "dur": 2.596,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -21.7,
+   "tp": -6.0
+  },
+  "Milo|De här gör det. Fråga mig inte hur.": {
+   "file": "milo/5f73cf145275.m4a",
+   "dur": 2.103,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -21.9,
+   "tp": -4.0
+  },
+  "Milo|Där! Ser du? Det rör sig i vattnet.": {
+   "file": "milo/08c8475c25a1.m4a",
+   "dur": 2.589,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -20.2,
+   "tp": -4.4
+  },
+  "Milo|Fem stycken! De siktar på stranden nedanför Kastellet.": {
+   "file": "milo/1cf9e1ed520e.m4a",
+   "dur": 3.357,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -21.3,
+   "tp": -2.3
+  },
+  "Milo|Folket vid Skridskopaviljongen måste in. Greta har klockan!": {
+   "file": "milo/5a62ef30d788.m4a",
+   "dur": 3.245,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.1,
+   "lufs_i": -21.1,
+   "tp": -3.5
+  },
+  "Milo|Jag ser dem fortfarande. De simmar bra för att vara dinosaurier.": {
+   "file": "milo/8de132e500d4.m4a",
+   "dur": 3.451,
+   "said": null,
+   "quest": "larmet",
+   "lufs_m": -18.0,
    "lufs_i": -21.8,
-   "tp": -2.2
+   "tp": -2.9
   },
-  "Sixten|Hej! Du ser upptagen ut.": {
-   "file": "sixten/20a561be0cf7.m4a",
-   "dur": 2.621,
+  "Milo|Spring dit, så håller jag utkik.": {
+   "file": "milo/8dffa1ea128d.m4a",
+   "dur": 1.712,
    "said": null,
-   "quest": "vraket",
+   "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -21.2,
-   "tp": -4.3
+   "lufs_i": -22.1,
+   "tp": -4.1
   },
-  "Sixten|Jag har grubblat i åratal. Vill du hjälpa mig lösa gåtan?": {
-   "file": "sixten/dd5ff08ace85.m4a",
-   "dur": 4.708,
+  "Milo|Ta kikaren och leta upp dem. Vi måste veta hur många de är!": {
+   "file": "milo/1cc1714f7e39.m4a",
+   "dur": 3.558,
    "said": null,
-   "quest": "vraket",
+   "quest": "larmet",
    "lufs_m": -18.0,
-   "lufs_i": -21.4,
-   "tp": -3.8
+   "lufs_i": -21.1,
+   "tp": -6.4
   },
-  "Sixten|Just det. Ingen vet än! Det är det riktiga svaret.": {
-   "file": "sixten/4f27ec844238.m4a",
-   "dur": 4.785,
+  "Mogge|Du klarar det! Jag väntar här.": {
+   "file": "mogge/175e96452062.m4a",
+   "dur": 1.669,
    "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.5,
-   "tp": -5.6
+   "quest": "mogges",
+   "lufs_m": -18.1,
+   "lufs_i": -21.1,
+   "tp": -6.7
   },
-  "Sixten|Maja, Elsa och Viggo vet var sin bit. Kom tillbaka när du har alla tre!": {
-   "file": "sixten/e49c9e963880.m4a",
-   "dur": 5.709,
+  "Mogge|Där såldes den som snabbmat från stånd på gatan. Och bitarna var ungefär tre gånger så stora som dina!": {
+   "file": "mogge/079be44d81df.m4a",
+   "dur": 6.86,
    "said": null,
-   "quest": "vraket",
+   "quest": "mogges",
    "lufs_m": -18.0,
    "lufs_i": -23.1,
-   "tp": -4.7
+   "tp": -5.9
   },
-  "Sixten|Men nu vet vi varför, du och jag.": {
-   "file": "sixten/2fa4ba290821.m4a",
-   "dur": 2.499,
+  "Mogge|En maki är en rulle. Börja med sjögräset, sedan riset och sist fyllningen. Rulla och skär!": {
+   "file": "mogge/9b4e0e8995e8.m4a",
+   "dur": 6.495,
    "said": null,
-   "quest": "vraket",
+   "quest": "mogges",
    "lufs_m": -18.0,
-   "lufs_i": -21.9,
-   "tp": -5.5
+   "lufs_i": -23.7,
+   "tp": -7.2
   },
-  "Sixten|Nå? Nu är jag nyfiken!": {
-   "file": "sixten/aa8a14f5730c.m4a",
-   "dur": 2.647,
+  "Mogge|En nigiri är en risbit med fisk ovanpå. Ta riset först och sedan fisken.": {
+   "file": "mogge/cc6abedd39a0.m4a",
+   "dur": 5.478,
    "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -4.2
-  },
-  "Sixten|Skeppet ligger kvar. Det har det gjort i fyrahundra år.": {
-   "file": "sixten/753b39ad616b.m4a",
-   "dur": 4.269,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -20.0,
-   "tp": -3.0
-  },
-  "Sixten|Tack igen för hjälpen!": {
-   "file": "sixten/2def73c941ef.m4a",
-   "dur": 2.149,
-   "said": null,
-   "quest": "vraket",
+   "quest": "mogges",
    "lufs_m": -18.1,
-   "lufs_i": -21.6,
-   "tp": -4.9
+   "lufs_i": -23.2,
+   "tp": -5.4
   },
-  "Sixten|Vad heter skeppet?": {
-   "file": "sixten/65a5ab1d8478.m4a",
-   "dur": 1.392,
+  "Mogge|Fisken lades i kokt ris som fick jäsa och bli surt. Då höll den sig länge. Ordet sushi betyder just sur!": {
+   "file": "mogge/2433f4e16546.m4a",
+   "dur": 7.318,
    "said": null,
-   "quest": "vraket",
-   "lufs_m": -17.4,
-   "lufs_i": -21.4,
-   "tp": -1.5
-  },
-  "Tyra|Du klarar det! Jag väntar här.": {
-   "file": "tyra/56e169c3ffe8.m4a",
-   "dur": 1.913,
-   "said": null,
-   "quest": "jarnpojken",
+   "quest": "mogges",
    "lufs_m": -18.0,
-   "lufs_i": -20.4,
-   "tp": -6.9
+   "lufs_i": -23.5,
+   "tp": -3.7
   },
-  "Tyra|Egentligen heter han Pojke som tittar på månen.": {
-   "file": "tyra/c076a13a8dc8.m4a",
-   "dur": 2.645,
+  "Mogge|Hej igen, sushimästaren! Gästerna pratar fortfarande om dina rullar.": {
+   "file": "mogge/7d8dbb6265a1.m4a",
+   "dur": 4.175,
    "said": null,
-   "quest": "jarnpojken",
+   "quest": "mogges",
    "lufs_m": -18.0,
-   "lufs_i": -20.3,
-   "tp": -8.6
-  },
-  "Tyra|Folk klappar honom på huvudet för att få tur. Nu får vi tur hela dagen!": {
-   "file": "tyra/a308b62f5e1e.m4a",
-   "dur": 4.362,
-   "said": null,
-   "quest": "jarnpojken",
-   "lufs_m": -18.0,
-   "lufs_i": -22.6,
+   "lufs_i": -23.7,
    "tp": -7.7
   },
-  "Tyra|Han ska sitta bakom Finska kyrkan. Titta noga, han är pytteliten!": {
-   "file": "tyra/7db7e499c128.m4a",
-   "dur": 3.77,
+  "Mogge|Hej! Du ser upptagen ut.": {
+   "file": "mogge/ee10a8aed450.m4a",
+   "dur": 1.573,
    "said": null,
-   "quest": "jarnpojken",
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -19.8,
+   "tp": -4.6
+  },
+  "Mogge|I kväll är det fullt av beställningar. Och fiskbilen har ställt lådan med lax utanför dörren!": {
+   "file": "mogge/a3c7da470b5a.m4a",
+   "dur": 5.751,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.1,
+   "lufs_i": -23.7,
+   "tp": -5.1
+  },
+  "Mogge|Kan du bära in den åt mig? Sedan får du prova att göra sushi själv.": {
+   "file": "mogge/1a13e3c0024c.m4a",
+   "dur": 3.807,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -23.2,
+   "tp": -7.7
+  },
+  "Mogge|Kom ihåg: det är riset som gör det till sushi!": {
+   "file": "mogge/647f7880cdc7.m4a",
+   "dur": 2.458,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -22.4,
+   "tp": -6.2
+  },
+  "Mogge|Lådan står precis utanför dörren. Följ lapparna!": {
+   "file": "mogge/7c490b02a8b9.m4a",
+   "dur": 3.141,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.1,
+   "lufs_i": -22.1,
+   "tp": -4.1
+  },
+  "Mogge|Nu är det din tur. Lappen visar vad gästen vill ha.": {
+   "file": "mogge/d3f33a8ffce9.m4a",
+   "dur": 3.155,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -23.4,
+   "tp": -6.8
+  },
+  "Mogge|Okej! Riset håller sig varmt en stund till.": {
+   "file": "mogge/82252da1e75f.m4a",
+   "dur": 2.364,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -4.7
+  },
+  "Mogge|Perfekt, där är laxen! Ställ lådan här, så tar jag hand om den.": {
+   "file": "mogge/4b15a5e1716c.m4a",
+   "dur": 3.467,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -17.9,
+   "lufs_i": -22.1,
+   "tp": -7.0
+  },
+  "Mogge|Risbiten med fisk ovanpå kom till på 1820-talet i staden Edo i Japan. I dag heter den Tokyo.": {
+   "file": "mogge/e5b161af823d.m4a",
+   "dur": 8.078,
+   "said": "Risbiten med fisk ovanpå kom till på artonhundratjugotalet i staden Edo i Japan. I dag heter den Tokyo.",
+   "quest": "mogges",
+   "lufs_m": -17.9,
+   "lufs_i": -21.9,
+   "tp": -4.6
+  },
+  "Mogge|Tack igen för hjälpen!": {
+   "file": "mogge/083e112c5d62.m4a",
+   "dur": 1.531,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.1,
+   "lufs_i": -19.9,
+   "tp": -4.5
+  },
+  "Mogge|Tack! Lådan står precis utanför dörren. Den är vit med blå tejp.": {
+   "file": "mogge/dc6db48bdb5d.m4a",
+   "dur": 4.771,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -17.6,
+   "lufs_i": -22.2,
+   "tp": -4.2
+  },
+  "Mogge|Vet du att sushi från början var ett sätt att spara fisk?": {
+   "file": "mogge/9253617062a8.m4a",
+   "dur": 3.248,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -5.6
+  },
+  "Mogge|Vilka fina bitar! Gästerna kommer att bli jätteglada.": {
+   "file": "mogge/5d511d79cb8d.m4a",
+   "dur": 3.338,
+   "said": null,
+   "quest": "mogges",
    "lufs_m": -18.1,
    "lufs_i": -21.6,
-   "tp": -8.3
+   "tp": -5.1
   },
-  "Tyra|Han är bara 15 centimeter hög. Sveriges minsta offentliga staty!": {
-   "file": "tyra/023ea56b1645.m4a",
-   "dur": 3.976,
-   "said": "Han är bara femton centimeter hög. Sveriges minsta offentliga staty!",
+  "Mogge|Välkommen in! Jag heter Mogge, och det är jag som gör sushin här.": {
+   "file": "mogge/d085283bab19.m4a",
+   "dur": 3.433,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -21.8,
+   "tp": -5.5
+  },
+  "Morfar|Tyra är så ivrig. Leta bakom kyrkan, du!": {
+   "file": "morfar/d86ce16ad5ed.m4a",
+   "dur": 3.197,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -18.2,
+   "lufs_i": -20.5,
+   "tp": -3.6
+  },
+  "Mormor|Den är snabb, men du är snabbare.": {
+   "file": "mormor/196534fc16d1.m4a",
+   "dur": 3.57,
+   "said": null,
+   "quest": "gard_gris",
+   "lufs_m": -18.0,
+   "lufs_i": -23.0,
+   "tp": -4.6
+  },
+  "Mormor|Djuren sover tryggast i ladan med porten stängd.": {
+   "file": "mormor/94df7b45cfdc.m4a",
+   "dur": 4.547,
+   "said": null,
+   "quest": "gard_skymning",
+   "lufs_m": -18.1,
+   "lufs_i": -23.5,
+   "tp": -7.0
+  },
+  "Mormor|Fåren går alltid dit där du inte är. Tänk på det!": {
+   "file": "mormor/7291afd3c310.m4a",
+   "dur": 4.325,
+   "said": null,
+   "quest": "gard_valla",
+   "lufs_m": -18.0,
+   "lufs_i": -23.7,
+   "tp": -7.9
+  },
+  "Mormor|Fåren ska in i fårhagen innan det blir kväll.": {
+   "file": "mormor/4b1ac790d49c.m4a",
+   "dur": 3.898,
+   "said": null,
+   "quest": "gard_valla",
+   "lufs_m": -18.2,
+   "lufs_i": -23.8,
+   "tp": -8.9
+  },
+  "Mormor|God morgon, vännen! Har du sovit gott?": {
+   "file": "mormor/004ac3b18e85.m4a",
+   "dur": 2.555,
+   "said": null,
+   "quest": "gard_agg",
+   "lufs_m": -18.0,
+   "lufs_i": -21.4,
+   "tp": -7.8
+  },
+  "Mormor|Gå ut till hagarna och hämta dem, så följer de dig hit. Jag håller lyktan i porten.": {
+   "file": "mormor/52409a5f8100.m4a",
+   "dur": 6.375,
+   "said": null,
+   "quest": "gard_skymning",
+   "lufs_m": -18.0,
+   "lufs_i": -23.3,
+   "tp": -9.2
+  },
+  "Mormor|Hjälp! Grisen har rymt ur stian igen!": {
+   "file": "mormor/b88e6f7a8f45.m4a",
+   "dur": 3.709,
+   "said": null,
+   "quest": "gard_gris",
+   "lufs_m": -18.2,
+   "lufs_i": -24.3,
+   "tp": -9.0
+  },
+  "Mormor|Hönsen har gömt äggen i höet igen. Busiga höns!": {
+   "file": "mormor/fe811a78a629.m4a",
+   "dur": 5.423,
+   "said": null,
+   "quest": "gard_agg",
+   "lufs_m": -18.1,
+   "lufs_i": -24.3,
+   "tp": -9.3
+  },
+  "Mormor|Kan du fånga den lilla rackaren?": {
+   "file": "mormor/381b395286c7.m4a",
+   "dur": 2.32,
+   "said": null,
+   "quest": "gard_gris",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -6.7
+  },
+  "Mormor|Kan du leta upp dem åt mig?": {
+   "file": "mormor/82df0944fabd.m4a",
+   "dur": 2.179,
+   "said": null,
+   "quest": "gard_agg",
+   "lufs_m": -18.0,
+   "lufs_i": -21.7,
+   "tp": -5.9
+  },
+  "Mormor|Kör lugnt. Traktorn är nästan lika gammal som jag.": {
+   "file": "mormor/2e247f3cf081.m4a",
+   "dur": 3.888,
+   "said": null,
+   "quest": "gard_ploja",
+   "lufs_m": -18.1,
+   "lufs_i": -24.2,
+   "tp": -8.4
+  },
+  "Mormor|Kör traktorn längs fårorna. Rakt som en linjal, okej?": {
+   "file": "mormor/319e701741ad.m4a",
+   "dur": 5.434,
+   "said": null,
+   "quest": "gard_ploja",
+   "lufs_m": -18.0,
+   "lufs_i": -24.1,
+   "tp": -8.7
+  },
+  "Mormor|Lugnt och fint. Rosa tycker om när man sjunger lite.": {
+   "file": "mormor/b174ddbe573c.m4a",
+   "dur": 4.177,
+   "said": null,
+   "quest": "gard_mjolka",
+   "lufs_m": -18.1,
+   "lufs_i": -23.8,
+   "tp": -8.1
+  },
+  "Mormor|Med äggen och mjölken kan vi baka kakor!": {
+   "file": "mormor/95f80f4055a9.m4a",
+   "dur": 4.314,
+   "said": null,
+   "quest": "gard_baka",
+   "lufs_m": -17.9,
+   "lufs_i": -23.4,
+   "tp": -8.2
+  },
+  "Mormor|Min mormor lärde mig de här kakorna när jag var lika gammal som du.": {
+   "file": "mormor/b4282bbcea8d.m4a",
+   "dur": 5.803,
+   "said": null,
+   "quest": "gard_baka",
+   "lufs_m": -17.9,
+   "lufs_i": -24.0,
+   "tp": -6.6
+  },
+  "Mormor|Nu är det Rosas tur. Hon vill bli mjölkad.": {
+   "file": "mormor/fc73dc1afa7b.m4a",
+   "dur": 2.969,
+   "said": null,
+   "quest": "gard_mjolka",
+   "lufs_m": -18.0,
+   "lufs_i": -21.8,
+   "tp": -7.7
+  },
+  "Mormor|Solen går ner. Djuren måste in i ladan!": {
+   "file": "mormor/fe72fb224484.m4a",
+   "dur": 3.843,
+   "said": null,
+   "quest": "gard_skymning",
+   "lufs_m": -18.0,
+   "lufs_i": -21.1,
+   "tp": -5.7
+  },
+  "Mormor|Spring runt dem, inte rakt på. Kan du vara vallhund?": {
+   "file": "mormor/4dbc9fa95f6d.m4a",
+   "dur": 5.058,
+   "said": null,
+   "quest": "gard_valla",
+   "lufs_m": -18.0,
+   "lufs_i": -21.8,
+   "tp": -6.9
+  },
+  "Mormor|Tack! Titta noga i höet. Ägg är bra på att gömma sig.": {
+   "file": "mormor/9c1707c4087d.m4a",
+   "dur": 4.249,
+   "said": null,
+   "quest": "gard_agg",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -5.9
+  },
+  "Mormor|Vänster hand, höger hand, i takt. Vill du prova?": {
+   "file": "mormor/e5fda5ce8802.m4a",
+   "dur": 5.302,
+   "said": null,
+   "quest": "gard_mjolka",
+   "lufs_m": -18.1,
+   "lufs_i": -24.0,
+   "tp": -7.9
+  },
+  "Mormor|Ägg, mjölk, mjöl och smör. Hjälper du mig?": {
+   "file": "mormor/a4c20c387407.m4a",
+   "dur": 3.85,
+   "said": null,
+   "quest": "gard_baka",
+   "lufs_m": -18.0,
+   "lufs_i": -25.9,
+   "tp": -8.9
+  },
+  "Mormor|Åkern måste plöjas innan vi kan så.": {
+   "file": "mormor/22e0b37c2484.m4a",
+   "dur": 3.59,
+   "said": null,
+   "quest": "gard_ploja",
+   "lufs_m": -18.1,
+   "lufs_i": -24.1,
+   "tp": -7.9
+  },
+  "Nora|Alla tre kom igenom! Du är världens bästa paketvridare.": {
+   "file": "nora/83c7427ec01b.m4a",
+   "dur": 3.085,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -5.7
+  },
+  "Nora|Den har 36 trappsteg. Räkna dem när du går ner!": {
+   "file": "nora/62b0dd21f516.m4a",
+   "dur": 3.24,
+   "said": "Den har trettiosex trappsteg. Räkna dem när du går ner!",
+   "quest": "trotzig",
+   "lufs_m": -17.9,
+   "lufs_i": -21.3,
+   "tp": -4.8
+  },
+  "Nora|Du klarar det! Jag väntar här.": {
+   "file": "nora/d239778038e7.m4a",
+   "dur": 1.474,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -20.2,
+   "tp": -6.6
+  },
+  "Nora|Han kom från Tyskland år 1581 och sålde vin, kryddor och tyger.": {
+   "file": "nora/90ad442b3f06.m4a",
+   "dur": 4.248,
+   "said": "Han kom från Tyskland år femtonhundraåttioett och sålde vin, kryddor och tyger.",
+   "quest": "trotzig",
+   "lufs_m": -18.2,
+   "lufs_i": -21.4,
+   "tp": -4.6
+  },
+  "Nora|Han köpte hus här vid gränden. Förr hette den bara Trappgränden.": {
+   "file": "nora/c4f1312ad31a.m4a",
+   "dur": 3.306,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -20.4,
+   "tp": -5.5
+  },
+  "Nora|Hej igen! Alla paket kom fram, inte ett enda skrapmärke.": {
+   "file": "nora/462945419d68.m4a",
+   "dur": 3.066,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.1,
+   "lufs_i": -22.0,
+   "tp": -5.1
+  },
+  "Nora|Hej! Du ser upptagen ut.": {
+   "file": "nora/d51c595eda27.m4a",
+   "dur": 1.149,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.2,
+   "lufs_i": -21.3,
+   "tp": -6.1
+  },
+  "Nora|Hej! Jag heter Nora och kör bud. Jag har tre paket till Västerlånggatan.": {
+   "file": "nora/cee29ce435bf.m4a",
+   "dur": 5.328,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -22.2,
+   "tp": -6.1
+  },
+  "Nora|Nu tar jag alltid gränden. Mårten Trotzig hade varit stolt.": {
+   "file": "nora/8298ff91b3e1.m4a",
+   "dur": 3.031,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -21.9,
+   "tp": -5.3
+  },
+  "Nora|Paketen står vid gränden. Vrid dem så de får plats!": {
+   "file": "nora/05bec39e9566.m4a",
+   "dur": 2.593,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -20.9,
+   "tp": -5.1
+  },
+  "Nora|På det smalaste stället är den bara 90 centimeter. Hjälper du mig?": {
+   "file": "nora/28184a681b81.m4a",
+   "dur": 3.577,
+   "said": "På det smalaste stället är den bara nittio centimeter. Hjälper du mig?",
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -21.5,
+   "tp": -5.1
+  },
+  "Nora|Runt hela kvarteret med tre paket? Puh. Säg till om du ändrar dig!": {
+   "file": "nora/91897559207b.m4a",
+   "dur": 3.695,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -21.8,
+   "tp": -5.1
+  },
+  "Nora|Snabbaste vägen är ner för den här gränden. Men den är så smal!": {
+   "file": "nora/aa30e7995368.m4a",
+   "dur": 3.16,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -23.0,
+   "tp": -5.6
+  },
+  "Nora|Tack igen för hjälpen!": {
+   "file": "nora/7eab0bef8a49.m4a",
+   "dur": 1.134,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -19.5,
+   "tp": -5.0
+  },
+  "Nora|Toppen! Vrid paketet tills det får plats, och tryck sedan på.": {
+   "file": "nora/8019e5c29ab4.m4a",
+   "dur": 3.203,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -23.3,
+   "tp": -4.3
+  },
+  "Nora|Vet du vem gränden heter efter? En köpman som hette Mårten Trotzig.": {
+   "file": "nora/fda0efd86810.m4a",
+   "dur": 4.108,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -17.9,
+   "lufs_i": -22.8,
+   "tp": -5.4
+  },
+  "Olle|De sålde fisk året om. På vintern var det iskallt att sitta på torget.": {
+   "file": "olle/820b971a23e1.m4a",
+   "dur": 5.704,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -23.2,
+   "tp": -5.7
+  },
+  "Olle|Du klarar det! Jag väntar här.": {
+   "file": "olle/a7f049b7133a.m4a",
+   "dur": 1.969,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -17.9,
+   "lufs_i": -22.5,
+   "tp": -4.2
+  },
+  "Olle|En kund har beställt fisk till i kväll, men fiskbilen har fastnat i en bilkö!": {
+   "file": "olle/33f0ffe8c5f8.m4a",
+   "dur": 4.877,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -23.8,
+   "tp": -5.3
+  },
+  "Olle|Hej där! Jag heter Olle och hjälper till i fiskaffären här.": {
+   "file": "olle/74f5717baca3.m4a",
+   "dur": 3.492,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -24.1,
+   "tp": -7.0
+  },
+  "Olle|Hej igen, mästerfiskaren! Kunden blev jätteglad.": {
+   "file": "olle/aaac35bc9d0d.m4a",
+   "dur": 2.961,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -17.9,
+   "lufs_i": -23.0,
+   "tp": -4.2
+  },
+  "Olle|Hej! Du ser upptagen ut.": {
+   "file": "olle/01ed4b0aaa7d.m4a",
+   "dur": 1.643,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -21.7,
+   "tp": -3.9
+  },
+  "Olle|Kajen ligger rakt ner mot vattnet. Följ lapparna!": {
+   "file": "olle/2212476c84f4.m4a",
+   "dur": 3.324,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -23.1,
+   "tp": -5.4
+  },
+  "Olle|Kan du meta upp fiskarna åt mig nere vid kajen? Spöt står redan där.": {
+   "file": "olle/c68e182a866b.m4a",
+   "dur": 4.34,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.1,
+   "lufs_i": -22.8,
+   "tp": -5.0
+  },
+  "Olle|Närmast kajen stod fiskgummorna och sålde färsk fisk, kräftor och salt strömming.": {
+   "file": "olle/c2159be3b8a3.m4a",
+   "dur": 5.368,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.2,
+   "lufs_i": -22.6,
+   "tp": -5.0
+  },
+  "Olle|Och akta flötet för de andra fiskarna. De nappar på allt!": {
+   "file": "olle/e565674942f9.m4a",
+   "dur": 3.299,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -3.6
+  },
+  "Olle|Okej! Fiskarna simmar kvar. Det är ju det de gör.": {
+   "file": "olle/e44eecc2a9dd.m4a",
+   "dur": 3.335,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.1,
+   "lufs_i": -23.5,
+   "tp": -6.4
+  },
+  "Olle|Så de satt i en halv tunna fylld med halm! Den andra halvan blev ryggstöd.": {
+   "file": "olle/d9b20e978e1e.m4a",
+   "dur": 5.721,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.3,
+   "lufs_i": -23.7,
+   "tp": -5.0
+  },
+  "Olle|Tack igen för hjälpen!": {
+   "file": "olle/55425655c950.m4a",
+   "dur": 1.473,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -3.8
+  },
+  "Olle|Tack! Bubblan visar vilken fisk jag vill ha. Lägg flötet framför just den!": {
+   "file": "olle/510bac37a722.m4a",
+   "dur": 5.58,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.1,
+   "lufs_i": -22.5,
+   "tp": -4.8
+  },
+  "Olle|Tunnan med halm står här om du vill provsitta.": {
+   "file": "olle/97c2552202b9.m4a",
+   "dur": 2.864,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -23.0,
+   "tp": -3.5
+  },
+  "Olle|Vet du att det såldes fisk på Kornhamnstorg här bredvid för mer än 170 år sedan?": {
+   "file": "olle/776617555207.m4a",
+   "dur": 5.618,
+   "said": "Vet du att det såldes fisk på Kornhamnstorg här bredvid för mer än etthundrasjuttio år sedan?",
+   "quest": "fiskaffaren",
+   "lufs_m": -18.0,
+   "lufs_i": -23.8,
+   "tp": -5.5
+  },
+  "Olle|Vilken fångst! Abborre, gös, gädda och havsöring. Du kan ju alla fiskarna nu!": {
+   "file": "olle/2e13e2fc9257.m4a",
+   "dur": 6.307,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -17.9,
+   "lufs_i": -21.5,
+   "tp": -4.6
+  },
+  "Omar|Han här heter Järnpojken. Han är bara 15 centimeter hög!": {
+   "file": "omar/e755d43cb2ae.m4a",
+   "dur": 3.124,
+   "said": "Han här heter Järnpojken. Han är bara femton centimeter hög!",
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -4.7
+  },
+  "Omar|Han är Sveriges minsta staty. Folk klappar honom på huvudet för att få tur.": {
+   "file": "omar/e33d91fb974a.m4a",
+   "dur": 4.128,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.1,
+   "lufs_i": -21.9,
+   "tp": -3.6
+  },
+  "Omar|Psst, säg inget! Jo okej, du vann.": {
+   "file": "omar/0086c3d4e295.m4a",
+   "dur": 1.854,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -17.9,
+   "lufs_i": -19.9,
+   "tp": -2.6
+  },
+  "Prästen|Det har varit konserter i Storkyrkan ända sedan slutet av 1700-talet.": {
+   "file": "prasten/8f5d6d0c5390.m4a",
+   "dur": 4.39,
+   "said": "Det har varit konserter i Storkyrkan ända sedan slutet av sjuttonhundratalet.",
+   "quest": "stolar",
+   "lufs_m": -17.5,
+   "lufs_i": -23.7,
+   "tp": -3.3
+  },
+  "Prästen|Du klarar det! Jag väntar här.": {
+   "file": "prasten/65dc6298bb14.m4a",
+   "dur": 1.729,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.1,
+   "lufs_i": -21.3,
+   "tp": -2.8
+  },
+  "Prästen|Hej igen! Konserten blev fin. Alla satt i dina raka rader.": {
+   "file": "prasten/c2800d02280a.m4a",
+   "dur": 4.825,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -17.7,
+   "lufs_i": -25.8,
+   "tp": -4.3
+  },
+  "Prästen|Hej och välkommen! Jag är präst här i Storkyrkan.": {
+   "file": "prasten/1373c58f2ff6.m4a",
+   "dur": 3.78,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -22.9,
+   "tp": -5.3
+  },
+  "Prästen|Hej! Du ser upptagen ut.": {
+   "file": "prasten/09a47247d979.m4a",
+   "dur": 1.309,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -19.2,
+   "tp": -4.5
+  },
+  "Prästen|Här har kungar och drottningar krönts. Den sista kröningen var år 1873.": {
+   "file": "prasten/984c5011c244.m4a",
+   "dur": 6.15,
+   "said": "Här har kungar och drottningar krönts. Den sista kröningen var år artonhundrasjuttiotre.",
+   "quest": "stolar",
+   "lufs_m": -18.1,
+   "lufs_i": -23.3,
+   "tp": -4.2
+  },
+  "Prästen|I kväll är det konsert ute på Slottsbacken. Men stolarna står kvar på vagnen!": {
+   "file": "prasten/b8ecad4bb279.m4a",
+   "dur": 5.472,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -21.9,
+   "tp": -3.7
+  },
+  "Prästen|Ingen fara. Stolarna har fyra ben men går ingenstans.": {
+   "file": "prasten/d48b3db1699b.m4a",
+   "dur": 4.073,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -3.3
+  },
+  "Prästen|Inne i kyrkan finns en drake av trä. Fråga guiden på Köpmantorget om den!": {
+   "file": "prasten/7485824e126a.m4a",
+   "dur": 5.569,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -17.9,
+   "lufs_i": -24.0,
+   "tp": -2.9
+  },
+  "Prästen|Kan du hjälpa mig att ställa ut dem i fina rader?": {
+   "file": "prasten/05e8c58945c4.m4a",
+   "dur": 2.638,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -21.1,
+   "tp": -5.2
+  },
+  "Prästen|Och kronprinsessan Victoria gifte sig här år 2010.": {
+   "file": "prasten/6fca01c6a918.m4a",
+   "dur": 3.326,
+   "said": "Och kronprinsessan Victoria gifte sig här år tvåtusentio.",
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -22.6,
+   "tp": -5.5
+  },
+  "Prästen|Så fina rader! Nu kan konserten börja.": {
+   "file": "prasten/95f39af31f51.m4a",
+   "dur": 2.549,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.1,
+   "lufs_i": -21.9,
+   "tp": -5.9
+  },
+  "Prästen|Tack igen för hjälpen!": {
+   "file": "prasten/831a67a719c4.m4a",
+   "dur": 1.354,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -19.9,
+   "tp": -1.5
+  },
+  "Prästen|Tack! Gå till vagnen och ta en stol. Ställ den på en ring.": {
+   "file": "prasten/92993119c75e.m4a",
+   "dur": 3.92,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -23.0,
+   "tp": -3.0
+  },
+  "Prästen|Vagnen står där borta. Åtta stolar, två rader!": {
+   "file": "prasten/0da71be6560c.m4a",
+   "dur": 3.11,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -22.7,
+   "tp": -5.2
+  },
+  "Prästen|Vet du vad? Storkyrkan är Stockholms äldsta kyrka. Den nämns redan år 1279.": {
+   "file": "prasten/53b9956bb9a7.m4a",
+   "dur": 6.513,
+   "said": "Vet du vad? Storkyrkan är Stockholms äldsta kyrka. Den nämns redan år tolvhundrasjuttionio.",
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -25.2,
+   "tp": -4.0
+  },
+  "Rut|Du klarar det! Jag väntar här.": {
+   "file": "rut/ba4b638177fb.m4a",
+   "dur": 2.317,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.2,
+   "lufs_i": -22.0,
+   "tp": -8.4
+  },
+  "Rut|Hej hej! Jag heter Rut och säljer fisk här vid Strömmen.": {
+   "file": "rut/359e43b0f97a.m4a",
+   "dur": 5.355,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -17.9,
+   "lufs_i": -23.6,
+   "tp": -7.9
+  },
+  "Rut|Hej igen, fiskaren! Kunden älskade abborren.": {
+   "file": "rut/b1197a2c7473.m4a",
+   "dur": 4.447,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -17.9,
+   "lufs_i": -24.0,
+   "tp": -9.7
+  },
+  "Rut|Hej! Du ser upptagen ut.": {
+   "file": "rut/6ea23317956d.m4a",
+   "dur": 2.393,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -17.9,
+   "lufs_i": -22.5,
+   "tp": -7.1
+  },
+  "Rut|Kajkanten är där borta. Lycka till med fisket!": {
+   "file": "rut/9ac41178a62a.m4a",
+   "dur": 4.473,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -22.5,
+   "tp": -7.6
+  },
+  "Rut|Kan du fiska upp tre fiskar åt mig? Du får låna mitt spö.": {
+   "file": "rut/b378d278feaf.m4a",
+   "dur": 4.509,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -22.5,
+   "tp": -8.5
+  },
+  "Rut|Men i dag har jag sålt slut, och en kund vill ha fisk till middag!": {
+   "file": "rut/16abc90aabfb.m4a",
+   "dur": 4.606,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -23.6,
+   "tp": -9.4
+  },
+  "Rut|Och ibland kommer det till och med en lax förbi.": {
+   "file": "rut/10b3fe0f2b75.m4a",
+   "dur": 3.373,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -20.6,
+   "tp": -6.9
+  },
+  "Rut|Okej! Fisken simmar ingenstans. Jo, förresten, det gör den ju.": {
+   "file": "rut/389e58b5ca68.m4a",
+   "dur": 5.883,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -23.7,
+   "tp": -6.7
+  },
+  "Rut|På våren simmar strömming och nors hit för att leka.": {
+   "file": "rut/2f1ee6467825.m4a",
+   "dur": 3.712,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -21.4,
+   "tp": -8.1
+  },
+  "Rut|Spöt står här om du vill fiska igen en annan dag.": {
+   "file": "rut/452bc9060e76.m4a",
+   "dur": 4.447,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -21.5,
+   "tp": -6.2
+  },
+  "Rut|Ställ dig vid kajkanten. Kasta, vänta på napp och veva in!": {
+   "file": "rut/d6c491ec4f1e.m4a",
+   "dur": 5.693,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -22.8,
+   "tp": -7.1
+  },
+  "Rut|Tack igen för hjälpen!": {
+   "file": "rut/03a641915b1b.m4a",
+   "dur": 1.493,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -21.5,
+   "tp": -8.4
+  },
+  "Rut|Titta vad du fick! Du är ju en riktig fiskare.": {
+   "file": "rut/fc8869e37a7f.m4a",
+   "dur": 3.115,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.1,
+   "lufs_i": -23.1,
+   "tp": -5.4
+  },
+  "Rut|Varje år släpper staden ut små havsöringar här, så att det finns fisk sen också.": {
+   "file": "rut/758faf207883.m4a",
+   "dur": 6.558,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.1,
+   "lufs_i": -23.8,
+   "tp": -9.4
+  },
+  "Rut|Visste du att alla får fiska här i Strömmen? Mitt i stan, med spö, gratis.": {
+   "file": "rut/38958e47d638.m4a",
+   "dur": 7.031,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.1,
+   "lufs_i": -24.7,
+   "tp": -7.0
+  },
+  "Saga|Förr vände brandkårens häst och vagn just här, på 1780-talet.": {
+   "file": "saga/49497b9b3259.m4a",
+   "dur": 4.148,
+   "said": "Förr vände brandkårens häst och vagn just här, på sjuttonhundraåttiotalet.",
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -22.8,
+   "tp": -6.5
+  },
+  "Saga|Hej! Jag lekte att jag var brandkåren.": {
+   "file": "saga/6c0b69f6d0c6.m4a",
+   "dur": 1.987,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -5.9
+  },
+  "Saga|Och brunnen byggdes ungefär samtidigt. Fin va?": {
+   "file": "saga/bbbbab58643a.m4a",
+   "dur": 2.163,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.1,
+   "lufs_i": -22.4,
+   "tp": -7.1
+  },
+  "Sixten|Börja hos Maja på kajen. Hon är marinarkeolog och letar efter gamla skepp.": {
+   "file": "sixten/2f8be10e3527.m4a",
+   "dur": 6.096,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.0,
+   "tp": -5.3
+  },
+  "Sixten|Det trodde man länge. Men Grå Ulv sänktes 1670, och bron byggdes 1640.": {
+   "file": "sixten/ebac3262748f.m4a",
+   "dur": 8.706,
+   "said": "Det trodde man länge. Men Grå Ulv sänktes sextonhundrasjuttio, och bron byggdes sextonhundrafyrtio.",
+   "quest": "vraket",
+   "lufs_m": -18.2,
+   "lufs_i": -22.5,
+   "tp": -5.5
+  },
+  "Sixten|Du klarar det! Jag väntar här.": {
+   "file": "sixten/d3a443aaf3c3.m4a",
+   "dur": 2.006,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -21.0,
+   "tp": -5.2
+  },
+  "Sixten|En gåta som ingen har löst på fyrahundra år. Inte illa, va?": {
+   "file": "sixten/b97284cb751a.m4a",
+   "dur": 3.539,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -21.0,
+   "tp": -5.4
+  },
+  "Sixten|Ett av femton skepp som blev en bro år 1640. Forskarna letar fortfarande.": {
+   "file": "sixten/b15e3302393c.m4a",
+   "dur": 6.578,
+   "said": "Ett av femton skepp som blev en bro år sextonhundrafyrtio. Forskarna letar fortfarande.",
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.4,
+   "tp": -5.0
+  },
+  "Sixten|Fyrahundra år gammalt. Och ingen vet vad det heter!": {
+   "file": "sixten/4213390e1210.m4a",
+   "dur": 3.773,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.2,
+   "lufs_i": -20.8,
+   "tp": -5.6
+  },
+  "Sixten|Ha! Vasa sjönk 1628 och står på museum på Djurgården.": {
+   "file": "sixten/135472c521d7.m4a",
+   "dur": 6.066,
+   "said": "Ha! Vasa sjönk sextonhundratjugoåtta och står på museum på Djurgården.",
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -21.7,
+   "tp": -3.9
+  },
+  "Sixten|Hallå där! Vet du att det ligger ett gammalt krigsskepp under vattnet här?": {
+   "file": "sixten/18697fba9327.m4a",
+   "dur": 5.397,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -21.1,
+   "tp": -4.3
+  },
+  "Sixten|Hej igen! Skeppet har fortfarande inget namn.": {
+   "file": "sixten/0bb6feffc3fe.m4a",
+   "dur": 2.918,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -23.0,
+   "tp": -6.4
+  },
+  "Sixten|Hej! Du ser upptagen ut.": {
+   "file": "sixten/82a7184d5961.m4a",
+   "dur": 1.88,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -17.8,
+   "lufs_i": -20.2,
+   "tp": -5.6
+  },
+  "Sixten|Jag har grubblat i åratal. Vill du hjälpa mig lösa gåtan?": {
+   "file": "sixten/412d5b114744.m4a",
+   "dur": 4.31,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -17.8,
+   "lufs_i": -22.5,
+   "tp": -3.1
+  },
+  "Sixten|Just det. Ingen vet än! Det är det riktiga svaret.": {
+   "file": "sixten/ad3e685b6b66.m4a",
+   "dur": 3.326,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -21.5,
+   "tp": -4.1
+  },
+  "Sixten|Maja, Elsa och Viggo vet var sin bit. Kom tillbaka när du har alla tre!": {
+   "file": "sixten/45139e9b8e4d.m4a",
+   "dur": 5.029,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -17.8,
+   "lufs_i": -21.6,
+   "tp": -3.1
+  },
+  "Sixten|Men nu vet vi varför, du och jag.": {
+   "file": "sixten/ecd4fb74a71e.m4a",
+   "dur": 2.055,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -6.1
+  },
+  "Sixten|Nå? Nu är jag nyfiken!": {
+   "file": "sixten/14258eca7bf0.m4a",
+   "dur": 1.807,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -21.6,
+   "tp": -5.8
+  },
+  "Sixten|Skeppet ligger kvar. Det har det gjort i fyrahundra år.": {
+   "file": "sixten/00850c46f5d9.m4a",
+   "dur": 3.589,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -4.4
+  },
+  "Sixten|Tack igen för hjälpen!": {
+   "file": "sixten/90eb38646790.m4a",
+   "dur": 1.675,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -19.1,
+   "tp": -3.7
+  },
+  "Sixten|Vad heter skeppet?": {
+   "file": "sixten/7569bd6b7bad.m4a",
+   "dur": 1.317,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.2,
+   "lufs_i": -19.6,
+   "tp": -3.1
+  },
+  "Tyra|Du klarar det! Jag väntar här.": {
+   "file": "tyra/1a42b37cbeaa.m4a",
+   "dur": 1.596,
+   "said": null,
    "quest": "jarnpojken",
    "lufs_m": -17.9,
    "lufs_i": -21.0,
-   "tp": -6.7
+   "tp": -5.6
+  },
+  "Tyra|Egentligen heter han Pojke som tittar på månen.": {
+   "file": "tyra/4391984fe6a4.m4a",
+   "dur": 2.343,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -18.0,
+   "lufs_i": -22.1,
+   "tp": -3.9
+  },
+  "Tyra|Folk klappar honom på huvudet för att få tur. Nu får vi tur hela dagen!": {
+   "file": "tyra/36c613146591.m4a",
+   "dur": 3.483,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -17.8,
+   "lufs_i": -21.3,
+   "tp": -3.4
+  },
+  "Tyra|Han ska sitta bakom Finska kyrkan. Titta noga, han är pytteliten!": {
+   "file": "tyra/fd8b54378d4a.m4a",
+   "dur": 3.671,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -18.0,
+   "lufs_i": -21.1,
+   "tp": -4.8
+  },
+  "Tyra|Han är bara 15 centimeter hög. Sveriges minsta offentliga staty!": {
+   "file": "tyra/fd4d1e526d65.m4a",
+   "dur": 3.942,
+   "said": "Han är bara femton centimeter hög. Sveriges minsta offentliga staty!",
+   "quest": "jarnpojken",
+   "lufs_m": -18.0,
+   "lufs_i": -21.8,
+   "tp": -3.9
   },
   "Tyra|Han är så söt! Och nu fryser han inte om huvudet.": {
-   "file": "tyra/3b2b07599dd4.m4a",
-   "dur": 3.176,
+   "file": "tyra/ce52885d7211.m4a",
+   "dur": 3.451,
    "said": null,
    "quest": "jarnpojken",
    "lufs_m": -18.0,
-   "lufs_i": -22.3,
-   "tp": -9.2
+   "lufs_i": -20.5,
+   "tp": -2.9
   },
   "Tyra|Hej! Du ser upptagen ut.": {
-   "file": "tyra/5b5790877854.m4a",
-   "dur": 1.97,
+   "file": "tyra/7655c172be63.m4a",
+   "dur": 1.318,
    "said": null,
    "quest": "jarnpojken",
    "lufs_m": -18.0,
-   "lufs_i": -20.7,
-   "tp": -7.4
+   "lufs_i": -20.2,
+   "tp": -7.1
   },
   "Tyra|Hej! Jag heter Tyra, och det där är min morfar.": {
-   "file": "tyra/f7f528db49a2.m4a",
-   "dur": 2.869,
+   "file": "tyra/f8a1abcddb3c.m4a",
+   "dur": 2.54,
    "said": null,
    "quest": "jarnpojken",
    "lufs_m": -18.1,
    "lufs_i": -21.1,
-   "tp": -8.4
+   "tp": -4.6
   },
   "Tyra|Hej! Järnpojken har fortfarande mössan på sig. Han ser varm ut!": {
-   "file": "tyra/032819aee372.m4a",
-   "dur": 3.896,
-   "said": null,
-   "quest": "jarnpojken",
-   "lufs_m": -18.0,
-   "lufs_i": -20.8,
-   "tp": -7.0
-  },
-  "Tyra|Ja! Gå före du, så kommer vi efter.": {
-   "file": "tyra/04267a74c791.m4a",
-   "dur": 2.474,
-   "said": null,
-   "quest": "jarnpojken",
-   "lufs_m": -18.0,
-   "lufs_i": -20.4,
-   "tp": -6.3
-  },
-  "Tyra|Kan du hjälpa oss att leta? Morfar har stickat en mössa till honom!": {
-   "file": "tyra/f6c4f143444a.m4a",
-   "dur": 3.804,
+   "file": "tyra/21a0f4d5d1d6.m4a",
+   "dur": 3.993,
    "said": null,
    "quest": "jarnpojken",
    "lufs_m": -18.0,
    "lufs_i": -22.8,
-   "tp": -9.0
+   "tp": -6.5
+  },
+  "Tyra|Ja! Gå före du, så kommer vi efter.": {
+   "file": "tyra/f67a209e8f64.m4a",
+   "dur": 1.874,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -17.9,
+   "lufs_i": -21.7,
+   "tp": -4.1
+  },
+  "Tyra|Kan du hjälpa oss att leta? Morfar har stickat en mössa till honom!": {
+   "file": "tyra/6be71b36889f.m4a",
+   "dur": 3.622,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -17.6,
+   "lufs_i": -20.9,
+   "tp": -2.5
   },
   "Tyra|Morfar läste att Liss Eriksson gjorde honom, och att han kom hit år 1967.": {
-   "file": "tyra/8f6e7d9319cb.m4a",
-   "dur": 4.667,
+   "file": "tyra/802dba21009a.m4a",
+   "dur": 5.237,
    "said": "Morfar läste att Liss Eriksson gjorde honom, och att han kom hit år nittonhundrasextiosju.",
    "quest": "jarnpojken",
    "lufs_m": -18.1,
-   "lufs_i": -21.7,
-   "tp": -8.3
+   "lufs_i": -22.3,
+   "tp": -5.5
   },
   "Tyra|Morfar säger att han sitter bakom Finska kyrkan. Men vi hittar honom inte.": {
-   "file": "tyra/246e1c625c1a.m4a",
-   "dur": 4.238,
+   "file": "tyra/8f65d7fb4f73.m4a",
+   "dur": 4.886,
    "said": null,
    "quest": "jarnpojken",
-   "lufs_m": -18.1,
-   "lufs_i": -22.4,
-   "tp": -8.5
+   "lufs_m": -18.0,
+   "lufs_i": -21.2,
+   "tp": -2.6
   },
   "Tyra|Okej. Han är så liten att han nog inte springer iväg.": {
-   "file": "tyra/24d4fd6d8263.m4a",
-   "dur": 3.116,
+   "file": "tyra/921fd5c98ecb.m4a",
+   "dur": 3.167,
    "said": null,
    "quest": "jarnpojken",
    "lufs_m": -18.0,
-   "lufs_i": -19.8,
-   "tp": -7.8
+   "lufs_i": -22.3,
+   "tp": -5.8
   },
   "Tyra|Tack igen för hjälpen!": {
-   "file": "tyra/4f69d83e5d60.m4a",
-   "dur": 1.27,
+   "file": "tyra/7d572ec55a51.m4a",
+   "dur": 1.127,
    "said": null,
    "quest": "jarnpojken",
    "lufs_m": -18.0,
    "lufs_i": -19.8,
-   "tp": -7.0
+   "tp": -3.6
   },
   "Tyra|Vi letar efter Järnpojken. Han ska vara Sveriges minsta staty!": {
-   "file": "tyra/a7955513b58e.m4a",
-   "dur": 3.67,
+   "file": "tyra/1572cc2413a2.m4a",
+   "dur": 3.07,
    "said": null,
    "quest": "jarnpojken",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -8.4
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -4.5
   },
   "Vakten|God morgon! Jag hissar flaggan på Kastellet i dag.": {
-   "file": "vakten/a2f7bd989ccf.m4a",
-   "dur": 3.012,
+   "file": "vakten/12bb7e886836.m4a",
+   "dur": 3.302,
    "said": null,
    "quest": "flaggkuppen",
-   "lufs_m": -17.9,
-   "lufs_i": -22.8,
-   "tp": -8.0
+   "lufs_m": -18.0,
+   "lufs_i": -24.6,
+   "tp": -7.7
   },
   "Vakten|Vill du gå med över bron? Vänster, höger, i takt med mig.": {
-   "file": "vakten/d0a76e42e665.m4a",
-   "dur": 3.541,
+   "file": "vakten/46a5d8068f2c.m4a",
+   "dur": 5.206,
    "said": null,
    "quest": "flaggkuppen",
    "lufs_m": -18.0,
-   "lufs_i": -20.9,
-   "tp": -7.8
+   "lufs_i": -21.8,
+   "tp": -6.2
   },
   "Vakten|Vänster, höger. Det är hela hemligheten.": {
-   "file": "vakten/3681696db033.m4a",
-   "dur": 2.844,
+   "file": "vakten/5cf683b38b72.m4a",
+   "dur": 3.32,
    "said": null,
    "quest": "flaggkuppen",
-   "lufs_m": -18.0,
-   "lufs_i": -20.1,
-   "tp": -7.6
+   "lufs_m": -18.2,
+   "lufs_i": -23.4,
+   "tp": -8.1
   },
   "Viggo|Det största seglet sitter längst ner. Sedan blir de mindre uppåt.": {
-   "file": "viggo/bf3792e9a7ea.m4a",
-   "dur": 4.566,
+   "file": "viggo/1181b3c5cbac.m4a",
+   "dur": 3.495,
    "said": null,
    "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -21.5,
-   "tp": -4.8
+   "lufs_m": -18.0,
+   "lufs_i": -22.2,
+   "tp": -2.9
   },
   "Viggo|Ett skepp känner man igen på riggen. Men vrakets master är borta sedan länge.": {
-   "file": "viggo/6dccc51c0656.m4a",
-   "dur": 5.037,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -21.6,
-   "tp": -2.2
-  },
-  "Viggo|Femton skepp sänktes vid bron. Femton namn att välja på!": {
-   "file": "viggo/26bc25d13212.m4a",
-   "dur": 4.229,
+   "file": "viggo/6ab2451eb431.m4a",
+   "dur": 4.371,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -3.4
-  },
-  "Viggo|Forskarna säger det själva: vi vet inte än vilket skepp det är.": {
-   "file": "viggo/b0cdf81c1471.m4a",
-   "dur": 3.917,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.1,
-   "lufs_i": -21.9,
-   "tp": -3.7
-  },
-  "Viggo|Gå tillbaka till Sixten vid bron. Nu vet du lika mycket som forskarna.": {
-   "file": "viggo/79132a1161b5.m4a",
-   "dur": 5.143,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.7,
+   "lufs_i": -23.5,
    "tp": -4.5
   },
+  "Viggo|Femton skepp sänktes vid bron. Femton namn att välja på!": {
+   "file": "viggo/205fec6d2bea.m4a",
+   "dur": 3.345,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -23.7,
+   "tp": -3.6
+  },
+  "Viggo|Forskarna säger det själva: vi vet inte än vilket skepp det är.": {
+   "file": "viggo/31f9daa7054d.m4a",
+   "dur": 3.984,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -23.7,
+   "tp": -3.3
+  },
+  "Viggo|Gå tillbaka till Sixten vid bron. Nu vet du lika mycket som forskarna.": {
+   "file": "viggo/82b6e953190d.m4a",
+   "dur": 3.637,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -24.4,
+   "tp": -5.2
+  },
   "Viggo|Hjälp mig sätta segel på övningsmasten, så berättar jag vad jag vet.": {
-   "file": "viggo/6885565ac76c.m4a",
-   "dur": 4.061,
+   "file": "viggo/6428e5dfe72a.m4a",
+   "dur": 3.701,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -23.4,
+   "tp": -3.7
+  },
+  "Viggo|Ohoj! Jag seglar briggen Tre Kronor. Hon har sexton segel!": {
+   "file": "viggo/c88efe9b8aa6.m4a",
+   "dur": 3.444,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.0,
+   "lufs_i": -23.2,
+   "tp": -5.2
+  },
+  "Viggo|Ohoj! Kom förbi när du vill prata skepp.": {
+   "file": "viggo/e5bbf53a1f26.m4a",
+   "dur": 2.625,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.3,
+   "tp": -5.7
+  },
+  "Viggo|Snyggt seglat! Nu till vraket.": {
+   "file": "viggo/8d54539ea142.m4a",
+   "dur": 1.876,
    "said": null,
    "quest": "vraket",
    "lufs_m": -17.9,
-   "lufs_i": -20.9,
-   "tp": -4.5
-  },
-  "Viggo|Ohoj! Jag seglar briggen Tre Kronor. Hon har sexton segel!": {
-   "file": "viggo/72a26369d619.m4a",
-   "dur": 5.016,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.6,
-   "tp": -5.1
-  },
-  "Viggo|Ohoj! Kom förbi när du vill prata skepp.": {
-   "file": "viggo/ad49c2636c7c.m4a",
-   "dur": 2.773,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -21.3,
-   "tp": -3.3
-  },
-  "Viggo|Snyggt seglat! Nu till vraket.": {
-   "file": "viggo/df4b59ad8a44.m4a",
-   "dur": 2.691,
-   "said": null,
-   "quest": "vraket",
-   "lufs_m": -18.0,
-   "lufs_i": -20.2,
-   "tp": -3.7
+   "lufs_i": -20.7,
+   "tp": -2.0
   }
  },
  "totals": {
   "lines": 345,
-  "seconds": 1333.0,
-  "bytes": 11434038
+  "seconds": 1334.7,
+  "bytes": 11480583
  }
 }

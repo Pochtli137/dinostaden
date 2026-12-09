@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><title>Rösterna</title>
+<style>body{font:16px/1.4 system-ui;margin:2rem auto;max-width:60rem;padding:0 1rem}h2{margin:2rem 0 .3rem}small{color:#666}li{margin:.5rem 0;list-style:none}audio{height:2rem;vertical-align:middle;margin-right:.6rem}ul{padding:0}</style>
+<h1>Rösterna</h1><p>Alla repliker per person, ur <code>assets/audio/voices/manifest.json</code>.</p><div id="o"></div>
+<script type="module">
+// A page to listen through every spoken line, person by person (tools/audio/voices/build_voices.py).
+const B = '/assets/audio/voices/';
+const m = await (await fetch(B + 'manifest.json')).json();
+const by = {};
+for (const [k, e] of Object.entries(m.lines)) { const [who, ...t] = k.split('|'); (by[who] ||= []).push([t.join('|'), e]); }
+const o = document.getElementById('o');
+for (const who of Object.keys(by).sort((a, b) => a.localeCompare(b, 'sv'))) {
+  const v = m.speakers[who] || {};
+  const h = document.createElement('h2'); h.textContent = who; o.append(h);
+  const s = document.createElement('small'); s.textContent = (v.label || v.base || '') + (v.semi ? ', ' + v.semi + ' halvtoner upp' : '') + ', ' + by[who].length + ' repliker'; o.append(s);
+  const ul = document.createElement('ul');
+  for (const [text, e] of by[who]) { const li = document.createElement('li'); const a = new Audio(); a.controls = true; a.preload = 'none'; a.src = B + e.file; li.append(a, text); ul.append(li); }
+  o.append(ul);
+}
+</script></html>

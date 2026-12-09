@@ -6,6 +6,11 @@
 MIT-licens (`LICENSE`, Kim 2026-12-06: "ta MIT"). `main` skyddas inte: "bjuder man in någon så måste dom vara equal", inbjudna pushar direkt. Oliver Glant ska bjudas in med skrivrätt, hans GitHub-namn hittades inte (Kim frågar honom).
 **Overifierat / kvar:** Agenternas worktrees under `.claude/worktrees/` står på arkivets historia.
 
+## Läge 2026-12-09 (Kim: "har tokens, lets goooooo"; fem agenter återupptagna)
+
+Återupptagna i sina gamla worktrees: Storkyrkans rättningsvarv, traktorspelet med Escape ur minispel, fordonen, gatulivet, de fredliga dinosaurierna. Var och en gör klart, för över sitt arbete som diff till en ny gren på main (`storkyrkan-main`, `traktor-main`, `fordon-main`, `gatuliv-main`, `dinosaurier-main`) enligt `.claude/worktrees/OVERFORING.md` och kör domarna där. Jag granskar blad och siffror och slår ihop en gren i taget i main; inget deployas utan Kims ord.
+**Andra vågen, startas när de första är inne** (fem samtidigt är taket: sju gav load 174 och störda domare 6/12): ljusprovet, figurprovet, hushöjderna ur laserdata (kön nedan, punkt 1).
+
 ## Kö: när det finns tokens igen (Kim 2026-12-08)
 
 Ur källistan på skanstullauto.com/om.html (ett annat webbspel i Stockholm, samma kartkällor som vi; deras egna filer är skyddade och tas inte). Inget påbörjat.

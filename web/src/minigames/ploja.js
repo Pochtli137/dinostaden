@@ -26,7 +26,7 @@ export const PLOJA = {
   STAR3_S: 45, STAR2_S: 80, // ploughed within this many seconds of the first move: three stars, two
   END_S: 1.6,               // s the finished field is shown before the stars
   HINT_S: 7,                // s the picture of the keys and the hand stays if nothing is pressed
-  MARGIN: 1.4,              // m of grass round the field on the screen
+  MARGIN: 1.0,              // m of grass round the field on the screen
   HEIGHT: 60,               // m, the camera over the field
   LIFT: 30,                 // m over the ground the whole set lies when it is played on the farm (full: false),
                             // so nothing that stands on the farm's own field comes between it and the camera

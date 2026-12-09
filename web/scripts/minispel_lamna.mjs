@@ -247,8 +247,10 @@ if (DEL.includes('kastell')) {
   let n = 0, seen0 = null, from = null, last = null;
   await ferry(async () => {
     const s = await svan();
-    if (s.state === 'waiting' && n === 0 && !from) { from = s.deck; seen0 = s.seen; }
+    // (where she stands and what is counted, as last seen before the feeding began)
+    if (s.state !== 'playing' && n === 0) { if (s.deck) from = s.deck; seen0 = s.seen; }
     if (s.state !== 'playing' || s.run !== 'play' || n >= 2) { last = s; return false; }
+    if (n === 0 && !from) { from = await g(() => { const f = window.__game.svanen()._from; return f ? { x: f.x, z: f.z } : null; }); seen0 = s.seen; }
     const how = HOW[n++];
     await step(60);
     if (how === 'krysset') { const c = await cross(); check('svanödlan: krysset finns i hörnet, minst 44 px, inget över det', crossOk(c), c ? `${c.w.toFixed(0)} x ${c.h.toFixed(0)} px` : 'inget kryss'); await shot('svanodla'); }

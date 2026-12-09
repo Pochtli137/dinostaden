@@ -46,6 +46,9 @@ function asPerson(f, name) {
   };
 }
 
+// m she walks from where she was put back after leaving a game before the talk begins by itself again
+const AGAIN_AWAY = 2.5;
+
 export class FarmTalk {
   constructor({ scene, camera, level, sound = null, log = () => {}, hero, setPhase, phase = null, saves = null, lift = null }) {
     this.camera = camera; this.log = log; this.heroFn = hero; this.setPhase = setPhase; this.phaseFn = phase || (() => 'play');
@@ -127,7 +130,13 @@ export class FarmTalk {
     else if (!this.promptEl.hidden) this.promptEl.hidden = true;
     // by her long enough without E or a tap: the talk begins anyway
     this.nearT = this.near ? this.nearT + dt : 0;
-    if (q && f && hero && !q.away && dist2(f.pos.x, f.pos.z, hero.pos.x, hero.pos.z) > q.r) q.away = true;
+    // (asked again after she left the game: "away" is she herself having walked from where she
+    // was put back, not Mormor's distance, which changes when Mormor walks)
+    if (q && hero && play && !q.away) {
+      q.t = (q.t || 0) + dt;
+      if (q.t > 0.5 && !q.at) q.at = { x: hero.pos.x, z: hero.pos.z };
+      if (q.at && dist2(q.at.x, q.at.z, hero.pos.x, hero.pos.z) > AGAIN_AWAY) q.away = true;
+    }
     if (this.near && q.away && this.nearT >= q.hold) this.interact('hold');
   }
 

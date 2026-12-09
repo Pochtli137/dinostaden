@@ -166,6 +166,7 @@ async function playPart(part, where, step) {
   } else check(P('plöjt och oplöjt har klart olika färg i bilden'), false, 'spelet säger inte var det är plöjt');
 
   // played to the end: steer at the mark, look again every 0.15 s
+  let lastN = null;
   let mid = false, t = 0, left0 = s.st ? s.st.left : null, stuck = 0, lastLeft = left0, rounds = 0;
   for (; t < 240; t += 0.15) {
     s = await see(where);
@@ -177,7 +178,9 @@ async function playPart(part, where, step) {
     if (s.st && s.st.phase === 'intro') rounds = rounds || 1;
     const a = s.scr.tractor, n = s.scr.next;
     if (!n) { await letGo(); await step(9); continue; }
-    if (PEK) await hold(n.x, n.y);
+    // (a finger put down anew at each new mark, as a child points: on the test page, stepped by
+    // hand, a finger that only slides is told to the page late)
+    if (PEK) { if (!lastN || Math.hypot(n.x - lastN.x, n.y - lastN.y) > 6) await lift(); lastN = n; await hold(n.x, n.y); }
     else {
       const k = new Set();
       if (n.x - a.x > 14) k.add('ArrowRight'); else if (n.x - a.x < -14) k.add('ArrowLeft');

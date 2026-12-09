@@ -73,7 +73,8 @@ if (DEL.includes('test')) {
   for (const spel of GAMES) {
     await page.goto(`${BASE}/tests/minispel.html?spel=${spel}&manuell=1&w=${W}&h=${H}&seed=1`);
     const ready = await page.waitForFunction(() => window.__mg && window.__mg.ready, null, { timeout: 60000 }).then(() => true).catch(() => false);
-    const step = (n) => g((n) => { window.__mg.step(n, 1 / 60); }, n);
+    // (the page before 2026-12-09 threw after the frames when a game has a field named state)
+    const step = (n) => g((n) => { try { window.__mg.step(n, 1 / 60); } catch { /* the frames have run */ } }, n);
     const st = () => g(() => { const r = window.__mg.runner, c = window.__mg.camera; return { run: r.state, left: !!r.left, result: r.result, hud: document.querySelectorAll('.mg').length, set: window.__mg.scene.children.filter((o) => /^minigame_/.test(o.name)).length, cam: r._cam ? Math.abs(c.fov - r._cam.fov) < 1e-6 && c.position.distanceTo(r._cam.pos) < 1e-6 : null }; });
     if (!ready) { check(`${spel}: startar på testsidan`, false, errors.slice(0, 2).join(' | ')); endErrors(spel); continue; }
     await page.waitForTimeout(300);

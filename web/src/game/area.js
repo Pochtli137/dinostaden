@@ -304,7 +304,7 @@ export function regionDrama() {
   // Kastellholmen's flag, wreck, guns and board (kastellholmen.js): before the side quests, which use them
   if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('kastell') !== '0') A.kastell = new Kastellholmen({ scene, nav: A.level.nav });
   // the brontosaurs that browse the trees (bronto.js): peaceful, not among W.dinos; ?bronto=0 without them
-  if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('bronto') !== '0') A.bronto = new Brontos({ scene, level: A.level, sound: W.sound, hero: () => W.hero });
+  if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('bronto') !== '0') A.bronto = new Brontos({ scene, camera, renderer, level: A.level, sound: W.sound, hero: () => W.hero });
   sideQuests();
 }
 

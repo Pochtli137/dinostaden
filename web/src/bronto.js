@@ -499,6 +499,17 @@ export class Brontos {
     this.ready = loadModel().then((g) => {
       if (this.gone) return;
       BRONTO.HERD.forEach((h, i) => { const b = new Bronto(g, h, i, ctx); this.group.add(b.model); this.list.push(b); });
+      // build their shader and send their textures now, right after the areas are swapped, and not in
+      // the frame the first of them comes within BRONTO.SHOW of the view out on the water
+      const r = c.renderer;
+      if (r && c.camera) {
+        try {
+          this.group.traverse((o) => { const m = o.material; if (m && r.initTexture) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) if (m[k]) r.initTexture(m[k]); });
+          // (update() sets each one's visibility again in the next frame)
+          this.list.forEach((q) => { q.model.visible = true; });
+          if (r.compileAsync) r.compileAsync(this.group, c.camera, c.scene).catch(() => {}); else r.compile(this.group, c.camera, c.scene);
+        } catch (e) { /* old three */ }
+      }
     }).catch((e) => console.warn('brontosaurierna', e));
   }
   update(dt, t, camera) { for (const b of this.list) b.update(dt, t, camera); }

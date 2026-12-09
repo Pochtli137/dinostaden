@@ -138,7 +138,7 @@ export async function boot() {
   // the swan lizard that comes up beside her out on the water (svanodla.js)
   W.svan = new Svan({ scene, camera, canvas, ferry: () => W.ferry, hero: () => W.hero, sound: W.sound, saves, log, params, setLine: setGoalLine });
   // the pterosaur that flies past the ferry (flygodla.js): after the swan lizard's stretch of the way
-  W.flyg = new Flyg({ scene, camera, ferry: () => W.ferry, hero: () => W.hero, svan: () => W.svan, sound: W.sound, log, params });
+  W.flyg = new Flyg({ scene, camera, renderer, ferry: () => W.ferry, hero: () => W.hero, svan: () => W.svan, sound: W.sound, log, params });
 
   // the bicycle outside Gamla Stans Cykel (bike.js); the game goes on without it if the model fails
   W.bike = new Bike({ scene, sound: W.sound, log, env: { area: () => A, hero: () => W.hero, phase: () => G.phase, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0) } });

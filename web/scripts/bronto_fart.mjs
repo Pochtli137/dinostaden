@@ -43,13 +43,13 @@ const read = () => g(() => { const s = window.__game.state(); return { p: window
 // ---- the crossing, in real time
 async function cross(to) {
   await g((to) => { window.__game.setInput(null); window.__game.auto(null); window.__game.realtime(); window.__game.ferry(to); }, to);
-  let on = false, flew = false;
+  let on = false, done = false, flew = false;
   for (let i = 0; i < 1500; i++) {
     await page.waitForTimeout(200);
     const s = await g(() => { const F = window.__dbg.ferry, r = window.__game.region(), f = window.__game.flygodla ? window.__game.flygodla() : null; return { id: r.id, phase: r.phase, s: F ? F.s : 0, L: F ? F.L : 0, fp: F ? F.phase : '', swapped: F ? F.swapped : false, fly: f ? f.state : null }; });
     if (s.fly === 'flying') flew = true;
-    if (!on && s.fp === 'sailing' && s.swapped && s.L && s.s >= 0.42 * s.L) { on = true; await g(() => window.__game.perf(true)); }
-    if (on && (s.fp !== 'sailing' || s.s >= 0.93 * s.L)) { const r = out(await read()); r.to = to; r.flew = flew; r.load = load(); res.ferry.push(r); console.log(`färjan till ${to}${flew ? ' (flygödlan flög)' : ''}: ${JSON.stringify(r)}`); on = null; }
+    if (!on && !done && s.fp === 'sailing' && s.swapped && s.L && s.s >= 0.42 * s.L) { on = true; await g(() => window.__game.perf(true)); }
+    if (on && (s.fp !== 'sailing' || s.s >= 0.93 * s.L)) { const r = out(await read()); r.to = to; r.flew = flew; r.load = load(); res.ferry.push(r); console.log(`färjan till ${to}${flew ? ' (flygödlan flög)' : ''}: ${JSON.stringify(r)}`); on = false; done = true; }
     if (s.id === to && s.phase === 'play') break;
   }
   await page.waitForTimeout(1500);

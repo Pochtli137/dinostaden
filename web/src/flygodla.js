@@ -167,7 +167,11 @@ export class Flyg {
     this.cancel();
     this.coming = !this.off;
     if (this.coming && this.c.sound && !this._sfx) this._sfx = loadMissionSfx(this.c.sound, undefined, 'manifest_bronto.json').catch(() => {});
-    if (this.coming && !this.fig && !this._loading) this._loading = FlygFigure.load().then((f) => { this.fig = f; this.group.add(f.root); }).catch((e) => { console.warn('flygödlan', e); this.coming = false; });
+    if (this.coming && !this.fig && !this._loading) this._loading = FlygFigure.load().then((f) => { this.fig = f; this.group.add(f.root);
+      // build its shader now, while it is still far from the view, and not in the frame it first shows
+      const c = this.c;
+      if (c.renderer && c.renderer.compile) { this.group.visible = true; try { c.renderer.compile(this.group, c.camera, c.scene); } catch (e) { /* old three */ } this.group.visible = this.state === 'flying'; }
+    }).catch((e) => { console.warn('flygödlan', e); this.coming = false; });
     return this.coming;
   }
 

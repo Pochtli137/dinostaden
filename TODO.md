@@ -1,5 +1,13 @@
 # TODO
 
+## Läge 2026-12-09 kväll, grenen `traktor-main` (inte pushad, inte ihopslagen, väntar på granskning)
+
+Kim 6/12: "traktorspelet funkar inte alls. gör det enkelt top down bara och att man tydligt ser vart man ska plöja" och "man måste kunna escapa ett minigame". Arbetet från arkivgrenen `worktree-agent-ae17639106742ebb4` (bas `feb20c3`) är överfört som diff och gjort klart här.
+
+**Gjort:** Plöjningen (`web/src/minigames/ploja.js`) är ombyggd: åkern rakt uppifrån över hela skärmen, traktorn kör dit man styr (pilar, WASD, finger), gul stubb blir mörk jord, en vit ring med röd kant visar nästa ruta, kanterna stoppar mjukt, en plöjd åker ger alltid minst en stjärna. Alla minispel går att lämna med Escape eller krysset uppe till vänster (`MinigameRunner.leave()`, `Hud.closeButton`): hon står där hon stod, inget räknas, och spelet börjar igen hos personen (gården, sidouppdragen, svanödlan, Kastellholmen). Före gjorde Escape ingenting i ett minispel. Se `docs/minispel.md` avsnitten Plöja och Lämna ett minispel.
+**Domare (mot `origin/main` `9fad95d` som före):** `ploja_spel.mjs` tangenter 16 av 37 till 41 av 41, fingrar 14 av 31 till 35 av 35; `minispel_lamna.mjs` 100 av 233 till 383 av 383 (mus) och 383 av 383 (finger); `gard_spel.mjs` Åkern ok före och efter (1 stjärna till 3), alla sju 2 av 7 före och efter (fastnar i ladan på väg till köket, inte Åkern); skyddsnätet 6 av 6 före och efter. Blad: `docs/ploja/`.
+**Overifierat / kvar:** ingen riktig iPad eller Safari; inget barn har spelat. Mormors inspelade fråga vid åkern talar fortfarande om fåror och linjal. `gard_spel.mjs` fastnar i ladan efter Mjölkningen redan på main (inte undersökt här). Flaggkuppen släpper hela äventyret när man lämnar första takten.
+
 ## Läge 2026-12-06 natt (gemensamt publikt arbetsrepo; agenternas grenar pausade i arkivet)
 
 **Git (Kim: "gör det till ett gemensamt arbetsrepo"):** `origin` = https://github.com/Pochtli137/dinostaden, grenen `main`, publikt, det är här arbetet sker. Fjärren `arkiv` = det privata `dinostaden-privat` med den gamla historiken (`arkiv-master` `a843ea7`) och de pausade grenarna i tabellen nedan. Se avsnittet Git i `CLAUDE.md`: inget ur arkivet pushas till `origin`, det förs över som diff mot `a843ea7`. `tools/publicera.sh` är borta; `tools/kontroll.sh` kör före push och på GitHub. Playwright är ett vanligt utvecklingsberoende (`web/package.json`), ingen sökväg till en hemkatalog. Molnkopians adress står i `web/.env.local` (gitignorerad), utan den sparar spelet bara lokalt.

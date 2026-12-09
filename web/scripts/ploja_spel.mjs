@@ -242,6 +242,7 @@ if (GARD) {
     }
     await step(10); await page.waitForTimeout(15);
   }
+  await step(5);   // (the camera is the game's own from its first frames on)
   const fill = await g(() => { const r = window.__dbg.farm.run; const st = r && r.game && r.game.state ? r.game.state() : null; return st && st.scr && st.scr.corners ? st.scr.corners : null; });
   const r = await playPart('gården', 'gard', step);
   check('gården: åkern fyller skärmen', !!fill && fill[0].x >= 0 && fill[0].y >= 0 && fill[1].x <= W && fill[1].y <= H && ((fill[1].x - fill[0].x) / W > 0.9 || (fill[1].y - fill[0].y) / H > 0.8), fill ? `åkern ${fill[0].x},${fill[0].y} till ${fill[1].x},${fill[1].y} av ${W} x ${H}` : 'spelet säger inte var åkern är på skärmen');

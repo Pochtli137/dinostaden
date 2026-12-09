@@ -75,7 +75,19 @@ Ombyggt 2026-12-06 (Kim: "traktorspelet funkar inte alls. gör det enkelt top do
 
 Poäng: bara tiden från första rörelsen. Tre stjärnor inom 45 s, två inom 80 s, annars en; en plöjd åker ger aldrig noll. Rattarna i `PLOJA` överst i filen (rutor, fart, hur nära rutans mitt plogen måste gå, stjärntiderna, färgerna, kamerans höjd). På gården (`full: false`) lyfts hela scenen 30 m (`PLOJA.LIFT`) och kameran klipper allt som ligger högre än 8 m över åkern, så inget av gårdens egna saker hamnar mellan kameran och åkern. Scenen hålls också utanför backarnas lyft (`terrSkip`, `terrain.js`): backarna böjde annars de platta skivorna olika mycket och drog isär bilden och fingrets träffpunkt. Den följer i stället kamerans lyft själv (`by`, mätt vid varje ritning), så bilden är den platta som spelet räknar med. `state()` säger var traktorn, markeringen och en plöjd och en oplöjd ruta är på skärmen (`scr`), för spelkontrollen.
 
-Spelkontrollen `web/scripts/ploja_spel.mjs` spelar det som ett barn, med tangenter eller fingrar (`PEK=1`), först på testsidan och sedan på gården i spelet: se filens huvud. Bildblad: `docs/ploja/`.
+Spelkontrollen `web/scripts/ploja_spel.mjs` spelar det som ett barn, med tangenter eller fingrar (`PEK=1`), först på testsidan och sedan på gården i spelet: se filens huvud.
+
+Mätt 2026-12-09 på grenen `traktor-main`, före är `origin/main` `9fad95d`:
+
+| Domare | Före | Efter |
+|---|---|---|
+| `ploja_spel.mjs`, tangenter 1280 x 720 | 16 av 37 | 41 av 41, inga sidfel |
+| `ploja_spel.mjs`, fingrar 1180 x 820 | 14 av 31 | 35 av 35, inga sidfel |
+| `gard_spel.mjs START=4 UPPDRAG=4`, tangenter och fingrar | ok gard_ploja, 1 stjärna | ok gard_ploja, 3 stjärnor |
+| `gard_spel.mjs`, alla sju med tangenter | 2 av 7 (fastnar i ladan på väg till köket, före Åkern) | 2 av 7 (samma ställe) |
+| `skyddsnat.mjs` | 6 av 6 | 6 av 6 |
+
+Det som var fel i det gamla spelet, ur domarens bilder (`docs/ploja/fore.jpg`): traktorn körde själv och gick bara att vrida, så den som styrde fel körde ut ur åkern och raden tog aldrig slut (testsidan med tangenter: inte klart efter 240 s); med fingrar gav en genomkörd åker 0 stjärnor, och uppdraget kräver en, så spelet började om; på gården låg kameran lågt bakom traktorn i en backe och hamnade under marken; ingenting visade vad som var plöjt eller var man skulle. Efter: `docs/ploja/efter_1280x720.jpg` och `docs/ploja/efter_1180x820.jpg` (start, mitt, klart på testsidan och på gården).
 
 ### Valla får (`valla.js`, hagen)
 
@@ -124,6 +136,10 @@ Vad som händer sedan avgör den som startade spelet:
 
 Domaren `web/scripts/minispel_lamna.mjs` startar vart och ett av minispelen i `src/minigames/`, lämnar med Escape, startar igen och lämnar med krysset (musklick, eller finger med `PEK=1`), på testsidan och i spelet (gårdens sex, varje sidouppdrags första minispel, svanödlan, Kastellholmens tre äventyr): se filens huvud.
 
+Mätt 2026-12-09 på `traktor-main`: 383 av 383 med Escape och musklick på krysset (1280 x 720) och 383 av 383 med Escape och finger på krysset (1180 x 820), inga sidfel. Före (`origin/main`): 100 av 233, och i alla 21 spelen står spelet kvar i läget `play` efter Escape, inte pausat. Krysset i tolv av spelen: `docs/ploja/kryss.jpg`.
+
+Inte provat: i ett sidouppdrag med flera minispel lämnas bara det första av domaren. Flaggkuppens första takt har smygandet som steget före, inte ett samtal, så där släpps hela äventyret när man lämnar.
+
 ### Gemensamt
 
 - Inga vapen: hjältinnan laddas utan pistolens delar (`loadHeroine`), och 15-åringen (`hero_girl15.glb`) används när den finns.
@@ -133,6 +149,7 @@ Domaren `web/scripts/minispel_lamna.mjs` startar vart och ett av minispelen i `s
 
 ## Overifierat
 
+- Plöjningen uppifrån och vägen ut ur minispelen (2026-12-09) är spelade av domare i Chrome med tangenter och syntetiska fingrar, inte av ett barn och inte på en riktig iPad. Mormors inspelade fråga vid åkern säger fortfarande "Kör traktorn längs fårorna. Rakt som en linjal, okej?" (`FARM_TALKS` och röstfilen), fast spelet nu är att plöja hela åkern.
 - Ingen människa har spelat dem; poängtrösklarna är satta efter två botar per spel, inte efter ett barn.
 - Riktig iPad och Safari är inte provade, bara syntetisk touch i Chrome. Ljudet i Safari (AudioContext efter första tryck) inte provat.
 - Inkopplingen i `main.js` finns inte: gården saknas. Stegtypen `minigame` är provad i Node med en låtsasrunner (spelas om vid 0 stjärnor, går vidare vid 2, utan `minigame()` räknas steget som klart).

@@ -143,5 +143,5 @@ Under varje överfart kommer en flygödla ner bakifrån, glider längs med färj
 - **Ljud:** `flygodla_call_1..2` (syntetiska, egna, CC0, `tools/audio/sfx/bronto_sfx.py`).
 - **Rattar:** `FLYGODLA`. `?flygodla=0` stänger av den.
 - **Bilder** (tittade på): `docs/bronto/flygodla_fran_dack.jpg`, 23 bilder med 1,5 s mellan från spelarens kamera på däck i verklig färjefart: i bild från sekund 6 till 32, 17 till 24 m bort under de två passagerna, 50 m i svängen. Rättat efter bilderna: den var för liten och för hög och skymdes av salongen (vägen räknas nu från där hon står och ligger tvärs om henne, storleken 1,45 till 1,9).
-- **Domare:** `farja_tur.mjs` en tur och retur: @FARJA@. Bildtid under överfarten (`bronto_fart.mjs`, från 0,42 till 0,93 av sträckan, ms på processorn p50 / p95 / max): till Skeppsholmen 3,4 / 4,5 / 19,6 före och 3,3 / 4,5 / 21,0 efter; till Gamla stan 3,0 / 4,0 / 14,7 före och 3,2 / 4,2 / 12,9 efter. En bildruta på 33,3 ms efter (till Skeppsholmen), ingen före.
+- **Domare:** `farja_tur.mjs` en tur och retur: errors []. Bildtid under överfarten (`bronto_fart.mjs`, från 0,42 till 0,93 av sträckan, ms på processorn p50 / p95 / max): till Skeppsholmen 3,4 / 4,5 / 19,6 före och 3,3 / 4,5 / 21,0 efter; till Gamla stan 3,0 / 4,0 / 14,7 före och 3,2 / 4,2 / 12,9 efter. En bildruta på 33,3 ms efter (till Skeppsholmen), ingen före.
 

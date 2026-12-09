@@ -140,11 +140,11 @@ Tre brontosaurier står vid träd och betar ur kronorna: halsen går upp, huvude
 
 | Domare | Före | Efter |
 |---|---|---|
-| Skyddsnätet | 6 av 6 | @SKYDD@ |
-| `gard_spel.mjs` | 2 av 7, FEL gard_baka steg 0: inte framme på 4 min | @GARD@ |
-| `kastell_spel.mjs` (ensam) | 44 av 44 | @KASTELL@ |
-| `farja_tur.mjs` (en tur och retur) | errors [] | @FARJA@ |
-| `kollision.mjs` `O=skepps` (ensam) | hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 (87 av 89) | @KOLL@ |
+| Skyddsnätet | 6 av 6 | 6 av 6 |
+| `gard_spel.mjs` | 2 av 7, FEL gard_baka steg 0: inte framme på 4 min | 2 av 7, FEL gard_baka steg 0: inte framme på 4 min (samma) |
+| `kastell_spel.mjs` (ensam) | 44 av 44 | 44 av 44 |
+| `farja_tur.mjs` (en tur och retur) | errors [] | errors [] |
+| `kollision.mjs` `O=skepps` (ensam) | hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 (87 av 89) | hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 (87 av 89) |
 
 `gard_spel` faller alltså redan på main (gard_baka), oberoende av brontosaurierna. De två mål som inte nås är samma före och efter (`vraket.vrak`, `larmet.salut`: ingen gångbar ruta inom 3 m). Kollisionsdomaren har en ny plats `bronto` (hon springer och går mot dess låda från åtta håll: genom 0, fast 0, darrar 0) och provet "bronto i vägen": hon stod 5,5 m framför den i 30 s, den väntade och gick 0,00 m, hon var i dess låda 0 mätningar av 120; när hon gått undan gick den 20 m på 30 s.
 

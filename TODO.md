@@ -1,5 +1,11 @@
 # TODO
 
+## Läge 2026-12-09 kväll, grenen `dinosaurier-main` (Kim 2026-12-06: "Lite brontosaurus som betar fridfullt från träden på Skeppsholmen. En flygande pterodactyl när man åker båt")
+
+**Gjort (på grenen, inte ihopslaget, inte pushat, inte deployat):** tre brontosaurier betar ur träden på Skeppsholmen (`web/src/bronto.js`, `docs/skeppsholmen.md`) och en flygödla flyger förbi färjan efter områdesbytet (`web/src/flygodla.js`, `docs/skargarden.md`). Beslutsraderna i `CLAUDE.md` omskrivna med datum 2026-12-06. Grenen utgår från `9fad95d`; main har gått vidare sedan dess (Storkyrkan, gatulivet), grenen är inte ombaserad.
+**Domare på grenen, före = `9fad95d`:** skyddsnätet 6 av 6 före och efter; `kastell_spel` 44 av 44 före och efter; `farja_tur` errors [] före och efter; `kollision` `O=skepps` hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 före och efter (samma två: `vraket.vrak`, `larmet.salut`), ny plats `bronto` utan fel; `gard_spel` 2 av 7 före och efter (gard_baka steg 0 kommer inte fram på 4 min, redan på main).
+**Overifierat / kvar:** inte provat på en riktig iPad (bildtiden är mätt på Mac: p50 4,3 till 4,4 ms före, 4,4 till 4,8 efter med en brontosaurie i bild). Ljuden är inte avlyssnade av en människa. En bildruta på 33 ms återstår under första överfarten till Skeppsholmen. Hals och svans ingår inte i brontosauriens kollisionslåda. `gard_baka` på main är inte undersökt. Bladen: `docs/bronto/`.
+
 ## Läge 2026-12-06 natt (gemensamt publikt arbetsrepo; agenternas grenar pausade i arkivet)
 
 **Git (Kim: "gör det till ett gemensamt arbetsrepo"):** `origin` = https://github.com/Pochtli137/dinostaden, grenen `main`, publikt, det är här arbetet sker. Fjärren `arkiv` = det privata `dinostaden-privat` med den gamla historiken (`arkiv-master` `a843ea7`) och de pausade grenarna i tabellen nedan. Se avsnittet Git i `CLAUDE.md`: inget ur arkivet pushas till `origin`, det förs över som diff mot `a843ea7`. `tools/publicera.sh` är borta; `tools/kontroll.sh` kör före push och på GitHub. Playwright är ett vanligt utvecklingsberoende (`web/package.json`), ingen sökväg till en hemkatalog. Molnkopians adress står i `web/.env.local` (gitignorerad), utan den sparar spelet bara lokalt.

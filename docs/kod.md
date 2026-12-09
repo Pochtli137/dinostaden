@@ -437,3 +437,20 @@ Geometrierna efter promenaden i Gamla stan 1 013 till 826, GPU-minnet före tite
 | `window.__game`, `window.__dbg` | `game/hooks.js` |
 
 Uppdragen: `missions.js` är motorn (`Missions`), `gamla_missions.js` Gamla stans fem och deras platser, `farm_missions.js` gårdens sju. Sidouppdragen: `sido/index.js` (hanteraren `A.side`, byggd i `area.js` `regionDrama`; när den äger bildrutan, ett samtal eller ett minispel, tar `update.js` en egen väg, och medan ett sidouppdrag pågår hålls dinosaurierna borta och kvällens uppdrag står still), se `docs/sidouppdrag.md`. Fyrarna: `beacons.js` (klassen och uppdragens ljud), `beacon_kinds.js` (sorterna), `beacon_parts.js` (material, geometri, partiklar).
+
+## Domare mot fryst kod (2026-12-10)
+
+Tre fel under 2026-12-09 kom ur hur domarna kördes, inte ur spelet: en agent sparade källfiler medan dess egen domare gick (testservern laddar om sidan, körningen kraschar eller dömer halv kod), varje agent körde sin egen baslinje av `main`, och en domare antog att färjan låg vid kajen.
+
+```
+cd web
+scripts/domare.sh cykel_pek env PEK=1 node scripts/cykel_spel.mjs
+EGEN=1 scripts/domare.sh skyddsnat node scripts/skyddsnat.mjs --url {URL}
+OM=1 SLOT_EXCLUSIVE=1 scripts/domare.sh kollision node scripts/kollision.mjs   # en körning till, sparas bredvid
+```
+
+- Skriptet startar en egen testserver på ledig port och ger adressen som `URL` och `{URL}`.
+- Det vägrar köra om något spårat under `web/` är ändrat, och kastar resultatet om koden ändrats när domaren är klar.
+- Resultatet sparas i huvudkatalogens `blender/cache/domare/<träd>/<namn>.<n>.log`, där trädet är hashen av `web/` i HEAD. En commit som bara rör dokument behåller resultaten, och en baslinje på `main` delas av alla worktrees: samma anrop skriver ut den sparade körningen i stället för att köra om.
+- En brusig domare körs flera gånger med `OM=1`; alla körningar ligger kvar bredvid varandra.
+- Arbetsordning: en agent kör de domare som rör ändringen, hela kedjan körs på det ihopslagna.

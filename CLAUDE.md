@@ -101,6 +101,8 @@ Ett gemensamt, publikt arbetsrepo: `origin` är https://github.com/Pochtli137/di
 - Kopiera också `web/.env.local` ur huvudkatalogen (molnkopians adress; utan den är molnet av och `profil.mjs` faller).
 - Headless-webbläsare går genom `web/scripts/slot.sh` (platser för flera agenter); mätningar av bildtid med `SLOT_EXCLUSIVE=1`.
 - Lokala servrar binds till 127.0.0.1, aldrig till nätet.
+- Domare körs mot committad kod genom `web/scripts/domare.sh <namn> <kommando>` (2026-12-10): skriptet vägrar ocommittad kod, kastar resultatet om koden ändras under körningen och sparar svaret per kodträd i huvudkatalogens `blender/cache/domare/`, så baslinjen på `main` körs en gång för alla. Committa först, döm sedan; ändra inget medan en domare går.
+- Committa ofta på din gren, minst efter varje steg som en domare godkänt. Hos dig: de domare som rör din ändring. Hela kedjan körs vid ihopslagningen.
 - Ett avslutat steg uppdaterar `TODO.md`:s läge i samma commit.
 - Svenska med å ä ö i dokumenten, engelska i koden och dess kommentarer.
 

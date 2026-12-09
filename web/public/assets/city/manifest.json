@@ -4713,75 +4713,76 @@
   {
    "id": "t-1_-2",
    "glb": "tiles/t-1_-2.glb",
-   "glb_bytes": 803640,
-   "raw_glb_bytes": 3303936,
+   "glb_bytes": 1892932,
+   "raw_glb_bytes": 6370360,
    "lm": {
     "t-1_-2_k0": {
      "mesh": "t-1_-2_k0",
      "lighting": "sol",
      "variant": null,
      "file": "lm/t-1_-2/t-1_-2_k0.webp",
-     "scale": 1.82129,
+     "scale": 1.8291,
      "size": [
       560,
       560
      ],
-     "bytes": 95712,
-     "mean_rel_err": 0.0532,
-     "clipped": 0.0007
+     "bytes": 95664,
+     "mean_rel_err": 0.0534,
+     "clipped": 0.00068
     },
     "t-1_-2_lm_storkyrkan": {
      "mesh": "t-1_-2_lm_storkyrkan",
      "lighting": "sol",
      "variant": null,
      "file": "lm/t-1_-2/t-1_-2_lm_storkyrkan.webp",
-     "scale": 1.8291,
+     "scale": 1.83691,
      "size": [
-      336,
-      336
+      352,
+      352
      ],
-     "bytes": 28852,
-     "mean_rel_err": 0.0365,
-     "clipped": 0.00072
+     "bytes": 32978,
+     "mean_rel_err": 0.0378,
+     "clipped": 0.00078
     },
     "t-1_-2_ground": {
      "mesh": "t-1_-2_ground",
      "lighting": "sol",
      "variant": null,
      "file": "lm/t-1_-2/t-1_-2_ground.webp",
-     "scale": 1.41602,
+     "scale": 1.41895,
      "size": [
       480,
       480
      ],
-     "bytes": 22164,
-     "mean_rel_err": 0.0207,
-     "clipped": 0.00093
+     "bytes": 22522,
+     "mean_rel_err": 0.0208,
+     "clipped": 0.00076
     },
     "t-1_-2_interiors": {
      "mesh": "t-1_-2_interiors",
      "lighting": "sol",
      "variant": null,
      "file": "lm/t-1_-2/t-1_-2_interiors.webp",
-     "scale": 1.9023,
+     "scale": 1.87604,
      "size": [
       224,
       224
      ],
-     "bytes": 3616,
-     "mean_rel_err": 0.0292,
+     "bytes": 3594,
+     "mean_rel_err": 0.0299,
      "clipped": 0.00084
     }
    },
-   "lm_bytes": 150344,
-   "triangles": 52795,
-   "drawcalls": 38,
+   "lm_bytes": 154758,
+   "triangles": 99913,
+   "drawcalls": 53,
    "interiors": [
-    "slottsboden"
+    "slottsboden",
+    "storkyrkan"
    ],
    "photo": false,
-   "build_seconds": 13.7,
-   "post_seconds": 1.6,
+   "build_seconds": 14.5,
+   "post_seconds": 0.9,
    "photo_atlas": null,
    "facades": {
     "masses": 1,
@@ -13016,9 +13017,9 @@
  ],
  "totals": {
   "tiles": 112,
-  "glb_bytes": 114576140,
-  "lm_bytes": 21367160,
-  "triangles": 7506231,
+  "glb_bytes": 115665432,
+  "lm_bytes": 21371574,
+  "triangles": 7553349,
   "photo_atlas_bytes": 6330674,
   "tiles_with_photo": 34
  },

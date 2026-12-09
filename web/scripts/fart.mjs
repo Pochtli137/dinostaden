@@ -52,6 +52,8 @@ const GAMLA = [
   ['skeppsbron', 295, -60, 80],          // vid kajen mot Skeppsholmen, vattnet och spegeln i bild
   ['munkbroleden', -196, 150, 170],      // mitt på Munkbroleden, längs tunnelbanestationens mur (2026-12-01)
   ['slussen', 160, 378, 200],            // på Vattentorget nedanför trapporna, bassängen och Slussbron i bild (2026-12-05)
+  ['trangsund', -57.8, -71.8, 75],       // on Trångsund outside Storkyrkan's door (2026-12-06, docs/storkyrkan.md)
+  ['storkyrkan', -37.1, -81.8, 75],      // in the church's centre aisle, looking at the choir
 ];
 const GARD = ['gard', 992, -22, 270];
 // Kastellholmen (2026-12-01): the terrace south-west of Kastellet looking at it, the west quay looking at the wreck

@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, liftBounds } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, liftBounds, setFlatZone } from './terrain.js';
 
 export { THREE };   // for test pages that must share this three.js instance (web/tests/level.html)
 
@@ -502,6 +502,8 @@ export class CityLevel extends Level {
     // (an area without terrain.json is flat: loadTerrain resets the last area's)
     this.terrain = new URLSearchParams(location.search).get('backar') === '0' ? (resetTerrain(), null) : await loadTerrain(BASE);
     this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
+    // a room with a level floor of its own (Storkyrkan: the ground model slopes 3 m under it)
+    if (this.terrain) { const fl = (this.data.interiors || []).find((it) => it.flat); setFlatZone(fl ? fl.flat : null); }
     this._initInteriors(this.data.interiors || []);
     const nv = this.data.nav;
     const full = await loadFullMask(BASE + (nv.png || 'nav.png'), nv.w, nv.h);
@@ -774,7 +776,8 @@ export class CityLevel extends Level {
       for (const o of meshes) this._prepareMesh(t, o);
       // the rooms' ceilings (level.js buildCeilings), shown and hidden with the rooms
       if (t.interiorIds.size && t.intNodes.length) {
-        const ceil = buildCeilings((this.interiors || []).filter((it) => t.interiorIds.has(it.id)), plasterMap(root));
+        // (a room with vaults of its own in the tile, Storkyrkan, gets no flat ceiling)
+        const ceil = buildCeilings((this.interiors || []).filter((it) => t.interiorIds.has(it.id) && !it.vaults), plasterMap(root));
         if (ceil) {
           root.add(ceil);
           ceil.updateMatrixWorld(true);
@@ -864,8 +867,10 @@ export class CityLevel extends Level {
     o.castShadow = false;
     o.receiveShadow = false;
     o.matrixAutoUpdate = false;
-    let lmEntries = null, vcScale = 1, node = null;
+    let lmEntries = null, vcScale = 1, node = null, flat = false;
     for (let p = o; p; p = p.parent) {
+      // the church room stands on a level floor of its own (terrain.js setFlatZone) and is drawn as baked, unlit
+      if (/kyrka_int_props$/.test(p.name || '')) flat = true;
       if (p.userData && p.userData.lm && !lmEntries) {
         try { lmEntries = typeof p.userData.lm === 'string' ? JSON.parse(p.userData.lm) : p.userData.lm; } catch { lmEntries = null; }
       }
@@ -873,7 +878,7 @@ export class CityLevel extends Level {
       if (!node && p.name) node = p.name;
     }
     const base = (n) => (n || '').replace(/\.\d+$/, '');
-    const props = /int_props$/.test(node || '');
+    const props = flat || /int_props$/.test(node || '');
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     // One converted material per glTF material and lightmap set in the tile,
     // not one per mesh: 2 837 materials for 3 357 meshes made three switch
@@ -882,23 +887,26 @@ export class CityLevel extends Level {
     const cache = t._matCache || (t._matCache = new Map());
     const lmKey = lmEntries ? JSON.stringify(lmEntries) : '';
     const out = mats.map((m0) => {
-      const key = m0.uuid + '|' + (props ? 'p' + vcScale : '') + '|' + lmKey;
+      const key = m0.uuid + '|' + (props ? 'p' + vcScale : '') + (flat ? 'f' : '') + '|' + lmKey;
       let m = cache.get(key);
-      if (!m) { m = this._convertMat(t, m0, props, lmEntries, vcScale, base); cache.set(key, m); }
+      if (!m) { m = this._convertMat(t, m0, props, lmEntries, vcScale, base, flat); cache.set(key, m); }
       return m;
     });
     o.material = Array.isArray(o.material) ? out : out[0];
     for (const m of out) m.tileFade = t.fadeU;
   }
 
-  _convertMat(t, m0, props, lmEntries, vcScale, base) {
+  _convertMat(t, m0, props, lmEntries, vcScale, base, flat = false) {
     {
       const bn = base(m0.name);
       let m = m0;
       if (props && bn !== 'glass') {
-        m = new THREE.MeshBasicMaterial({ name: m0.name, map: m0.map || null, vertexColors: bn !== 'int_lamp', side: THREE.DoubleSide });
-        if (bn === 'int_lamp') m.color.setRGB(1.7, 1.3, 0.85); else m.color.setScalar(vcScale);
-        m.userData.nearFade = true;   // the lampshades near the camera (addDitherHole)
+        // int_window: the church's windows from inside, daylight behind clear glass, drawn as light
+        const glow = bn === 'int_lamp' || bn === 'int_window' || bn === 'int_rose';
+        m = new THREE.MeshBasicMaterial({ name: m0.name, map: m0.map || null, vertexColors: !glow, side: THREE.DoubleSide });
+        if (bn === 'int_lamp') m.color.setRGB(1.7, 1.3, 0.85); else if (bn === 'int_window') m.color.setRGB(1.5, 1.55, 1.6); else if (bn === 'int_rose') m.color.setRGB(0.5, 0.42, 1.5); else m.color.setScalar(vcScale);
+        if (flat) m.userData.terrFlat = true;   // before addDitherHole: terrainize reads it at compile
+        m.userData.nearFade = !flat;   // the lampshades near the camera (addDitherHole); not the church's pillars
         addDitherHole(m);
         return m;
       }

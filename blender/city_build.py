@@ -592,6 +592,14 @@ def main():
         final.append(q)
     # interiors of the tile
     io = dict(stats={})
+    kyrka = [it for it in LV['interiors'] if it.get('kind') == 'church']      # Storkyrkan: its own model, not a shop room
+    LV['interiors'] = [it for it in LV['interiors'] if it.get('kind') != 'church']
+    ky_lights = []
+    if kyrka:
+        import storkyrkan_inne as SKI
+        ko, ky_lights, ky_stats = SKI.build(LS, f'{tid}_kyrka_int_props')
+        final.append(ko)
+        log('church room', ky_stats)
     if LV['interiors']:
         io = INT.build(LV, LS.export_mat, LS.SPEC)
         for k in ('interiors', 'props', 'caps'):
@@ -608,7 +616,7 @@ def main():
 
     def tier_of(o):
         n = o.name[len(tid) + 1:]
-        if n.startswith(('hi', 'ground_hi', 'int_caps', 'int_props', 'quay')):
+        if n.startswith(('hi', 'ground_hi', 'int_caps', 'int_props', 'quay')) or n.endswith('int_props'):
             return 'hi'
         if n.startswith(('mid', 'ground_mid')):
             return 'mid'
@@ -668,9 +676,9 @@ def main():
         # furniture: light into the vertex colours, then scaled into [0, 1] for gltfpack
         for o in final:
             o.hide_render = o.get('variant') not in (None, 'puts') or o.name.endswith('int_caps')
-        props = next((o for o in final if o.name.endswith('int_props')), None)
-        if props is not None:
-            stats['vertex_int_props'] = LS.bake_vertex(props, max(128, args['samples'] // 2))
+        for props in [o for o in final if o.name.endswith('int_props')]:
+            key = 'vertex_int_props' if props.name == f'{tid}_int_props' else 'vertex_' + props.name[len(tid) + 1:]
+            stats[key] = LS.bake_vertex(props, max(128, args['samples'] // 2))
         for o in final:
             o.hide_render = False
         for m in LS.XM.values():
@@ -712,7 +720,7 @@ def main():
         tri[o.name] = len(o.data.loop_triangles)
         calls[o.name] = len({p.material_index for p in o.data.polygons})
     info = dict(tile=tid, built=time.strftime('%Y-%m-%d %H:%M'), seconds=round(time.time() - t_start, 1),
-                houses=len(tile['buildings']), masses=len(masses), interiors=[it['id'] for it in LV['interiors']],
+                houses=len(tile['buildings']), masses=len(masses), interiors=[it['id'] for it in LV['interiors'] + kyrka],
                 photo=bool(photo_oids), photo_houses=sorted(photo_oids), meshes=sorted(tri), triangles=tri, drawcalls=calls,
                 plan=plan, lightmaps={k: v for k, v in lms.items() if v}, stats=stats, interior_stats=io.get('stats', {}),
                 samples=args['samples'], density=args['density'], signs=CSG.report(), entrances_dropped=STATS_DOORS,

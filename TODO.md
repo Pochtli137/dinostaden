@@ -1,5 +1,18 @@
 # TODO
 
+## Läge 2026-12-09 kväll (gatulivet och Storkyrkan ihopslagna i main och pushade, inte deployade)
+
+**Gjort:** `gatuliv-main` (7db393b) och `storkyrkan-main` (8e0f3fb) ligger i `main`. På det ihopslagna: skyddsnätet 6 av 6 (kedja 234 steg, genomspel 5 av 5, profil 26 av 26, sido 115 av 115, smoke 16 av 16, vyer 5 av 5), `dorrar.mjs` 101 av 101. Detaljerna står i de två avsnitten närmast under.
+**Nästa steg:** `traktor-main`, `fordon-main` och `dinosaurier-main` när agenterna rapporterar, en i taget. Sedan domarprocessen före andra vågen: en delad baslinje per commit på main, smal domare hos agenten och hel kedja bara vid ihopslagning, och en mätning av om kollisionsdomaren måste köras ensam.
+**Overifierat:** ingen har sett det dubbla folket i bild; bildtiden med dubbelt folk (3 till 5 ms mer, strypt Mac under last) och inne i kyrkan (delen `t-1_-2` 52 795 till 99 913 trianglar) är inte mätt på iPad; portalen sticker 0,45 m ut i Trångsund utan fotavtryck; kollisionsdomaren ger 5, 8 och 12 för hjälten genom saker på samma kod och skiljer inte en gren från main; Mogges-felet (null i sido, en gång under last) är inte utrett. Inredningen i kyrkan är grova volymer, svagast Sankt Göran.
+
+## Läge 2026-12-09 (Storkyrkan inifrån, grenen `storkyrkan-main`, inte pushad, inte ihopslagen, inte deployad)
+"Man kommer inte in i storkyrkan" (2026-12-06): kyrkan hade aldrig något rum. Allt står i `docs/storkyrkan.md`.
+**Gjort:** dörr i tornets västfasad mot Trångsund (OSM-nod 1763582126, `entrance=main`) i en hög stenportal, vapenhus och ett kyrkorum på 48,5 gånger 32,6 m: fem skepp, 25 tegelpelare, valv, bänkar med mittgång, predikstol, kungastolar, silveraltare, Sankt Göran och draken, Vädersolstavlan, orgelläktare. Plant golv genom `setFlatZone` i `terrain.js`. Kedjan `tools/slice/storkyrkan_bygg.sh`. Rättningsvarv 9/12: smala veckade draperier, Sankt Göran ombyggd, portalen.
+**Domare (main före, grenen efter):** `dorrar.mjs` 100 av 100, sedan 101 av 101; skyddsnätet 6 av 6 och 6 av 6 (grenens första körning 5 av 6, sido föll hos Mogges vid last 34, omkörd 6 av 6); `kollision.mjs` ensam: main hjälten genom saker 8, fast 0, darrar 5; grenen två körningar 12 / 0 / 1 och 5 / 1 / 2, inga fall i kyrkan. Skillnaderna ligger inom bruset mellan körningar. Jämförelsebladen `docs/storkyrkan/jamforelse_1.jpg` och `_2.jpg`.
+**Nästa steg:** någon annan än agenten tittar på bladen och går in i kyrkan i spelet. Efter ihopslagning i main: kör `tools/slice/storkyrkan_bygg.sh` där planen i `blender/cache` saknar rummet, och baka om `things.json` och `pvs/` om andra grenar byggt om delar.
+**Overifierat:** ingen iPad eller Safari och ingen som spelat; dinosaurier och gömställen inne i kyrkan är inte spelade; kameran är bara sedd i stillbilder; bildtiden inte ommätt efter rättningsvarvet; alla höjder, portalens mått, Vädersolstavlans och dopfuntens plats är gissade; ingången saknar verklighetens trappa; Mogges-felet i skyddsnätets första körning är inte utrett.
+
 ## Läge 2026-12-09 (gatulivet: dubbelt så mycket folk och hälften fler dinosaurier i Gamla stan; grenen `gatuliv-main`, inte ihopslagen, inte deployat)
 
 Kim 2026-12-06: "ungefär dubbelt så mycket folk på gator och torg. och 50% fler dinosar." Segwaypolisen ströks av Kim samma kväll ("strunt i segwaypolisen") och finns inte i grenen.

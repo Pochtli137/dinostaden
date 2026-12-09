@@ -43,6 +43,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/ferry.js`, `game/ferryflow.js`, `svanodla.js` | Djurgårdsfärjan, gången på däck och svanödlan som matas med tårta (`docs/skargarden.md`) |
 | `tools/slice/tunnelbanan.py`, `blender/landmarks/tunnelbanan.py` | Tunnelbanestationen Gamla stan (stängd) och Munkbroleden: taket som var ett hus, kedjan i `tools/slice/tunnelbanan_bygg.sh` (`docs/tunnelbanan.md`) |
 | `tools/slice/munkbro_slussen.py`, `blender/landmarks/munkbro_slussen.py` | Munkbroleden, Centralbrons viadukt och Slussen ur färsk OSM: markeringar, möbler, bassängen, Slussbron; kedjan i `tools/slice/munkbro_slussen_bygg.sh` (`docs/munkbroleden-slussen.md`) |
+| `tools/slice/storkyrkan.py`, `blender/landmarks/storkyrkan_inne.py` | Storkyrkan inifrån: dörren på Trångsund, kyrkorummet med pelare, valv och inredning, det plana golvet (`terrain.js` `setFlatZone`); kedjan i `tools/slice/storkyrkan_bygg.sh` (`docs/storkyrkan.md`) |
 | `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
 | `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |

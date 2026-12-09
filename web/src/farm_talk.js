@@ -100,8 +100,10 @@ export class FarmTalk {
   // for E or a tap, and begins by itself only once she has walked away and come back
   want(M, who, fn, { inside = null, r = 3.2, hold = 6, again = false } = {}) {
     const q = this.req;
-    if (q && !q.done && q.M === M && q.i === M.i && q.si === M.si) return;   // (a talk that is done is asked anew: she left the game it led to)
-    this.req = { M, who, fn, i: M.i, si: M.si, done: false, inside, r, hold, away: !again };
+    // (again counts the times she has left the game this talk leads to: each time the talk is asked anew)
+    const n = +again || 0;
+    if (q && q.M === M && q.i === M.i && q.si === M.si && q.n === n) return;
+    this.req = { M, who, fn, i: M.i, si: M.si, done: false, inside, r, hold, n, away: !n };
     this.nearT = 0;
   }
   _live() {

@@ -520,7 +520,7 @@ export class Missions {
           this.mg = null;
           this.log({ type: 'mission', name: 'minigame_left', game: s.game });
           const prev = this.mission.steps[this.si - 1];
-          if (prev && prev.type === 'talk') { this.flags.leftGame = true; this._startStep(this.si - 1); }
+          if (prev && prev.type === 'talk') { this.flags.leftGame = (this.flags.leftGame || 0) + 1; this._startStep(this.si - 1); }
           else this.leftGame = s.game;
           return false;
         }

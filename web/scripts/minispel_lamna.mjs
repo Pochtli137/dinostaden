@@ -164,9 +164,11 @@ if (DEL.includes('gard')) {
       if (f.run) break;
       if (how === 'Escape') {
         // she stands where she stood: the talk does not begin again by itself (ten seconds)
+        await g(() => window.__game.events());
         await step(600);
         const w = await farm();
-        check(`gården ${spel}: samtalet börjar inte om av sig självt medan hon står kvar`, !w.talk && !w.run && w.step === 0, `samtal ${w.talk}, minispel ${w.run}`);
+        const why = await g(() => { const e = window.__game.events().filter((e) => e.type === 'farm' && e.name === 'talk').map((e) => `${e.how} efter ${e.after} s`), q = window.__dbg.farm.talker.req; return e.join(', ') + (q ? ` (borta ${!!q.away}, hon har gått ${q.at ? Math.hypot(window.__dbg.hero.pos.x - q.at.x, window.__dbg.hero.pos.z - q.at.z).toFixed(1) : '?'} m)` : ''); });
+        check(`gården ${spel}: samtalet börjar inte om av sig självt medan hon står kvar`, !w.talk && !w.run && w.step === 0, `samtal ${w.talk}, minispel ${w.run}${w.talk ? ', började: ' + why : ''}`);
       }
     }
     const f = await farm();

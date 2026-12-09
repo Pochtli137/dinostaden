@@ -230,7 +230,7 @@ function talkStep(id, line, at, opts = {}) {
     start(M) { M.flags.talked = false; },
     tick(M) {
       const T = farmOf(M) && farmOf(M).talker;
-      if (T && M.st >= GARD.TITLE_S) T.want(M, 'mormor', FARM_TALKS[id], { inside: opts.inside || null, r: GARD.MEET_R, hold: GARD.ASK_HOLD, again: !!M.flags.leftGame });
+      if (T && M.st >= GARD.TITLE_S) T.want(M, 'mormor', FARM_TALKS[id], { inside: opts.inside || null, r: GARD.MEET_R, hold: GARD.ASK_HOLD, again: M.flags.leftGame || 0 });
     },
     // without a talker (no farm hooks) the old meeting: near her
     until: (M) => !!M.flags.talked || (!(farmOf(M) && farmOf(M).talker) && !!M.hero && dist2(M.hero.pos.x, M.hero.pos.z, at(M.P).x, at(M.P).z) < GARD.MEET_R),

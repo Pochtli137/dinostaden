@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-09 natt (deploy 8: gatulivet, Storkyrkan, plöjningen, Escape och ElevenLabs-rösterna är live)
+
+**Deploy 8** (`68620f9`) till https://dinostaden.vercel.app på Kims "pusha och deploya det vi har" (2 585 filer, 453 MB; två deployer, den andra med Mormors rättade fråga vid åkern). Mot produktionen: smoke 16 av 16 (36 personer på gatan), `dorrar.mjs` 101 av 101, `gard_spel.mjs START=4 UPPDRAG=4` ok gard_ploja med tangenter och med fingrar, röstmanifestet är ElevenLabs med 345 repliker och 28 stickprovade filer plus Mormors nya svarar. `ploja_spel.mjs` och `minispel_lamna.mjs` går inte mot produktionen: de börjar på `/tests/minispel.html`, som inte deployas.
+**Inte med:** `dinosaurier-main` (62283df, rapporterad, inte ihopslagen; kör också `farja_dack.mjs`) och `fordon-main` (agenten kör sina domare, ingen rapport).
+**Nästa steg:** Kim lyssnar på rösterna (http://127.0.0.1:5173/tests/roster.html med `npm run dev`, eller i spelet) och säger vilka som ska bytas (`--only Namn`); dinosaurierna och fordonen in i main en i taget; domarprocessen (delad baslinje per commit, smal domare hos agenten, mät om kollisionsdomaren måste gå ensam); sedan andra vågen (ljusprov, figurprov, hushöjder).
+**Overifierat:** ingen människa har lyssnat på rösterna; ElevenLabs villkor för ljudfiler i ett publikt MIT-repo är inte lästa (filerna är pushade på Kims ord); två 404 i konsolen under gårdens uppdrag i produktionen, inte utredda; ingen iPad. Resten står i avsnitten under.
+
 ## Läge 2026-12-09 sent (rösterna omgjorda med ElevenLabs; väntar på att Kim lyssnar; inte deployat)
 
 Kim 2026-12-09: "gör om alla röster med våra nya elevenlabsnyckel. använd rätt röster för rätt karaktär."

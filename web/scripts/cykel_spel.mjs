@@ -514,7 +514,9 @@ for (const [street, label] of [['Lilla Nygatan', 'på öppen gata'], ['Kåkbrink
 }
 s = await snap();
 if (s.bike.riding) { await G(() => window.__game.bikeAct()); await step(40); }
-// the ferry's gangway
+// the ferry's gangway (the ferry runs to a timetable since 2026-12-06: wait until she lies at this quay)
+const lies = () => G(() => { const F = window.__dbg.ferry; return !F || (F.at === F.here && (F.phase === 'docked' || F.phase === 'boarding')); });
+for (let i = 0; i < 120 && !(await lies()); i++) await step(120);
 const fer = await G(() => { const G = window.__game, F = window.__dbg.ferry, gw = F && F.gangway(); if (!gw) return null;
   const x = gw.x - gw.p.nx * 16, z = gw.z - gw.p.nz * 16, hd = (Math.atan2(gw.p.nx, -gw.p.nz) * 180 / Math.PI + 360) % 360;
   G.teleport(x, z, hd); return { x, z, hd, gx: gw.x, gz: gw.z }; });

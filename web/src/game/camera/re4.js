@@ -417,9 +417,12 @@ export function updateCameraRE4(dt, snap) {
   // run and with a dinosaur on her heels.
   const run = clamp(W.hero.speed / 7.5, 0, 1) * (1 - ak) * (1 - inW);
   const threat = R.threatK * (1 - ak) * (1 - inW);
-  const sideW = lerp(RE.side, RE.aimSide, ak);
-  const upW = lerp(RE.up, RE.aimUp, ak);
-  const wantBoom = lerp(lerp(RE.boom, RE.inBoom, inW), RE.aimBoom, ak) + RE.runBoom * run + RE.threatBoom * threat;
+  // (rc: on the motorcycle and in the car the rig stands further back and higher, so the whole
+  // vehicle and the street ahead are in the picture: vehicles.js CAM, set in update.js)
+  const rc = G.rideCam;
+  const sideW = rc && rc.side != null ? rc.side : lerp(RE.side, RE.aimSide, ak);
+  const upW = lerp(RE.up, RE.aimUp, ak) + (rc ? rc.up : 0);
+  const wantBoom = lerp(lerp(RE.boom, RE.inBoom, inW), RE.aimBoom, ak) + RE.runBoom * run + RE.threatBoom * threat + (rc ? rc.boom : 0);
   // view pitch, positive looks down
   const viewDown = clamp(lerp(lerp(RE.down, RE.inDown, inW), RE.aimDown, ak) + RE.threatDown * threat - R.lookPitch - R.tall, -60 * DEG, 60 * DEG);
   // The rig turns with the view about the shoulder, so looking up lowers

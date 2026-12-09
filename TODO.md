@@ -59,6 +59,22 @@ Kim 6/12: "traktorspelet funkar inte alls. gör det enkelt top down bara och att
 **Gjort (på grenen, inte ihopslaget, inte pushat, inte deployat):** tre brontosaurier betar ur träden på Skeppsholmen (`web/src/bronto.js`, `docs/skeppsholmen.md`) och en flygödla flyger förbi färjan efter områdesbytet (`web/src/flygodla.js`, `docs/skargarden.md`). Beslutsraderna i `CLAUDE.md` omskrivna med datum 2026-12-06. Grenen utgår från `9fad95d`; main har gått vidare sedan dess (Storkyrkan, gatulivet), grenen är inte ombaserad.
 **Domare på grenen, före = `9fad95d`:** skyddsnätet 6 av 6 före och efter; `kastell_spel` 44 av 44 före och efter; `farja_tur` errors [] före och efter; `kollision` `O=skepps` hjälten genom saker 0, fast 0, darrar 0, mål som inte nås 2 före och efter (samma två: `vraket.vrak`, `larmet.salut`), ny plats `bronto` utan fel; `gard_spel` 2 av 7 före och efter (gard_baka steg 0 kommer inte fram på 4 min, redan på main).
 **Overifierat / kvar:** inte provat på en riktig iPad (bildtiden är mätt på Mac: p50 4,3 till 4,4 ms före, 4,4 till 4,8 efter med en brontosaurie i bild). Ljuden är inte avlyssnade av en människa. En bildruta på 33 ms återstår under första överfarten till Skeppsholmen. Hals och svans ingår inte i brontosauriens kollisionslåda. `gard_baka` på main är inte undersökt. Bladen: `docs/bronto/`.
+## Läge 2026-12-09 kväll (grenen `fordon-main`: motorcykeln på Mynttorget och bilen på Slussplan, inte ihopslagen)
+
+Kim 2026-12-06: "lägg in att man ska kunna hämta en motorcykel vid mynttorget och en bil vid slusstorget. dom ska gå snabbt." Allt står i `docs/fordon.md` (valen, rattarna, domarnas siffror ordagrant, listan över det som inte är prövat).
+
+**Gjort:** `web/src/vehicles.js` (`MOTO`, `CAR`, `Motorcycle`, `Car`, `Garage`) ovanpå klassen i `web/src/bike.js`, modeller ur `blender/fordon.py`, ljud ur `tools/audio/sfx/fordon_sfx.py` (egen syntes), domaren `web/scripts/fordon_spel.mjs`, gångarterna `motorcykel` och `bil` i `kollision.mjs`, `FORDON=moto|car` i `fart.mjs`. Farter på samma raka: cykeln 10,26 m/s, motorcykeln 16,1, bilen 14,07. Bilen står på Slussplan ("Slusstorget" finns inte). Ingen körs på; bilen kör inte in i gränder under 3,3 m gångbar bredd och hon kan alltid kliva ur. Medan hon kör motorcykeln eller bilen laddas staden framåt och tas fram tre gånger så fort (`city.js` `setLead`, `LEAD_REVEAL`).
+
+**Domarna** (från main `9fad95d`, delad maskin): skyddsnätet 6 av 6 före och efter (efter på slutlig kod); cykeln med tangenter 31 av 31 före och efter; motorcykeln 35 av 35 med tangenter och med fingrar; bilen 38 av 38 med fingrar och 38 av 38 med tangenter före de sista ändringarna, 35 av 38 med tangenter i en störd körning därefter; kollisionsdomaren 11/1/0/1 och 10/1/1/1 före, 8/0/2/1 och 12/0/1/1 efter (genom saker/fast/darrar/instängd; den sista på slutlig kod, spridningen mellan körningar är lika stor som skillnaden).
+
+**Overifierat, i den här ordningen:**
+1. Slutlig kod har bara gått genom skyddsnätet och kollisionsdomaren. Inte kört på den: bilen båda sätten, cykeln med tangenter, fordonens gångarter i kollisionsdomaren, `fart.mjs` med laddningen framåt.
+2. Cykeln med fingrar: 23 till 31 av 31 på grenen, 31 av 31 två gånger på main. Hon fastnar till fots vid krukan utanför The Hairy Pig. Inte utrett om grenen gör det vanligare.
+3. Bildtiden med tre gånger så snabb framtagning är inte mätt; strömningen i 16 m/s är bara prövad i tolv stickprov.
+4. Ingen har lyssnat på ljuden. Ingen iPad, ingen Safari, inget barn.
+5. Ingenting är kört mot main efter `9fad95d` (dubbelt så mycket folk kan ändra hur ofta bilen väntar på fotgängare).
+
+**Nästa steg:** slå ihop med main, kör `fordon_spel.mjs` (`FORDON=moto|bil`, med och utan `PEK=1`), `cykel_spel.mjs` båda sätten, skyddsnätet och kollisionsdomaren där; utred punkt 2; pröva på en riktig iPad. Testservern laddar om sidan när en källfil sparas: ändra inget medan en domare går.
 
 ## Läge 2026-12-06 natt (gemensamt publikt arbetsrepo; agenternas grenar pausade i arkivet)
 

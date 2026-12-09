@@ -42,7 +42,7 @@ function sondInPage(O) {
     for (const d of D.dinos || []) { add(d.model); add(d.group); add(d.root); }
     const f = D.farm; if (f) for (const a of f.animals || []) add(a.fig && a.fig.root);
     const sd = GAME.sido && GAME.sido(); if (sd && sd.npcs) for (const n of sd.npcs.values()) add(n.model);
-    const b = GAME.cykeln && GAME.cykeln(); if (b && (b.riding || K.skipOwn)) {   // (skipOwn: a script that moves her bicycle about by hand)
+    const b = K.ride ? K.ride() : GAME.cykeln && GAME.cykeln(); if (b && (b.riding || K.skipOwn)) {   // (skipOwn: a script that moves her bicycle about by hand)
       add(b.root); }
     return s;
   };
@@ -223,7 +223,7 @@ function sondInPage(O) {
   K.movers = function () {
     const out = [];
     const h = D.hero;
-    const b = GAME.cykeln && GAME.cykeln();
+    const b = K.ride ? K.ride() : GAME.cykeln && GAME.cykeln();   // (K.ride: the vehicle kollision.mjs drives, the bicycle, the motorcycle or the car; all are counted as 'på cykel')
     const riding = !!(b && b.riding);
     if (h && h.pos && !h.dead) out.push({ id: 'hero', cls: riding ? 'hjälten på cykel' : 'hjälten', x: h.pos.x, z: h.pos.z, r: 0.35 });
     const c = D.crowd;

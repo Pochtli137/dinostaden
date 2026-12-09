@@ -28,6 +28,7 @@ import { Story } from '../story.js';
 import { Svan } from '../svanodla.js';
 import { Flyg } from '../flygodla.js';
 import { Bike } from '../bike.js';
+import { Car, Garage, Motorcycle } from '../vehicles.js';
 import { groundAt, liftAt } from '../terrain.js';
 import { berthAt, berthGangway } from '../ferry.js';
 import { REGIONS } from '../region.js';
@@ -141,8 +142,14 @@ export async function boot() {
   W.flyg = new Flyg({ scene, camera, renderer, ferry: () => W.ferry, hero: () => W.hero, svan: () => W.svan, sound: W.sound, log, params });
 
   // the bicycle outside Gamla Stans Cykel (bike.js); the game goes on without it if the model fails
-  W.bike = new Bike({ scene, sound: W.sound, log, env: { area: () => A, hero: () => W.hero, phase: () => G.phase, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0) } });
+  // (other: she rides one at a time)
+  const rideEnv = { area: () => A, hero: () => W.hero, phase: () => G.phase, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0), other: (v) => !!(W.rides && W.rides.list.some((o) => o !== v && o.riding)) };
+  W.bike = new Bike({ scene, sound: W.sound, log, env: rideEnv });
   await W.bike.load(gltfLoader, envTex).catch((e) => { console.warn('cykel', e); });
+  // the motorcycle at Mynttorget and the car at Slussen (vehicles.js), and the three as one for the frame
+  const moto = new Motorcycle({ scene, sound: W.sound, log, env: rideEnv }), car = new Car({ scene, sound: W.sound, log, env: rideEnv });
+  await Promise.all([moto.load(gltfLoader, envTex).catch((e) => { console.warn('motorcykel', e); }), car.load(gltfLoader, envTex).catch((e) => { console.warn('bil', e); })]);
+  W.rides = new Garage([W.bike, moto, car]);
 
   writeCredits();
   buildCamProxy().catch((e) => { PROXY.building = false; console.warn('camera proxy', e); });
@@ -164,7 +171,7 @@ export async function boot() {
 
 // the missions' 12 sounds, the director's 3, the quay in Båten (gulls and
 // water, harbour.js), the toy blaster's pfft and thwacks (foam.js)
-const MISSION_SFX = ['manifest_uppdrag.json', 'manifest_drama.json', 'manifest_hamn.json', 'manifest_cykel.json', 'manifest_sido.json', BLASTER ? 'manifest_blaster.json' : null];
+const MISSION_SFX = ['manifest_uppdrag.json', 'manifest_drama.json', 'manifest_hamn.json', 'manifest_cykel.json', 'manifest_fordon.json', 'manifest_sido.json', BLASTER ? 'manifest_blaster.json' : null];
 
 // The director, the break-ins, the missions with their beacons and the
 // evening (docs/integration-drama.md). Dusk before the director: otherwise

@@ -33,8 +33,8 @@ export function removeDino(d) {
   dinoPool.push(d);
 }
 
-// The director's caps (docs/regi.md, "Taket" and "Färre"): 4 within 120 m of her and
-// 5 alive in all since Kim 2026-11-22 ("det får inte vara många dinosar").
+// The director's caps (docs/regi.md, "Taket", "Färre" and "Hälften fler"): 6 within 120 m of her and
+// 8 alive in all since Kim 2026-12-06 ("50% fler dinosar"; 4 and 5 from 2026-11-22).
 // ?tak=n sets the near cap for measuring (the total follows at n + 6).
 export function applyDirectorCap() {
   const n = parseInt(params.get('tak') || '', 10);
@@ -44,12 +44,13 @@ export function applyDirectorCap() {
 // The island's spawn zones (city.json spawn.dino_zones, 30 over the
 // island): a zone within 120 m of her, more than 30 m away and out of sight
 // gets its animal once a second while there is room under the director's
-// near cap (two places are kept for its arrivals, and none wakes while a
+// near cap (three places are kept for its arrivals, so the zones fill to three near her: two until
+// 2026-12-06, when the caps went up by half; and none wakes while a
 // mission's scene has the stage: its groups need the room). An animal that is more
 // than 160 m from her and not hunting goes back to the pool, and its zone
 // can wake again. A zone whose animal she shot stays empty for the round
 // (Försök igen keeps it so, Spela igen wakes them all).
-const ZONE = { R: 120, MIN: 30, FAR: 160, EVERY: 1, KEEP: 2 };
+const ZONE = { R: 120, MIN: 30, FAR: 160, EVERY: 1, KEEP: 3 };
 export function activateZones() {
   if (!A.level.data.city || !A.level.spawnsNear || G.phase !== 'play') return;
   const siege = !!(A.director && A.director.overrideO && A.director.overrideO.siege);

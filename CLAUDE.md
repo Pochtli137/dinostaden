@@ -10,7 +10,8 @@ Läget och nästa steg står i `TODO.md`. Läs dess första avsnitt, inte hela f
 - 3D som känns premium, Blender används, lokalt först och sedan Vercel.
 - Inga vapen (2026-11-21): leksaksblaster med skumpilar, en träffad dinosaurie springer bort för gott, ingen dör. `?vapen=pistol` ger den gamla pistolen.
 - Hjältarna är vanliga 15-åringar, inte heroiska; löpningen är ett barns (ICO) och farterna sänks inte.
-- Få dinosaurier och lätt (2026-11-22): högst 4 nära henne, 5 på ön; se `docs/regi.md`.
+- Få dinosaurier och lätt (2026-11-22), hälften fler sedan 2026-12-06: högst 6 nära henne, 8 på ön, i Gamla stan; se `docs/regi.md`.
+- Dubbelt så mycket folk på gator och torg i Gamla stan (2026-12-06, `docs/slice-folk.md`).
 - Ingen dimma, någonstans (2026-11-22).
 - Blastern hålls nere tills hon skjuter.
 - Berättelsen med mormor och telefonen: ja (2026-11-22, `docs/berattelse.md`).

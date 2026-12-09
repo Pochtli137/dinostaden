@@ -45,9 +45,10 @@ export const DIR = {
   // 15 to 5 (and the first at 15 s, raptors 2 to 4 at first, 3 to 5 later) since the integration (Kim 2026-10-29 evening: "MER dinosaurier som kommer hela tiden"; docs/stan-ihop.md)
   // 15 and [15, 5] until Kim 2026-11-22 ("det får inte vara många dinosar", "det ska inte vara svårt"):
   // a hunt now and then, never a stream; the game is for a nine-year-old
-  FIRST: 25, INTERVAL: [45, 25], ROUND: 1500, MISSIONS: 5, RETRY_P: 0.1,   // MISSIONS: the five (missions.js, 2026-11-21)
+  // 25 and [45, 25] until Kim 2026-12-06 ("50% fler dinosar"): the pace up by half, as the caps below
+  FIRST: 17, INTERVAL: [30, 17], ROUND: 1500, MISSIONS: 5, RETRY_P: 0.1,   // MISSIONS: the five (missions.js, 2026-11-21)
   TENSION: { 1: 1.4, 2: 1.15, 3: 1.0, 4: 0.85, 5: 0.7 },
-  RING: [60, 120], AMBIENT_RING: [90, 150], AMBIENT_EVERY: [35, 55], BEHIND: 0.7, GOAL_CLEAR: 25,   // AMBIENT_EVERY was [12, 20]
+  RING: [60, 120], AMBIENT_RING: [90, 150], AMBIENT_EVERY: [23, 37], BEHIND: 0.7, GOAL_CLEAR: 25,   // AMBIENT_EVERY was [12, 20], then [35, 55] (2026-11-22 to 2026-12-06)
   TRIES: 40, TRY_FRAMES: 10, SUMMON_JITTER: 8, SUMMON_DELAY: [0.5, 1.5],
   // CAP_NEAR and CAP_TOTAL: the design started at 12 and 18, the director's builder measured 18 and 24
   // (docs/regi.md, "Taket"). In the integrated game on the island (main.js, RE4 camera, people, missions,
@@ -56,7 +57,9 @@ export const DIR = {
   // Kim 2026-11-22: "det får inte vara många dinosar": 24 and 32 measured what the Mac could draw, not what
   // a child wants; now at most 4 in the fight within 120 m of her and 5 on the island (the playthrough
   // before: 13 to 24 within 120 m, 6 on her screen at once in Nödblosset; docs/regi.md, "Färre")
-  CAP_NEAR: 4, CAP_R: 120, CAP_TOTAL: 5, BODIES: 10, BODIES_HARD: 16, BODY_AGE: 30, BODY_FAR: 60,
+  // Kim 2026-12-06: "50% fler dinosar": 6 within 120 m and 8 on the island (4 and 5 until then; half of 5 more
+  // is 7.5, taken up). Gamla stan only: no other area has spawn zones, so the director is calm there.
+  CAP_NEAR: 6, CAP_R: 120, CAP_TOTAL: 8, BODIES: 10, BODIES_HARD: 16, BODY_AGE: 30, BODY_FAR: 60,
   EVENT_GAP: 60, BELLS_GAP: 90, CAMP: 25,
   FLOOR: { relax: 0, build: 0.30, buildRamp: 20, sustain: 0.55, fadeRate: 0.05 },
   // Mine, not in the design (docs/regi.md says why):

@@ -49,6 +49,20 @@ const PLAN = [
   { v: 'p08', kind: 'walker' }, { v: 'p02', kind: 'walker' },
   { v: 'p11', kind: 'chat', group: 'c2' }, { v: 'p01', kind: 'chat', group: 'c2' },
 ];
+// Gamla stan (the Crowd's `busy`, Kim 2026-12-06: "ungefär dubbelt så mycket folk på gator och torg"): the
+// same eighteen once more, the clothes dealt differently (a chat ring is never an elderly person or a
+// child: their kind is their role)
+const PLAN_BUSY = [
+  { v: 'p06', kind: 'shopkeeper' },
+  { v: 'p05', kind: 'shopkeeper' },
+  { v: 'p01', kind: 'chat', group: 'c3' }, { v: 'p04', kind: 'chat', group: 'c3' }, { v: 'p11', kind: 'chat', group: 'c3' },
+  { v: 'p08', kind: 'walker', group: 'g4', lead: true }, { v: 'p07', kind: 'walker', group: 'g4' },
+  { v: 'p11', kind: 'walker', group: 'g5', lead: true }, { v: 'p10', kind: 'walker', group: 'g5' },
+  { v: 'p04', kind: 'walker', group: 'g6', lead: true }, { v: 'p09', kind: 'walker', group: 'g6' },
+  { v: 'p01', kind: 'walker' }, { v: 'p11', kind: 'walker' }, { v: 'p07', kind: 'walker' },
+  { v: 'p02', kind: 'walker' }, { v: 'p12', kind: 'walker' },
+  { v: 'p12', kind: 'chat', group: 'c4' }, { v: 'p03', kind: 'chat', group: 'c4' },
+];
 
 // ---------------------------------------------------------------- loading
 
@@ -147,7 +161,9 @@ function interiorPoints(it, nav, level) {
 // ---------------------------------------------------------------- crowd
 
 export class Crowd {
-  constructor(scene, assets, level, rng) {
+  // opts.busy: Gamla stan's streets, twice the people (PLAN and PLAN_BUSY); elsewhere the eighteen
+  constructor(scene, assets, level, rng, opts = {}) {
+    this.busy = !!opts.busy;
     this.scene = scene;
     this.assets = assets;
     this.level = level;
@@ -397,7 +413,7 @@ export class Crowd {
     };
     const used = new Set();
     const groups = {};
-    for (const pl of PLAN) {
+    for (const pl of this.busy ? PLAN.concat(PLAN_BUSY) : PLAN) {
       const v = A.variants[pl.v];
       if (!v) continue;
       const p = new Person(this, v, pl, rng);

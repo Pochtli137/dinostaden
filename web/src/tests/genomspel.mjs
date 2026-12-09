@@ -6,6 +6,7 @@
 // how hard it is.
 //   npx vite --config src/tests/vite.test.config.mjs --port 5173 --host 127.0.0.1
 //   node src/tests/genomspel.mjs            (MI=3 or MI=3,4 for some, MAX=420 s per mission)
+//   SEED=3: another seed (default 1); the round ends with the bites and the health she lost
 //   BERATTELSE=1: with the story's moments (story.js), each skipped with a key as a player would
 //   fast mode by default (klocka.mjs, docs/kod.md Snabbläget); REALTID=1 plays in real time
 import { createRequire } from 'module';
@@ -27,7 +28,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
 const STORY = process.env.BERATTELSE === '1';
-await page.goto(BASE + '?seed=1&debug=1&hjalte=tjej' + (STORY ? '&berattelse=1' : '') + (process.env.EXTRA || ''));
+await page.goto(BASE + '?seed=' + (process.env.SEED || 1) + '&debug=1&hjalte=tjej' + (STORY ? '&berattelse=1' : '') + (process.env.EXTRA || ''));
 await page.waitForFunction(() => window.__game && window.__dbg && window.__dbg.missions, null, { timeout: 120000 });
 await page.keyboard.press('Enter');
 // the story's moments: skipped with Space (not the Enter that started the game: story.js waits 0.35 s)
@@ -188,7 +189,7 @@ if (process.env.CONT) {
   }, mi);
   let s = await S(), cur = s.i, t0 = s.T, tEnd = s.T + MAX * ONLY.length, kills = 0, lastLog = null, w0 = Date.now();
   // what the blaster did per mission: darts, hits, animals scared off and gone for good (foam.js), deaths (?vapen=pistol)
-  const tally = () => ev(() => { const c = window.__cnt || (window.__cnt = {}); for (const e of window.__game.events()) if (e.src !== 'audio' && ['shot', 'foam_hit', 'dino_scared_off', 'dino_gone', 'dino_killed', 'hero_hit', 'hero_would_die'].includes(e.name)) c[e.name] = (c[e.name] || 0) + 1; return c; });
+  const tally = () => ev(() => { const c = window.__cnt || (window.__cnt = {}); for (const e of window.__game.events()) if (e.src !== 'audio' && ['shot', 'foam_hit', 'dino_scared_off', 'dino_gone', 'dino_killed', 'hero_hit', 'hero_would_die'].includes(e.name)) { c[e.name] = (c[e.name] || 0) + 1; if (e.name === 'hero_hit' || e.name === 'hero_would_die') { c.skada = (c.skada || 0) + (e.damage || 0); window.__skada = (window.__skada || 0) + (e.damage || 0); window.__bett = (window.__bett || 0) + 1; } } return c; });
   const tallyTake = () => ev(() => { const c = window.__cnt || {}; window.__cnt = {}; return Object.entries(c).map(([k, v]) => k + ' ' + v).join(', '); });
   while (true) {
     await tick();
@@ -209,6 +210,8 @@ if (process.env.CONT) {
   }
   await K.shot(path.join(OUT, 'genomspel_slut.png'));
   console.log(rows.filter((r) => r.ok).length + ' av ' + rows.length + ' uppdrag klarade i en följd');
+  // the health she lost over the round (the sum of every bite's damage; she starts at 100 and it comes back)
+  console.log('hälsa förlorad: ' + JSON.stringify(await ev(() => ({ bett: window.__bett || 0, skada: window.__skada || 0 }))));
   console.log(`väggklocka ${((Date.now() - wall0) / 1000).toFixed(0)} s, ${K.realtid ? 'realtid' : 'snabbläge ' + JSON.stringify(await K.status())}`);
   if (STORY) console.log('berättelsen: hoppade över ' + (skipped.join(', ') || 'inget'));
   console.log(errors.length ? 'sidfel: ' + errors.slice(0, 3).join(' | ') : 'inga sidfel');

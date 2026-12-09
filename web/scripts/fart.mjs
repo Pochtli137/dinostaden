@@ -3,7 +3,7 @@
 //   scripts/slot.sh node scripts/fart.mjs                      (from web/, a server up)
 //   URL=http://127.0.0.1:5196  THROTTLE=4 (CPU slowed 4x while measuring, a stand-in for an iPad)
 //   SEK=8 (s per place)  VY=stortorget,farja  DPR=1  W=1280 H=720  TAG=fore  GPUTID=0 (no GPU timer)
-//   VY names: stortorget vasterlanggatan skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard (missions off) samtal kaj (a second page,
+//   VY names: stortorget vasterlanggatan jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard (missions off) samtal kaj (a second page,
 //   missions on: the talk with Bashqim at Munkbron, sido/talk.js; the quiet at the quay in Båten, harbour.js,
 //   with the story's phone; both skipped where the code has neither)
 //   lillanygatan: standing by the bicycles outside Gamla Stans Cykel; lopslinga and cykelslinga: the bot runs,
@@ -12,6 +12,7 @@
 //   PROF=1   the CPU profile of every place: the functions with the most time (self and total)
 //   HEAP=1   the sampled heap profile of the start: where the live JS memory was allocated
 //   ABL=1    each place drawn by hand with gl.finish(), with parts turned off one at a time
+//   FOLK=nara  the whole crowd stood round her at each place of Gamla stan (docs/slice-folk.md)
 //   GPUTID=0 no GPU timer queries (unreliable in Chrome on Metal; serieMs is the measure that holds)
 //   the ferry ('farja') and Skeppsholmen's pier ('brygga') look at the backdrop with a pinned camera:
 //   from the water towards Kastellholmen, Gröna Lund and Stadsgården, and from the pier at Djurgården
@@ -47,6 +48,7 @@ const want = (n) => !ONLY || ONLY.includes(n);
 const GAMLA = [
   ['stortorget', -12.0, -3.2, 251.8],
   ['vasterlanggatan', -75, 13, 155],
+  ['jarntorget', 128, 255, 300],         // the middle of Järntorget, looking toward the mouth of Västerlånggatan
   ['skeppsbron', 295, -60, 80],          // vid kajen mot Skeppsholmen, vattnet och spegeln i bild
   ['munkbroleden', -196, 150, 170],      // mitt på Munkbroleden, längs tunnelbanestationens mur (2026-12-01)
   ['slussen', 160, 378, 200],            // på Vattentorget nedanför trapporna, bassängen och Slussbron i bild (2026-12-05)
@@ -278,6 +280,8 @@ async function measure(name, { pan = true, warm = 1500, sek = SEK, tiles = false
     gpu: r.gpu.length ? stats(r.gpu) : null, gpuN: r.gpu.length, gpuExt: r.ext, calls: r.calls, occ: r.occ, tris: r.tris, programs: r.programs, textures: r.textures, phase: r.phase,
   };
   if (prof) out.prof = prof;
+  // the people at the place (people.js stats of the last frame): how many, and how many of them posed
+  out.folk = await g(() => { const p = window.__game.state().people; return p ? { n: p.n, animated: p.animated, cheap: p.cheap, frozen: p.frozen, ms: p.ms, within40: p.people.filter((q) => Math.hypot(q.x - window.__dbg.hero.pos.x, q.z - window.__dbg.hero.pos.z) < 40).length } : null; });
   if (tiles) { const S = await g(() => window.__st); out.stream = { nearestNotShownM: S.near > 1e8 ? null : +S.near.toFixed(1), framesWithin60: S.within60, framesWithin100: S.within100, frames: S.frames, metres: +S.d.toFixed(0), mps: +(S.d / sek).toFixed(2), top: +S.top.toFixed(2) }; }
   res.places[name] = out;
   console.log(`${name}: ${JSON.stringify({ ...out, prof: undefined })}`);
@@ -315,6 +319,14 @@ for (const [name, x, z, h] of GAMLA) {
   if (!want(name)) continue;
   await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
   await settle();
+  // FOLK=nara: every person of the crowd stood within 6 to 24 m of her, where the ground is free (the
+  // worst a doubled crowd can cost at a place: all of them posed and drawn)
+  if (process.env.FOLK === 'nara') await g(() => {
+    const D = window.__dbg, nav = D.level.nav, h = D.hero.pos, P = D.crowd ? D.crowd.people : [];
+    const spots = [];
+    for (let r = 6; r <= 24; r += 3) for (let a = 0; a < 16; a++) { const x = h.x + Math.sin(a * Math.PI / 8 + r) * r, z = h.z + Math.cos(a * Math.PI / 8 + r) * r; if (nav.ok(x, z, 1) && nav.ok(x + 0.6, z, 1) && nav.ok(x - 0.6, z, 1) && nav.ok(x, z + 0.6, 1) && nav.ok(x, z - 0.6, 1)) spots.push([x, z]); }
+    P.forEach((p, i) => { const s = spots[Math.floor(i * spots.length / P.length)]; if (!s) return; p.place(s[0], s[1], 0); p.until = 1e9; p.home = { x: s[0], z: s[1], face: 0 }; });
+  });
   await g(() => window.__game.step(90));
   await measure(name);
   await ablate(name, !!process.env.ABL);

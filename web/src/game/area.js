@@ -57,7 +57,7 @@ export async function loadDressing() {
 // People where the area has them (city.json spawn.people; an empty list: none).
 export function buildCrowd() {
   const sp = A.level.data.spawn || {};
-  if (W.peopleAssets && !(Array.isArray(sp.people) && !sp.people.length)) A.crowd = new Crowd(scene, W.peopleAssets, A.level, rng);
+  if (W.peopleAssets && !(Array.isArray(sp.people) && !sp.people.length)) A.crowd = new Crowd(scene, W.peopleAssets, A.level, rng, { busy: A.region.id === 'gamla_stan' });   // (twice the people: Gamla stan only)
   else A.crowd = null;
 }
 // Street signs, house numbers and shop signs (docs/stan-skyltar-bygge.md),

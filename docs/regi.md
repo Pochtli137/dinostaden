@@ -94,6 +94,36 @@ Kim: "det får inte vara många dinosar" och "det ska inte vara svårt". Spelet 
 - Vägen (`beacon_parts.js`): fler, större papperslappar längre fram, ända till målet (`TRAIL_NEAR` 6 m, var 18).
 - Försök igen (`missions.js` `resume`): hon börjar på det steg och den plats där hon föll, med följet runt sig; i Källarens hållande inne på krogen, i Nödblossets väntan vid brunnen. Provat för de fem fallen i ett engångsskript.
 
+## Hälften fler (Kim 2026-12-06)
+
+Kim: "50% fler dinosar". Gäller Gamla stan, den enda ön med spawnzoner. Farter, bett, syn, blastern, hälsan och uppdragens egna djur och scener är orörda.
+
+| | 2026-11-22 | 2026-12-06 |
+|---|---|---|
+| `DIR.CAP_NEAR` (levande inom 120 m) | 4 | 6 |
+| `DIR.CAP_TOTAL` (levande på ön) | 5 | 8 (7,5 avrundat uppåt) |
+| `DIR.FIRST` (första jakten) | 25 s | 17 s |
+| `DIR.INTERVAL` (mellan jakterna) | 45 till 25 s | 30 till 17 s |
+| `DIR.AMBIENT_EVERY` (omgivningens djur) | 35 till 55 s | 23 till 37 s |
+| `ZONE.KEEP` i `game/animals.js` (platser som hålls åt regissören) | 2: zonerna fyller till 2 nära henne | 3: zonerna fyller till 3 |
+
+**Mätt på main 2026-12-09, före (`9fad95d`) och efter, genomspelsboten som skjuter, sex frön (`CONT=1 SEED=1..6 node src/tests/genomspel.mjs`):**
+
+| | Före | Efter |
+|---|---|---|
+| Genomspel klarade | 6 av 6 (5 av 5 uppdrag i en följd) | 6 av 6 |
+| Bett på sex genomspel | 0 | 2 (10 hälsa var, i två av sex) |
+| Dinosaurier mötta per genomspel, medel (summan av uppdragens "totalt") | 31,5 (28 till 35) | 45,3 (43 till 49), +44 % |
+| Högst levande i fri fas, typiskt | 3 | 5 |
+| Högst levande i Källarens belägring | 4 till 5 | 5 till 7 |
+| Högst levande i Båten | 4 till 5 | 6 till 7 |
+
+Uppdragens scener ställer egna djur ovanpå regissörens, därför kan toppen ligga över taket 6.
+
+**Ett barn som aldrig träffar (`SKJUT=0 MAX=240`, tre frön):** före 2 av 3, 2 av 3 och 1 av 2 uppdrag innan boten fastnar (42, 42 och 116 bett, 1 200 hälsa); efter 2 av 3, 1 av 2 och 2 av 3 (48, 100 och 51 bett, 1 266 hälsa). Summan bett 200 mot 199. Boten fastnar på samma ställe som förut (Radion kräver ett skott), så måttet säger hur mycket hon blir biten medan hon står fast, inte om uppdragen går att klara.
+
+**Stillastående i 180 s utan uppdrag (`scripts/gatuliv.mjs`, tre frön, medel):** levande inom 120 m vid Stortorget 2,63 mot 2,82 (högst 3 mot 5), Västerlånggatan 1,41 mot 1,58 (högst 3 mot 4), Järntorget 0,52 mot 0,56 (högst 1 mot 1); ankomster 1,0 mot 1,33, 1,67 och 1,0. Står hon still är det alltså zonerna inom räckhåll som sätter antalet, inte taket: vid Järntorget finns en enda zon som kan vakna. Hälften fler märks när hon rör sig och när regissören hinner skicka jakter.
+
 ## In i husen
 
 `extendDino(Dino, env)` lägger till `summon`, `scare`, `roam`, `drive`, `sightCap`, `makeLeader` och `breach` på `Dino`, och tillstånden `scare`, `roam`, `drive` och `breach`. Det görs genom att `update`, `hear` och `spawn` lindas in. `dinos.js` ändras inte. En triceratops eller T. rex som jagar och har sett henne de senaste 8 s bryter sig in av sig själv, om hon är inne i ett hus och djuret är inom 14 m från dörren. Regissörens `house_breakin` och uppdragens belägring anropar `d.breach(it)` direkt.

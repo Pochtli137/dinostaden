@@ -25,7 +25,7 @@ python3 -I tools/audio/sfx/build.py people_scream_woman people_scream_man people
 
 ## Människorna
 
-Tolv varianter, arton personer på gatan:
+Tolv varianter, arton personer på gatan (trettiosex i Gamla stan sedan 2026-12-06, se Dubbelt så mycket folk):
 
 | Id | Vem | Hår, kläder | I spelet |
 |---|---|---|---|
@@ -45,6 +45,36 @@ Tolv varianter, arton personer på gatan:
 **Så skiljer de sig från hjältarna:** vuxna huvuden (1,0 mot hjältarnas 1,1), tre hudtoner (ljus, mellan som blandning, mörk), alla sex frisyrerna och skägg, egna tygmönster (enfärgat, ränder, rutor, stickat, förkläde, blixtlås, knappar, kavaj med slag), korta eller långa ärmar, shorts eller långbyxor, kulmage, keps, mössa och ryggsäck. Barnen har huvudet 1,2 och skalan 0,62 och 0,66. Längden varieras per person i spelet: kvinnor 0,90 till 0,97, män 0,92 till 1,0 och de äldre 0,95 av det. Vuxna blir 1,60 till 1,85 m (räknat ur `people.json`:s 1,78 till 1,87 m i vila).
 
 **Lätta:** varje person är en mesh med ett material, alltså ett ritanrop och ett skuggritanrop. Hud, kläder, hår och ögon ligger i en atlas på 1024 px (färg, normal, grovhet och metall). Mätt: 6 991 till 6 995 trianglar per variant (från 17 926 till 21 114) och 0,44 till 0,53 MB per fil, 5,6 MB för alla tolv. Skelettet är källans, orört. Det är kontrollerat: alla 66 bens vila är lika med `hero_girl.glb` och `hero_boy.glb` på 0,0.
+
+## Dubbelt så mycket folk i Gamla stan (Kim 2026-12-06)
+
+Kim: "ungefär dubbelt så mycket folk på gator och torg". `people.js` `PLAN` är de arton som förut. I Gamla stan läggs `PLAN_BUSY` till: arton till ur samma tolv varianter (två butiksägare, två pratklungor, tre par med en som leder, fem ensamma), så att det går 36 där. `game/area.js` skickar `busy` bara för Gamla stan; Skeppsholmen har sina arton. Inga nya modeller, klipp eller ljud.
+
+Uppdragen och sidouppdragen räknar inte gatans folk: följet i uppdragen är `crowd.scripted`, sidouppdragens personer är egna (`sido/npc.js`) och inget minispel läser `crowd.people`. Skyddsnätet 6 av 6 före och efter (genomspel 5 av 5, sido 115 av 115).
+
+**Mätt på main 2026-12-09 (`scripts/gatuliv.mjs`: hon står still 180 s per plats utan uppdrag, tre frön, medel; före är `9fad95d`):**
+
+| | Stortorget före | efter | Västerlånggatan före | efter | Järntorget före | efter |
+|---|---|---|---|---|---|---|
+| Folk i området | 18 | 36 | 18 | 36 | 18 | 36 |
+| Inom 40 m, medel (högst) | 0,83 (6) | 6,35 (11) | 3,35 (7) | 2,76 (8) | 0,01 (1) | 0,08 (3) |
+| Inom 75 m, medel (högst) | 4,02 (6) | 12,66 (14) | 11,32 (14) | 18,13 (22) | 4,98 (8) | 5,34 (13) |
+| Andel där gatan är smalare än 3 m | 0,68 | 0,56 | 0,53 | 0,50 | 0,09 | 0,08 |
+| Avstånd till närmaste andra, p10 och p50 | 12,4 och 29,5 m | 8,8 och 19,0 m | 4,0 och 17,4 m | 5,9 och 16,9 m | 10,1 och 23,0 m | 10,2 och 22,1 m |
+| Största klunga (sällskap inom 2,5 m av varandra), högst | 3 | 2 | 2 | 2 | 2 | 1 |
+
+Folket klumpar sig inte i gränderna: andelen på smal gata är densamma eller lägre, och den största klungan är inte större. Vid Järntorget syns fördubblingen knappt när hon står still: folket ställs ut runt startplatsen och flyttas sedan till punkter 60 till 110 m från henne, så inom 75 m av en plats långt från starten är det få både före och efter.
+
+**Bildtid (`scripts/fart.mjs`, 1280 x 720, processorn strypt fyra gånger som iPad-ersättning, cpu p50 i ms; andra agenter körde samtidigt, last 4 till 60):**
+
+| | Stortorget före | efter | Västerlånggatan före | efter | Järntorget före | efter |
+|---|---|---|---|---|---|---|
+| Som platsen är, folk inom 40 m | 0 | 6 | 0 | 6 till 9 | 0 | 0 |
+| cpu p50 | 24,2 (59,9 under last 60) | 28,7 och 29,5 | 22,9 och 26,0 | 29,0 (159,7 under last) | 24,1 och 26,1 | 22,7 (en omgång inte mätt) |
+| Hela folket ställt inom 24 m (`FOLK=nara`), last 4 till 9 | 25,3 och 26,2 | 29,4 och 30,5 | 25,9 och 27,8 | 30,1 och 29,5 | 21,3 och 22,4 | 25,7 och 25,2 |
+| Posade i bild, av alla | 3 av 18 | 7 av 36 | 5 av 18 | 9 av 36 | 2 av 18 | 10 av 36 |
+
+Där folk står nära kostar fördubblingen 3 till 5 ms cpu p50 med fyra gångers strypning (ostrypt ungefär en fjärdedel), alltså över 1 ms på en iPad. Där ingen är nära (Järntorget som platsen är) syns ingen skillnad. `update()` står för 0,4 ms av det; resten är ritningen av fler skinnade figurer (ett ritanrop och ett skuggritanrop var, 7 000 trianglar). Antalet är inte sänkt. Det som kan göra dem billigare: en lättare modell på håll (2 000 trianglar bortom 20 m), ingen skugga från folk bortom 25 m, posering i halv takt mellan 20 och 45 m, eller högst åtta posade åt gången med de närmaste först. Inget av det är gjort eller mätt.
 
 ## Klippen
 

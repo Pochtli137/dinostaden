@@ -304,6 +304,9 @@ export class SideQuests {
   _tickQuest(dt, ctx) {
     const A = this.active, M = A.M;
     M.update(dt, { t: ctx.t, hero: ctx.hero, dinos: [], input: {} });
+    // she left a minigame that no talk leads to (missions.js leftGame): the quest is dropped, nothing
+    // is counted, and the person who gave it has it to give again
+    if (M.leftGame) { const q = A.q; this.cancel('left'); for (const n of this.npcs.values()) if (n.quest === q) this._home(n); return; }
     if (M.result === 'ending' || M.result === 'won') this._complete();
   }
 
@@ -441,6 +444,8 @@ export class SideQuests {
     const sp = step.spot(q.P);
     if (!sp) { this.c.log({ type: 'side', name: 'minigame_no_spot', game }); return null; }
     const hero = this.c.hero();
+    // where she stood: back there if she leaves the game (Escape or the cross)
+    const from = hero ? { x: hero.pos.x, z: hero.pos.z, h: hero.heading / DEG } : null;
     if (hero && this.c.teleport) this.c.teleport(sp.stand.x, sp.stand.z, sp.stand.h);
     if (hero && !step.keepHero) hero.model.visible = false;
     if (step.hide) for (const nm of step.hide) { const n = this.npcs.get(nm); if (n) n.model.visible = false; }
@@ -460,10 +465,11 @@ export class SideQuests {
       this.results[q.id] = run.result ? { stars: run.result.stars, score: run.result.score, detail: run.result.detail } : null;
       if (hero) { hero.model.visible = true; if (hero.unscript) hero.unscript(); }
       if (step.hide) for (const nm of step.hide) { const n = this.npcs.get(nm); if (n) n.model.visible = true; }
-      if (hero && this.c.teleport) this.c.teleport(sp.exit.x, sp.exit.z, sp.exit.h);
+      const to = run.left && from ? from : sp.exit;
+      if (hero && this.c.teleport) this.c.teleport(to.x, to.z, to.h);
       this.c.setPhase('play');
     };
-    run._sideDone = done;
+    run._sideDone = done; run._from = from;
     const cancel = run.cancel.bind(run), skip = run.skip.bind(run);
     run.cancel = () => { cancel(); done(); };
     run.skip = (s) => { skip(s); done(); };

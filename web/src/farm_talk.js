@@ -93,10 +93,12 @@ export class FarmTalk {
   get on() { return this.talk.on; }
 
   // a step that wants a talk asks every tick; it holds while the mission stands on that step
-  want(M, who, fn, { inside = null, r = 3.2, hold = 6 } = {}) {
+  // again: she left the game this talk leads to and stands where she stood; the talk then waits
+  // for E or a tap, and begins by itself only once she has walked away and come back
+  want(M, who, fn, { inside = null, r = 3.2, hold = 6, again = false } = {}) {
     const q = this.req;
-    if (q && q.M === M && q.i === M.i && q.si === M.si) return;
-    this.req = { M, who, fn, i: M.i, si: M.si, done: false, inside, r, hold };
+    if (q && !q.done && q.M === M && q.i === M.i && q.si === M.si) return;   // (a talk that is done is asked anew: she left the game it led to)
+    this.req = { M, who, fn, i: M.i, si: M.si, done: false, inside, r, hold, away: !again };
     this.nearT = 0;
   }
   _live() {
@@ -125,7 +127,8 @@ export class FarmTalk {
     else if (!this.promptEl.hidden) this.promptEl.hidden = true;
     // by her long enough without E or a tap: the talk begins anyway
     this.nearT = this.near ? this.nearT + dt : 0;
-    if (this.near && this.nearT >= q.hold) this.interact('hold');
+    if (q && f && hero && !q.away && dist2(f.pos.x, f.pos.z, hero.pos.x, hero.pos.z) > q.r) q.away = true;
+    if (this.near && q.away && this.nearT >= q.hold) this.interact('hold');
   }
 
   _screen(f) {

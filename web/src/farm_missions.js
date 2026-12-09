@@ -230,7 +230,7 @@ function talkStep(id, line, at, opts = {}) {
     start(M) { M.flags.talked = false; },
     tick(M) {
       const T = farmOf(M) && farmOf(M).talker;
-      if (T && M.st >= GARD.TITLE_S) T.want(M, 'mormor', FARM_TALKS[id], { inside: opts.inside || null, r: GARD.MEET_R, hold: GARD.ASK_HOLD });
+      if (T && M.st >= GARD.TITLE_S) T.want(M, 'mormor', FARM_TALKS[id], { inside: opts.inside || null, r: GARD.MEET_R, hold: GARD.ASK_HOLD, again: !!M.flags.leftGame });
     },
     // without a talker (no farm hooks) the old meeting: near her
     until: (M) => !!M.flags.talked || (!(farmOf(M) && farmOf(M).talker) && !!M.hero && dist2(M.hero.pos.x, M.hero.pos.z, at(M.P).x, at(M.P).z) < GARD.MEET_R),
@@ -286,7 +286,7 @@ const baka = dayMission({
 });
 const ploja = dayMission({
   id: 'gard_ploja', name: 'Åkern', place: 'Åkern', dusk: 0.18, game: 'ploja',
-  meetLine: 'Mormor väntar vid åkern', playLine: 'Mormor: Håll traktorn på linjen!', thanks: 'Mormor: Rakt som en linjal!',
+  meetLine: 'Mormor väntar vid åkern', playLine: 'Mormor: Plöj hela åkern!', thanks: 'Mormor: Vilken fin åker! Nu kan vi så.',
 });
 const gris = dayMission({
   id: 'gard_gris', name: 'Grisen', place: 'Gårdsplanen', dusk: 0.28, game: 'gris',

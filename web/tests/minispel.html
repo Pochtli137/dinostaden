@@ -98,7 +98,7 @@ async function start() {
       runner.update(dt);
       if (runner.finished && !again.classList.contains('on')) { api.result = runner.result; again.classList.add('on'); console.log('minispel klart', JSON.stringify(runner.result)); }
     };
-    api.state = () => ({ t: +T.toFixed(2), runner: runner.state, result: runner.result, game: runner.game && runner.game.state ? runner.game.state() : null });
+    api.state = () => ({ t: +T.toFixed(2), runner: runner.state, result: runner.result, game: runner.game && typeof runner.game.state === "function" ? runner.game.state() : null });
   }
 
   const render = () => renderer.render(scene, camera);

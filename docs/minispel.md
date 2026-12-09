@@ -9,7 +9,7 @@ Minispelen är fristående moduler som kopplas in på gården på Skeppsholmen n
 | Adress | Vad |
 |---|---|
 | `/tests/minispel.html` | meny med spelen |
-| `?spel=baka` (agg, mjolka, ploja, valla, gris) | ett spel; knappen nere till höger spelar igen |
+| `?spel=baka` (agg, mjolka, ploja, valla, gris, eller vilken fil som helst i `src/minigames/`) | ett spel; knappen nere till höger spelar igen |
 | `?spel=djur` | gårdens djur sida vid sida, klippen växlar varannan sekund (`&klipp=walk` håller ett) |
 | `&bot=bra` / `&bot=dalig` | en bra och en dålig bot spelar |
 | `&manuell=1` | ingen egen loop, `window.__mg.step(n)` driver (headless) |
@@ -71,7 +71,11 @@ Två stora knappar nere är händerna (← och → på tangentbordet). En gul ri
 
 ### Plöja (`ploja.js`, åkern)
 
-Traktorn (byggd i koden, röd med gula fälgar och en plog med tre skär) kör själv. Håll den på den vita streckade linjen mot flaggan; backen knuffar den åt sidan och stenar ger en stöt. Fåran ritas bakom plogen som vänd jord (`brown_mud_02`). Tre rader, vändningen sker av sig själv, och efteråt ses hela åkern uppifrån. Pilar, eller håll vänster eller höger knapp (eller halva skärmen). Poäng per rad: 1 minus medelavståndet från linjen genom 1,1 m. Bra bot 0,93 (3 stjärnor), distraherad bot 0,31 (1 stjärna), ingen styrning 0.
+Ombyggt 2026-12-06 (Kim: "traktorspelet funkar inte alls. gör det enkelt top down bara och att man tydligt ser vart man ska plöja"). Åkern ses rakt uppifrån och fyller skärmen, 10 gånger 6 rutor på 2,4 m. Traktorn (byggd i koden, röd med plog bakom) kör dit man styr: piltangenter eller WASD som skärmen visar dem, eller ett finger eller musen som hålls där den ska. Den står still när inget trycks. Rutor den kör över plöjs: oplöjd stubb är gul, plöjd jord mörkbrun med fåror, och en vit ring med röd kant pulserar på nästa ruta att plöja (den närmaste som är kvar, hellre längs raden än tvärs över, hellre framför nosen än bakom). Det som är kvar att göra är det gula som är kvar; ingen räknare och ingen panel. Kanten stoppar traktorn mjukt (den glider längs den), inget kan misslyckas och inget kan fastna. Spelet är klart när inget gult är kvar. Stenarna, backen och den vita linjen från förra versionen är borta.
+
+Poäng: bara tiden från första rörelsen. Tre stjärnor inom 45 s, två inom 80 s, annars en; en plöjd åker ger aldrig noll. Rattarna i `PLOJA` överst i filen (rutor, fart, hur nära rutans mitt plogen måste gå, stjärntiderna, färgerna, kamerans höjd). På gården (`full: false`) lyfts hela scenen 30 m (`PLOJA.LIFT`) och kameran klipper allt som ligger högre än 8 m över åkern, så inget av gårdens egna saker hamnar mellan kameran och åkern. `state()` säger var traktorn, markeringen och en plöjd och en oplöjd ruta är på skärmen (`scr`), för spelkontrollen.
+
+Spelkontrollen `web/scripts/ploja_spel.mjs` spelar det som ett barn, med tangenter eller fingrar (`PEK=1`), först på testsidan och sedan på gården i spelet: se filens huvud. Bildblad: `docs/ploja/`.
 
 ### Valla får (`valla.js`, hagen)
 
@@ -106,6 +110,19 @@ Sidouppdrag 14 (`docs/sidouppdrag.md`): fiskarna simmar förbi i fyra led, Olle 
 ### Sushi (`sushi.js`, disken inne på Mogges)
 
 Sidouppdrag 15 (`docs/sidouppdrag.md`): hon står vid disken och gör det gästerna beställt. Lappen visar den färdiga biten. Hon tar sakerna ur fem skålar i den ordning de läggs: nigiri är ris och sedan fisken (lax eller räka), maki är sjögräs, ris, fyllning (lax eller gurka), sedan rulla och skär tre snitt. ← → väljer skål och mellanslag tar, eller siffrorna 1 till 5, eller ett finger på skålen; rulla och skär med mellanslag eller ett finger var som helst. Fel sak studsar tillbaka och rätt skål lyser; rätt skål lyser av sig själv efter 5 s. De två första lapparna visar också ordningen som små bilder. Klockan ger bara bonus, alla sex bitar blir alltid klara. Poäng: 0,25 + 0,5 x andelen rätt på första försöket + 0,25 x tidsbonus (hel inom 40 s, ingen efter 110 s); stjärnor vid 0,25, 0,55 och 0,85. rattarna `SUSHI` överst i filen. Maten och disken kommer ur `sido/sushibar.js`. Testsidan: `?spel=sushi`.
+
+### Lämna ett minispel
+
+Kim 2026-12-06: "man måste kunna escapa ett minigame". Det ligger i ramverket och gäller alla minispel: Escape på tangentbordet, eller krysset i övre vänstra hörnet (64 px, samma runda knapp som spelens egna, `Hud.closeButton` i `kit.js`), lämnar spelet när som helst innan stjärnorna visas. `MinigameRunner.leave()` i `index.js` sätter `left`, avbryter utan resultat och lämnar tillbaka kameran. Escape stannar i runnern (fångas före spelets egna tangenter), så pausskärmen öppnas inte samtidigt. Före 2026-12-06 gjorde Escape ingenting i ett minispel: fasen är `minigame` (eller `ferry` för svanödlan) och pausen lyssnar bara i fasen `play`.
+
+Vad som händer sedan avgör den som startade spelet:
+
+- **Gården** (`farm.js`, `missions.js`): hon står där hon stod hos Mormor, uppdraget går tillbaka till samtalet med Mormor (triangeln över henne), ingen stjärna sparas. Samtalet börjar inte om av sig självt medan hon står kvar (annars vore hon inne i spelet igen efter sex sekunder); E eller ett tryck på Mormor börjar det, och går hon därifrån och kommer tillbaka gäller de vanliga sex sekunderna igen (`farm_talk.js` `again`).
+- **Sidouppdragen** (`sido/index.js`): hon står där hon stod. Är steget före minispelet ett samtal går uppdraget tillbaka till det (personen har triangeln). Annars släpps hela uppdraget (`cancel('left')`) och den som gav det har det att ge igen. Inget vykort, inget sparat.
+- **Svanödlan** (`svanodla.js`): hon står där hon stod på däck och svanödlan väntar vid relingen med triangeln. Matningen börjar igen när hon gått från relingen och kommit tillbaka; gör hon inte det inom 12 s dyker svanödlan och färjan går vidare. Inget räknas som sett.
+- **Uppdragsmotorn** (`missions.js`): ett lämnat minispel loggas som `minigame_left`. Med ett samtal som steget före startas det steget om och `flags.leftGame` sätts; utan ett sådant sätts `leftGame` på uppdraget och det står still tills ägaren tar hand om det.
+
+Domaren `web/scripts/minispel_lamna.mjs` startar vart och ett av minispelen i `src/minigames/`, lämnar med Escape, startar igen och lämnar med krysset (musklick, eller finger med `PEK=1`), på testsidan och i spelet (gårdens sex, varje sidouppdrags första minispel, svanödlan, Kastellholmens tre äventyr): se filens huvud.
 
 ### Gemensamt
 

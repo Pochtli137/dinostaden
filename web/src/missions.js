@@ -120,7 +120,7 @@ export class Missions {
     else if (how !== 'next') this._clearWorld(how);
     else { this._dropScoped('mission'); this._dropScoped('step'); }
     this.i = index; this.si = -1; this.mt = 0; this.st = 0; this._held = false;
-    this.timers = []; this.flags = {}; this.result = null; this.failReason = null;
+    this.timers = []; this.flags = {}; this.result = null; this.failReason = null; this.leftGame = null;
     this.tries = how === 'retry' ? (this.tries || 0) + 1 : 0;
     this.log({ type: 'mission', name: 'start', id: m.id, index, how, from });
     this.times.push({ id: m.id, how, t: this.T });
@@ -510,8 +510,20 @@ export class Missions {
       case 'talk': return !!s.until(this);   // a side quest's talk (sido/index.js talkTo): done when the talk is
       case 'harbour': return false;          // it ends with finish(), from harbour.js or the fallback
       case 'minigame': {
+        if (this.leftGame) return false;   // she left the game (below): whoever owns the mission takes it from here
         if (!this.mg) return true;   // no minigames wired (logged in _mgStart)
         if (!this.mg.finished) return false;
+        // She left it (Escape or the cross, minigames/index.js leave()): nothing is counted. The step
+        // before, when it is a talk, is asked again: the person has the task as before she said yes.
+        // Without one the mission stands still with leftGame set, for its owner (sido/index.js drops the quest).
+        if (this.mg.left) {
+          this.mg = null;
+          this.log({ type: 'mission', name: 'minigame_left', game: s.game });
+          const prev = this.mission.steps[this.si - 1];
+          if (prev && prev.type === 'talk') { this.flags.leftGame = true; this._startStep(this.si - 1); }
+          else this.leftGame = s.game;
+          return false;
+        }
         const r = this.mg.result || { stars: 0 };
         const best = (this.persist.minigames = this.persist.minigames || {});
         best[s.game] = Math.max(best[s.game] || 0, r.stars || 0);

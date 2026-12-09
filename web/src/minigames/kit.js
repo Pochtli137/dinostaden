@@ -167,6 +167,8 @@ const CSS = `
 .mg-btn svg { width: 62%; height: 62%; }
 .mg-btn.down { transform: scale(.9); background: rgba(255, 211, 106, .5); }
 .mg-btn.cue { border-color: #ffd36a; box-shadow: 0 0 0 8px rgba(255, 211, 106, .35); }
+.mg-close { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); width: 64px; height: 64px; background: rgba(40, 26, 14, .5); cursor: pointer; z-index: 5; }
+.mg-close svg { width: 56%; height: 56%; }
 `;
 
 let cssDone = false;
@@ -304,6 +306,23 @@ export class Hud {
     return b;
   }
   clearButtons() { this.btnsEl.innerHTML = ''; }
+
+  // The way out, the same in every minigame: a cross in the top left corner (index.js leave()).
+  // It is not one of the game's buttons: clearButtons() leaves it, and it acts when the finger lifts.
+  closeButton(fn) {
+    if (this.closeEl) this.closeEl.remove();
+    const b = document.createElement('div');
+    b.className = 'mg-btn mg-close';
+    b.innerHTML = svg('<path d="M26 26 L74 74 M74 26 L26 74" stroke="#fff8ea" stroke-width="14" stroke-linecap="round"/>');
+    const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+    b.addEventListener('pointerdown', (e) => { stop(e); b.classList.add('down'); });
+    b.addEventListener('pointerup', (e) => { stop(e); if (!b.classList.contains('down')) return; b.classList.remove('down'); fn(); });
+    for (const n of ['pointerleave', 'pointercancel']) b.addEventListener(n, () => b.classList.remove('down'));
+    this.el.appendChild(b);
+    this.closeEl = b;
+    return b;
+  }
+  hideClose() { if (this.closeEl) { this.closeEl.remove(); this.closeEl = null; } }
 
   // The end: 0..3 stars fly in one after the other; resolves when shown.
   result(stars, sfx) {

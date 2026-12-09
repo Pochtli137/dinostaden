@@ -5,7 +5,7 @@
 //   scripts/slot.sh node scripts/bronto_bilder.mjs          (from web/)
 //   FARJETID=0 the ferry at its own speed (the pterosaur's pictures; else the crossing is 12 s)
 //   URL=http://127.0.0.1:5195  TAG=nu  VAD=bronto,flyg  DJUR=0,1,2  STEG=1  SEK=75  VY=hon,sida,krona  TILLBAKA=1
-// bronto: over on the ferry, then per animal she is put 20 m from it facing it. Views: `hon` the
+// bronto: over on the ferry, then per animal she is put NARA (14) m from it facing it. Views: `hon` the
 //   game's own camera behind her, `sida` a camera 9.5 m from its side (from the middle of its round) at the height of her eyes, following it,
 //   `krona` from her place looking up at the bite. The animal is told to leave its tree after 6 s,
 //   so the series holds the neck coming down, the walk to the next tree and the neck going up.
@@ -107,12 +107,12 @@ if (VAD.includes('bronto')) {
   for (const b of all || []) console.log(`  ${b.i}: (${b.x}, ${b.z}) mark ${b.y}, ${b.stops} träd på rundan, ${b.tris} trianglar i ${b.meshes} nät, står vid trädet ${b.stop ? b.stop.tree.join(', ') : '-'}`);
   for (const i of DJUR) {
     for (const vy of VY) {
-      // she 20 m from it, out from its round's middle, facing it
-      const at = await g((i) => {
+      // she NARA m from it, out from its round's middle, facing it
+      const at = await g(([i, NEAR]) => {
         const B = window.__game.brontos().list[i], H = B.home;
         const dx = B.x - H.x, dz = B.z - H.z, d = Math.hypot(dx, dz) || 1;
         const L = window.__dbg.level, nav = L.nav;
-        let x = B.x + (dx / d) * 20, z = B.z + (dz / d) * 20;
+        let x = B.x + (dx / d) * NEAR, z = B.z + (dz / d) * NEAR;
         nav.recentre(x, z, true);
         const k = nav.nearestOk(x, z, 1, 12);
         if (k >= 0) { x = nav.cx(k); z = nav.cz(k); }
@@ -120,18 +120,20 @@ if (VAD.includes('bronto')) {
         window.__game.setInput(null);
         window.__game.teleport(x, z, hd);
         return { x, z, bx: B.x, bz: B.z, by: B.y };
-      }, i);
+      }, [i, +(process.env.NARA || 14)]);
       await K.settle();
       await K.advance(1.0);
       await g(([i, vy, at]) => {
         const B = window.__game.brontos().list[i];
-        B.far = false; B.state = 'graze'; B.reach = 1; B.left = 6;
+        // (at its tree, the neck up, and 6 s left there: whatever it was doing)
+        B.standAtTree(6);
         if (vy === 'sida') {
           window.__bcam = i;   // (the view follows it from the middle of its round: set before every picture below)
         } else if (vy === 'krona') {
           window.__game.pinCam([at.x, window.__game.ground(at.x, at.z) + 1.6, at.z], [B.stop.x, window.__game.ground(B.stop.x, B.stop.z) + B.stop.y - 1.5, B.stop.z]);
         } else window.__game.pinCam(null);
       }, [i, vy, at]);
+      await K.advance(0.1);   // (posed as it now is before the first picture)
       const files = [], rows = [];
       let prev = null, slip = 0, stretch = 0, miss = 0;
       for (let t = 0; t <= SEK + 1e-6; t += STEG) {
@@ -159,6 +161,7 @@ if (VAD.includes('bronto')) {
         const f = path.join(OUT, `${TAG}_bronto${i}_${vy}_${String(files.length).padStart(2, '0')}.png`);
         await K.shot(f);
         files.push(f);
+        if (process.env.HALS) console.log('   hals ' + JSON.stringify({ neck: s.neck, len: s.neckLen, base: s.neckBase, stop: s.stop, mouth: s.mouth, at: [s.x, s.z, s.heading] }));
         rows.push(`${t.toFixed(1)} s  ${s.state}${s.waiting ? ' (väntar)' : ''}  fart ${s.v}  hals ${s.reach}  s ${s.s}`);
         await K.advance(STEG);
       }

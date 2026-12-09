@@ -165,8 +165,14 @@ export class Bronto {
     this.mouth = new THREE.Vector3();
     this.waiting = false;
     this.far = false;
+    this._plant();
+  }
+
+  // Stand it at s on its round, at once (the start, and the tests): the feet where the walk would
+  // have them at this place in the cycle.
+  _plant() {
+    this.v = 0;
     this._place();
-    // the feet where the walk would have them at this place in the cycle
     for (const L of this.legs) {
       const B = BRONTO, ph = frac(this.s / B.STRIDE + L.off), stance = (1 - B.SWING) * B.STRIDE;
       const ahead = ph < B.SWING ? stance * 0.5 : stance * (0.5 - (ph - B.SWING) / (1 - B.SWING));
@@ -175,6 +181,11 @@ export class Bronto {
     }
     this._pose(0, 0);
     this._footprint(true);
+  }
+  // at its tree with the neck up and `left` s to stay there, whatever it was doing (the tests)
+  standAtTree(left = 6) {
+    if (this.state !== 'graze') { this.stop = this._nextStop(this.s - 3.01); if (this.stop) this.s = this.stop.s; this._plant(); }
+    this.far = false; this.state = 'graze'; this.reach = 1; this.left = left; this.waiting = false;
   }
 
   // where the body is s metres along its round: the place and the heading (rotation.y)
@@ -403,6 +414,7 @@ export class Bronto {
       }
       const hx = Math.sin(this.heading + yaw), hz = Math.cos(this.heading + yaw);   // the neck's plane
       const els = [e1, e2, e3];
+      this.neckNow = [e1, e2, e3, yaw, base.x, base.y, base.z];
       const pq = this._pq || (this._pq = new THREE.Quaternion());
       N.b[0].parent.getWorldQuaternion(pq);
       for (let j = 0; j < 3; j++) {
@@ -421,7 +433,8 @@ export class Bronto {
     const bend = -this.home.dir / this.home.r;
     for (let j = 0; j < this.tail.length; j++) {
       const T = this.tail[j];
-      const a = bend * T.len * 0.9 + (0.05 + 0.05 * walkK) * Math.sin(t * 0.7 + this.i * 2 - j * 0.8 + cyc * walkK);
+      // (the last bone carries the whole tip: bent as the others it stands out as a hook)
+      const a = bend * T.len * (j < 4 ? 0.9 : 0.35) + (0.05 + 0.05 * walkK) * Math.sin(t * 0.7 + this.i * 2 - j * 0.8 + cyc * walkK);
       T.b.quaternion.copy(T.local).multiply(_q.setFromAxisAngle(T.ax, a));
     }
   }
@@ -458,6 +471,7 @@ export class Bronto {
       mouth: [r(this.mouth.x), r(this.mouth.y), r(this.mouth.z)],
       feet: this.legs.map((L) => ({ x: r(L.planted.x), y: r(L.planted.y), z: r(L.planted.z), k: r(L.k) })),
       box: this.boxAt, tris: this.tris, meshes: this.meshes,
+      neck: (this.neckNow || []).map(r), neckLen: [r(this.neck.l1), r(this.neck.l2)], neckBase: this.neck.base.toArray().map(r),
     };
   }
 

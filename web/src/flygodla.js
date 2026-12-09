@@ -24,24 +24,25 @@ import { loadMissionSfx } from './beacons.js';
 // Everything one may want to change.
 export const FLYGODLA = {
   FRAN: 0.42,            // where on the way it comes, as a share of the crossing (the areas are swapped at 0.40: keep it over that)
-  STORLEK: 1.45,         // its size (1 = 6.6 m from wing tip to wing tip)
+  STORLEK: 1.9,          // its size (1 = 6.6 m from wing tip to wing tip)
   SLAG_HZ: 1.25,         // wing beats a second
   // Its way in the ferry's own frame: [s, m out to her side of the ferry, m over the water, m ahead of where she stands].
   // Down from behind, in beside her and slowly past, low over the water where the deck's view has it
   // large; a wide turn out over the water ahead and back in beside the bow; then ahead and up, away.
-  // It never goes round the far side: the ferry's house hides that from the deck.
+  // It keeps abeam of her while it is near (ahead of her the ferry's house is in the way of the view)
+  // and never goes round the far side.
   VAG: [
     [0, 60, 30, -120],
     [3.5, 22, 9, -30],
-    [6, 15, 4.5, 2],
-    [9.5, 13, 3.6, 14],
-    [13, 14, 4.2, 22],
-    [15.5, 12, 6, 40],
-    [18, 30, 8, 52],
-    [20.5, 44, 8, 34],
-    [23, 32, 6, 14],
-    [25.5, 16, 4.5, 16],
-    [28, 14, 5, 30],
+    [6, 14, 4.0, -10],
+    [9.5, 12, 3.0, -3],
+    [13, 12, 3.2, 3],
+    [15.5, 13, 4.5, 14],
+    [18, 26, 7, 34],
+    [20.5, 40, 8, 26],
+    [23, 32, 6, 6],
+    [25.5, 15, 4.0, -2],
+    [28, 13, 4.2, 10],
     [30.5, 20, 12, 60],
     [34, 50, 40, 140],
   ],

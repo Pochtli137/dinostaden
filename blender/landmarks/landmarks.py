@@ -42,6 +42,9 @@ PLAN = json.load(open(os.path.join(BL, 'cache', 'regions', os.environ['DINO_REGI
 PARTS = {p['id']: p for p in PLAN['parts']}
 OUTL = {o['id']: o for o in PLAN['outlines']}
 UP = Vector((0, 0, 1))
+# Storkyrkan's church room, when laid (tools/slice/storkyrkan.py): the door through the tower's west wall
+_KY = os.path.join(BL, 'cache', 'storkyrkan.json')
+KYRKA = json.load(open(_KY)) if os.path.exists(_KY) and not os.environ.get('DINO_REGION') else None
 
 # colours (sRGB). Where a photo was read, the file is named; 'gissning' where none was.
 WHITE = (0.94, 0.93, 0.90)
@@ -347,6 +350,39 @@ def tower_storkyrkan(mb, cb, Lf):
             for k in range(6):
                 zz = 28.8 + k * 0.55
                 P.fbox(mb, w.F, uc - 0.95, uc + 0.95, zz, zz + 0.12, -0.55, -0.35, K['frame'])
+        # the visitors' door at the tower's foot on Trångsund (OSM entrance node 1763582126), open into the church
+        # room when tools/slice/storkyrkan.py has laid one (docs/storkyrkan.md): the hole, its reveal through the
+        # 0.5 m wall and the portal
+        if key == 'w' and KYRKA:
+            dc = v1 - KYRKA['door']['v']
+            dw, dh = KYRKA['door']['w'] / 2, KYRKA['door']['h']
+            hole = P.rect(dc - dw, 0.0, dc + dw, dh)
+            holes.append(hole)
+            P.reveal(mb, w.F, hole, -0.5, 0.0, K['trim'])
+            # the portal round it, tall enough to be seen along Trångsund: dark door leaves and a fanlight in a
+            # round-arched recess 3 m wide, a stone surround, pilasters, an entablature and a pediment (photo:
+            # Atlantic Chef 2010; the measures are read off it, a guess). The walkable opening stays the game's door.
+            pw, ph = 1.5, 4.6
+            rec = P.arch_pts(dc, 2 * pw, 0.0, ph, n=12)
+            P.poly2d(mb, w.F, rec, [hole], 0.03, K['door'])
+            P.fbox(mb, w.F, dc - pw, dc + pw, ph - 0.08, ph + 0.08, 0.03, 0.1, K['stone'])
+            for k in range(1, 6):
+                a = math.pi * k / 6
+                P.fbox(mb, w.F, dc + pw * 0.5 * math.cos(a) - 0.03, dc + pw * 0.5 * math.cos(a) + 0.03, ph + 0.08,
+                       ph + 0.08 + pw * 0.9 * math.sin(a), 0.03, 0.07, K['stone'])
+            out = P.arch_pts(dc, 2 * pw + 0.9, 0.0, ph, n=12)
+            P.poly2d(mb, w.F, out, [rec], 0.2, K['stone'])
+            P.reveal(mb, w.F, out, 0.0, 0.2, K['stone'])
+            P.reveal(mb, w.F, rec, 0.03, 0.2, K['stone'])
+            top = ph + pw + 0.9
+            for sg in (-1, 1):
+                uu = dc + sg * (pw + 0.95)
+                P.fbox(mb, w.F, uu - 0.4, uu + 0.4, 0.0, 0.5, 0.0, 0.42, K['stone'])
+                P.fbox(mb, w.F, uu - 0.32, uu + 0.32, 0.5, top, 0.0, 0.32, K['stone'])
+            P.fbox(mb, w.F, dc - pw - 1.5, dc + pw + 1.5, top, top + 0.55, 0.0, 0.45, K['stone'])
+            ped = [(dc - pw - 1.5, top + 0.55), (dc + pw + 1.5, top + 0.55), (dc, top + 1.75)]
+            P.poly2d(mb, w.F, ped, [], 0.35, K['stone'])
+            P.reveal(mb, w.F, ped, 0.0, 0.35, K['stone'])
         # a narrow window lower down on the faces that rise free of the church
         if key in ('w', 's', 'n'):
             holes.append(window(mb, w, w.L / 2, 1.4, 21.0, 3.2, head='arch', depth=0.3, surround=0.2))

@@ -21,7 +21,9 @@ export function updateInside(dt, snap) {
     camIn = A.level.interiorAt(camera.position.x, camera.position.z) || (C.wantXZ && A.level.interiorAt(C.wantXZ.x, C.wantXZ.z)) || null;
   }
   C.inside = here;
-  C.inW = snap ? (soon ? 1 : 0) : damp(C.inW, soon ? 1 : 0, 4, dt);
+  // (a room with vaults, Storkyrkan, is as high as a street is wide: the street's boom and view hold there)
+  const low = soon && !soon.vaults ? 1 : 0;
+  C.inW = snap ? low : damp(C.inW, low, 4, dt);
   // The house stays cut away while the camera is within its push radius of
   // the cut part (the doorway, the facade band above it): closing it there
   // brought back walls inside that radius in one frame, more than the push

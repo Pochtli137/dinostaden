@@ -66,6 +66,8 @@ const GAMLA = [
   ['bergkanten', 190, 392, 90, null],
   // in the room at Mogges, in the aisle behind the stools: the sushi counter and the stools (the set is only shown from inside)
   ['mogges', -215.47, 5.6, 240, [[-218.63, 1.22], [-215.47, 5.6]]],
+  // in Storkyrkan (docs/storkyrkan.md): up the centre aisle, round Sankt Göran, the north aisle, back by the south aisle: pews, pillars, the royal pews
+  ['storkyrkan', -37.1, -81.8, 75, [[-8.1, -89.6], [-7.6, -95.5], [0.1, -99.4], [-14.5, -101.9], [-21.2, -69.1], [-37.1, -81.8]]],
 ];
 const SKEPPS = [
   ['gard', 992, -22, 270, null],

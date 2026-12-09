@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-09 (Storkyrkan inifrån, grenen `storkyrkan-main`, inte pushad, inte ihopslagen, inte deployad)
+"Man kommer inte in i storkyrkan" (2026-12-06): kyrkan hade aldrig något rum. Allt står i `docs/storkyrkan.md`.
+**Gjort:** dörr i tornets västfasad mot Trångsund (OSM-nod 1763582126, `entrance=main`) i en hög stenportal, vapenhus och ett kyrkorum på 48,5 gånger 32,6 m: fem skepp, 25 tegelpelare, valv, bänkar med mittgång, predikstol, kungastolar, silveraltare, Sankt Göran och draken, Vädersolstavlan, orgelläktare. Plant golv genom `setFlatZone` i `terrain.js`. Kedjan `tools/slice/storkyrkan_bygg.sh`. Rättningsvarv 9/12: smala veckade draperier, Sankt Göran ombyggd, portalen.
+**Domare (main före, grenen efter):** `dorrar.mjs` 100 av 100, sedan 101 av 101; skyddsnätet 6 av 6 och 6 av 6 (grenens första körning 5 av 6, sido föll hos Mogges vid last 34, omkörd 6 av 6); `kollision.mjs` ensam: main hjälten genom saker 8, fast 0, darrar 5; grenen två körningar 12 / 0 / 1 och 5 / 1 / 2, inga fall i kyrkan. Skillnaderna ligger inom bruset mellan körningar. Jämförelsebladen `docs/storkyrkan/jamforelse_1.jpg` och `_2.jpg`.
+**Nästa steg:** någon annan än agenten tittar på bladen och går in i kyrkan i spelet. Efter ihopslagning i main: kör `tools/slice/storkyrkan_bygg.sh` där planen i `blender/cache` saknar rummet, och baka om `things.json` och `pvs/` om andra grenar byggt om delar.
+**Overifierat:** ingen iPad eller Safari och ingen som spelat; dinosaurier och gömställen inne i kyrkan är inte spelade; kameran är bara sedd i stillbilder; bildtiden inte ommätt efter rättningsvarvet; alla höjder, portalens mått, Vädersolstavlans och dopfuntens plats är gissade; ingången saknar verklighetens trappa; Mogges-felet i skyddsnätets första körning är inte utrett.
+
 ## Läge 2026-12-06 natt (gemensamt publikt arbetsrepo; agenternas grenar pausade i arkivet)
 
 **Git (Kim: "gör det till ett gemensamt arbetsrepo"):** `origin` = https://github.com/Pochtli137/dinostaden, grenen `main`, publikt, det är här arbetet sker. Fjärren `arkiv` = det privata `dinostaden-privat` med den gamla historiken (`arkiv-master` `a843ea7`) och de pausade grenarna i tabellen nedan. Se avsnittet Git i `CLAUDE.md`: inget ur arkivet pushas till `origin`, det förs över som diff mot `a843ea7`. `tools/publicera.sh` är borta; `tools/kontroll.sh` kör före push och på GitHub. Playwright är ett vanligt utvecklingsberoende (`web/package.json`), ingen sökväg till en hemkatalog. Molnkopians adress står i `web/.env.local` (gitignorerad), utan den sparar spelet bara lokalt.

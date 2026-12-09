@@ -28,6 +28,10 @@ export const TERRAIN = {
   uCurb: { value: _curb0 },
   uCurbXf: { value: new THREE.Vector4(0, 0, 1, 1) },
   uCurbH: { value: 0 },
+  // One level floor inside a house (setFlatZone below), packed in a matrix so it is one upload per program:
+  // column 0 the origin (x, z) and the long axis, 1 the cross axis, the floor's height and 1 / the doorway's
+  // ramp (0: no zone), 2 the hall and 3 the doorway as (u0, v0, u1, v1) in that frame.
+  uFlat: { value: new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
 };
 // Flat ground: what the shader samples on an area without a height model
 // (TERRAIN.uTerr is global, and a texture left from the last area clamps
@@ -47,13 +51,28 @@ uniform vec4 uTerrXf;
 uniform sampler2D uCurb;
 uniform vec4 uCurbXf;
 uniform float uCurbH;
+uniform mat4 uFlat;
+// How much of the level floor holds at (x, z): 1 in the hall, rising from 0 along the doorway, 0 outside.
+float flatW(vec2 p) {
+  if (uFlat[1].w <= 0.0) return 0.0;
+  vec2 d = p - uFlat[0].xy;
+  vec2 q = vec2(dot(d, uFlat[0].zw), dot(d, uFlat[1].xy));
+  vec4 a = uFlat[2], b = uFlat[3];
+  if (q.x > a.x && q.x < a.z && q.y > a.y && q.y < a.w) return 1.0;
+  if (q.x > b.x && q.x < b.z && q.y > b.y && q.y < b.w) return clamp((q.x - b.x) * uFlat[1].w, 0.0, 1.0);
+  return 0.0;
+}
 float terrainLift(vec3 w) {
   vec2 bt = textureLod(uTerr, (w.xz - uTerrXf.xy) * uTerrXf.zw, 0.0).rg;
 #ifdef TERRAIN_CITY
-  return mix(bt.r, bt.g, smoothstep(0.15, 3.5, w.y));
+  float h = mix(bt.r, bt.g, smoothstep(0.15, 3.5, w.y));
+#ifdef TERRAIN_FLAT
+  h = mix(h, uFlat[1].z, flatW(w.xz));
+#endif
+  return h;
 #else
   float sd = (textureLod(uCurb, (w.xz - uCurbXf.xy) * uCurbXf.zw, 0.0).r * 255.0 - 128.0) / 100.0;
-  return bt.r + uCurbH * smoothstep(-0.05, 0.05, sd);
+  return mix(bt.r + uCurbH * smoothstep(-0.05, 0.05, sd), uFlat[1].z, flatW(w.xz));
 #endif
 }
 #endif
@@ -93,6 +112,7 @@ export function terrainize(mat) {
     sh.uniforms.uCurb = TERRAIN.uCurb;
     sh.uniforms.uCurbXf = TERRAIN.uCurbXf;
     sh.uniforms.uCurbH = TERRAIN.uCurbH;
+    sh.uniforms.uFlat = TERRAIN.uFlat;
     let vs = sh.vertexShader;
     if (mat.isShaderMaterial && !mat.isRawShaderMaterial) {
       // a hand-written shader: its model-view product through the lift
@@ -100,12 +120,12 @@ export function terrainize(mat) {
       vs = vs.replace(/modelViewMatrix\s*\*\s*vec4\(\s*position\s*,\s*1\.0\s*\)/g, 'tLiftMV(position)');
       vs = vs.includes('#include <common>') ? vs.replace('#include <common>', '#include <common>\n' + helper) : LIFT_GLSL + helper + vs;
     }
-    sh.vertexShader = '#define TERRAIN\n' + (isCity(mat) ? '#define TERRAIN_CITY\n' : '') + vs;
+    sh.vertexShader = '#define TERRAIN\n' + (isCity(mat) ? '#define TERRAIN_CITY\n' : '') + (mat.userData.terrFlat ? '#define TERRAIN_FLAT\n' : '') + vs;
   };
   if (prev && prev.__dither) hook.__dither = true;
   mat.onBeforeCompile = hook;
   const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  mat.customProgramCacheKey = () => prevKey() + (isCity(mat) ? '|terrC' : '|terr');
+  mat.customProgramCacheKey = () => prevKey() + (isCity(mat) ? '|terrC' : '|terr') + (mat.userData.terrFlat ? 'F' : '');
   mat.needsUpdate = true;
 }
 
@@ -150,8 +170,33 @@ export function resetTerrain() {
   TERRAIN.uCurb.value = _curb0;
   TERRAIN.uCurbXf.value.set(0, 0, 1, 1);
   TERRAIN.uCurbH.value = 0;
+  setFlatZone(null);
   data = null;
   curb = null;
+}
+
+// A level floor inside one house (Storkyrkan, docs/storkyrkan.md): the ground model slopes 3 m under the church
+// and a church floor does not. What rides on the ground (her, the dinosaurs, the people) and the house's own
+// inside (materials marked userData.terrFlat) stand on one height in the hall, z.y, and come down to the street
+// along the doorway, z.ramp m from the doorway's outer end. The house's outside and the street are untouched.
+//   z = { o: [x, z], ex: [x, z], ey: [x, z], y, ramp, hall: [u0, v0, u1, v1], door: [u0, v0, u1, v1] } or null
+let flat = null;
+export function setFlatZone(z) {
+  flat = z && data ? z : null;
+  const e = TERRAIN.uFlat.value.elements;
+  e.fill(0);
+  if (!flat) return;
+  e[0] = z.o[0]; e[1] = z.o[1]; e[2] = z.ex[0]; e[3] = z.ex[1];
+  e[4] = z.ey[0]; e[5] = z.ey[1]; e[6] = z.y; e[7] = 1 / z.ramp;
+  for (let k = 0; k < 4; k++) { e[8 + k] = z.hall[k]; e[12 + k] = z.door[k]; }
+}
+function flatW(x, z) {
+  const f = flat, dx = x - f.o[0], dz = z - f.o[1];
+  const u = dx * f.ex[0] + dz * f.ex[1], v = dx * f.ey[0] + dz * f.ey[1];
+  const a = f.hall, b = f.door;
+  if (u > a[0] && u < a[2] && v > a[1] && v < a[3]) return 1;
+  if (u > b[0] && u < b[2] && v > b[1] && v < b[3]) return Math.max(0, Math.min(1, (u - b[0]) / f.ramp));
+  return 0;
 }
 
 export async function loadTerrain(base) {
@@ -199,7 +244,12 @@ function bilinear(a, x, z) {
   return a0 * (1 - tz) + a1 * tz;
 }
 // The ground under (x, z).
-export const groundAt = (x, z) => bilinear(data ? data.base : null, x, z);
+export const groundAt = (x, z) => {
+  const g = bilinear(data ? data.base : null, x, z);
+  if (!flat) return g;
+  const w = flatW(x, z);
+  return w > 0 ? g + (flat.y - g) * w : g;
+};
 
 // The kerbs: meta is sidewalks.json's sdf with kerb_h. On the flat island
 // (?backar=0) nothing is lifted, so the pavements are not either.

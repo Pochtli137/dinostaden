@@ -227,6 +227,8 @@ window.__game = {
   // the brontosaurs on Skeppsholmen (bronto.js) and the pterosaur by the ferry (flygodla.js), for the tests
   bronto: () => (A.bronto ? A.bronto.status() : null),
   brontos: () => A.bronto,
+  vaktare: () => (A.vaktare ? A.vaktare.status() : null),
+  vaktaren: () => A.vaktare,
   flygodla: () => (W.flyg ? W.flyg.status() : null),
   flygodlan: () => W.flyg,
   ground: (x, z) => groundAt(x, z),

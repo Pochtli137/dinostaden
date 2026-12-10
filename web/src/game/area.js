@@ -23,9 +23,10 @@ import { Harbour } from '../harbour.js';
 import { SideQuests } from '../sido/index.js';
 import { Kastellholmen } from '../kastellholmen.js';
 import { Brontos } from '../bronto.js';
+import { Vaktare } from '../vaktare.js';
 import { AIR } from '../look.js';
 import { SKY, camera, hemi, outdoorEnv, renderer, scene, sun, water } from './render.js';
-import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine } from './state.js';
+import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast } from './state.js';
 import { applyDirectorCap, removeDino, spawnDino } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
 import { loadBaked } from '../obstacles.js';
@@ -52,7 +53,8 @@ export async function attachLevel() {
   applyVariantLight();
 }
 export async function loadDressing() {
-  A.dressing = await Dressing.load(A.level).catch((e) => { console.warn('dressing', e); return null; });
+  // (an area without the files is not asked for them: two 404 in the console on every crossing)
+  A.dressing = !A.region || !A.region.dressing ? null : await Dressing.load(A.level).catch((e) => { console.warn('dressing', e); return null; });
   if (A.dressing) scene.add(A.dressing.group);
 }
 // People where the area has them (city.json spawn.people; an empty list: none).
@@ -130,6 +132,7 @@ function dropRegion() {
   if (A.side) { A.side.dispose(); A.side = null; }
   if (A.kastell) { A.kastell.dispose(); A.kastell = null; }
   if (A.bronto) { A.bronto.dispose(); A.bronto = null; }
+  if (A.vaktare) { A.vaktare.dispose(); A.vaktare = null; }
   if (W.beacons) W.beacons.clear();
   for (const d of W.dinos.slice()) removeDino(d);
   W.dinos = [];
@@ -305,6 +308,14 @@ export function regionDrama() {
   if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('kastell') !== '0') A.kastell = new Kastellholmen({ scene, nav: A.level.nav });
   // the brontosaurs that browse the trees (bronto.js): peaceful, not among W.dinos; ?bronto=0 without them
   if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('bronto') !== '0') A.bronto = new Brontos({ scene, camera, renderer, level: A.level, sound: W.sound, hero: () => W.hero });
+  // the guardian on Kastellholmsbron and its program (vaktare.js); ?vaktare=0 without it
+  if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('vaktare') !== '0') {
+    A.vaktare = new Vaktare({
+      scene, level: A.level, sound: W.sound, hero: () => W.hero, saves, log, toast, phase: () => G.phase,
+      lift: (x, z) => groundAt(x, z) - (G.terrLift || 0),
+      turn: (hd) => { R.body = hd; R.qt = null; R.pendingTurn = 0; G.camHeading = G.ctrlHeading = hd; },
+    });
+  }
   sideQuests();
 }
 

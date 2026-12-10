@@ -130,6 +130,7 @@ export function update(dt) {
   if (A.level && A.level.nav && A.level.nav.things) A.level.nav.things.update(dt);
   if (A.kastell) A.kastell.update(dt, G.t, camera);
   if (A.bronto) A.bronto.update(dt, G.t, camera);
+  if (A.vaktare) A.vaktare.update(dt, G.t, camera);
   const keysOn = G.phase === 'play';
   // The goal line shows in play, and after a mission failed for another
   // reason than her death (the reason, with the retry screen).
@@ -182,7 +183,9 @@ export function update(dt) {
     return;
   }
 
-  const input = currentInput();
+  let input = currentInput();
+  // the guardian's program is on the screen (vaktare.js): she stands while she reads and writes
+  if (A.vaktare && A.vaktare.editing) input = {};
   const playing = G.phase === 'play';
   if (IN.inputOverride && IN.inputOverride.yaw !== undefined) {
     G.camHeading = G.ctrlHeading = IN.inputOverride.yaw * DEG;

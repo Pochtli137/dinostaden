@@ -1,5 +1,13 @@
 # TODO
 
+## Läge 2026-12-11 (deploy 9: brontosaurierna, flygödlan, motorcykeln och bilen är live)
+
+**Deploy 9** (`dcb81cb`) på https://dinostaden.vercel.app. Mot produktionen: smoke utan fel, motorcykeln 35 av 35 (tangenter), bilen 38 av 38 (fingrar), `farja_dack.mjs` 17 av 17, de nya ljuden hämtas (200). Deployens egen kontroll stoppade första försöket: 16 ljud saknade färsk m4a, omkodade med `tools/audio/sfx/to_m4a.py`.
+**Domarprocessen:** `web/scripts/domare.sh` kör en domare mot fryst kod och sparar svaret per kodträd för alla worktrees (`docs/kod.md`, regeln i `CLAUDE.md`).
+**Inte klart:** kollisionsdomarens brus är inte mätt. Första försöket hängde sig på kvarglömda lås (domarskriptet körde `slot.sh` med `sh`, rättat), andra avbröts för deployen. Kör: `cd web && for i in 1 2 3; do OM=1 SLOT_EXCLUSIVE=1 caffeinate -i -s zsh scripts/domare.sh kollision_ensam node scripts/kollision.mjs; done`.
+**Overifierat:** det som står i avsnittet under (cykeln med fingrar vid The Hairy Pig, bilens backning ur gränden, bildtiden med strömningen framåt, fordonens ljud); ingen iPad eller Safari.
+**Nästa steg:** kollisionsdomarens brus; Kim lyssnar på rösterna; andra vågen (ljusprov, figurprov, hushöjder).
+
 ## Läge 2026-12-10 natt (motorcykeln och bilen ihopslagna i main och pushade, inte deployade)
 
 **Gjort:** `fordon-main` (c566d41) ligger i `main` genom `fordon-ihop`. Konflikter med dinosaurierna i `web/krediter.html`, `web/scripts/fart.mjs` och `web/scripts/kollision.mjs` lösta så att båda sidors ändringar står kvar. På det ihopslagna, mot fryst kod: skyddsnätet 6 av 6; motorcykeln 35 av 35 med tangenter och 35 av 35 med fingrar; bilen med fingrar 38 av 38; bilen med tangenter 37 av 38 (backade 1,5 m ur gränden, kravet 8 m) och sedan 38 av 38 två gånger; cykeln med tangenter 31 av 31. Sett i bild: hon sitter i bilen och på motorcykeln, hela fordonet i spelets kamera.

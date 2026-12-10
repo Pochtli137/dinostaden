@@ -81,7 +81,7 @@ Före och efter varje ändring i koden, mot testservern:
 cd web && node scripts/skyddsnat.mjs --url http://127.0.0.1:5195
 ```
 
-Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna i snabbläge, parallellt i maskinens platser, och skriver en rad per kontroll. `REALTID=1` spelar i realtid. Vad som ingår och hur snabbläget fungerar: `docs/kod.md` avsnitten Skyddsnätet och Snabbläget.
+Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna i snabbläge, parallellt i maskinens platser, och skriver en rad per kontroll. `REALTID=1` spelar i realtid. I en molnbehållare utan grafikkort: `--utan-gpu` (längre väntan på laddningen, litet fönster, färre åt gången; `profil` hoppas över utan `web/.env.local`). Vad som ingår och hur snabbläget fungerar: `docs/kod.md` avsnitten Skyddsnätet och Snabbläget.
 
 ## Deploy
 

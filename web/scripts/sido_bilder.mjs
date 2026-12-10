@@ -15,6 +15,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { DRIVE } from './sido_spel47.mjs';   // how quests 4 to 7 are played
 import { klocka } from '../src/tests/klocka.mjs';
+import { VARM, ladd, vy } from '../src/tests/miljo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -23,7 +24,7 @@ const OUT = path.resolve(here, '../../blender/cache/sido');
 fs.mkdirSync(OUT, { recursive: true });
 const BASE = process.env.URL || 'http://127.0.0.1:5201';
 const PEK = process.env.PEK === '1';
-const W = +(process.env.W || (PEK ? 1180 : 1280)), H = +(process.env.H || (PEK ? 820 : 720));
+const W = +(process.env.W || (PEK ? 1180 : vy().width)), H = +(process.env.H || (PEK ? 820 : vy().height));
 const QUESTS = (process.env.QUESTS || 'bashqim,kungen,lena,fiskaffaren,mogges').split(',');
 const TAG = (PEK ? 'pek' : 'tangent') + (process.env.HJALTE === 'kille' ? '_kille' : '');
 
@@ -68,8 +69,8 @@ const rectOf = (sel, i = 0) => g(([s, i]) => { const e = document.querySelectorA
 async function tapEl(sel, i = 0) { const r = await rectOf(sel, i); if (!r) return false; await tap(r.x, r.y); return true; }
 
 // ---------------------------------------------------------------- start: the evening's first mission, before the flare
-await page.goto(BASE + '/?seed=1&debug=1&hjalte=' + (process.env.HJALTE || 'tjej'));
-await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
+await page.goto(BASE + '/?seed=1&debug=1&hjalte=' + (process.env.HJALTE || 'tjej') + VARM);
+await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: ladd(180000) });
 await K.take();
 const wall0 = Date.now();
 await until(() => { const s = window.__game.side(); return s && s.ready; }, null, 60, 'sidouppdragen laddade');

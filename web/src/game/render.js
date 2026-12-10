@@ -20,9 +20,12 @@ const POST_ON = params.get('post') !== '0';
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: !POST_ON, powerPreference: 'high-performance' });
 // Every warm-up compiles the hills' variants (terrain.js sweep first), so no
 // program is built at a material's first showing in play.
+// ?varm=0 (the bots in fast mode on a machine without a GPU, src/tests/miljo.mjs): no warm-up at
+// all, each program is built at its first draw instead. Fast mode draws nothing but its pictures.
+const WARM = params.get('varm') !== '0';
 for (const k of ['compile', 'compileAsync']) {
   const f = renderer[k].bind(renderer);
-  renderer[k] = (s, c, t) => { sweep(s); if (t && t !== s) sweep(t); return f(s, c, t); };
+  renderer[k] = WARM ? (s, c, t) => { sweep(s); if (t && t !== s) sweep(t); return f(s, c, t); } : () => (k === 'compileAsync' ? Promise.resolve() : undefined);
 }
 // The resolution (RES below): the screen's pixel density up to 2, lowered in
 // steps when the frames are slow because of the GPU (an iPad, a small Mac at 2x).

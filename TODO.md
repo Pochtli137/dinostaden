@@ -1,5 +1,11 @@
 # TODO
 
+## Läge 2026-12-10 kväll, grenen `claude/affectionate-brahmagupta-u1qbpz` (flerspelare; inte i main, inte deployat)
+
+Flerspelare byggs steg för steg på den här grenen, av som standard bakom `?flerspelare=1`. Allt står i `docs/multiplayer.md`; det här avsnittet är bara läget.
+**Steg 0, skyddsnätet utan grafikkort (klart):** grenen byggs i en molnbehållare där Chrome ritar med processorn (SwiftShader). Där föll smoke, genomspelet, profil och vyerna på sina timeouter innan spelet laddat (2 av 6). Nu: `node scripts/skyddsnat.mjs --url http://127.0.0.1:5195 --utan-gpu` ger 5 av 5 och `profil` hoppad (genomspel 5 av 5, smoke 16 av 16, kedja 227 steg, sido 115 av 115, vyer 5 av 5; 1 898 s, varav vyerna 1 758). Vad flaggan gör står i `docs/kod.md` under Skyddsnätet, "Utan grafikkort". Spelet är orört utom växeln `?varm=0` (ingen shaderuppvärmning, bara för botarna i snabbläge). På Macen är ingenting satt och allt går som förut.
+**Overifierat:** `profil` är inte körd på grenen (`web/.env.local` finns inte i behållaren); skyddsnätet med de nya filerna är inte kört på Macen; bildtider går inte att mäta i behållaren.
+
 ## Läge 2026-12-10 natt (motorcykeln och bilen ihopslagna i main och pushade, inte deployade)
 
 **Gjort:** `fordon-main` (c566d41) ligger i `main` genom `fordon-ihop`. Konflikter med dinosaurierna i `web/krediter.html`, `web/scripts/fart.mjs` och `web/scripts/kollision.mjs` lösta så att båda sidors ändringar står kvar. På det ihopslagna, mot fryst kod: skyddsnätet 6 av 6; motorcykeln 35 av 35 med tangenter och 35 av 35 med fingrar; bilen med fingrar 38 av 38; bilen med tangenter 37 av 38 (backade 1,5 m ur gränden, kravet 8 m) och sedan 38 av 38 två gånger; cykeln med tangenter 31 av 31. Sett i bild: hon sitter i bilen och på motorcykeln, hela fordonet i spelets kamera.

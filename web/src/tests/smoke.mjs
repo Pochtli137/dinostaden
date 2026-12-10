@@ -15,6 +15,7 @@
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ladd, vy } from './miljo.mjs';
 
 const require = createRequire(import.meta.url);
 const PW = 'playwright';
@@ -28,7 +29,7 @@ const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); };
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: vy() });
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text() + (m.location() && m.location().url ? ' [' + m.location().url.replace(/^https?:\/\/[^/]+/, '') + ']' : '')); });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 // Files other parts deliver later are optional; their 404s are listed, not failed.
@@ -37,7 +38,7 @@ const missing = [];
 page.on('response', (r) => { if (r.status() === 404) missing.push(r.url().replace(/^https?:\/\/[^/]+/, '')); });
 const t0 = Date.now();
 await page.goto(URL);
-await page.waitForFunction(() => window.__game && window.__game.state().phase === 'title', null, { timeout: 60000 });
+await page.waitForFunction(() => window.__game && window.__game.state().phase === 'title', null, { timeout: ladd(60000) });
 check('titel visas', true, `${((Date.now() - t0) / 1000).toFixed(1)} s till titeln`);
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(OUT, 'spel_titel.png') });

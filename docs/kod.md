@@ -46,6 +46,25 @@ node scripts/skyddsnat.mjs --bara genomspel,kedja --pek --tag fore  # några, pl
 
 Det kör genomspelet (de fem i en följd), smoke, profil, kedjan till gården, sidouppdragen (Bashqim, kungen, Lena) och vyerna, var och en i en plats ur `scripts/slot.sh`, och skriver en rad per kontroll när den är klar (utfallet, tiden, kön) och loggarna i `blender/cache/skyddsnat/`. Botarna (genomspelet, kedjan, sidouppdragen) går i snabbläge i lätta platser (`SLOT_LIGHT=1`, `DINO_LIGHT_SLOTS`, sex som standard); smoke, profil och vyerna ritar och tar vanliga platser (`DINO_SLOTS`, tre). En mätning av bildtid (`SLOT_EXCLUSIVE=1`) väntar på alla platser, de lätta också.
 
+### Utan grafikkort (molnbehållare, 2026-12-10)
+
+En molnbehållare har inget grafikkort: Chrome ritar med SwiftShader på processorn. Spelet tar då 35 till 95 s till titeln i stället för 5, och en bildruta i 1280 × 720 tar en halv till en sekund. Med timeouterna som de stod föll smoke, genomspelet, profil och vyerna innan spelet hunnit ladda (mätt 2026-12-10, fyra kärnor och 16 GB: 2 av 6, bara kedjan och sidouppdragen gick igenom). Spelet är orört; det som ändrats är kontrollerna, och på Macen går de som förut eftersom ingenting av detta är satt där:
+
+```
+node scripts/skyddsnat.mjs --url http://127.0.0.1:5195 --utan-gpu
+```
+
+| Variabel | Vad | Utan variabeln |
+|---|---|---|
+| `DINO_LADD=4` | Varje väntan på att spelet laddat (titeln, första bildrutan i spel, vyernas delar) gånger detta (`src/tests/miljo.mjs` `ladd()`) | 1 |
+| `DINO_VY=320x180` | Fönstret för kontrollerna som inte bedömer bilder (smoke, genomspel, profil, kedja, sido). Mätt: 75 s till titeln i 1280 × 720, 35 s i 320 × 180. Vyerna och fingrarna (`pek`) behåller sitt fönster | 1280 × 720 |
+| `DINO_VARM=0` | Botarna i snabbläge ber spelet hoppa över shaderuppvärmningen (`?varm=0`, `game/render.js`: `renderer.compile` och `compileAsync` gör ingenting, varje program byggs vid första ritningen). Snabbläget ritar ingenting utom sina bilder, så ingenting väntar på ett program. Gäller inte i realtid, inte smoke och inte vyerna | uppvärmt |
+| `DINO_SLOTS`, `DINO_LIGHT_SLOTS` | En vanlig plats och lätta platser efter minnet (en sida av spelet är 3 till 4,5 GB där processorn ritar; fyra samtidigt på 16 GB kraschade en: "Target crashed") | 3 och 6 |
+
+`--utan-gpu` sätter alla fem där de inte redan är satta. `profil` behöver `web/.env.local` (molnkopians adress), som inte finns i repot: utan filen står den som **hoppad** i utfallet, inte som godkänd, och räknas inte i "x av y".
+
+Det som inte går att få ut av en sådan maskin: **bildtider**. Vyerna skriver 300 till 1 100 ms per bildruta där, och `fart.mjs`, `ihop.mjs` och allt annat som mäter bildtid säger ingenting. De mätningarna görs på Macen.
+
 Var för sig, som förut:
 
 ```

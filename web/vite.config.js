@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { assetVersions } from './scripts/asset_versions.mjs';
+import { rumStub } from './scripts/rum_stub.mjs';
 
 // three's meshopt decoder builds its worker from Function.toString() of decode and workerProcess
 // (three/examples/jsm/libs/meshopt_decoder.module.js). Minification renames those functions and the
@@ -36,7 +37,8 @@ function meshoptWorkerSource() {
 // Local only: bind to loopback so nothing in ~/Projects is exposed to the network.
 export default defineConfig({
   // the content hash of every public asset into index.html (scripts/asset_versions.mjs)
-  plugins: [meshoptWorkerSource(), assetVersions()],
+  // (rumStub: multiplayer's room-code handshake answered here on loopback, docs/multiplayer.md)
+  plugins: [meshoptWorkerSource(), assetVersions(), rumStub()],
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   preview: { host: '127.0.0.1', port: 5173, strictPort: true },
   // Identifiers are not minified: three's meshopt decoder builds its web

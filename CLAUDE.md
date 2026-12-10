@@ -48,6 +48,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
 | `web/src/vehicles.js`, `blender/fordon.py` | Motorcykeln på Mynttorget och bilen på Slussplan: tas med E som cykeln, går snabbare; delar klassen i `bike.js`, rattarna i `MOTO` och `CAR` överst, domaren `web/scripts/fordon_spel.mjs` (`docs/fordon.md`) |
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
+| `web/src/game/multi.js`, `avatar.js`, `guest.js`, `web/src/net/`, `web/api/` | Flerspelare bakom `?flerspelare=1`: en värd och upp till tre gäster med rumskod, WebRTC mellan enheterna, handslaget genom `api/rum.js` (hemma `scripts/rum_stub.mjs`); rattarna i `MULTI` överst i `multi.js`, domaren `web/scripts/flerspelare_spel.mjs` (`docs/multiplayer.md`) |
 | `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |
 | `web/src/audio/`, `sound.js` | Ljudmotorn och bryggan till den (`docs/slice-ljud.md`) |
 | `web/src/backdrop.js`, `tools/backdrop/` | Kulissen runt ön och stränderna man ser från färjan (`docs/kulissen.md`) |
@@ -81,7 +82,7 @@ Före och efter varje ändring i koden, mot testservern:
 cd web && node scripts/skyddsnat.mjs --url http://127.0.0.1:5195
 ```
 
-Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna i snabbläge, parallellt i maskinens platser, och skriver en rad per kontroll. `REALTID=1` spelar i realtid. Vad som ingår och hur snabbläget fungerar: `docs/kod.md` avsnitten Skyddsnätet och Snabbläget.
+Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna i snabbläge, parallellt i maskinens platser, och skriver en rad per kontroll. `REALTID=1` spelar i realtid. I en molnbehållare utan grafikkort: `--utan-gpu` (längre väntan på laddningen, litet fönster, färre åt gången; `profil` hoppas över utan `web/.env.local`). Vad som ingår och hur snabbläget fungerar: `docs/kod.md` avsnitten Skyddsnätet och Snabbläget.
 
 ## Deploy
 
@@ -108,6 +109,7 @@ Ett gemensamt, publikt arbetsrepo: `origin` är https://github.com/Pochtli137/di
 
 - `docs/kod.md`: kodens lager, skyddsnätet, snabbläget, farten, laddningen.
 - `docs/struktur.md`: varje katalog och modul i detalj, animationerna, licenserna.
+- `docs/multiplayer.md`: flerspelare, steg för steg, och vad som ska göras på Vercel innan det går live.
 - `docs/uppdrag.md`, `docs/regi.md`, `docs/gard.md`, `docs/skargarden.md`, `docs/sidouppdrag.md`, `docs/cykel.md`: spelets innehåll.
 - `docs/stan-bygget.md`, `docs/stan-stromning.md`, `docs/skeppsholmen.md`: hur ön byggs och strömmas.
 - Licenser: Quaternius, Poly Pizza och Poly Haven är CC0; kartdatan i `docs/gamla-stan-data.md`.

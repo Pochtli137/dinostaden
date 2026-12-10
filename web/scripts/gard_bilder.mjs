@@ -14,6 +14,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { klocka } from '../src/tests/klocka.mjs';
+import { VARM, ladd, vy } from '../src/tests/miljo.mjs';
 
 const require = createRequire(import.meta.url);
 const PW = 'playwright';
@@ -22,7 +23,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../blender/cache/gard');
 fs.mkdirSync(OUT, { recursive: true });
 const BASE = process.env.URL || 'http://127.0.0.1:5186';
-const W = +(process.env.W || 1280), H = +(process.env.H || 720);
+const W = +(process.env.W || vy().width), H = +(process.env.H || vy().height);
 const planFile = process.argv[2];
 const plan = planFile ? (await import(pathToFileURL(path.resolve(planFile)).href)).default : null;
 
@@ -38,9 +39,9 @@ page.on('console', (m) => {
   if (m.type() === 'log' && process.env.LOGS) console.log('log:', t.slice(0, 300));
 });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-const q = '?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=12' + (process.env.EXTRA || '');
+const q = '?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=12' + VARM + (process.env.EXTRA || '');
 await page.goto(BASE + '/' + q);
-const ok = await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 }).then(() => true).catch(() => false);
+const ok = await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: ladd(180000) }).then(() => true).catch(() => false);
 if (!ok) { console.log('not playing', JSON.stringify(errors.slice(0, 10))); await browser.close(); process.exit(1); }
 const g = (fn, arg) => page.evaluate(fn, arg);
 const K = klocka(page);

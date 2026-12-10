@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { DEG, clamp, dist2, headingOf, wrap } from '../util.js';
 import { FOAM } from '../foam.js';
-import { A, BLASTER, G, W, log, rng, tmpA, tmpB, tmpC } from './state.js';
+import { A, BLASTER, G, NET, W, log, rng, tmpA, tmpB, tmpC } from './state.js';
 import { camera, scene } from './render.js';
 import { R } from './camera/re4.js';
 
@@ -15,12 +15,12 @@ import { R } from './camera/re4.js';
 // The muzzle, pulled back along hero -> muzzle when the hand is inside a
 // facade (standing in a house corner), so sight tests and the tracer start
 // where the shot can actually leave from.
-function safeMuzzle(v) {
-  W.hero.muzzleWorld(v);
-  const dx = v.x - W.hero.pos.x, dz = v.z - W.hero.pos.z, l = Math.hypot(dx, dz);
+function safeMuzzle(v, hero = W.hero) {
+  hero.muzzleWorld(v);
+  const dx = v.x - hero.pos.x, dz = v.z - hero.pos.z, l = Math.hypot(dx, dz);
   if (l < 1e-3) return v;
-  const hit = A.level.nav.ray(W.hero.pos.x, W.hero.pos.z, dx / l, dz / l, l);
-  if (hit) { const t = Math.max(0, hit.t - 0.05); v.x = W.hero.pos.x + (dx / l) * t; v.z = W.hero.pos.z + (dz / l) * t; }
+  const hit = A.level.nav.ray(hero.pos.x, hero.pos.z, dx / l, dz / l, l);
+  if (hit) { const t = Math.max(0, hit.t - 0.05); v.x = hero.pos.x + (dx / l) * t; v.z = hero.pos.z + (dz / l) * t; }
   return v;
 }
 
@@ -91,41 +91,54 @@ export function shoot() {
 // The toy blaster: a soft pfft, heard only close by (the pistol carried 40 m), and a foam dart in an
 // arc to the locked target, or to the wall or the street ahead. The hit counts when the dart gets there.
 function shootFoam() {
-  const muzzle = safeMuzzle(tmpA).clone();
+  const s = foamShot(W.hero, G.target, G.camHeading);
+  if (NET.shot) NET.shot(0, s);
+}
+// A foam shot by a child: the player here, or in multiplayer another child's figure on the host
+// (multi.js; o.seat, and o.hide: her shot does not give the host's hiding place away), or on a
+// guest's device her own shot as it looks and sounds (o.show: the host decides what it hit).
+// Returns what was shot, for the other devices: { a: from, b: to, id: the target's or null, n: the wall's normal }.
+export function foamShot(hero, tgt, heading, o = {}) {
+  const muzzle = safeMuzzle(tmpA, hero).clone();
   W.sound.play('foam_pfft', muzzle);
-  W.hero.fire(G.t);
-  for (const d of W.dinos) if (dist2(d.pos.x, d.pos.z, W.hero.pos.x, W.hero.pos.z) < FOAM.HEAR) d.hear(G.t, W.hero.pos.x, W.hero.pos.z, W.sound, A.hide);
-  A.director.note({ type: 'shot' });
-  if (A.missions) A.missions.note({ type: 'shot', x: W.hero.pos.x, z: W.hero.pos.z });
-  const from = { x: W.hero.pos.x, z: W.hero.pos.z };
-  const tgt = G.target;
+  hero.fire(G.t);
+  if (!o.show) {
+    for (const d of W.dinos) if (dist2(d.pos.x, d.pos.z, hero.pos.x, hero.pos.z) < FOAM.HEAR) d.hear(G.t, hero.pos.x, hero.pos.z, W.sound, o.hide || A.hide);
+    A.director.note({ type: 'shot' });
+    if (A.missions) A.missions.note({ type: 'shot', x: hero.pos.x, z: hero.pos.z });
+  }
+  const from = { x: hero.pos.x, z: hero.pos.z };
+  const who = o.seat ? { seat: o.seat } : null;
   if (tgt) {
     const to = tgt.chest(tmpB).clone();
-    const start = A.level.nav.los(muzzle.x, muzzle.z, to.x, to.z) ? muzzle : new THREE.Vector3(W.hero.pos.x, 1.35, W.hero.pos.z);
-    W.darts.fire(start, to, { target: tgt, onHit: (d, p) => foamHit(d, p, from) });
-    log({ type: 'game', name: 'shot', target: tgt.id, foam: true });
-    return;
+    const start = A.level.nav.los(muzzle.x, muzzle.z, to.x, to.z) ? muzzle : new THREE.Vector3(hero.pos.x, 1.35, hero.pos.z);
+    W.darts.fire(start, to, { target: tgt, onHit: o.show ? (d, p) => W.sound.play('foam_hit', { x: p.x, y: p.y, z: p.z }) : (d, p) => foamHit(d, p, from, who) });
+    if (!o.show) log({ type: 'game', name: 'shot', target: tgt.id, foam: true, ...who });
+    return { a: start, b: to, id: tgt.id, n: null };
   }
-  const dx = Math.sin(G.camHeading), dz = -Math.cos(G.camHeading);
-  const hit = A.level.nav.ray(W.hero.pos.x, W.hero.pos.z, dx, dz, FOAM.REACH);
+  const dx = Math.sin(heading), dz = -Math.cos(heading);
+  const hit = A.level.nav.ray(hero.pos.x, hero.pos.z, dx, dz, FOAM.REACH);
   const thud = (p) => W.sound.play('foam_wall', { x: p.x, y: p.y, z: p.z });
+  let to;
   if (hit) {
-    const to = new THREE.Vector3(hit.x + hit.nx * 0.05, muzzle.y * 0.9, hit.z + hit.nz * 0.05);
+    to = new THREE.Vector3(hit.x + hit.nx * 0.05, muzzle.y * 0.9, hit.z + hit.nz * 0.05);
     W.darts.fire(muzzle, to, { normal: { x: hit.nx, z: hit.nz }, onLand: thud });
   } else {
-    W.darts.fire(muzzle, new THREE.Vector3(muzzle.x + dx * FOAM.REACH, 0.02, muzzle.z + dz * FOAM.REACH), { onLand: thud });
+    to = new THREE.Vector3(muzzle.x + dx * FOAM.REACH, 0.02, muzzle.z + dz * FOAM.REACH);
+    W.darts.fire(muzzle, to, { onLand: thud });
   }
-  log({ type: 'game', name: 'shot', target: null, wall: !!hit, foam: true });
+  if (!o.show) log({ type: 'game', name: 'shot', target: null, wall: !!hit, foam: true, ...who });
+  return { a: muzzle, b: to, id: null, n: hit ? [hit.nx, hit.nz] : null };
 }
 
 // A dart on an animal: a soft thwack; enough of them and it turns and runs off for good (foam.js).
-function foamHit(d, p, from) {
+function foamHit(d, p, from, who = null) {
   if (d.dead || d.removed || G.phase === 'title') return;
   W.sound.play('foam_hit', { x: p.x, y: p.y, z: p.z });
   const off = d.hit(G.t, W.sound, from);
-  log({ type: 'game', name: 'foam_hit', id: d.id, dino: d.type, left: d.hp });
+  log({ type: 'game', name: 'foam_hit', id: d.id, dino: d.type, left: d.hp, ...who });
   if (!off) return;
-  log({ type: 'game', name: 'dino_scared_off', id: d.id, dino: d.type });
+  log({ type: 'game', name: 'dino_scared_off', id: d.id, dino: d.type, ...who });
   if (d.zone !== undefined) G.zoneDead.add(d.zone);
   A.director.note({ type: 'scared_off', dino: d, d: dist2(d.pos.x, d.pos.z, W.hero.pos.x, W.hero.pos.z) });
   if (A.missions) A.missions.note({ type: 'scared_off', dino: d });

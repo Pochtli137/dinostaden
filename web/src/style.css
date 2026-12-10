@@ -233,3 +233,12 @@ html.touch .screen button { padding: 16px 34px; font-size: 24px; }
 }
 #rotate svg { width: 150px; height: 100px; color: var(--ochre); }
 #rotate p { margin: 0; }
+
+/* multiplayer (game/multi.js, ?flerspelare=1): the title's row, the room's line, the names */
+#title .mp { margin-bottom: 10px; }
+#title .mp .name { width: 7.5em; text-align: center; letter-spacing: 0.12em; }
+#mp-room { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); margin: 0; z-index: 6; pointer-events: none;
+  font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+#mp-names { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.mp-name { position: absolute; transform: translate(-50%, -100%); font-size: 14px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9); }
+.mp-name[hidden] { display: none; }

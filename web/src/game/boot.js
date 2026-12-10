@@ -18,10 +18,11 @@ import { FERRY, Ferry } from '../ferry.js';
 import { BreakFx, extendDino } from '../breakin.js';
 import { Beacons, loadMissionSfx } from '../beacons.js';
 import { LOOK_SKY, beaconLight, beaconSpot, camera, envTex, outdoorEnv, renderer, scene, water } from './render.js';
-import { $, A, BLASTER, G, W, canvas, goneQueue, heroes, kinds, log, params, saves, setGoalLine } from './state.js';
+import { $, A, BLASTER, G, W, canvas, goneQueue, heroSrc, heroes, kinds, log, params, saves, setGoalLine } from './state.js';
 import { applyBackdrop, attachLevel, buildCrowd, buildHide, loadDressing, loadFirstLevel, loadSigns, regionDrama, soundLevel, writeCredits } from './area.js';
 import { buildStar, showTitle, start } from './round.js';
 import { placeFerry } from './ferryflow.js';
+import { othersSee } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
 import { R } from './camera/re4.js';
 import { Story } from '../story.js';
@@ -90,6 +91,8 @@ export async function boot() {
   ]);
   heroes.tjej = new Hero('tjej', girl, girlClips, W.speeds, 'girl15');
   heroes.kille = new Hero('kille', boy, boyClips, W.speeds, 'boy15');
+  heroSrc.tjej = { gltf: girl, clips: girlClips, key: 'girl15' };
+  heroSrc.kille = { gltf: boy, clips: boyClips, key: 'boy15' };
   for (const h of Object.values(heroes)) { envOnFigures(h.model, false); scene.add(h.model); }
   // the teens' eyes: a softer sky in them, else the reflection covers the iris and they look pale and staring
   for (const h of Object.values(heroes)) h.model.traverse((o) => { if (o.isMesh && /eye/i.test(o.name) && !/brow/i.test(o.name)) o.material.envMapIntensity = 0.4; });
@@ -188,7 +191,8 @@ async function bootDrama() {
   extendDino(Dino, W.dinoEnv);
   // after extendDino: a dinosaur hit by enough darts runs off and leaves the game (foam.js)
   extendFlee(Dino, {
-    on: BLASTER, log, inView: (x, z, r) => inView(x, z, r),
+    // (multiplayer: nor while another child sees it, animals.js othersSee)
+    on: BLASTER, log, inView: (x, z, r) => inView(x, z, r) || othersSee(x, z),
     // after the animals' loop (removeDino splices the list it walks)
     remove: (d) => { if (d.spawnIndex !== undefined) G.goneSpawn.add(d.spawnIndex); goneQueue.push(d); },
   });

@@ -13,6 +13,7 @@ import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { klocka } from './klocka.mjs';
+import { VARM, ladd, vy } from './miljo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -23,13 +24,13 @@ const ONLY_ENV = process.env.MI ? process.env.MI.split(',').map(Number) : null;
 const MAX = +(process.env.MAX || 420);
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: vy() });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
 const STORY = process.env.BERATTELSE === '1';
-await page.goto(BASE + '?seed=' + (process.env.SEED || 1) + '&debug=1&hjalte=tjej' + (STORY ? '&berattelse=1' : '') + (process.env.EXTRA || ''));
-await page.waitForFunction(() => window.__game && window.__dbg && window.__dbg.missions, null, { timeout: 120000 });
+await page.goto(BASE + '?seed=' + (process.env.SEED || 1) + '&debug=1&hjalte=tjej' + (STORY ? '&berattelse=1' : '') + VARM + (process.env.EXTRA || ''));
+await page.waitForFunction(() => window.__game && window.__dbg && window.__dbg.missions, null, { timeout: ladd(120000) });
 await page.keyboard.press('Enter');
 // the story's moments: skipped with Space (not the Enter that started the game: story.js waits 0.35 s)
 const skipped = [];
@@ -45,8 +46,8 @@ const skipStory = async () => {
   skipped.push(s.id);
   return true;
 };
-if (STORY) { await page.waitForFunction(() => window.__game.story().active, null, { timeout: 30000 }); await skipStory(); }
-await page.waitForFunction(() => window.__game.state().phase === 'play', null, { timeout: 60000 });
+if (STORY) { await page.waitForFunction(() => window.__game.story().active, null, { timeout: ladd(30000) }); await skipStory(); }
+await page.waitForFunction(() => window.__game.state().phase === 'play', null, { timeout: ladd(60000) });
 const ev = (f, a) => page.evaluate(f, a);
 await K.take();
 const wall0 = Date.now();

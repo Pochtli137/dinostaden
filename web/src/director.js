@@ -243,6 +243,9 @@ export class Director {
   update(dt, ctx) {
     const { t, hero, dinos, view } = ctx;
     this.t = t; this.hero = hero; this.dinos = dinos; this.view = view;
+    // multiplayer: the other children (docs/multiplayer.md). The pace and the caps follow her alone;
+    // what the others change is where an animal may come or go unseen (_seen).
+    this.others = ctx.others || null;
     if (this.roundStart === null) {
       this.roundStart = t;
       this.phaseAt = this.buildAt = t;
@@ -607,6 +610,11 @@ export class Director {
     const h = this.hero, v = this.view, nav = this.nav;
     if (v && v.sees && v.sees(x, z, r)) return true;
     const o = Math.max(1, r / 1.5);
+    // (another child within 15 m, or with clear sight of the point within 60 m, sees it too)
+    if (this.others) for (const c of this.others) {
+      const d = dist(c.pos.x, c.pos.z, x, z);
+      if (d < 15 || (d < 60 && this._los(c.pos.x, c.pos.z, x, z))) return true;
+    }
     for (const [ox, oz] of [[0, 0], [o, 0], [-o, 0], [0, o], [0, -o]]) {
       if (h && this._los(h.pos.x, h.pos.z, x + ox, z + oz)) return true;
       if (v && v.x !== undefined && this._los(v.x, v.z, x + ox, z + oz)) return true;

@@ -12,6 +12,7 @@
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ladd, vy } from './miljo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -42,8 +43,8 @@ async function open(ctx, label, { offline = false } = {}) {
   page._errors = errors; page._label = label;
   return page;
 }
-const title = (page) => page.waitForFunction(() => window.__game && window.__game.state().phase === 'title' && window.__game.saves.state().enabled && !document.getElementById('menu').hidden, null, { timeout: 120000 });
-const play = (page) => page.waitForFunction(() => window.__game.state().phase === 'play', null, { timeout: 30000 });
+const title = (page) => page.waitForFunction(() => window.__game && window.__game.state().phase === 'title' && window.__game.saves.state().enabled && !document.getElementById('menu').hidden, null, { timeout: ladd(120000) });
+const play = (page) => page.waitForFunction(() => window.__game.state().phase === 'play', null, { timeout: ladd(30000) });
 const visible = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
 // where she stands against the mission's checkpoint
 const atCheckpoint = (page) => page.evaluate(() => {
@@ -56,7 +57,7 @@ const name = 'Prov ' + Math.random().toString(36).slice(2, 6);
 let code = null, id = null;
 
 // 1. a new profile, mission 3, saved and in the cloud
-const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const ctxA = await browser.newContext({ viewport: vy() });
 let a = await open(ctxA, 'A');
 check('titeln frågar efter namn när ingen profil finns', await visible(a, '#name-in') && !(await visible(a, '[data-act=continue]')));
 await a.screenshot({ path: path.join(OUT, 'profil_ny.png') });
@@ -89,7 +90,7 @@ check('Fortsätt: på kontrollpunkten', at.d < 1.5, at.d.toFixed(2) + ' m');
 check('inga fel (A)', !a._errors.length, a._errors.slice(0, 3).join(' | '));
 
 // 3. another device: empty storage, the code
-const ctxB = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const ctxB = await browser.newContext({ viewport: vy() });
 const b = await open(ctxB, 'B');
 check('ny enhet: ingen profil', (await b.evaluate(() => window.__game.saves.state().profiles.length)) === 0);
 await b.click('#menu-tocode');
@@ -112,7 +113,7 @@ check('inga fel (B)', !b._errors.length, b._errors.slice(0, 3).join(' | '));
 await ctxB.close();
 
 // 4. no network: local only
-const ctxC = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const ctxC = await browser.newContext({ viewport: vy() });
 let c = await open(ctxC, 'C', { offline: true });
 await c.fill('#name-in', 'Utan nät');
 await c.click('.pick[data-hero=tjej]');

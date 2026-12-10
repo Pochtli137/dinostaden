@@ -221,6 +221,15 @@ export function freeArea() {
   setGoalLine('');
 }
 
+// A guest in another child's game (round.js startGuest, docs/multiplayer.md): the missions, the
+// story and the side quests are the host's. Here the area is only walked in.
+export function guestArea() {
+  A.missions = null; A.missionsOn = false; A.missionBot = false;
+  if (A.side) { A.side.dispose(); A.side = null; }
+  if (W.beacons) W.beacons.clear();
+  setGoalLine('');
+}
+
 // The pistol only where the area has weapons (region.js weapons).
 function heroWeapons() {
   const on = A.region.weapons !== false;

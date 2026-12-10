@@ -6,6 +6,7 @@
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { LADD, ladd } from './miljo.mjs';
 
 const require = createRequire(import.meta.url);
 const PW = 'playwright';
@@ -49,11 +50,11 @@ const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 await page.goto(BASE + '?seed=1&debug=1&hjalte=tjej&uppdrag=0' + EXTRA);
-await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 120000 });
+await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: ladd(120000) });
 const g = (fn, arg) => page.evaluate(fn, arg);
 await g(() => { const G = window.__dbg.G, zones = window.__dbg.level.data.spawn.dino_zones || []; zones.forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
 async function settle(maxS = 25) {
-  for (let i = 0; i < maxS * 4; i++) {
+  for (let i = 0; i < maxS * 4 * LADD; i++) {   // (LADD: where the CPU draws, a frame is a second and the tiles take longer)
     if (await g(() => window.__game.ready(60))) return true;
     await page.waitForTimeout(250);
     await g(() => window.__game.step(1));

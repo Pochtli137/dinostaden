@@ -32,7 +32,7 @@ export URL=http://127.0.0.1:$port
 cmd=("${(@)@//\{URL\}/$URL}")
 out=$dir/$name.$(( $#kept + 1 )).log; tmp=$out.tmp
 print "# $name, träd $t, commit $(git rev-parse --short HEAD), $(date '+%Y-%m-%d %H:%M'), last $(sysctl -n vm.loadavg | cut -d' ' -f2): ${cmd}" > $tmp
-if [[ -n "${EGEN:-}" ]]; then "${cmd[@]}" >> $tmp 2>&1; else sh scripts/slot.sh "${cmd[@]}" >> $tmp 2>&1; fi
+if [[ -n "${EGEN:-}" ]]; then "${cmd[@]}" >> $tmp 2>&1; else zsh scripts/slot.sh "${cmd[@]}" >> $tmp 2>&1; fi
 code=$?
 if ! frozen || [[ $(tree) != $t ]]; then rm -f $tmp; print -u2 "domare: koden ändrades medan $name gick; resultatet är kastat"; exit 3; fi
 print "# slutkod $code" >> $tmp; mv $tmp $out

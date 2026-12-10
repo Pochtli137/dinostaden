@@ -66,6 +66,9 @@ export const G = {
   zoneLive: new Set(),
   zoneDead: new Set(),
   goneSpawn: new Set(),   // the level's own animals scared off this round (foam.js): not back on Försök igen
+  // ?rita=0 (tests, __game.drawing): the game runs in real time and nothing is drawn. Where the CPU
+  // draws (a cloud container), several pages of the game otherwise get a frame a second between them.
+  noDraw: params.get('rita') === '0',
 };
 // keys held (input.js)
 export const keys = {};
@@ -74,6 +77,9 @@ export const keys = {};
 export const AD_STRAFE = params.get('ad') === 'sidled';
 // The heroes (boot.js loads them) and the dinosaurs' kinds by type
 export const heroes = {}, kinds = {};
+// what a hero was built from, per kind: { gltf, clips, key } (boot.js). The other children in a
+// multiplayer game are copies of these (avatar.js).
+export const heroSrc = {};
 // animals that ran off for good this frame (foam.js)
 export const goneQueue = [];
 // the shots the people heard this frame (people.js)

@@ -358,6 +358,34 @@ export class Hero {
     }
   }
 
+  // A child played on another device (game/avatar.js, docs/multiplayer.md): put where she was said
+  // to be and posed from what was sent. Nothing is simulated: no input, no walls, no health.
+  // s: { x, z, heading, speed, vx, vz, aim, twist, crouch, dead, pickup }. Returns step sounds.
+  puppet(dt, t, s) {
+    const h0 = this.heading;
+    this.pos.x = s.x; this.pos.z = s.z;
+    this.heading = s.heading;
+    this.vel.set(s.vx || 0, s.vz || 0);
+    this.speed = s.speed || 0;
+    this.crouch = !!s.crouch;
+    if (!!s.dead !== this.dead) {
+      this.dead = !!s.dead;
+      if (this.actions.death) { if (this.dead) this.actions.death.reset().play(); else this.actions.death.stop().play().setEffectiveWeight(0); }
+    }
+    this.turnRate = damp(this.turnRate || 0, Math.abs(wrap(this.heading - h0)) / Math.max(dt, 1e-4), 12, dt);
+    const firing = !this.dead && t - this.lastShot < SHOT_HOLD;
+    this.aimW = damp(this.aimW, firing || (s.aim && !this.dead) ? 1 : 0, 14, dt);
+    this.shootW = t - this.lastShot < 0.38 ? 1 : damp(this.shootW, 0, 10, dt);
+    this.twist = clamp(s.twist || 0, -MAX_TWIST - 10 * DEG, MAX_TWIST + 10 * DEG);
+    this.hitT = Math.max(0, this.hitT - dt);
+    this.deathW = damp(this.deathW, this.dead ? 1 : 0, 18, dt);
+    this.pickupW = damp(this.pickupW, s.pickup ? 1 : 0, 10, dt);
+    const out = [];
+    this._animate(dt, out);
+    this._place();
+    return out;
+  }
+
   // Title screen: both just stand, relaxed, and look at the one playing (Kim 2026-12-06: "gör dom
   // lite skönare och mer avslappnade och att dom tittar framåt"; before that the picked one played
   // 'talk' with its hands out, and both looked down past the camera). 'stand' is calm() in

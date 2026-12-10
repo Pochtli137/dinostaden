@@ -23,6 +23,9 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 | `game/round.js` | ~330 | En runda: titeln, start, Fortsätt i ett annat område, Försök igen, Spela igen, skadan, stjärnan, slutet (båten, misslyckat uppdrag, i land från färjan) |
 | `game/input.js` | ~210 | Tangenter, mus, styrplatta, paus, Kims växlar F, M, L; spaken från pek blir `forward`, `sprint` och `stick` i `currentInput()` |
 | `game/touch.js` | ~250 | Pekstyrningen för iPad: spaken, titta, Skjut, Huka, Dörr, paus, Safaris gester, helskärm, liggande läge (`docs/pek.md`) |
+| `game/avatar.js` | ~130 | Flerspelare (`docs/multiplayer.md`): de andra barnen, kopior av hjältarna med jackfärg och namn, ritade mellan meddelandena |
+| `game/multi.js` | ~340 | Flerspelare: rummet och koden, anslutningarna (`src/net/`), platserna, meddelandena, värdens och gästens del av en bildruta (`hostFrame`, `guestNet`), titelns rad |
+| `game/guest.js` | ~90 | Flerspelare: gästens bildruta (`guestUpdate`), i stället för spelets |
 | `game/update.js` | ~340 | En bildruta (`update`) och loopen (`frame`), testbotarna |
 | `game/boot.js` | ~180 | Laddningen: första området, figurerna, ljuden, dramat, uppvärmningarna |
 | `game/hooks.js` | ~230 | `window.__game` och, med `?debug=1`, `window.__dbg` |

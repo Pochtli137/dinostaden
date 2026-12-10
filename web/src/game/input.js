@@ -47,7 +47,8 @@ window.addEventListener('keydown', (e) => {
   // stands her up too. Ctrl is not used: Ctrl+W closes the tab.
   if (e.code === 'KeyC' && G.phase === 'play' && A.hide) A.hide.toggleCrouch();
   // R shuts the door she stands at, or opens it (doors.js).
-  if (e.code === 'KeyR' && G.phase === 'play' && A.doors && W.hero && !W.hero.dead) A.doors.toggle(W.hero, W.dinos);
+  // (a guest's doors are the host's: docs/multiplayer.md)
+  if (e.code === 'KeyR' && G.phase === 'play' && A.doors && W.hero && !W.hero.dead && !G.guest) A.doors.toggle(W.hero, W.dinos);
   // P pauses; so does Esc where the mouse is not captured (with it, Esc
   // lets the mouse go and pointerlockchange pauses).
   if (G.phase === 'play' && (e.code === 'KeyP' || (e.code === 'Escape' && document.pointerLockElement !== canvas))) setPaused(true, e.code === 'KeyP' ? 'key' : 'esc');

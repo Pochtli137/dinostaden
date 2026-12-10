@@ -20,6 +20,7 @@ import { crossTo } from './ferryflow.js';
 import { enterRegion } from './area.js';
 import { groundAt } from '../terrain.js';
 import { updateCameraOld } from './camera/old.js';
+import { joinRoom, leave, multiState, openRoom } from './multi.js';
 
 // ---------------------------------------------------------------- fast mode
 // The bots' fast mode (docs/kod.md Snabbläget): __game.run(s) steps the game's clock as fast as the
@@ -296,6 +297,8 @@ window.__game = {
   },
   // a picture of where the game is now (fast mode draws nothing by itself)
   draw() { render(); return true; },
+  // the loop's own drawing on or off, the game still in real time (?rita=0; scripts/flerspelare_spel.mjs)
+  drawing(on) { if (on !== undefined) G.noDraw = !on; return !G.noDraw; },
   perf(reset = false, raw = false) {
     const q = (a, p) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return +b[Math.min(b.length - 1, Math.floor(b.length * p))].toFixed(2); };
     const out = { n: PERF.gap.length, gap: { p50: q(PERF.gap, 0.5), p95: q(PERF.gap, 0.95), p99: q(PERF.gap, 0.99), max: q(PERF.gap, 1) }, cpu: { p50: q(PERF.cpu, 0.5), p95: q(PERF.cpu, 0.95), max: q(PERF.cpu, 1) }, update: { p50: q(PERF.upd, 0.5), p95: q(PERF.upd, 0.95), max: q(PERF.upd, 1) }, over33: PERF.gap.filter((x) => x > 33.4).length, over50: PERF.gap.filter((x) => x >= 50).length, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
@@ -358,6 +361,12 @@ window.__game = {
     render();
     return { camera: camera.position.toArray().map((v) => +v.toFixed(3)), fov: camera.fov, aspect: camera.aspect };
   },
+  // multiplayer (multi.js, docs/multiplayer.md): its state, a room opened (resolves with the code),
+  // a room joined with its code as from the title (resolves true when connected), and leaving
+  multi: () => multiState(),
+  multiOpen: () => openRoom(),
+  multiJoin: (code, kind) => { if (kind) highlight(kind); return joinRoom(code); },
+  multiLeave: () => leave(),
   events() {
     const out = events.splice(0, events.length);
     if (W.sound) for (const a of W.sound.engineEvents()) out.push({ src: 'audio', ...a });

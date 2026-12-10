@@ -17,6 +17,8 @@ import { activateZones, removeDino, updateFields } from './animals.js';
 import { updateCamera } from './camera/index.js';
 import { checkCamProxy } from './camera/proxy.js';
 import { inView, indoorLight, updateView, view } from './camera/common.js';
+import { MP, hostFrame } from './multi.js';
+import { guestUpdate } from './guest.js';
 
 // ---------------------------------------------------------------- world sounds
 const WORLD = [['gull_call', 44], ['pigeon_flutter', 24], ['sign_creak', 14], ['wind_gust', 18]];
@@ -151,6 +153,8 @@ export function update(dt) {
     W.sound.update(dt);
     return;
   }
+  // a guest in another child's game runs nothing of the game itself (guest.js, docs/multiplayer.md)
+  if (G.guest) { guestUpdate(dt); return; }
   if (G.phase === 'ferry') { updateFerry(dt, currentInput()); return; }
 
   // a minigame on the farm has the frame (farm.js): the game, the animals, the mission, the light and the sound
@@ -179,6 +183,7 @@ export function update(dt) {
     W.sound.setThreat(0);
     W.sound.setListener({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, camera.getWorldDirection(tmpA));
     W.sound.update(dt);
+    if (MP.role === 'host') hostFrame(dt);
     return;
   }
 
@@ -382,6 +387,8 @@ export function update(dt) {
   }
   W.sound.setListener({ x: W.hero.pos.x, y: 1.6, z: W.hero.pos.z }, { x: Math.sin(G.camHeading), y: 0, z: -Math.cos(G.camHeading) });
   W.sound.update(dt);
+  // multiplayer: the guests in her world and her picture of it sent to them (multi.js; nothing without a room)
+  if (MP.role === 'host') hostFrame(dt);
 }
 // Frame times for the tests (__game.perf): the gap between frames and the
 // CPU time of update and the render call, the last 1 200 frames.
@@ -400,7 +407,7 @@ export function frame(now) {
   // (the tests' step() in hooks.js still throws, so they see it)
   if (!G.manual && !G.paused) { try { update(dt); } catch (e) { if (now - (W.frameErrT || -1e9) > 1000) { W.frameErrT = now; console.error('update', e); } } }
   const c1 = performance.now();
-  if (!(G.manual && FAST.on)) render();
+  if (!(G.manual && FAST.on) && !G.noDraw) render();
   if (!G.manual) {
     const cpu = performance.now() - c0;
     if (!G.paused) adaptResolution(gap, cpu, now);

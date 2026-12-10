@@ -80,11 +80,30 @@
         </div>
         <p id="pcode" class="pcode" hidden></p>
       </div>
+      <!-- multiplayer (game/multi.js), only with ?flerspelare=1 -->
+      <div id="mp" class="menu mp" hidden>
+        <div class="row">
+          <button id="mp-host" class="item small" type="button">Bjud in kompisar</button>
+          <form id="mp-join" class="row code">
+            <input id="mp-code" class="name" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Rumskod" aria-label="Rumskod" enterkeyhint="go">
+            <button class="item small" type="submit">Gå med</button>
+          </form>
+        </div>
+        <p id="mp-msg" class="who" hidden></p>
+      </div>
       <p class="how">Välj med musen eller ← → och Enter</p>
       <p class="credits" id="credits"></p>
     </div>
   </div>
   <div id="toast"></div>
+  <!-- multiplayer: the room's line, the other children's names, and the guest's lost connection -->
+  <p id="mp-room" hidden></p>
+  <div id="mp-names"></div>
+  <div id="mp-lost" class="screen" hidden>
+    <h2>Hoppsan</h2>
+    <p id="mp-lost-why">Kontakten med värden bröts.</p>
+    <button id="mp-again">Till början</button>
+  </div>
   <p id="keys" hidden><span id="goal" hidden></span><span><kbd>W</kbd><kbd>S</kbd> gå</span> <span><kbd>A</kbd><kbd>D</kbd> vrid</span> <span><kbd>Shift</kbd> spring</span> <span><kbd>Q</kbd> vänd</span> <span><kbd>E</kbd><kbd>Högerklick</kbd> sikta</span> <span><kbd>Klick</kbd><kbd>Mellanslag</kbd> skjut</span> <span><kbd>Mus</kbd><kbd>Pilar</kbd><kbd>Två fingrar</kbd> titta</span> <span><kbd>C</kbd> huka</span> <span><kbd>R</kbd> dörr</span> <span><kbd>P</kbd><kbd>Esc</kbd> paus</span> <span><kbd>F</kbd> fasad</span> <span><kbd>M</kbd> musik</span> <span><kbd>L</kbd> eko</span></p>
   <!-- touch controls (game/touch.js), only on a touch screen -->
   <div id="touch" hidden>
@@ -103,6 +122,7 @@
   <div id="paused" class="screen" hidden>
     <h2>Paus</h2>
     <button id="resume">Fortsätt</button>
+    <button id="mp-invite" hidden>Bjud in kompisar</button>
   </div>
   <div id="dead" class="screen" hidden>
     <button id="retry">Försök igen</button>

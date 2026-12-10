@@ -13,7 +13,7 @@ import { resetBreaks } from '../breakin.js';
 import { $, A, G, ROUND, W, dinoPool, goalEl, heard, heroes, kinds, lockPointer, log, rng, saves, setGoalLine } from './state.js';
 import { boardFromBoat, placeFerry } from './ferryflow.js';
 import { camera, envTex, scene } from './render.js';
-import { enterRegion, freeArea } from './area.js';
+import { enterRegion, freeArea, guestArea } from './area.js';
 import { re4Reset } from './camera/re4.js';
 
 export const titleMenu = new TitleMenu({
@@ -218,6 +218,41 @@ export function start(kind) {
   if (A.missions) A.missions.reset();
   if (A.missions && from > 0) A.missions.start(from, 'jump');
   lockPointer();
+}
+
+// A guest in another child's game (multi.js, docs/multiplayer.md): the chosen hero where the host
+// put her. Nothing of a round of her own: no save, no missions, no story, no star, no people and no
+// dinosaurs but those the host sends. G.guest tells the rest of the game (update.js runs guest.js).
+export function startGuest(kind, at) {
+  if (G.phase !== 'title') return false;
+  W.sound.unlock();
+  W.sound.event('hero_select');
+  W.sound.event('start');
+  kind = kind === 'kille' ? 'kille' : 'tjej';
+  G.guest = true;
+  W.hero = heroes[kind];
+  const other = heroes[kind === 'tjej' ? 'kille' : 'tjej'];
+  other.model.visible = false;
+  releaseTextures(other.model);
+  W.hero.armed(true);
+  $('title').hidden = true;
+  log({ type: 'game', name: 'start', hero: kind, guest: true });
+  if (!W.ambLoop) W.ambLoop = W.sound.loop('amb_day', null, { gain: 1 });
+  if (!W.heartLoop) W.heartLoop = W.sound.loop('hero_heartbeat_low', null, { gain: 0 });
+  guestArea();
+  if (A.level.setFocus) { A.level.setFocus(at.x, at.z); A.level.nav.recentre(at.x, at.z, true); }
+  W.hero.reset(new THREE.Vector3(at.x, 0, at.z), at.heading);
+  G.camHeading = G.ctrlHeading = G.camYaw = at.heading;
+  G.camSnap = true;
+  G.follow.copy(W.hero.pos);
+  G.phase = 'play';
+  G.target = null; G.pickup = false; G.threat = 0;
+  re4Reset(at.heading);
+  if (A.hide) A.hide.reset();
+  $('dead').hidden = true;
+  $('won').hidden = true;
+  lockPointer();
+  return true;
 }
 
 // The area the profile continues in, when it is not this one and is open.

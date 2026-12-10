@@ -1,9 +1,13 @@
 #!/bin/sh
-# Build and deploy the game to https://dinostaden.vercel.app (Vercel project "dinostaden").
+# Build and deploy the game to https://dinostaden.vercel.app (Vercel project "dinostaden", or $VERCEL_PROJECT).
 # The whole island (assets/city) is the default level; the slice (assets/level) stays for ?stad=prov.
 # Left at home: listening files (audio/demo, music demo.wav), the island being rebuilt by another
 # workflow (assets/city_next), and the old grid city (assets/level.json, assets/nav.png).
 # DRY=1 builds and reports size and file count without deploying.
+# VERCEL_PROJECT=name deploys to another Vercel project than "dinostaden" (a branch on trial, such as
+# dinostaden-multiplayer; the project is made by the link if it is not there).
+# FLERSPELARE=1 sends the room-code function along (api/rum.js, docs/multiplayer.md "Före live"):
+# without it the deploy is the static game as before.
 set -e
 cd "$(dirname "$0")/.."
 # The one-shot sounds as AAC beside their WAVs (the engine loads the .m4a), and the figures packed:
@@ -28,11 +32,18 @@ cat > "$D/vercel.json" <<'EOF'
   { "source": "/app/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" } ] }
 ] }
 EOF
+PROJECT="${VERCEL_PROJECT:-dinostaden}"
+if [ -n "$FLERSPELARE" ]; then
+  # the function and its logic, as ES modules (web/package.json says so at home; the deploy has no other package.json)
+  mkdir -p "$D/api"
+  cp api/rum.js api/_rum.js "$D/api/"
+  echo '{ "type": "module" }' > "$D/package.json"
+fi
 N=$(find "$D" -type f | wc -l | tr -d ' ')
 S=$(du -sm "$D" | cut -f1)
 BIG=$(find "$D" -type f -size +50M | wc -l | tr -d ' ')
-echo "deploy: $N files, $S MB, $BIG files over 50 MB ($D)"
+echo "deploy: $N files, $S MB, $BIG files over 50 MB ($D), project $PROJECT${FLERSPELARE:+, with api/rum}"
 if [ -n "$DRY" ]; then exit 0; fi
-vercel link --yes --project dinostaden --cwd "$D" >/dev/null
+vercel link --yes --project "$PROJECT" --cwd "$D" >/dev/null
 # --archive=tgz: one upload instead of one per file (about 1 300 files with the island)
 vercel deploy --prod --yes --archive=tgz --cwd "$D"

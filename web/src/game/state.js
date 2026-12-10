@@ -213,6 +213,11 @@ export const IN = {
   lookTouch: false,
 };
 
+// Multiplayer (multi.js, docs/multiplayer.md), for the files below it. others: the other children's
+// figures on the host (heroes: pos, dead), empty when she plays alone. shot: told of every foam shot
+// here (combat.js), so the host can show it to the guests.
+export const NET = { others: [], shot: null };
+
 // What the round does (round.js sets these): when the missions end (the boat)
 // or fail, and when she comes ashore off the ferry. area.js and ferryflow.js
 // are below round.js and call up through it.

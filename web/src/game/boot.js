@@ -22,6 +22,7 @@ import { $, A, BLASTER, G, W, canvas, goneQueue, heroSrc, heroes, kinds, log, pa
 import { applyBackdrop, attachLevel, buildCrowd, buildHide, loadDressing, loadFirstLevel, loadSigns, regionDrama, soundLevel, writeCredits } from './area.js';
 import { buildStar, showTitle, start } from './round.js';
 import { placeFerry } from './ferryflow.js';
+import { othersSee } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
 import { R } from './camera/re4.js';
 import { Story } from '../story.js';
@@ -190,7 +191,8 @@ async function bootDrama() {
   extendDino(Dino, W.dinoEnv);
   // after extendDino: a dinosaur hit by enough darts runs off and leaves the game (foam.js)
   extendFlee(Dino, {
-    on: BLASTER, log, inView: (x, z, r) => inView(x, z, r),
+    // (multiplayer: nor while another child sees it, animals.js othersSee)
+    on: BLASTER, log, inView: (x, z, r) => inView(x, z, r) || othersSee(x, z),
     // after the animals' loop (removeDino splices the list it walks)
     remove: (d) => { if (d.spawnIndex !== undefined) G.goneSpawn.add(d.spawnIndex); goneQueue.push(d); },
   });

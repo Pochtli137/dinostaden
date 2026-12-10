@@ -89,9 +89,11 @@ Det som inte är avgjort där: om Vercel bygger `api/rum.js` ur en deploy som an
 | Gästens egna steg | gästen, mot sin egen enhets väggar | genast, utan att vänta på värden |
 | Var gästen får vara | värden: fortare än 14 m/s sedan förra meddelandet, eller längre än 60 m från värden, och hon flyttas (`warp`) | "Håll dig nära värden" |
 | De andra barnen | värden skickar allas lägen 10 gånger per sekund | ritas 150 ms efter, mellan de två meddelanden som ligger på var sida om det ögonblicket |
-| Kvällen (ljuset) | värden | följer med lägena |
-
-Fylls på för varje steg.
+| Kvällen (ljuset) och hotet (musiken) | värden | följer med lägena |
+| Dinosaurierna | värden simulerar dem; varje djur är efter ett av barnen (det närmaste den ser, annars det närmaste; den den redan är efter behåller dess öga tills ett annat barn är klart närmare, omprövat var halv sekund) | kroppar ur poolen, ställda och poserade efter värdens rader, ritade 150 ms efter som barnen; djurens läten skickas med |
+| Ett skott | gästen skickar att hon sköt, på vilket djur och åt vilket håll; värden gör skottet från hennes figur (högst vart 0,22 s, djuret måste leva, vara inom 44 m och i fri sikt därifrån värden har henne) och träffen räknas när pilen kommer fram hos värden | gästens egen pil ritas genast hos henne (och flyger mot det hon låst på); om den träffade syns på djuret |
+| Var ett djur får komma eller försvinna | värden: aldrig inom 15 m från ett annat barn eller i dess fria sikt inom 60 m (regissörens ankomster, öns zoner, djur som springer sin väg) | |
+| Taken | värdens, oförändrade: 6 nära henne, 8 på ön | |
 
 ## Koden
 
@@ -134,7 +136,7 @@ Domaren stänger av Chromes gömmande av lokala adresser bakom mDNS-namn (`--dis
 |---|---|---|
 | 0 | Skyddsnätet går utan grafikkort (`docs/kod.md`) | klart 2026-12-10 |
 | 1 | Gästerna syns och rör sig i värdens värld; ingenting reagerar på dem | klart 2026-12-10 |
-| 2 | Regissören och dinosaurierna hanterar en lista av barn; gästernas blaster fungerar, träffarna avgörs hos värden | inte påbörjat |
+| 2 | Regissören och dinosaurierna hanterar en lista av barn; gästernas blaster fungerar, träffarna avgörs hos värden | klart 2026-12-10 |
 | 3 | Dörrar, gömställen, att bli fångad, stjärnan | inte påbörjat |
 | 4 | Färjan och gården, sedan fordonen, sedan sidouppdragen ett i taget | inte påbörjat |
 
@@ -163,3 +165,23 @@ Domaren stänger av Chromes gömmande av lokala adresser bakom mDNS-namn (`--dis
 - Namnen över huvudet är DOM-element och ligger över allt, också över en vägg mellan barnen. Det är avsikten (man hittar varandra), men ingen har sett om det stör.
 - En värd som pausar: gästerna går vidare men ser alla andra stå still tills värden fortsätter. Ingen skylt säger varför.
 - Jackfärgen är en ton över den vanliga jackans textur; hur den ser ut på killen och tjejen i dagsljus och kväll har bara setts i en bild på 320 × 180.
+
+### Steg 2 (2026-12-10)
+
+**Byggt:**
+- **Djuren väljer barn.** Med gäster inne pekar `multi.js` `hostPrey` om bildrutans `ctx` för varje djur: `ctx.hero` är barnet djuret är efter, med det barnets avståndsfält, gömställe och skada. Koden i `dinos.js` är orörd; den har alltid jagat `ctx.hero`. Ensam körs ingenting av det och `ctx.hero` är hon.
+- **Avståndsfält per barn.** `animals.js` `updateFields()` är nu `fieldsFor(F, hero, owner, mine)` med hennes tillstånd (`G`) som förut; varje gäst har ett eget `F` hos värden, och en gästs fält räknas en bildruta i taget i tur och ordning (värdens som förut, varje bildruta).
+- **Regissören** får de andra barnen i `ctx.others` och räknar dem i `_seen`: ingenting kommer eller tas bort där ett barn ser det. Takten och taken följer värden ensam. Öns zoner och djur som springer sin väg frågar samma sak (`animals.js` `othersSee`).
+- **Skotten.** `combat.js` `foamShot(hero, mål, riktning)` är det gamla `shootFoam` med vem som skjuter som argument. Värdens eget skott går samma väg som förut. En gästs skott görs hos värden från hennes figur; träffen, djurets flykt, regissörens och uppdragens anteckningar är värdens. Varje skott visas hos de andra (pilen, ljudet, figurens rekyl).
+- **Gästen ser djuren:** `dinos.js` `puppet()`, och de ligger i gästens `W.dinos`, så hennes låsning, hennes kamera och hennes kropp behandlar dem som djur.
+- **Gästen hör djuren:** det värdens ljudmotor spelar av djurens läten (inte stegen, de kommer ur figurerna på varje enhet) skickas med lägena.
+
+**Inte än:** ett bett på en gäst gör ingenting (steg 3: att bli fångad); en gäst kan inte gömma sig för djuren (de ser henne som om hon stod upp på gatan). Barnen går igenom varandra. Med `?vapen=pistol` gör gästernas skott ingenting.
+
+**Domaren** (`STEG=2`, i behållaren): en gäst 50 av 50, två gäster 55 av 55, inga sidfel. Nytt i den: en raptor ställs ut närmare gästen än värden och jagar gästen; gästen ser den komma springande (inom 4 m från där värden har den) och hör den; den biter gästen och värden tar ingen skada; gästen vänder sig, låser och skjuter, träffen loggas hos värden med gästens plats och raptorn ger sig av hos båda; värden ser gästens pil; en raptor närmare värden jagar värden; värdens skott syns och hörs hos gästen; när djuren tas bort hos värden försvinner de hos gästen.
+
+**Overifierat:**
+- Att ankomster och zoner håller sig borta från gästerna är inte prövat av domaren (regeln är skriven, inget prov ställer en gäst vid en zon).
+- T. rex (två pilar), triceratops anfall och inbrotten i husen är inte prövade mot en gäst. Ett djur som bryter sig in efter värden bryr sig inte om gäster i huset.
+- Ett djur som valt en gäst följer gästens fält, som räknas om högst var 0,3 s och en gäst per bildruta; med tre gäster och åtta djur är kostnaden hos värden inte mätt.
+- Musiken hos gästen följer värdens hot, inte hur nära djuren är gästen själv.

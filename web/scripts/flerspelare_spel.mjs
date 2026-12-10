@@ -135,8 +135,10 @@ let hm = await multi(host), hs = await me(host);
 const seats = (await Promise.all(guests.map(multi))).map((m) => m.seat);
 check('värden har gästerna vid sig', hm.guests.length === N && hm.guests.every((q) => q.state === 'in' && d2(q, hs) < 5 && q.visible), hm.guests.map((q) => `${q.name} (${q.kind}) ${f1(d2(q, hs))} m`).join(', '));
 check('varje gäst har sin plats, sitt namn och sin jackfärg', new Set(hm.guests.map((q) => q.seat)).size === N && new Set(hm.guests.map((q) => q.jacket)).size === N && hm.guests.every((q) => q.kind === kinds[seats.indexOf(q.seat)] && q.jacket != null), hm.guests.map((q) => q.seat + ' ' + q.name + ' #' + (q.jacket || 0).toString(16)).join(', '));
-const gs0 = await Promise.all(guests.map((p) => g(p, () => { const s = window.__game.state(), G = window.__game; return { kind: s.hero.kind, missions: s.missions, people: s.people ? s.people.n ?? s.people.count ?? (s.people.people ? s.people.people.length : 0) : 0, dinos: s.dinos.length, side: G.side(), saves: G.saves.state().enabled, room: G.multi().room }; })));
-check('gästen har inga uppdrag, inget sparande och inga egna djur', gs0.every((s, i) => s.kind === kinds[i] && s.missions === false && s.dinos === 0 && s.side === null && !s.saves), JSON.stringify(gs0[0]));
+const gs0 = await Promise.all(guests.map((p) => g(p, () => { const s = window.__game.state(), G = window.__game; return { kind: s.hero.kind, missions: s.missions, people: s.people ? s.people.n ?? s.people.count ?? (s.people.people ? s.people.people.length : 0) : 0, dinos: s.dinos.map((d) => d.id), side: G.side(), saves: G.saves.state().enabled, room: G.multi().room }; })));
+// (her animals are the host's: every one she has is one the host has, under the same id)
+const hostDinos = new Set(await g(host, () => window.__game.state().dinos.map((d) => d.id)));
+check('gästen har inga uppdrag, inget sparande och inga djur utom värdens', gs0.every((s, i) => s.kind === kinds[i] && s.missions === false && s.dinos.every((id) => hostDinos.has(id)) && (STEG >= 2 || s.dinos.length === 0) && s.side === null && !s.saves), JSON.stringify(gs0[0]));
 
 // who sees whom
 await sleep(1500);
@@ -202,6 +204,78 @@ for (let i = 0; i < N; i++) {
   }
   check('värden glider mellan meddelandena hos gästen, utan hopp', places >= 8 && worst < 0.4, `${places} lägen på ${frames} bildrutor, värsta steget ${f1(worst)} m över farten`);
   if (process.env.FART) console.log(`     bildrutor hos gästen: ${frames} på ${f1((samp[samp.length - 1][0] - samp[0][0]) / 1000)} s; ${places} med rörelse på ${f1(span)} s`);
+}
+
+// ---------------------------------------------------------------- step 2: the animals and the blasters
+if (STEG >= 2) {
+  const p = guests[0], seat = seats[0];
+  // a quiet island: only the animals the judge puts out
+  await g(host, () => { const G = window.__dbg.G; (window.__dbg.level.data.spawn.dino_zones || []).forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); window.__game.events(); });
+  // a walkable spot rMin to rMax m from (cx, cz) in clear sight of it, and when given at least `far` from (ax, az)
+  const spot = (cx, cz, rMin, rMax, ax = null, az = null, far = 0) => g(host, ([cx, cz, rMin, rMax, ax, az, far]) => {
+    const nav = window.__dbg.level.nav;
+    for (let r = rMax; r >= rMin; r -= 1) for (let a = 0; a < 48; a++) {
+      const t = (a * Math.PI) / 24, x = cx + Math.sin(t) * r, z = cz - Math.cos(t) * r;
+      if (!nav.ok(x, z, 1) || !nav.ok(x, z, 2) || !nav.los(cx, cz, x, z)) continue;
+      if (ax !== null && Math.hypot(x - ax, z - az) < far) continue;
+      return [x, z];
+    }
+    return null;
+  }, [cx, cz, rMin, rMax, ax, az, far]);
+  const onGuest = (id) => g(p, (id) => window.__game.multi().dinos.find((d) => d.id === id) || null, id);
+  const onHostD = (id) => g(host, (id) => { const d = window.__game.state().dinos.find((q) => q.id === id); const pr = window.__game.multi().prey.find((q) => q[0] === id); return d ? { ...d, prey: pr ? pr[1] : null } : null; }, id);
+  const H = await me(host);
+  const gp = await spot(H.x, H.z, 16, 24);
+  check('domaren hittar en plats åt gästen i sikte från värden', !!gp, gp ? gp.map(f1).join(', ') : '');
+  await g(host, ([st, x, z]) => window.__game.multiPut(st, x, z, 0), [seat, ...gp]);
+  await until(p, ([x, z]) => { const q = window.__game.state().hero; return Math.hypot(q.x - x, q.z - z) < 1; }, gp, 10);
+  // the other guests out of the way, beside the host
+  for (let i = 1; i < guests.length; i++) { const q = await spot(H.x, H.z, 2, 4); await g(host, ([st, x, z]) => window.__game.multiPut(st, x, z, 0), [seats[i], ...q]); }
+  // a raptor nearer the guest than the host, in the guest's sight
+  const dp = await spot(gp[0], gp[1], 9, 14, H.x, H.z, 24);
+  const id = await g(host, ([x, z]) => window.__game.spawnDino('raptor', x, z), dp);
+  check('en raptor ställs ut närmare gästen än värden', !!dp && typeof id === 'number', dp ? `${f1(Math.hypot(dp[0] - gp[0], dp[1] - gp[1]))} m från gästen, ${f1(Math.hypot(dp[0] - H.x, dp[1] - H.z))} m från värden` : '');
+  const hunts = await until(host, ([id, st]) => { const m = window.__game.multi().prey.find((q) => q[0] === id); return !!m && m[1] === st && m[2] === 'chase'; }, [id, seat], 20);
+  check('raptorn jagar gästen, inte värden', hunts, JSON.stringify(await onHostD(id)));
+  const seen = await until(p, (id) => { const d = window.__game.multi().dinos.find((q) => q.id === id); return !!d && d.visible && d.gait === 'run'; }, id, 15);
+  const gd = await onGuest(id), hd = await onHostD(id);
+  check('gästen ser raptorn komma springande', seen && !!gd && !!hd && d2(gd, hd) < 4, gd && hd ? `${f1(d2(gd, hd))} m från där värden har den, ${gd.gait}` : 'saknas hos gästen');
+  check('gästen hör den (värdens djurljud skickas med)', (await g(p, () => window.__game.events().filter((e) => e.type === 'sound' && /^raptor_(?!step)/.test(e.name)).map((e) => e.name))).length > 0);
+  // it reaches her and bites: nothing happens to a guest yet (step 3), and the host is not the one bitten
+  const bit = await until(host, (st) => window.__game.events().some((e) => e.type === 'multi' && e.name === 'guest_bit' && e.seat === st), seat, 25);
+  const hh = await me(host);
+  check('raptorn biter gästen och värden tar ingen skada', bit && hh.health === 100, `värdens hälsa ${hh.health}`);
+  // the guest turns to it, locks on and fires: the hit is the host's
+  const aimed = await until(p, (id) => { const G = window.__game, s = G.state(), d = G.multi().dinos.find((q) => q.id === id); if (!d) return false; G.setInput({ yaw: ((Math.atan2(d.x - s.hero.x, -(d.z - s.hero.z)) * 180 / Math.PI) + 360) % 360 }); return s.target === id; }, id, 15);
+  check('gästen låser på raptorn', aimed);
+  await g(p, () => window.__game.setInput({ fire: true }));
+  const hit = await until(host, ([id, st]) => window.__game.events().some((e) => e.name === 'foam_hit' && e.id === id && e.seat === st), [id, seat], 15);
+  await g(p, () => window.__game.setInput(null));
+  check('gästens pil träffar hos värden', hit);
+  const off = await until(host, (id) => { const d = window.__game.state().dinos.find((q) => q.id === id); return !d || d.dead; }, id, 10);
+  check('raptorn ger sig av, hos värden', off, JSON.stringify(await onHostD(id)));
+  check('och gästen ser den ge sig av', await until(p, (id) => { const d = window.__game.multi().dinos.find((q) => q.id === id); return !d || d.out; }, id, 10));
+  check('värden ser gästens pil flyga', (await g(host, () => window.__game.state().darts.length)) > 0 || (await g(host, () => window.__game.events().some((e) => e.type === 'sound' && e.name === 'foam_pfft'))));
+  // the host fires at one of her own: the guest sees the dart and the animal run
+  const hp2 = await spot(H.x, H.z, 9, 13, gp[0], gp[1], 20);
+  const id2 = await g(host, ([x, z]) => window.__game.spawnDino('raptor', x, z), hp2);
+  const hunts2 = await until(host, (id) => { const m = window.__game.multi().prey.find((q) => q[0] === id); return !!m && m[1] === 0; }, id2, 20);
+  check('en raptor närmare värden jagar värden', hunts2, JSON.stringify(await onHostD(id2)));
+  await g(p, () => window.__game.events());
+  await g(host, () => window.__game.fight(true));
+  const off2 = await until(host, (id) => { const d = window.__game.state().dinos.find((q) => q.id === id); return !d || d.dead; }, id2, 25);
+  await g(host, () => window.__game.fight(false));
+  check('värden skjuter bort den', off2);
+  const gsaw = await g(p, () => window.__game.events().filter((e) => e.type === 'sound' && /^foam_/.test(e.name)).map((e) => e.name));
+  check('gästen ser och hör värdens pil', gsaw.includes('foam_pfft'), [...new Set(gsaw)].join(', '));
+  check('gästen ser den andra raptorn ge sig av', await until(p, (id) => { const d = window.__game.multi().dinos.find((q) => q.id === id); return !d || d.out; }, id2, 10));
+  await g(host, () => { window.__game.clearDinos(); });
+  check('när värden tar bort djuren försvinner de hos gästen', await until(p, () => window.__game.multi().dinos.length === 0, null, 10));
+  await shot(host, 'steg2_vard');
+  await shot(p, 'steg2_gast1');
+  // back beside the host for what follows
+  for (let i = 0; i < guests.length; i++) { const q = await spot(H.x, H.z, 2, 4); await g(host, ([st, x, z]) => window.__game.multiPut(st, x, z, 0), [seats[i], ...q]); }
+  await sleep(800);
 }
 
 // nothing in the host's world minds the guests (step 1): she is not pushed, nothing hunts them

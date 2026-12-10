@@ -20,7 +20,7 @@ import { crossTo } from './ferryflow.js';
 import { enterRegion } from './area.js';
 import { groundAt } from '../terrain.js';
 import { updateCameraOld } from './camera/old.js';
-import { joinRoom, leave, multiState, openRoom } from './multi.js';
+import { joinRoom, leave, multiState, openRoom, putGuest } from './multi.js';
 
 // ---------------------------------------------------------------- fast mode
 // The bots' fast mode (docs/kod.md Snabbläget): __game.run(s) steps the game's clock as fast as the
@@ -367,6 +367,7 @@ window.__game = {
   multiOpen: () => openRoom(),
   multiJoin: (code, kind) => { if (kind) highlight(kind); return joinRoom(code); },
   multiLeave: () => leave(),
+  multiPut: (seat, x, z, h) => putGuest(seat, x, z, h),
   events() {
     const out = events.splice(0, events.length);
     if (W.sound) for (const a of W.sound.engineEvents()) out.push({ src: 'audio', ...a });

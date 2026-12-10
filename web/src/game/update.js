@@ -6,7 +6,7 @@ import { DEG, clamp, damp, dampAngle, dist2, headingOf, wrap } from '../util.js'
 import { BITS } from '../nav.js';
 import { groundAt } from '../terrain.js';
 import { holeUniforms } from '../level.js';
-import { $, A, AD_STRAFE, G, IN, W, goalEl, goneQueue, healthEl, heard, heroes, keysEl, log, rng, tmpA } from './state.js';
+import { $, A, AD_STRAFE, G, IN, NET, W, goalEl, goneQueue, healthEl, heard, heroes, keysEl, log, rng, tmpA } from './state.js';
 import { R, re4Controls } from './camera/re4.js';
 import { damageHero, layoutLabels } from './round.js';
 import { adaptResolution, camera, render } from './render.js';
@@ -17,7 +17,7 @@ import { activateZones, removeDino, updateFields } from './animals.js';
 import { updateCamera } from './camera/index.js';
 import { checkCamProxy } from './camera/proxy.js';
 import { inView, indoorLight, updateView, view } from './camera/common.js';
-import { MP, hostFrame } from './multi.js';
+import { MP, hostFrame, hostPrey } from './multi.js';
 import { guestUpdate } from './guest.js';
 
 // ---------------------------------------------------------------- world sounds
@@ -232,9 +232,14 @@ export function update(dt) {
   if (G.phase !== 'won' && !story) {
     updateFields();
     const ctx = { nav: A.level.nav, hero: W.hero, sound: W.sound, t: G.t, fields: G.fields, dinos: W.dinos, hide: A.hide, people: A.crowd ? A.crowd.bodies() : null, log, damageHero, shake: (s) => { G.shake = Math.max(G.shake, s); } };
+    // multiplayer with guests in: each animal is after one of the children (multi.js hostPrey sets
+    // ctx.hero and what goes with her); alone, ctx.hero is her and nothing here runs
+    const kids = MP.role === 'host' && NET.others.length ? hostPrey(dt, ctx) : null;
     for (const d of W.dinos) {
+      if (kids) kids(d);
       d.update(dt, ctx);
     }
+    if (kids) { ctx.hero = W.hero; }
     while (goneQueue.length) { const d = goneQueue.pop(); if (!d.removed) removeDino(d); }
   }
   W.fx.setTarget(G.target, dt);
@@ -358,7 +363,7 @@ export function update(dt) {
   // while the story has a moment (story.js) nothing comes and nothing runs either
   const side = !!(A.side && A.side.hold);
   if (!side && !story) activateZones();
-  if (!story) A.director.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, view, playing: playing && !side });
+  if (!story) A.director.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, view, playing: playing && !side, others: NET.others.length ? NET.others : null });
   if (A.side) A.side.update(dt, { t: G.t, hero: W.hero });
   if (A.missions && !(A.side && A.side.hold) && !story) {
     const mctx = { t: G.t, hero: W.hero, dinos: W.dinos, input };

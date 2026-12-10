@@ -7,15 +7,16 @@
 
 import { DEG, damp, dist2 } from '../util.js';
 import { groundAt } from '../terrain.js';
-import { $, A, AD_STRAFE, G, IN, W, goalEl, healthEl, keysEl } from './state.js';
+import { $, A, AD_STRAFE, G, IN, W, goalEl, healthEl, keysEl, log } from './state.js';
+import { headingOf } from '../util.js';
 import { R, re4Controls } from './camera/re4.js';
 import { camera } from './render.js';
 import { currentInput } from './input.js';
-import { updateLaser } from './combat.js';
+import { findTarget, updateLaser } from './combat.js';
 import { updateCamera } from './camera/index.js';
 import { checkCamProxy } from './camera/proxy.js';
 import { indoorLight, updateView } from './camera/common.js';
-import { guestNet } from './multi.js';
+import { guestNet, guestShoot } from './multi.js';
 
 export function guestUpdate(dt) {
   const playing = G.phase === 'play';
@@ -32,17 +33,22 @@ export function guestUpdate(dt) {
   re4Controls(dt, input, playing);
   if (R.backBlock) input.back = false;
   if (A.hide) A.hide.update(G.t, W.hero, playing ? input : {});
-  G.target = null;
   G.rideCam = null;
+  // the lock-on, on the host's animals as this device shows them (the host decides the hit)
+  const prevTarget = G.target;
+  G.target = playing ? findTarget() : null;
+  if (G.target && G.target !== prevTarget) { W.sound.play('lockon', null); log({ type: 'game', name: 'lockon', id: G.target.id }); }
+  const aimHeading = G.target ? headingOf(G.target.pos.x - W.hero.pos.x, G.target.pos.z - W.hero.pos.z) : G.camHeading;
 
-  // her own steps: this device's walls and things, nobody else's body yet
+  // her own steps: this device's walls and things, and the animals' bodies where it shows them
   const steps = W.hero.update(dt, G.t, playing ? input : {}, {
-    nav: A.level.nav, camHeading: G.ctrlHeading, aimHeading: G.camHeading, target: null, frozen: !playing,
-    pickup: false, bodies: [], tank: true, body: R.body, aimMode: R.aim, strafe: AD_STRAFE, crouch: !!(A.hide && A.hide.crouch),
+    nav: A.level.nav, camHeading: G.ctrlHeading, aimHeading, target: G.target, frozen: !playing,
+    pickup: false, bodies: W.dinos, tank: true, body: R.body, aimMode: R.aim, strafe: AD_STRAFE, crouch: !!(A.hide && A.hide.crouch),
   });
   for (const s of steps) W.sound.play(s.name, { x: W.hero.pos.x, y: 0, z: W.hero.pos.z }, { gain: s.gain });
+  if (playing && input.fire && G.t >= G.nextShot && A.region.weapons !== false) { guestShoot(); G.nextShot = G.t + 0.25; }
 
-  W.fx.setTarget(null, dt);
+  W.fx.setTarget(G.target, dt);
   W.fx.update(dt);
   if (W.darts) W.darts.update(dt);
 

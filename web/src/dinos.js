@@ -609,6 +609,30 @@ export class Dino {
     this._anim(dt, this.realV, ctx, animGait);
   }
 
+  // An animal on a guest's device (game/multi.js, docs/multiplayer.md): put where the host said and
+  // posed, with no mind of its own. s: { x, z, heading, v, gait, attack, out, down, flash, lift }.
+  // ctx: { sound, hero, shake } for the steps.
+  puppet(dt, s, ctx) {
+    this.pos.x = s.x; this.pos.z = s.z; this.heading = s.heading;
+    if (s.attack && this.attackT < 0) {
+      this.attackT = 0;
+      if (this.actions.attack) { this.actions.attack.reset().play(); this.actions.attack.timeScale = this.type === 'raptor' ? 1.4 : 1; }
+    } else if (!s.attack) this.attackT = -1;
+    // out of the fight (ran off, or shot with the pistol): nothing locks on it
+    this.dead = !!s.out;
+    if (s.down && !this.down && this.actions.death) this.actions.death.reset().play();
+    this.down = !!s.down;
+    this.deathW = damp(this.deathW, s.down ? 1 : 0, 16, dt);
+    this.flash = s.flash || 0;
+    for (const m of this.mats) m.emissive.setRGB(this.flash * 0.45, this.flash * 0.3, this.flash * 0.06);
+    const dead = this.dead;
+    this.dead = this.down;          // (_anim leaves out the steps of the dead: one that runs off still has them)
+    this._anim(dt, s.v || 0, ctx, s.gait || 'idle');
+    this.dead = dead;
+    this._place();
+    this.model.position.y = s.lift || 0;
+  }
+
   _trike(dt, ctx, d) {
     const { hero, sound, nav, t } = ctx;
     const R = this.rules;

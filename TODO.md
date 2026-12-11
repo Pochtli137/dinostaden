@@ -1,14 +1,24 @@
 # TODO
 
-## Läge 2026-12-11 natt (gren `gardsfel`: gårdens genomspelning 7 av 7 igen, Flaggkuppen behåller äventyret; inte ihopslagen)
+## Läge 2026-12-11 natt (väktaren på Kastellholmsbron, gårdens och stadens fel ihopslagna i main; inte deployat)
+
+**Inget väntar på Kim.** Det som stod som väntan (lyssna på rösterna, provkörning före deploy) är struket ur stegen: rösterna är live sedan deploy 8 och byts med `build_voices.py --only Namn` den dag någon vill, deploy sker på Kims ord.
+**Väktaren (Kim 2026-12-11, `docs/vaktare.md`):** en T. rex (skala 1,5, 13,8 m) sover vid Kastellholmsbron, ställer sig tvärs över när hon kommer och ryter när hon står nära. Dess beteende är ett program, tre rader "om … gör …" som spelet kör (`web/src/kod/program.js`); i en styrlåda på var sida om bron öppnas det (E eller tryck) och skrivs om (`kod/editor.js`): byt ord i en ruta, lägg till, ta bort, flytta rader, "Som från början". "Kliv åt sidan" släpper över henne, "lägg dig och sov" gör det inte (den sover i vägen). Programmet sparas i profilen (`kod.vaktare`). `?vaktare=0` tar bort den.
+**Domare på det ihopslagna (`36e7df4`, mot fryst kod):** `vaktare_spel.mjs` 25 av 25 med tangenter och 25 av 25 med fingrar; skyddsnätet 6 av 6; `kastell_spel.mjs` 44 av 44; `gard_spel.mjs` 7 av 7; `minispel_lamna.mjs` `DEL=kastell` 45 av 45. På väktarens gren dessutom `farja_dack.mjs` 17 av 17.
+**Kollisionsdomarens brus, utrett:** tre körningar ensam på samma kod (`0205d38`) gav hjälten genom saker 9, 8, 8. Den avvikande körningen (fast 39, sidfel 4) hade gått in i stjärnan: rundan var vunnen och Skeppsholmen mättes i fel fas. Domaren stänger nu av stjärnan (`__game.noStar`) och kör Skeppsholmen utan väktaren. Den körs ensam (`SLOT_EXCLUSIVE=1`); talen 8 till 9 är dagens baslinje.
+**Utrett i övrigt:** ElevenLabs villkor (EES, lästa 2026-12-11, `docs/slice-ljud.md`): användaren behåller rättigheterna till ljudet och betald plan får användas kommersiellt, så filerna får ligga i repot. De två 404 på Skeppsholmen (`dressing.json`, `sidewalks.json`) frågas inte längre efter (`region.js` `dressing`).
+**Overifierat:** väktaren på en riktig iPad och med ett barn (förstår en nioåring att styrlådan är svaret?); att programmet finns kvar efter omladdning är inte prövat av en domare; `kastell_spel.mjs` ställer henne på Kastellholmen utan att gå över bron, så ingen domare spelar "programmera om, gå över, spela äventyren" i en följd; Fiskaffären och Järnpojken släpper hela uppdraget när minispelet lämnas (samma mönster som Flaggkuppen hade); `kastell_spel.mjs` föll en gång under hög last (Folke svarade inte) och `dorrar.mjs` en gång vid Kåkbrinken, båda outredda; bildtiden med dubbelt folk och med strömningen framåt; grenen `fordonsfel` (krukan vid The Hairy Pig, bilens backning) är inte rapporterad.
+**Nästa steg:** ta emot `fordonsfel`; Fiskaffären och Järnpojken som Flaggkuppen (`comeBack`); en domare som spelar hela vägen över bron; andra vågen (ljusprov, figurprov, hushöjder).
+
+## Läge 2026-12-11 natt (`gardsfel`, ihopslagen: gårdens genomspelning 7 av 7 igen, Flaggkuppen behåller äventyret)
 
 **Gjort:** (1) `gard_spel.mjs` med alla sju gav 2 av 7 sedan kollisionerna 2026-12-05. Felet var botens väg, inte spelet: sakerna vid köksdörrens poster (`things.json`) gör att ingen ruta i dörröppningens krök har alla fyra grannar, botens fält med en rutas marginal bröts, den fick ingen väg och gick rakt mot målet in i en vägg. Boten räknar nu en väg över alla hennes rutor när ingen med marginal finns (`docs/gard.md`). Spelet är inte ändrat. (2) Flaggkuppen: den som lämnade hissningen förlorade hela äventyret. Nu står äventyret kvar i hissningens steg, stången är tom, målraden säger "Kom tillbaka till Kastellets port och hissa flaggan", och spelet börjar om när hon gått 4 m bort och står inom 3 m från porten (`comeBack` i `missions.js`, `FLAGGKUPPEN.IGEN`; `docs/minispel.md`).
 **Domare (mot fryst kod, `domare.sh`; före = `main` `0205d38`):** `gard_spel.mjs` tangenter 2 av 7 till 7 av 7, fingrar 2 av 7 till 7 av 7; `minispel_lamna.mjs` `DEL=kastell` med den nya kontrollen 43 av 45 till 45 av 45 (hela domaren på `main` 383 av 383); skyddsnätet 6 av 6; `kastell_spel.mjs` 44 av 44 två gånger.
 **Oväntat:** `kastell_spel.mjs` på `main` gav 33 av 41 i första körningen (samtalet med Folke i Flaggkuppens steg 3 började aldrig, fyra försök, sedan föll Larmet på det) och 44 av 44 i den andra, samma kod. Orsaken är inte utredd; den första gick samtidigt som flera andra domare startade (last 9 till 14).
 **Overifierat:** ingen iPad, inget barn; att gå ifrån porten och komma tillbaka är inte prövat med en människa. Fiskaffären och Järnpojken släpper fortfarande hela uppdraget när minispelet lämnas (ett `reach`-steg före spelet). `minispel_lamna.mjs` med finger (`PEK=1`) och hela domaren är inte körda på grenen.
-**Nästa steg:** slå ihop `gardsfel` i `main`; utred Folke-felet i `kastell_spel.mjs` om det kommer igen.
+**Nästa steg:** utred Folke-felet i `kastell_spel.mjs` om det kommer igen.
 
-## Läge 2026-12-11 natt (grenen `stadsfel`: Storkyrkans portal fast, tre bifynd utredda; inte ihopslagen)
+## Läge 2026-12-11 natt (`stadsfel`, ihopslagen: Storkyrkans portal fast, tre bifynd utredda)
 
 **Gjort på `stadsfel` (ur `main` 0205d38), mot fryst kod:**
 - **Storkyrkans portal har fotavtryck.** Orsak: portalen står 0,25 till 0,47 m ut ur tornets vägg, mindre än hennes radie, så bakningen av `things.json` (som läser geometri på rutor hon får gå) såg den aldrig; hon stod med mitten 0,40 m från väggen, halvvägs in i pilastern. `tools/slice/storkyrkan.py` skriver fyra lådor i rummets `solids` i `city.json`, `obstacles.js` `loadBaked` gör dem fasta efter dörrens gångfil (`docs/kod.md` Kollisioner). Efter: hon stannar 0,82 m från väggen, går in genom dörren rakt som förut. Ingen del byggd om, inget bakat om (`nav.png`, `things.json` och `pvs/` orörda).
@@ -19,7 +29,7 @@
 
 **Domare på slutlig kod (träd 97c2dff18290):** skyddsnätet 6 av 6 (sido 115 av 115); `kollision_trangsund` hjälten genom saker 0, fast 0, 24 försök mot portalens lådor utan genomgång; `dorrar.mjs` 100 av 101, 101 av 101, 101 av 101.
 **Overifierat:** dörrdomarens enda fall (Kåkbrinken, 110 m från portalen, under last 16) är inte utrett, dörren gick tre gånger av tre ensam; i Makeri 14 finns en ficka mellan östra dörrbladet och väggen där hon står still om hon ställs dit med teleport, ingen väg dit till fots hittad; söder om Storkyrkan (-22,1, -64,5) har en bit puts 0,75 gånger 0,38 m ingen form (fanns före); fasaddetaljer som sticker ut mindre än 0,35 m ser bakningen aldrig; ingen iPad eller Safari.
-**Nästa steg:** slå ihop `stadsfel` i `main`; kollisionsdomarens brus (avsnittet under).
+
 
 ## Läge 2026-12-11 (deploy 9: brontosaurierna, flygödlan, motorcykeln och bilen är live)
 
@@ -27,7 +37,7 @@
 **Domarprocessen:** `web/scripts/domare.sh` kör en domare mot fryst kod och sparar svaret per kodträd för alla worktrees (`docs/kod.md`, regeln i `CLAUDE.md`).
 **Inte klart:** kollisionsdomarens brus är inte mätt. Första försöket hängde sig på kvarglömda lås (domarskriptet körde `slot.sh` med `sh`, rättat), andra avbröts för deployen. Kör: `cd web && for i in 1 2 3; do OM=1 SLOT_EXCLUSIVE=1 caffeinate -i -s zsh scripts/domare.sh kollision_ensam node scripts/kollision.mjs; done`.
 **Overifierat:** det som står i avsnittet under (cykeln med fingrar vid The Hairy Pig, bilens backning ur gränden, bildtiden med strömningen framåt, fordonens ljud); ingen iPad eller Safari.
-**Nästa steg:** kollisionsdomarens brus; Kim lyssnar på rösterna; andra vågen (ljusprov, figurprov, hushöjder).
+**Nästa steg:** andra vågen (ljusprov, figurprov, hushöjder).
 
 ## Läge 2026-12-10 natt (motorcykeln och bilen ihopslagna i main och pushade, inte deployade)
 
@@ -35,22 +45,22 @@
 **Cykeldomaren rättad:** kontrollen vid färjans landgång föll också på `main` (30 av 31), eftersom färjan går efter tidtabell sedan 2026-12-06 och inte låg vid kajen när domaren kom dit. Domaren väntar nu på färjan. Spelet var inte fel.
 **Inte deployat:** produktionen står på deploy 8 (`68620f9`), utan brontosaurierna, flygödlan och fordonen.
 **Overifierat:** cykeln med fingrar ger 30 eller 31 av 31 på `main` (hon fastnar ibland till fots vid krukan utanför The Hairy Pig; felet fanns före fordonen och är inte utrett); bilens backning ur gränden föll en gång av fyra; bildtiden med strömningen framåt (`STREAM_LEAD`, `LEAD_REVEAL` i `city.js`) är inte mätt, inte heller på iPad; fordonens gångarter i kollisionsdomaren gav bilen 18 genom hus i en körning före sista ändringarna, oklart vad som är bilen och vad som är domarens uppställning; ingen har lyssnat på fordonens ljud; E-rutan vid bilen sitter lågt; `fordon_spel.mjs` kommentar och `docs/fordon.md` anger olika slinglängder.
-**Nästa steg:** Kim provkör och säger till om deploy; Kim lyssnar på rösterna; domarprocessen (domare mot fryst commit, delad baslinje, kollisionsdomarens brus); andra vågen.
+**Nästa steg:** domarprocessen (domare mot fryst commit, delad baslinje, kollisionsdomarens brus); andra vågen.
 
 ## Läge 2026-12-09 natt (brontosaurierna och flygödlan ihopslagna i main och pushade, inte deployade; fordonen väntar på domare)
 
 **Gjort:** `dinosaurier-main` (62283df) ligger i `main`. På det ihopslagna: skyddsnätet 6 av 6, `farja_tur.mjs` tur och retur utan fel, `farja_dack.mjs` 17 av 17 (svanödlan), `kastell_spel.mjs` 44 av 44, inga sidfel. Inte deployat: produktionen står på deploy 8 (`68620f9`), utan brontosaurierna.
 **Fordonen (`fordon-main` c566d41, rapporterad, INTE ihopslagen):** slutlig kod har bara gått genom skyddsnätet och kollisionsdomaren. Före ihopslagning, på det ihopslagna och mot fryst kod: `fordon_spel.mjs` för motorcykeln och bilen med tangenter och fingrar (bilen med tangenter gav 35 av 38 i en störd körning, bland annat landgången), `cykel_spel.mjs` med tangenter och fingrar (fingrar gav 23 till 31 av 31 på grenen mot 31 av 31 på main, hon fastnar vid krukan utanför The Hairy Pig; faller den igen, kör tre gånger på main), skyddsnätet. Grenen ändrar strömningen i `city.js` (`STREAM_LEAD`, `LEAD_REVEAL`) under körning; bildtiden med det är inte mätt. Detaljer i grenens `docs/fordon.md`.
-**Nästa steg:** fordonen enligt ovan; Kim lyssnar på rösterna; domarprocessen; andra vågen. Se avsnittet om deploy 8 under.
+**Nästa steg:** fordonen enligt ovan; domarprocessen; andra vågen. Se avsnittet om deploy 8 under.
 
 ## Läge 2026-12-09 natt (deploy 8: gatulivet, Storkyrkan, plöjningen, Escape och ElevenLabs-rösterna är live)
 
 **Deploy 8** (`68620f9`) till https://dinostaden.vercel.app på Kims "pusha och deploya det vi har" (2 585 filer, 453 MB; två deployer, den andra med Mormors rättade fråga vid åkern). Mot produktionen: smoke 16 av 16 (36 personer på gatan), `dorrar.mjs` 101 av 101, `gard_spel.mjs START=4 UPPDRAG=4` ok gard_ploja med tangenter och med fingrar, röstmanifestet är ElevenLabs med 345 repliker och 28 stickprovade filer plus Mormors nya svarar. `ploja_spel.mjs` och `minispel_lamna.mjs` går inte mot produktionen: de börjar på `/tests/minispel.html`, som inte deployas.
 **Inte med:** `dinosaurier-main` (62283df, rapporterad, inte ihopslagen; kör också `farja_dack.mjs`) och `fordon-main` (agenten kör sina domare, ingen rapport).
-**Nästa steg:** Kim lyssnar på rösterna (http://127.0.0.1:5173/tests/roster.html med `npm run dev`, eller i spelet) och säger vilka som ska bytas (`--only Namn`); dinosaurierna och fordonen in i main en i taget; domarprocessen (delad baslinje per commit, smal domare hos agenten, mät om kollisionsdomaren måste gå ensam); sedan andra vågen (ljusprov, figurprov, hushöjder).
+**Nästa steg:** dinosaurierna och fordonen in i main en i taget; domarprocessen (delad baslinje per commit, smal domare hos agenten, mät om kollisionsdomaren måste gå ensam); sedan andra vågen (ljusprov, figurprov, hushöjder).
 **Overifierat:** ingen människa har lyssnat på rösterna; ElevenLabs villkor för ljudfiler i ett publikt MIT-repo är inte lästa (filerna är pushade på Kims ord); två 404 i konsolen under gårdens uppdrag i produktionen, inte utredda; ingen iPad. Resten står i avsnitten under.
 
-## Läge 2026-12-09 sent (rösterna omgjorda med ElevenLabs; väntar på att Kim lyssnar; inte deployat)
+## Läge 2026-12-09 sent (rösterna omgjorda med ElevenLabs)
 
 Kim 2026-12-09: "gör om alla röster med våra nya elevenlabsnyckel. använd rätt röster för rätt karaktär."
 **Gjort:** alla 345 repliker (18 793 tecken) är gjorda med ElevenLabs, modellen `eleven_multilingual_v2`, en röst per person. Rollbesättningen står i `CAST` i `tools/audio/voices/build_voices.py`: 21 vuxna har svenska röster ur röstbiblioteket, Mormor, Ingrid, Greta, Kungen, Sixten och Morfar har röster designade för spelet (Voice Design, sparade på kontot som "Dinostaden …"), de sex barnen har unga kvinnoröster höjda 1 till 4 halvtoner. Nivå, format och manifest som förut, spelet är orört utom krediternas text. Piper finns kvar bakom `--engine piper`; `--only Namn` gör om en person. Nyckeln läses ur miljön, `~/.claude/.env` eller projektets `.env` och finns inte i repot.

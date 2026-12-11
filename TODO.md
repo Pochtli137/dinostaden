@@ -1,6 +1,6 @@
 # TODO
 
-## Läge 2026-12-11 eftermiddag (grenen `lamna`: Fiskaffären och Järnpojken står kvar när minispelet lämnas; inte ihopslagen, inte deployad)
+## Läge 2026-12-11 eftermiddag (grenen `lamna`: Fiskaffären och Järnpojken står kvar när minispelet lämnas; ihopslagen i main (skyddsnätet 6 av 6 och `minispel_lamna.mjs` 437 av 437 på det ihopslagna), inte deployad)
 
 **Gjort på `lamna` (från main `4d7c482`):** `minispel_lamna.mjs` kräver nu av Gamla stans sidouppdrag att inget gjort steg går förlorat när ett minispel lämnas, och läser steglistorna för varje minispelssteg (`38e15bb`). Två uppdrag föll: Fiskaffären och Järnpojken (ett `reach`-steg före spelet, hela uppdraget släpptes). De har nu `comeBack` som Flaggkuppen (`34956cc`): uppdraget står kvar, målraden säger "Kom tillbaka till kajen och meta åt Olle" respektive "Kom tillbaka till Järnpojken och ge honom mössan", spelet börjar om när hon gått 4 m bort och kommit tillbaka. Tabell och detaljer i `docs/minispel.md`, Lämna ett minispel.
 **Domare (mot fryst kod, `domare.sh`):** `DEL=sido` före 137 av 143 (de sex som föll rör de två uppdragen), efter med fingrar 151 av 151; hela domaren med mus efter 437 av 437; skyddsnätet 6 av 6.

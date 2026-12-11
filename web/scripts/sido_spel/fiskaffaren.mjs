@@ -14,7 +14,7 @@ export async function play(h) {
   check('fiskaffaren: steget är att gå till kajen', (await step()) === 'reach');
   const d0 = await face();
   await wait(1500);
-  const way = await g(() => { const A = window.__game.sido().active, M = A.M, s = M.mission.steps[M.step]; const w = M._wayGoal(s); return w ? { x: w.x, z: w.z, trail: M._trailId != null && M.beacons.has(M._trailId) } : null; });
+  const way = await g(() => { const A = window.__game.sido().active; if (!A) return null; const M = A.M, s = M.mission.steps[M.step]; const w = M._wayGoal(s); return w ? { x: w.x, z: w.z, trail: M._trailId != null && M.beacons.has(M._trailId) } : null; });
   check('fiskaffaren: pappersspåret leder till kajen', way && way.trail, way ? `mål ${way.x.toFixed(1)}, ${way.z.toFixed(1)}, ${d0.toFixed(0)} m bort` : 'inget mål');
   await shot('fiskaffaren_spar');
   for (let i = 0; i < 120 && (await step()) === 'reach'; i++) {

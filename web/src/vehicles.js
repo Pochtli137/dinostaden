@@ -105,6 +105,7 @@ export const CAR = {
   PEOPLE_GAP: 3.4,
   PEOPLE_STOP: 2.7,     // meter från bilens mitt (nosen är 1,75): står någon närmare än så rakt framför stannar bilen helt
   PEOPLE_ASIDE: 2.0,
+  PEOPLE_CLEAR: 0.5,    // meter utanför bilens väg som folk ändå kliver undan, och längs hela bilens sida: de går inte tillbaka in i vägen förrän den är förbi
   PEOPLE_WAIT: 0.5,     // sekunder bilen står och väntar på någon som inte går undan innan den glider i sidled förbi
   DINO_SLOW: 4.0,
   // ---- kroppen ----

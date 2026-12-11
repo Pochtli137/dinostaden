@@ -48,6 +48,9 @@ export const FLAGGKUPPEN = {
   },
   // the hoisting and the march (minigames/takt.js)
   HISSA: { variant: 'flagga', beats: 18, bpm0: 60, bpm1: 80, ship: true },
+  // she left the hoisting (Escape or the cross): the adventure stands at the gate, and the hoisting begins
+  // again when she has gone AWAY m from where she was put back and stands within BACK m of the gate
+  IGEN: { away: 4, back: 3, line: 'Kom tillbaka till Kastellets port och hissa flaggan' },
   MARSCH: { variant: 'marsch', beats: 22, bpm0: 76, bpm1: 92 },
 };
 const F = FLAGGKUPPEN;
@@ -185,7 +188,7 @@ export default {
       await T.say('När vi glider förbi skjuter vi svensk lösen. Två skott. Då ska flaggan vara uppe!', { anim: 'nod' });
     }),
     smyg,
-    playGame('takt', 'Hissa flaggan innan skeppet har glidit förbi', (P) => P.hissa, { need: 1, hide: ['Vaktmästaren'] }),
+    playGame('takt', 'Hissa flaggan innan skeppet har glidit förbi', (P) => P.hissa, { need: 1, hide: ['Vaktmästaren'], comeBack: { ...F.IGEN, left: (M) => { const K = kastell(M.side); if (K) K.setFlag(0); } } }),   // (the pole is bare again until she has hoisted it)
     talkTo('Folke', 'Tillbaka till i dag: gå till Folke på bänken', async (T) => {
       await T.say('Där flög den! Och skeppet sköt sina två skott.', { anim: 'nod' });
       await T.say('Flaggan halades igen samma dag. Fartygschefen fick en rejäl utskällning, sägs det.');

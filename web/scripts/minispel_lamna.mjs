@@ -11,7 +11,10 @@
 //              the talk does not begin again by itself, E begins it again
 //     sido     Gamla stan's side quests, each one's first minigame: the same, and the quest is
 //              not done
-//     kastell  the swan lizard on the ferry, and Kastellholmen's three adventures' first minigames
+//     kastell  the swan lizard on the ferry, and Kastellholmen's three adventures' first minigames:
+//              as sido, and the adventure is still there after she left (at the talk before the
+//              game, or in the game's own step when no talk leads to it: Flaggkuppen's hoisting
+//              comes after the sneak, and begins again when she has walked away and come back)
 // It counts the checks that pass and the page's errors, and ends with 1 if any failed.
 import { createRequire } from 'module';
 import path from 'path';
@@ -198,8 +201,15 @@ async function toSideGame(id) {
       if (!st) return null;
       if (st.talk) return inFront(S.npc(st.talk.who));
       const at = st.at ? st.at(A.M.P, A.M) : null;
-      return at ? { x: at.x, z: at.z, tx: at.x, tz: at.z + 1 } : null;
+      // a game she left whose step waits for her to come back (missions.js comeBack): away to the giver first
+      const g0 = st.type === 'minigame' && A.M.mgAway ? S.npc(q.giver.name) : null;
+      return at ? { x: at.x, z: at.z, tx: at.x, tz: at.z + 1, away: g0 ? { x: g0.pos.x + 1.5, z: g0.pos.z } : null } : null;
     }, id);
+    if (to && to.away) {
+      await g((t) => window.__game.teleport(t.x, t.z, 0), to.away); await settle(30); await step(20);
+      await g((t) => window.__game.teleport(t.x, t.z, 0), to); await settle(30); await step(20);
+      continue;
+    }
     if (to) {
       const h = await hero();
       if (far(h, to) > 0.4) { await g((t) => window.__game.teleport(t.x, t.z, ((Math.atan2(t.tx - t.x, -(t.tz - t.z)) * 180 / Math.PI) + 360) % 360), to); await settle(30); await step(20); }
@@ -210,7 +220,7 @@ async function toSideGame(id) {
   return false;
 }
 async function sideQuests(tag) {
-  const quests = await g(() => window.__game.sido().quests.filter((q) => q.steps.some((s) => s.type === 'minigame')).map((q) => ({ id: q.id, game: q.steps.find((s) => s.type === 'minigame').game })));
+  const quests = await g(() => window.__game.sido().quests.filter((q) => q.steps.some((s) => s.type === 'minigame')).map((q) => { const mi = q.steps.findIndex((s) => s.type === 'minigame'); return { id: q.id, game: q.steps[mi].game, mi, prevTalk: mi > 0 && q.steps[mi - 1].type === 'talk' }; }));
   log(`${tag}: ${quests.map((q) => q.id + ' (' + q.game + ')').join(', ')}`);
   for (const q of quests) {
     let from = null;
@@ -225,7 +235,10 @@ async function sideQuests(tag) {
       const s = await side(), h = await hero(), ph = await phase(), pz = await paused();
       check(`${tag} ${q.id}: ${how} lämnar spelet, vanligt läge, inte pausat`, !s.run && ph === 'play' && !pz && s.hud === 0, `minispel ${JSON.stringify(s.run)}, fas ${ph}, pausat ${pz}, skärmar ${s.hud}`);
       check(`${tag} ${q.id}: hon står där hon stod och syns`, h.visible && !!from && far(h, from) < 0.7, from ? `${far(h, from).toFixed(2)} m från där hon stod, synlig ${h.visible}` : 'okänt var hon stod');
-      check(`${tag} ${q.id}: inget räknat som klart (uppdraget släppt eller tillbaka vid samtalet)`, !s.done.includes(q.id) && !s.results[q.id] && (!s.active || s.active.type === 'talk'), `klara ${JSON.stringify(s.done)}, resultat ${JSON.stringify(s.results[q.id] || null)}, ${s.active ? 'steg ' + s.active.step + ' ' + s.active.type : 'inget uppdrag igång'}`);
+      const inGame = !!s.active && s.active.step === q.mi && s.active.type === 'minigame';
+      check(`${tag} ${q.id}: inget räknat som klart (uppdraget släppt, tillbaka vid samtalet eller kvar i spelets steg)`, !s.done.includes(q.id) && !s.results[q.id] && (!s.active || s.active.type === 'talk' || inGame), `klara ${JSON.stringify(s.done)}, resultat ${JSON.stringify(s.results[q.id] || null)}, ${s.active ? 'steg ' + s.active.step + ' ' + s.active.type : 'inget uppdrag igång'}`);
+      // Kastellholmen's adventures are long: leaving a game does not drop the adventure
+      if (tag === 'kastell') check(`${tag} ${q.id}: äventyret står kvar efter ${how} (${q.prevTalk ? 'vid samtalet före spelet' : 'i spelets eget steg'})`, !!s.active && s.active.id === q.id && (q.prevTalk ? s.active.step === q.mi - 1 && s.active.type === 'talk' : inGame), s.active ? `${s.active.id} steg ${s.active.step} ${s.active.type}, spelet är steg ${q.mi}` : 'inget äventyr igång: hela äventyret släpptes');
       if (s.run) break;
     }
     await g(() => window.__game.sido().cancel('test'));

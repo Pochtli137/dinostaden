@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-11 eftermiddag (grenen `bilfolk`: bilen och folk som går emot den, inte ihopslagen, inte deployad)
+
+**Gjort på `bilfolk` (från main `4d7c482`):** bilen stod och tutade framför folk som gick emot den. Grundorsak i `bike.js` `_people`: den som klivit undan gick tillbaka in i bilens väg vid dess kant, den som gick bredvid motorhuven räknades som framför, och sidan att kliva åt valdes om varje bildruta så att någon mellan bilen och en vägg gick på stället. Nu kliver folk en halv meter längre ut (`PEOPLE_CLEAR`), åt det håll där det finns plats, och håller sig där tills bilen är förbi. Tabell med belägg i `docs/fordon.md`, avsnittet Rättat 2026-12-11, bilen och folk.
+**Domare mot fryst kod (`cec42c1`):** bilen med tangenter 38, 39, 39, 39, 39, 38, 39 av 39, med fingrar 39, 39, 39 av 39; "fastnade aldrig" tio av tio (före: föll 7 av 17 sparade körningar). Motorcykeln 35 av 35, cykeln 31 av 31, skyddsnätet 6 av 6. Eget prov `web/scripts/bil_folk_prov.mjs`: 65 av 72 före, 71 av 72 efter.
+**Overifierat:** de två 38 föll på "en dinosaurie i vägen", som vacklar också med den gamla regeln (eget prov: föll 7 av 30 med den gamla, 3 av 30 med den nya); varför är inte utrett. Rättningen är sedd i bildrutor uppifrån, inte i spelets kamera och inte på iPad.
+**Nästa steg:** slå ihop `bilfolk`; kontrollen "en dinosaurie i vägen" i `fordon_spel.mjs` (levande raptor, bilen kommer ibland inte förbi på 13 s).
+
 ## Läge 2026-12-11 natt (väktaren på Kastellholmsbron, gårdens och stadens fel ihopslagna i main; inte deployat)
 
 **Inget väntar på Kim.** Det som stod som väntan (lyssna på rösterna, provkörning före deploy) är struket ur stegen: rösterna är live sedan deploy 8 och byts med `build_voices.py --only Namn` den dag någon vill, deploy sker på Kims ord.
@@ -9,7 +16,7 @@
 **Kollisionsdomarens brus, utrett:** tre körningar ensam på samma kod (`0205d38`) gav hjälten genom saker 9, 8, 8. Den avvikande körningen (fast 39, sidfel 4) hade gått in i stjärnan: rundan var vunnen och Skeppsholmen mättes i fel fas. Domaren stänger nu av stjärnan (`__game.noStar`) och kör Skeppsholmen utan väktaren. Den körs ensam (`SLOT_EXCLUSIVE=1`); talen 8 till 9 är dagens baslinje.
 **Utrett i övrigt:** ElevenLabs villkor (EES, lästa 2026-12-11, `docs/slice-ljud.md`): användaren behåller rättigheterna till ljudet och betald plan får användas kommersiellt, så filerna får ligga i repot. De två 404 på Skeppsholmen (`dressing.json`, `sidewalks.json`) frågas inte längre efter (`region.js` `dressing`).
 **Overifierat:** väktaren på en riktig iPad och med ett barn (förstår en nioåring att styrlådan är svaret?); att programmet finns kvar efter omladdning är inte prövat av en domare; `kastell_spel.mjs` ställer henne på Kastellholmen utan att gå över bron, så ingen domare spelar "programmera om, gå över, spela äventyren" i en följd; Fiskaffären och Järnpojken släpper hela uppdraget när minispelet lämnas (samma mönster som Flaggkuppen hade); `kastell_spel.mjs` föll en gång under hög last (Folke svarade inte) och `dorrar.mjs` en gång vid Kåkbrinken, båda outredda; bildtiden med dubbelt folk och med strömningen framåt; bilen står ibland och tutar framför folk som går emot den på Slottskajen och Skeppsbron (bilens domare föll 3 av 9 på det, 1 av 5 före ändringarna); tre fast för bilen utan djur intill i kollisionsdomaren.
-**Nästa steg:** bilen och folket som går emot den; Fiskaffären och Järnpojken som Flaggkuppen (`comeBack`); en domare som spelar hela vägen över bron; andra vågen (ljusprov, figurprov, hushöjder).
+**Nästa steg:** bilen och folket som går emot den (gjort på `bilfolk`, se ovan); Fiskaffären och Järnpojken som Flaggkuppen (`comeBack`); en domare som spelar hela vägen över bron; andra vågen (ljusprov, figurprov, hushöjder).
 
 ## Läge 2026-12-11 (grenen `fordonsfel`: fem fordonsfel utredda, ihopslagen, inte deployad)
 

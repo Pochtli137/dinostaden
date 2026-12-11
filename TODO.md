@@ -8,6 +8,19 @@
 **Overifierat:** ingen iPad, inget barn; att gå ifrån porten och komma tillbaka är inte prövat med en människa. Fiskaffären och Järnpojken släpper fortfarande hela uppdraget när minispelet lämnas (ett `reach`-steg före spelet). `minispel_lamna.mjs` med finger (`PEK=1`) och hela domaren är inte körda på grenen.
 **Nästa steg:** slå ihop `gardsfel` i `main`; utred Folke-felet i `kastell_spel.mjs` om det kommer igen.
 
+## Läge 2026-12-11 natt (grenen `stadsfel`: Storkyrkans portal fast, tre bifynd utredda; inte ihopslagen)
+
+**Gjort på `stadsfel` (ur `main` 0205d38), mot fryst kod:**
+- **Storkyrkans portal har fotavtryck.** Orsak: portalen står 0,25 till 0,47 m ut ur tornets vägg, mindre än hennes radie, så bakningen av `things.json` (som läser geometri på rutor hon får gå) såg den aldrig; hon stod med mitten 0,40 m från väggen, halvvägs in i pilastern. `tools/slice/storkyrkan.py` skriver fyra lådor i rummets `solids` i `city.json`, `obstacles.js` `loadBaked` gör dem fasta efter dörrens gångfil (`docs/kod.md` Kollisioner). Efter: hon stannar 0,82 m från väggen, går in genom dörren rakt som förut. Ingen del byggd om, inget bakat om (`nav.png`, `things.json` och `pvs/` orörda).
+- **Lådorna framför Nova och Jerntorgith är inget fel:** de är uteserveringarnas fotavtryck (`landmarks.py` `jt_obstacles`, staket, bord, stolar och parasoller i delen `t2_4`). Hon går 1,45 m rakt ut ur dörren och längs gången mellan fasad och servering. Inget ändrat.
+- **Mogges-felet var domarens:** vägen in till disken tar speltid, kvällen skickar en jägare inom 40 m, sidouppdragen stängs med avsikt, inget antas och domarens egen läsning (`sido_spel/mogges.mjs` `way()`) kastade på null. Återskapat med en rovödla 4 m från disken. `sido_bilder.mjs` tar nu bort jägarna igen före samtalet, `way()` tål null. Spelet orört.
+- **Fast 1 på Köpmangatan (86,4, -5,5)** går inte att återskapa på dagens kod: platsen är spetsen på det öppna dörrbladet i Makeri 14, 62 tryck dit gav fast 0, och tre hela körningar på `main` ger `kopmangatan` fast 0. Inget ändrat.
+- Kollisionsdomaren har platsen `trangsund`, bara när den nämns (`PLATS=trangsund`).
+
+**Domare på slutlig kod (träd 97c2dff18290):** skyddsnätet 6 av 6 (sido 115 av 115); `kollision_trangsund` hjälten genom saker 0, fast 0, 24 försök mot portalens lådor utan genomgång; `dorrar.mjs` 100 av 101, 101 av 101, 101 av 101.
+**Overifierat:** dörrdomarens enda fall (Kåkbrinken, 110 m från portalen, under last 16) är inte utrett, dörren gick tre gånger av tre ensam; i Makeri 14 finns en ficka mellan östra dörrbladet och väggen där hon står still om hon ställs dit med teleport, ingen väg dit till fots hittad; söder om Storkyrkan (-22,1, -64,5) har en bit puts 0,75 gånger 0,38 m ingen form (fanns före); fasaddetaljer som sticker ut mindre än 0,35 m ser bakningen aldrig; ingen iPad eller Safari.
+**Nästa steg:** slå ihop `stadsfel` i `main`; kollisionsdomarens brus (avsnittet under).
+
 ## Läge 2026-12-11 (deploy 9: brontosaurierna, flygödlan, motorcykeln och bilen är live)
 
 **Deploy 9** (`dcb81cb`) på https://dinostaden.vercel.app. Mot produktionen: smoke utan fel, motorcykeln 35 av 35 (tangenter), bilen 38 av 38 (fingrar), `farja_dack.mjs` 17 av 17, de nya ljuden hämtas (200). Deployens egen kontroll stoppade första försöket: 16 ljud saknade färsk m4a, omkodade med `tools/audio/sfx/to_m4a.py`.
@@ -49,7 +62,7 @@ Kim 2026-12-09: "gör om alla röster med våra nya elevenlabsnyckel. använd r�
 
 **Gjort:** `gatuliv-main` (7db393b), `storkyrkan-main` (8e0f3fb) och `traktor-main` (d7c9793) ligger i `main`. På det ihopslagna med alla tre: skyddsnätet 6 av 6 (kedja 235 steg, genomspel 5 av 5, profil 26 av 26, sido 115 av 115, smoke 16 av 16, vyer 5 av 5), `ploja_spel.mjs` 41 av 41 med tangenter och 35 av 35 med fingrar, `minispel_lamna.mjs` 383 av 383 med musklick och 383 av 383 med finger, inga sidfel. `dorrar.mjs` 101 av 101 kördes före traktorn. Detaljerna står i grenarnas avsnitt under.
 **Nästa steg:** `dinosaurier-main` (rapporterad, 62283df; kör också `farja_dack.mjs`) och `fordon-main` (ingen rapport än), en i taget. Rösterna: nyckeln ligger i `~/.claude/.env` som `ELEVENLABS_API_KEY` (läses därifrån, kopieras inte); rollbesättning, prov, alla 346, licens och krediter. Sedan domarprocessen före andra vågen: en delad baslinje per commit på main, smal domare hos agenten och hel kedja bara vid ihopslagning, och en mätning av om kollisionsdomaren måste köras ensam.
-**Overifierat:** ingen har sett det dubbla folket i bild; bildtiden med dubbelt folk (3 till 5 ms mer, strypt Mac under last) och inne i kyrkan (delen `t-1_-2` 52 795 till 99 913 trianglar) är inte mätt på iPad; portalen sticker 0,45 m ut i Trångsund utan fotavtryck; kollisionsdomaren ger 5, 8 och 12 för hjälten genom saker på samma kod och skiljer inte en gren från main; Mogges-felet (null i sido, en gång under last) är inte utrett; `gard_spel.mjs` med alla sju fastnar vid ladan efter Mjölkningen (2 av 7) också på main; Mormors inspelade fråga vid åkern är den gamla; i Flaggkuppen släpps hela äventyret om man lämnar första spelet. Inredningen i kyrkan är grova volymer, svagast Sankt Göran. Ingen iPad.
+**Overifierat:** ingen har sett det dubbla folket i bild; bildtiden med dubbelt folk (3 till 5 ms mer, strypt Mac under last) och inne i kyrkan (delen `t-1_-2` 52 795 till 99 913 trianglar) är inte mätt på iPad; portalen sticker 0,45 m ut i Trångsund utan fotavtryck (rättat 2026-12-11, grenen `stadsfel`); kollisionsdomaren ger 5, 8 och 12 för hjälten genom saker på samma kod och skiljer inte en gren från main; Mogges-felet (null i sido, en gång under last) är inte utrett (utrett 2026-12-11: domarens fel, rättat); `gard_spel.mjs` med alla sju fastnar vid ladan efter Mjölkningen (2 av 7) också på main; Mormors inspelade fråga vid åkern är den gamla; i Flaggkuppen släpps hela äventyret om man lämnar första spelet. Inredningen i kyrkan är grova volymer, svagast Sankt Göran. Ingen iPad.
 
 ## Läge 2026-12-09 (Storkyrkan inifrån, grenen `storkyrkan-main`, inte pushad, inte ihopslagen, inte deployad)
 "Man kommer inte in i storkyrkan" (2026-12-06): kyrkan hade aldrig något rum. Allt står i `docs/storkyrkan.md`.
@@ -168,7 +181,7 @@ Kim: "pausa allt". Alla agenter stoppade, deras testservrar nedtagna. Pågående
 
 **Nästa steg:** ta emot varje agents rapport, granska bladen, slå ihop en gren i taget med domarna körda på det ihopslagna (grenarna rör samma filer: hjälten, pekknapparna, folket), deploya när Kim ber om det.
 
-**Overifierat:** ingen iPad eller Safari. Bifynd: två lådor på 6 gånger 3 m står cirka 2 m framför dörrarna till Nova och Jerntorgith vid Järntorget (gatuväggar med hus 0 i city.json), inte utrett. Kim överväger 360-kamera för fasadfoton, inget beställt.
+**Overifierat:** ingen iPad eller Safari. Bifynd: två lådor på 6 gånger 3 m står cirka 2 m framför dörrarna till Nova och Jerntorgith vid Järntorget (gatuväggar med hus 0 i city.json), inte utrett (utrett 2026-12-11: uteserveringarnas fotavtryck, inget fel). Kim överväger 360-kamera för fasadfoton, inget beställt.
 
 ## Läge 2026-12-06 (deploy 5)
 **Deploy 5:** `11ffd1b` till https://dinostaden.vercel.app (2 585 filer, 451 MB) på Kims "deploy": Munkbroledens andra omgång, kollisionernas rester och Nytt spel från noll. Mot produktionen: smoke 16 av 16, `profil.mjs` 26 av 26 (med molnkopian och Nytt spel), `sido_bilder.mjs` med `QUESTS=mogges,bashqim,fiskaffaren` 89 av 89, inga sidfel.

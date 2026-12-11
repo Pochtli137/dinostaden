@@ -166,7 +166,15 @@ for (const id of QUESTS) {
     check(id + ': triangel på håll', sf.npcs.find((n) => n.name === giver).marker, `${process.env.FARD || 22} m`);
     await shot(id + '_pa_hall');
   }
-  if (spel && spel.arrive) await spel.arrive(h); else await goTo(giver);
+  if (spel && spel.arrive) {
+    await spel.arrive(h);
+    // The walk in takes game time and the evening goes on: a hunter that has come within 40 m meanwhile closes the
+    // quests (as above), there is no prompt, nothing is accepted and play() has no quest to read. Away with them again.
+    const late = await g(() => window.__game.state().dinos.filter((d) => ['chase', 'search', 'windup', 'charge', 'breach'].includes(d.state)).length);
+    if (late) log(`  ${late} dinosaurier jagade efter vägen in: tas bort före samtalet med ${giver}`);
+    await g(() => window.__game.clearDinos());
+    await wait(200);
+  } else await goTo(giver);
   await shot(id + '_framme');
   const t0 = Date.now();
   await talkThrough(giver, 0, id);

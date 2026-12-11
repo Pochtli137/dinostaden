@@ -15,6 +15,7 @@
 // doors, the ferry's landing) is in a thing.
 //   SLOT_LIGHT=1 scripts/slot.sh node scripts/kollision.mjs      (from web/)
 //   URL=http://127.0.0.1:5195  SEK=40  TAG=fore  PLATS=stortorget,gard  BILDER=10  TRYCK=0  O=gamla,skepps
+//   PLATS=trangsund: a place that is only tried when named (NAMED below)
 //   GANG=spring,gå,cykel (also motorcykel and bil, not in the default so the sums compare with older runs)  INNE=0 (no shut-in check)  MOT=<tag> (goals that tag could not reach either are not counted)
 // Out: the table (passes per minute per sort, the worst first), blender/cache/kollision/<TAG>.json
 // and pictures of the first cases of each sort, <TAG>_<nn>_<sort>.png. Exit 1 when she got
@@ -69,6 +70,12 @@ const GAMLA = [
   // in Storkyrkan (docs/storkyrkan.md): up the centre aisle, round Sankt Göran, the north aisle, back by the south aisle: pews, pillars, the royal pews
   ['storkyrkan', -37.1, -81.8, 75, [[-8.1, -89.6], [-7.6, -95.5], [0.1, -99.4], [-14.5, -101.9], [-21.2, -69.1], [-37.1, -81.8]]],
 ];
+// Only when named in PLATS (the default run's sums compare with older runs):
+// Trångsund outside Storkyrkan's door: the portal's pilasters and surround stand out of the tower's wall (docs/storkyrkan.md)
+const NAMED = [
+  ['trangsund', -58.43, -75.59, 75, [[-55.56, -72.22], [-57.64, -79.94]]],
+];
+if (ONLY) for (const p of NAMED) if (ONLY.includes(p[0])) GAMLA.push(p);
 const SKEPPS = [
   ['gard', 992, -22, 270, null],
   ['brygga', 1040, 4, 90, 'stand'],   // (no walk: the loop took her up the gangway and back to Gamla stan)

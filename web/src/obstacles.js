@@ -104,6 +104,10 @@ export async function loadBaked(level) {
     T.lane(mx - nx * 1.2, mz - nz * 1.2, mx + nx * 1.2, mz + nz * 1.2);
   }
   T.protect(keep);
+  // what a room's door has standing in the street, said with the room (city.json interiors[].solids, boxes as the
+  // file's: Storkyrkan's portal, tools/slice/storkyrkan.py): it stands out of the wall less than her radius, where
+  // she has no cell, so the bake, which looks on cells she may walk, never sees it
+  for (const it of L.interiors || []) for (const b of it.solids || []) T.addBox({ x: b[0], z: b[1], hw: b[2], hd: b[3], rot: b[4] * DEG }, { owner: 'nivå:' + (b[5] || 'dörr'), optional: true });
   for (const b of d.boxes) T.addBox({ x: b[0], z: b[1], hw: b[2], hd: b[3], rot: b[4] * DEG }, { owner: 'nivå:' + (d.kinds[b[5]] || ''), optional: true });
   T.stats.baked = d.boxes.length;
   return d.boxes.length;

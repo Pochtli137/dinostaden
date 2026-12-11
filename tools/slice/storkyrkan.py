@@ -57,6 +57,13 @@ PORCH_V = (9.3, 15.6)          # the porch under the tower, 6.3 m wide (plan dra
 DOOR_V = 12.01                 # OSM node 1763582126 on the tower's west face
 DOOR_U = -1.75
 DOOR_W, DOOR_H, DOOR_T = 1.4, 2.4, 0.5      # the game's door (every room's: tools/slice/build_level.py)
+# The portal round the door (blender/landmarks/landmarks.py tower_storkyrkan, the tower's west face at u -1.8: keep in
+# step with it). What of it stands in the street at body height, each side of the door, as (v from the door's middle,
+# half width along the wall, depth out of the face): its footprint in city.json interiors[].solids, made solid by
+# web/src/obstacles.js loadBaked. The entablature and the pediment (0.45 m out) hang above her.
+TOWER_FACE_U = -1.8
+PORTAL_SOLIDS = [(2.45, 0.4, 0.42),          # the pilasters' bases: 0.8 m wide, 0.42 m out (the shafts 0.32)
+                 (1.725, 0.225, 0.2)]        # the stone surround between the recess (3 m wide) and its outer edge (3.9 m)
 # Pillars: four rows, seven in each. Plan drawing: the nave 8.6 m between the rows' middles, the inner aisles 6.2 m
 # (south) and 6.0 m (north); the bays from the west 6.0, 6.1, 6.2, 6.7, 5.6, 5.8, 5.7 m and 6.2 m to the east wall.
 ROWS = [1.95, 8.15, 16.75, 22.75]                              # v: outer south, inner south, inner north, outer north
@@ -274,6 +281,11 @@ def build():
         furn.append(dict(type=f['type'], room='front', pos=G(f['u'], f['v']), ax=[round(EYG[0], 4), round(EYG[1], 4)],
                          ay=[round(EXG[0], 4), round(EXG[1], 4)], w=round(f['sv'], 3), d=round(f['su'], 3), h=f['h'], z0=f['z0'],
                          seed=round((k * 0.6180339) % 1.0, 4)))
+    # the portal's footprint: boxes as in things.json, [x, z, half size along the church, half size along the wall, turn in degrees]
+    solids = []
+    for off, hw, depth in PORTAL_SOLIDS:
+        for s in (-1, 1):
+            solids.append(G(TOWER_FACE_U - depth / 2, dv + s * off) + [round(depth / 2, 3), hw, round(math.degrees(ANG), 1), 'portal'])
     outline = next(o for o in json.load(open(os.path.join(CACHE, 'city_plan.json')))['outlines'] if o['id'] == HOUSE)
     hide = Polygon(outline['poly']).buffer(0.6, join_style=2, mitre_limit=2.0).simplify(0.3)
     hide_g = [[round(x, 3), round(-y, 3)] for x, y in list(hide.exterior.coords)[:-1]][::-1]
@@ -287,7 +299,7 @@ def build():
         vaults=True,
         flat=dict(o=G(0, 0), ex=[round(EXG[0], 6), round(EXG[1], 6)], ey=[round(EYG[0], 6), round(EYG[1], 6)], y=round(level, 3), ramp=1.0,
                   hall=[HU0 - 0.4, HV0 - 0.4, HU1 + 0.4, HV1 + 0.4], door=[DOOR_U + 0.25, PORCH_V[0] - 0.4, HU0 - 0.3, PORCH_V[1] + 0.4]),
-        door_walls={str(D['i']): D['wi'], str(D['j']): D['wj']}, walls_n=len(walls),
+        door_walls={str(D['i']): D['wi'], str(D['j']): D['wj']}, walls_n=len(walls), solids=solids,
         note='ceiling 70: above the tower, so nothing of the church is cut away; front empty: no facade band is cut (docs/storkyrkan.md)')
     out = dict(
         frame=dict(o=list(O), ang_deg=15.1),

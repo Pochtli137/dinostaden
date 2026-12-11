@@ -74,7 +74,7 @@ export async function play(h) {
   const { g, page, PEK, W, H, wait, shot, until, log, check, side, tap, talkThrough } = h;
   const P = await places(h);
   const step = () => g(() => { const A = window.__game.sido().active; return A ? A.M.mission.steps[A.M.step].type : null; });
-  const way = () => g(() => { const A = window.__game.sido().active, M = A.M, s = M.mission.steps[M.step]; const w = M._wayGoal(s); return w ? { x: w.x, z: w.z, trail: M._trailId != null && M.beacons.has(M._trailId) } : null; });
+  const way = () => g(() => { const A = window.__game.sido().active; if (!A) return null; const M = A.M, s = M.mission.steps[M.step]; const w = M._wayGoal(s); return w ? { x: w.x, z: w.z, trail: M._trailId != null && M.beacons.has(M._trailId) } : null; });
   const box = async () => (await side()).extras.mogges.box;
   // ---- out for the box: the trail leads out through the door
   check('mogges: steget är att hämta lådan', (await step()) === 'pickup');

@@ -17,7 +17,7 @@ Kim 2026-12-06: "man kommer inte in i storkyrkan". Det var inget dörrfel: Stork
 
 | Var | Vad |
 |---|---|
-| `tools/slice/storkyrkan.py` | Planen i kyrkans egen ram (u längs kyrkan mot öster, v mot norr): hallen, vapenhuset, pelarna, möblerna. Skriver `blender/cache/storkyrkan.json`. Med `--apply`: rummet in i `city.json` (`interiors`, väggarna sist bland rummens väggar, de två fasadväggarna vid dörren kortade så att alla väggindex ligger kvar), hjältens och rovödlans bitar i `nav.png`, och rummet i delens lista i `blender/cache/city_plan.json`. `--undo` tar ut det. |
+| `tools/slice/storkyrkan.py` | Planen i kyrkans egen ram (u längs kyrkan mot öster, v mot norr): hallen, vapenhuset, pelarna, möblerna. Skriver `blender/cache/storkyrkan.json`. Med `--apply`: rummet in i `city.json` (`interiors`, väggarna sist bland rummens väggar, de två fasadväggarna vid dörren kortade så att alla väggindex ligger kvar), hjältens och rovödlans bitar i `nav.png`, och rummet i delens lista i `blender/cache/city_plan.json`. Portalens fotavtryck (pilastrarnas socklar och stenomfattningen, fyra lådor) skrivs i rummets `solids`, som `web/src/obstacles.js` `loadBaked` gör fasta; måtten står i `PORTAL_SOLIDS` och ska följa `tower_storkyrkan` i `landmarks.py`. `--undo` tar ut det. |
 | `blender/landmarks/storkyrkan_inne.py` | Rummet som ett nät, `<del>_kyrka_int_props`: golv, väggar, fönster, pelare, valv, möbler. Ljuset bakas i hörnfärgerna (Cycles, ljuskronor som punktljus, fönstren som lysande ytor), ingen ljuskarta. |
 | `blender/landmarks/landmarks.py` | Dörrhålet i tornets västvägg med smyg och omfattning, bara när `storkyrkan.json` finns. |
 | `blender/city_build.py` | Rum av sorten `church` byggs av modulen ovan och inte som butiksrum; varje `*int_props` får bakat ljus. |
@@ -117,6 +117,6 @@ Delen `t-1_-2` gick från 52 795 till 99 913 trianglar. Synligheten (`pvs/`, 18 
 - Gömställena bakom bänkar och altare är inte prövade i spel.
 - Kameran är sedd i stillbilder från tretton lägen, inte i rörelse genom hela rummet; nära pelare och kungastolarnas draperi kan den skymmas (före rättningsvarvet blev en bildvinkel vid predikstolen helt blå av draperiet; den är inte omprövad i rörelse).
 - Bildtiden är inte ommätt efter rättningsvarvet och portalen; den äldre mätningen gjordes på störd maskin.
-- Portalen sticker 0,45 m ut i Trångsund utan eget fotavtryck i navet; ingen har prövat att gå längs väggen där.
+- Portalen har fotavtryck sedan 2026-12-11 (rummets `solids`); den som går tätt längs väggen stannar mot pilastern och får gå runt den.
 - Fyndet vid sidan om: i `city.js` `_prepareMesh` träffar villkoret för `int_props` aldrig för de vanliga rummens möbler (det läser primitivens eget namn), så de ritas belysta. Inte ändrat här.
 - Inte deployat.

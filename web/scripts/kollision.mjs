@@ -156,7 +156,7 @@ async function push(h, name, gait) {
     for (const t of [...out, ...lone]) t.from = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [t.cx + dx * (t.hw + reach), t.cz + dz * (t.hd + reach)]).filter(([x, z]) => nav.ok(x, z, 1) && nav.los(x, z, t.cx, t.cz));
     return [...out.filter((t) => t.from.length).sort((a, b) => b.n - a.n).slice(0, 40), ...lone.filter((t) => t.from.length).slice(0, 24)];
   }, REACH);
-  const res = { gait, things: things.length, tries: 0, unfit: 0, stuck: [], shake: [], by: {}, boxThrough: [] };
+  const res = { gait, things: things.length, tries: 0, unfit: 0, home: 0, behind: [], stuck: [], shake: [], by: {}, boxThrough: [] };
   const kind = { cykel: 'bike', motorcykel: 'moto', bil: 'car' }[gait], bike = !!kind;
   if (bike && !(await h.g((kind) => { const G = window.__game; window.__kol.ride = () => (G.fordon ? G.fordon(kind) : kind === 'bike' && G.cykeln ? G.cykeln() : null); const b = window.__kol.ride(); return !!(b && b.ready && b.on); }, kind))) return null;
   await h.g(([g, bike]) => { const K = window.__kol; const b0 = bike ? K.ride() : null; if (bike && b0) K.bikeWas = { x: b0.pos.x, z: b0.pos.z, heading: b0.heading, slot: b0.slot }; K.tag = 'tryck ' + g; K.skipOwn = bike; if (bike) K.build(K.cx, K.cz); window.__game.quiet(true); }, [gait, bike]);
@@ -220,7 +220,16 @@ async function push(h, name, gait) {
           best = Math.max(best, Math.hypot(p2.x - p.x, p2.z - p.z));
           if (best >= STUCK_M) break;
         }
-        if (best < STUCK_M) { row.stuck++; res.stuck.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2) }); }
+        if (best < STUCK_M) {
+          // (what stands behind a car that could not back: an animal or someone there is not the thing's doing)
+          const by = !wide ? null : await h.g(() => { const b = window.__kol.ride(), D = window.__dbg, fx = Math.sin(b.heading), fz = -Math.cos(b.heading);
+            const behind = (q) => { const dx = q.pos.x - b.pos.x, dz = q.pos.z - b.pos.z, al = dx * fx + dz * fz, la = Math.abs(dx * fz - dz * fx); return al < 0 && al > -4.5 && la < 1.6; };
+            return (D.dinos || []).some((q) => !q.dead && q.pos && behind(q)) ? 'en dinosaurie bakom' : ((D.crowd && D.crowd.people) || []).some((q) => q.model && q.model.visible && behind(q)) ? 'någon bakom' : null; });
+          // (and a car that backed all the way to where it was put, less than STUCK_M from the thing with a wall behind it there, is not stuck)
+          if (wide && Math.hypot(p1.x - x, p1.z - z) < 0.15) res.home++;
+          else if (by) res.behind.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2), by });
+          else { row.stuck++; res.stuck.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2) }); }
+        }
       }
     }
   }
@@ -284,7 +293,7 @@ async function place(h, [name, x, z, hd, loop]) {
   all.places[name] = res;
   const thr = (r) => Object.entries(r.events).filter(([, a]) => a.through).map(([k, a]) => `${k} ${a.through}`).join(', ') || 'inga';
   const gs = Object.keys(res.push || {});
-  console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker${res.push[g].unfit ? ' (' + res.push[g].unfit + ' ställen där den inte ryms inte prövade)' : ''}: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
+  console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker${res.push[g].unfit ? ' (' + res.push[g].unfit + ' ställen där den inte ryms inte prövade)' : ''}: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}${res.push[g].behind && res.push[g].behind.length ? ' (och ' + res.push[g].behind.length + ' gånger kunde den inte backa för ' + [...new Set(res.push[g].behind.map((q) => q.by))].join(' eller ') + ')' : ''}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
 }
 
 // A brontosaur walks on to its next tree with her standing in its way, 5 m ahead of it on its round:

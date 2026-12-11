@@ -618,6 +618,7 @@ export class Bike {
     // ---- the move, the bodies and the walls
     const ox = this.pos.x, oz = this.pos.z;
     const p = { x: ox + fx * v * dt, z: oz + fz * v * dt };
+    const bx0 = p.x, bz0 = p.z;
     for (const d of ctx.bodies || []) {
       if (d.dead) continue;
       // (a little less than her own 0.35 on foot: the people make way for that circle (people.js
@@ -638,6 +639,9 @@ export class Bike {
         }
       }
     }
+    // (the car: no more than SHOVE_MAX from the bodies in a frame. A triceratops that turned into it shoved it a metre
+    // at once, the circles along its side went past a railing 0.3 m thick and came out on the far side: it stood in the railing)
+    if (this.G.PUSH) { const sx = p.x - bx0, sz = p.z - bz0, sl = Math.hypot(sx, sz), M = this.G.SHOVE_MAX ?? 0.2; if (sl > M) { p.x = bx0 + (sx / sl) * M; p.z = bz0 + (sz / sl) * M; } }
     let turned = 0, lost = 0;
     if (nav.collide) {
       // the front wheel, the back wheel and her own circle; a wall that pushes a wheel aside

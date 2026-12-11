@@ -237,8 +237,9 @@ export class Vaktare {
     const V = VAKT, goal = this.where === 'post' ? V.POST : V.SIDE, goalH = this.where === 'post' ? V.POST_H : V.SIDE_H;
     const off = d2(this.pos.x, this.pos.z, goal.x, goal.z) > 0.35;
     const turned = Math.abs(wrap(goalH - this.heading)) > 0.04;
-    if ((off || turned) && !this.path.length) this.path = off ? [V.VIA, goal] : [];
-    if (this.path.length && this.path[this.path.length - 1] !== goal) this.path = [V.VIA, goal];
+    // (by way of VIA from the other place; the last metres straight to the spot)
+    const far = d2(this.pos.x, this.pos.z, goal.x, goal.z) > 3;
+    if (off && (!this.path.length || this.path[this.path.length - 1] !== goal)) this.path = far ? [V.VIA, goal] : [goal];
     // it gets up before it goes, and does not go while she stands by its body
     const wants = off || turned;
     this.waiting = wants && this.heroDist != null && this.heroDist < V.WAIT;
@@ -249,7 +250,7 @@ export class Vaktare {
       const p = this.path[0];
       if (p) {
         const dist = d2(this.pos.x, this.pos.z, p.x, p.z);
-        if (dist < 0.4) { this.path.shift(); } else wantH = headingOf(p.x - this.pos.x, p.z - this.pos.z);
+        if (dist < 0.3) { this.path.shift(); if (p === goal) { this.pos.x = goal.x; this.pos.z = goal.z; } } else wantH = headingOf(p.x - this.pos.x, p.z - this.pos.z);
       }
       const dh = wrap(wantH - this.heading);
       this.heading = wrap(this.heading + clamp(dh, -V.TURN * dt, V.TURN * dt));

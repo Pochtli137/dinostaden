@@ -2,6 +2,8 @@
 
 ## Läge 2026-12-11 eftermiddag (grenen `bilfolk`: bilen och folk som går emot den, ihopslagen, inte deployad)
 
+**På det ihopslagna i main:** bilen med tangenter 39 av 39 två gånger, väktaren 25 av 25, skyddsnätet 5 av 6 (profilens omladdning gick i tidsgräns en gång, outrett) och sedan 6 av 6 två gånger.
+
 **Gjort på `bilfolk` (från main `4d7c482`):** bilen stod och tutade framför folk som gick emot den. Grundorsak i `bike.js` `_people`: den som klivit undan gick tillbaka in i bilens väg vid dess kant, den som gick bredvid motorhuven räknades som framför, och sidan att kliva åt valdes om varje bildruta så att någon mellan bilen och en vägg gick på stället. Nu kliver folk en halv meter längre ut (`PEOPLE_CLEAR`), åt det håll där det finns plats, och håller sig där tills bilen är förbi. Tabell med belägg i `docs/fordon.md`, avsnittet Rättat 2026-12-11, bilen och folk.
 **Domare mot fryst kod (`cec42c1`):** bilen med tangenter 38, 39, 39, 39, 39, 38, 39 av 39, med fingrar 39, 39, 39 av 39; "fastnade aldrig" tio av tio (före: föll 7 av 17 sparade körningar). Motorcykeln 35 av 35, cykeln 31 av 31, skyddsnätet 6 av 6. Eget prov `web/scripts/bil_folk_prov.mjs`: 65 av 72 före, 71 av 72 efter.
 **Overifierat:** de två 38 föll på "en dinosaurie i vägen", som vacklar också med den gamla regeln (eget prov: föll 7 av 30 med den gamla, 3 av 30 med den nya); varför är inte utrett. Rättningen är sedd i bildrutor uppifrån, inte i spelets kamera och inte på iPad.

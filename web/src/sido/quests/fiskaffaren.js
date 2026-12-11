@@ -22,6 +22,9 @@ export const FISKAFFAREN = {
   OLLE_UT: 1.3,       // hur långt ut från väggen Olle står (meter)
   OLLE_SIDAN: 2.7,    // hur långt åt sidan från affärens dörr Olle står (meter)
   KAJ_LANGS: 7.5,     // var på kajkanten hon metar, räknat från kajens hörn (meter)
+  // hon lämnade metet (Escape eller krysset): uppdraget står kvar vid kajen, och metet börjar om när hon
+  // gått IGEN.away meter från där hon ställdes och står inom IGEN.back meter från platsen på kajen
+  IGEN: { away: 4, back: 3, line: 'Kom tillbaka till kajen och meta åt Olle' },
 };
 
 const DEG = Math.PI / 180;
@@ -104,7 +107,7 @@ export default {
 
   steps: [
     { line: 'Gå ner till kajen vid Mälartorget', type: 'reach', at: (P) => P.quay, r: FISKAFFAREN.KAJ_NARA },
-    playGame('meta', 'Meta fiskarna som Olle vill ha', (P) => P.game, { need: FISKAFFAREN.STJARNOR }),
+    playGame('meta', 'Meta fiskarna som Olle vill ha', (P) => P.game, { need: FISKAFFAREN.STJARNOR, comeBack: FISKAFFAREN.IGEN }),   // (after a reach step, not a talk: the quest stands when she leaves the game)
     talkTo('Olle', 'Gå tillbaka till Olle vid fiskaffären', async (T) => {
       await T.say('Vilken fångst! Abborre, gös, gädda och havsöring. Du kan ju alla fiskarna nu!', { anim: 'nod' });
       await T.say('Vet du att det såldes fisk på Kornhamnstorg här bredvid för mer än 170 år sedan?');

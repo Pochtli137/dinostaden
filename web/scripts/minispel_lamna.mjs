@@ -10,7 +10,12 @@
 //              stood, the mission is back at the talk and has no star, the game is not paused,
 //              the talk does not begin again by itself, E begins it again
 //     sido     Gamla stan's side quests, each one's first minigame: the same, and the quest is
-//              not done
+//              not done, and no step she has done is lost: the quest is back at the talk before
+//              the game, or stands in the game's own step (comeBack), or the game is the quest's
+//              first step and the giver has it to give again. A step with comeBack: the goal line
+//              says where to come back to, and the game does not begin again while she stands still.
+//              Every minigame step of every quest is also read from the step list (the later games
+//              are not played here): a talk before it, the first step, or comeBack
 //     kastell  the swan lizard on the ferry, and Kastellholmen's three adventures' first minigames:
 //              as sido, and the adventure is still there after she left (at the talk before the
 //              game, or in the game's own step when no talk leads to it: Flaggkuppen's hoisting
@@ -182,7 +187,7 @@ if (DEL.includes('gard')) {
 }
 
 // ---------------------------------------------------------------- the side quests: up to a quest's first minigame
-const side = () => g(() => { const s = window.__game.side(); return { run: s.run, talk: s.talk.on, line: s.talk.line, choices: s.talk.choices, active: s.active, done: s.done, results: s.results, hud: document.querySelectorAll('.mg').length }; });
+const side = () => g(() => { const s = window.__game.side(), A = window.__game.sido().active; return { run: s.run, talk: s.talk.on, line: s.talk.line, choices: s.talk.choices, active: s.active, done: s.done, results: s.results, hud: document.querySelectorAll('.mg').length, goal: A ? A.M.line : null, away: !!(A && A.M.mgAway) }; });
 // As a player gets there, but with jumps for the walking: in front of whoever is to be talked
 // to (the giver first), E, the lines on with Space and the first answer, a jump to where a step
 // wants her. Returns true when a minigame plays.
@@ -220,8 +225,12 @@ async function toSideGame(id) {
   return false;
 }
 async function sideQuests(tag) {
-  const quests = await g(() => window.__game.sido().quests.filter((q) => q.steps.some((s) => s.type === 'minigame')).map((q) => { const mi = q.steps.findIndex((s) => s.type === 'minigame'); return { id: q.id, game: q.steps[mi].game, mi, prevTalk: mi > 0 && q.steps[mi - 1].type === 'talk' }; }));
+  const quests = await g(() => window.__game.sido().quests.filter((q) => q.steps.some((s) => s.type === 'minigame')).map((q) => { const mi = q.steps.findIndex((s) => s.type === 'minigame'); return { id: q.id, game: q.steps[mi].game, mi, prevTalk: mi > 0 && q.steps[mi - 1].type === 'talk', back: q.steps[mi].comeBack ? q.steps[mi].comeBack.line || '' : null }; }));
   log(`${tag}: ${quests.map((q) => q.id + ' (' + q.game + ')').join(', ')}`);
+  // from the step lists, every minigame of every quest (only the first of each is played below): leaving
+  // it loses no done step when a talk leads to it, when it is the first step, or when it waits (comeBack)
+  const lists = await g(() => window.__game.sido().quests.map((q) => ({ id: q.id, n: q.steps.filter((s) => s.type === 'minigame').length, lost: q.steps.map((s, i) => (s.type === 'minigame' && i > 0 && q.steps[i - 1].type !== 'talk' && !s.comeBack ? `steg ${i} ${s.game} efter ${q.steps[i - 1].type}` : null)).filter(Boolean) })));
+  for (const l of lists) if (l.n) check(`${tag} ${l.id}: steglistan, varje minispel har ett samtal före sig, är första steget eller väntar på henne (comeBack)`, !l.lost.length, l.lost.length ? 'släpper uppdraget: ' + l.lost.join(', ') : `${l.n} minispel`);
   for (const q of quests) {
     let from = null;
     for (const how of HOW) {
@@ -238,6 +247,19 @@ async function sideQuests(tag) {
       const inGame = !!s.active && s.active.step === q.mi && s.active.type === 'minigame';
       check(`${tag} ${q.id}: inget räknat som klart (uppdraget släppt, tillbaka vid samtalet eller kvar i spelets steg)`, !s.done.includes(q.id) && !s.results[q.id] && (!s.active || s.active.type === 'talk' || inGame), `klara ${JSON.stringify(s.done)}, resultat ${JSON.stringify(s.results[q.id] || null)}, ${s.active ? 'steg ' + s.active.step + ' ' + s.active.type : 'inget uppdrag igång'}`);
       // Kastellholmen's adventures are long: leaving a game does not drop the adventure
+      if (tag === 'sido') {
+        const kept = !!s.active && s.active.id === q.id;
+        const where = q.prevTalk ? 'vid samtalet före spelet' : q.mi === 0 ? 'spelet är första steget: hos den som gav det, inget gjort steg förlorat' : 'i spelets eget steg';
+        const ok = q.prevTalk ? kept && s.active.step === q.mi - 1 && s.active.type === 'talk' : q.mi === 0 ? !s.active || (kept && s.active.step === 0) : kept && inGame;
+        check(`${tag} ${q.id}: uppdraget står kvar efter ${how} (${where})`, ok, s.active ? `${s.active.id} steg ${s.active.step} ${s.active.type}, spelet är steg ${q.mi}` : (q.mi === 0 ? 'släppt, spelet är steg 0' : `inget uppdrag igång: hela uppdraget släpptes, spelet är steg ${q.mi}`));
+      }
+      // a step that waits for her (comeBack): the goal line says where to, and nothing begins while she stands still
+      if (q.back !== null && !q.prevTalk && !s.run) {
+        check(`${tag} ${q.id}: målraden säger vart hon ska tillbaka efter ${how}`, s.away && !!q.back && s.goal === q.back, `"${s.goal}"${s.away ? '' : ', steget väntar inte'}`);
+        await step(300);
+        const w = await side();
+        check(`${tag} ${q.id}: spelet börjar inte om av sig självt medan hon står kvar efter ${how}`, !w.run && w.away && !!w.active && w.active.step === q.mi, `minispel ${JSON.stringify(w.run)}, ${w.active ? 'steg ' + w.active.step : 'inget uppdrag'}`);
+      }
       if (tag === 'kastell') check(`${tag} ${q.id}: äventyret står kvar efter ${how} (${q.prevTalk ? 'vid samtalet före spelet' : 'i spelets eget steg'})`, !!s.active && s.active.id === q.id && (q.prevTalk ? s.active.step === q.mi - 1 && s.active.type === 'talk' : inGame), s.active ? `${s.active.id} steg ${s.active.step} ${s.active.type}, spelet är steg ${q.mi}` : 'inget äventyr igång: hela äventyret släpptes');
       if (s.run) break;
     }

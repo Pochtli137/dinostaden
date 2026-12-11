@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-11 eftermiddag (grenen `lamna`: Fiskaffären och Järnpojken står kvar när minispelet lämnas; inte ihopslagen, inte deployad)
+
+**Gjort på `lamna` (från main `4d7c482`):** `minispel_lamna.mjs` kräver nu av Gamla stans sidouppdrag att inget gjort steg går förlorat när ett minispel lämnas, och läser steglistorna för varje minispelssteg (`38e15bb`). Två uppdrag föll: Fiskaffären och Järnpojken (ett `reach`-steg före spelet, hela uppdraget släpptes). De har nu `comeBack` som Flaggkuppen (`34956cc`): uppdraget står kvar, målraden säger "Kom tillbaka till kajen och meta åt Olle" respektive "Kom tillbaka till Järnpojken och ge honom mössan", spelet börjar om när hon gått 4 m bort och kommit tillbaka. Tabell och detaljer i `docs/minispel.md`, Lämna ett minispel.
+**Domare (mot fryst kod, `domare.sh`):** `DEL=sido` före 137 av 143 (de sex som föll rör de två uppdragen), efter med fingrar 151 av 151; hela domaren med mus efter 437 av 437; skyddsnätet 6 av 6.
+**Overifierat:** domaren hoppar bort och tillbaka, ingen har gått sträckan och inget barn har prövat; bara första minispelet per uppdrag lämnas, de senare är lästa ur steglistan; Tyra och morfar flyttas till Slottsbacken när Järnpojken lämnas, inte sett i bild; ingen iPad.
+**Nästa steg:** slå ihop `lamna` efter hela kedjan.
+
 ## Läge 2026-12-11 natt (väktaren på Kastellholmsbron, gårdens och stadens fel ihopslagna i main; inte deployat)
 
 **Inget väntar på Kim.** Det som stod som väntan (lyssna på rösterna, provkörning före deploy) är struket ur stegen: rösterna är live sedan deploy 8 och byts med `build_voices.py --only Namn` den dag någon vill, deploy sker på Kims ord.
@@ -9,8 +16,8 @@
 **Programmet i profilen:** `vaktare_profil.mjs` (ny profil, programmet ändrat på skärmen, sidan omladdad, Fortsätt): samma program, väktaren kliver undan och hon går över, 10 av 10.
 **Kollisionsdomarens brus, utrett:** tre körningar ensam på samma kod (`0205d38`) gav hjälten genom saker 9, 8, 8. Den avvikande körningen (fast 39, sidfel 4) hade gått in i stjärnan: rundan var vunnen och Skeppsholmen mättes i fel fas. Domaren stänger nu av stjärnan (`__game.noStar`) och kör Skeppsholmen utan väktaren. Den körs ensam (`SLOT_EXCLUSIVE=1`); talen 8 till 9 är dagens baslinje.
 **Utrett i övrigt:** ElevenLabs villkor (EES, lästa 2026-12-11, `docs/slice-ljud.md`): användaren behåller rättigheterna till ljudet och betald plan får användas kommersiellt, så filerna får ligga i repot. De två 404 på Skeppsholmen (`dressing.json`, `sidewalks.json`) frågas inte längre efter (`region.js` `dressing`).
-**Overifierat:** väktaren på en riktig iPad och med ett barn (förstår en nioåring att styrlådan är svaret?); `kastell_spel.mjs` ställer henne på Kastellholmen utan att gå över bron, så ingen domare spelar "programmera om, gå över, spela äventyren" i en följd; Fiskaffären och Järnpojken släpper hela uppdraget när minispelet lämnas (samma mönster som Flaggkuppen hade); `kastell_spel.mjs` föll en gång under hög last (Folke svarade inte) och `dorrar.mjs` en gång vid Kåkbrinken, båda outredda; bildtiden med dubbelt folk och med strömningen framåt; bilen står ibland och tutar framför folk som går emot den på Slottskajen och Skeppsbron (bilens domare föll 3 av 9 på det, 1 av 5 före ändringarna); tre fast för bilen utan djur intill i kollisionsdomaren.
-**Nästa steg:** bilen och folket som går emot den; Fiskaffären och Järnpojken som Flaggkuppen (`comeBack`); en domare som spelar hela vägen över bron; andra vågen (ljusprov, figurprov, hushöjder).
+**Overifierat:** väktaren på en riktig iPad och med ett barn (förstår en nioåring att styrlådan är svaret?); `kastell_spel.mjs` ställer henne på Kastellholmen utan att gå över bron, så ingen domare spelar "programmera om, gå över, spela äventyren" i en följd; `kastell_spel.mjs` föll en gång under hög last (Folke svarade inte) och `dorrar.mjs` en gång vid Kåkbrinken, båda outredda; bildtiden med dubbelt folk och med strömningen framåt; bilen står ibland och tutar framför folk som går emot den på Slottskajen och Skeppsbron (bilens domare föll 3 av 9 på det, 1 av 5 före ändringarna); tre fast för bilen utan djur intill i kollisionsdomaren.
+**Nästa steg:** bilen och folket som går emot den; en domare som spelar hela vägen över bron; andra vågen (ljusprov, figurprov, hushöjder).
 
 ## Läge 2026-12-11 (grenen `fordonsfel`: fem fordonsfel utredda, ihopslagen, inte deployad)
 

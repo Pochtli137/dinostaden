@@ -183,9 +183,7 @@ export function update(dt) {
     return;
   }
 
-  let input = currentInput();
-  // the guardian's program is on the screen (vaktare.js): she stands while she reads and writes
-  if (A.vaktare && A.vaktare.editing) input = {};
+  const input = currentInput();
   const playing = G.phase === 'play';
   if (IN.inputOverride && IN.inputOverride.yaw !== undefined) {
     G.camHeading = G.ctrlHeading = IN.inputOverride.yaw * DEG;
@@ -250,7 +248,7 @@ export function update(dt) {
       W.starGhost.traverse((o) => { if (o.isMesh) o.material.opacity = op; });
     }
     if (W.chimeLoop) { W.chimeLoop.setPos(W.starObj.position); W.chimeLoop.setGain(G.starFound ? 0 : sd < 12 ? 1 : 0); }
-    if (!G.starFound && playing && sd < 1.0) {
+    if (!G.starFound && !G.noStar && playing && sd < 1.0) {
       G.starFound = true;
       G.pickup = true;
       W.hero.pickup();

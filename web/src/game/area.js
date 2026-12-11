@@ -26,7 +26,7 @@ import { Brontos } from '../bronto.js';
 import { Vaktare } from '../vaktare.js';
 import { AIR } from '../look.js';
 import { SKY, camera, hemi, outdoorEnv, renderer, scene, sun, water } from './render.js';
-import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast } from './state.js';
+import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast, lockPointer } from './state.js';
 import { applyDirectorCap, removeDino, spawnDino } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
 import { loadBaked } from '../obstacles.js';
@@ -311,7 +311,7 @@ export function regionDrama() {
   // the guardian on Kastellholmsbron and its program (vaktare.js); ?vaktare=0 without it
   if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('vaktare') !== '0') {
     A.vaktare = new Vaktare({
-      scene, level: A.level, sound: W.sound, hero: () => W.hero, saves, log, toast, phase: () => G.phase,
+      scene, level: A.level, sound: W.sound, hero: () => W.hero, saves, log, toast, phase: () => G.phase, setPhase: (p) => { G.phase = p; }, lock: () => lockPointer(),
       lift: (x, z) => groundAt(x, z) - (G.terrLift || 0),
       turn: (hd) => { R.body = hd; R.qt = null; R.pendingTurn = 0; G.camHeading = G.ctrlHeading = hd; },
     });

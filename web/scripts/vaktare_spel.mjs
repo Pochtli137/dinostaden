@@ -25,7 +25,7 @@ const context = await browser.newContext({ viewport: { width: W, height: H }, ..
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+page.on('console', (m) => { if (m.type() === 'error' || /väktaren/.test(m.text())) errors.push(m.text().slice(0, 300)); });
 const t0 = Date.now();
 const g = (fn, arg) => page.evaluate(fn, arg);
 const res = [];

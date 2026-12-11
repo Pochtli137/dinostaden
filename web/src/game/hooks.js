@@ -94,6 +94,8 @@ window.__game = {
     return this.state();
   },
   setInput(o) { IN.inputOverride = o ? { ...o } : null; },
+  // no star to walk into (scripts/kollision.mjs: a judge that is pushed about an area ended the round on it now and then)
+  noStar(on = true) { G.noStar = !!on; return G.noStar; },
   // the touch layer (touch.js): what shows and where, and on or off by hand
   touch(on) { if (on !== undefined) setTouch(on); return touchState(); },
   door() { return A.doors && W.hero ? A.doors.toggle(W.hero, W.dinos) : null; },

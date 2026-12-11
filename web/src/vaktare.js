@@ -9,7 +9,7 @@
 //
 //   A.vaktare = new Vaktare({ scene, level, sound, hero, saves, log, phase, lift, turn, toast })   (game/area.js, Skeppsholmen)
 //   A.vaktare.update(dt, t, camera)      // every frame (game/update.js)
-//   A.vaktare.editing                    // her keys and stick are off while the screen is up
+//   A.vaktare.editing                    // its screen is up: the game is in the phase 'talk', so she stands
 //   A.vaktare.status(), .setProgram(p), .open(), .close()   // the tests (hooks.js)
 //
 // The model is Quaternius' Tyrannosaurus (CC0), the one in dinos.js, with its own clips.
@@ -205,7 +205,7 @@ export class Vaktare {
   // ---------------------------------------------------------------- the frame
   update(dt, t, camera) {
     const h = this.c.hero && this.c.hero();
-    const playing = !this.c.phase || this.c.phase() === 'play';
+    const playing = !this.c.phase || this.c.phase() === 'play';   // (not while its own screen is up)
     if (h && h.pos) {
       if (this.hx != null && dt > 0) this.hv = damp(this.hv, d2(h.pos.x, h.pos.z, this.hx, this.hz) / dt, 6, dt);
       this.hx = h.pos.x; this.hz = h.pos.z;
@@ -305,6 +305,9 @@ export class Vaktare {
     if (this.editing) return;
     this.editing = true;
     this._hidePrompt();
+    // the game is in a talk's phase while the screen is up: she stands, and the mouse is free for the screen without the pause
+    if (this.c.setPhase) this.c.setPhase('talk');
+    if (typeof document !== 'undefined' && document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
     // she turns so that the guardian is seen beside the screen, which is on the left
     const h = this.c.hero && this.c.hero();
     if (h && h.pos && this.c.turn) this.c.turn(headingOf(this.pos.x - h.pos.x, this.pos.z - h.pos.z) - 0.42);
@@ -315,6 +318,8 @@ export class Vaktare {
     if (!this.editing) return;
     this.editing = false;
     this.editor.close();
+    if (this.c.setPhase && this.c.phase && this.c.phase() === 'talk') this.c.setPhase('play');
+    if (this.c.lock) this.c.lock();
     if (this.c.log) this.c.log({ type: 'game', name: 'vaktare_close', open: this.where === 'side' });
   }
   _prompt() {

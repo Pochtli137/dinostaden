@@ -35,7 +35,7 @@ export const VAKT = {
   SIDE: at(4, 7.2),              // the lawn beside the abutment on Skeppsholmen: along the way, clear of it
   SIDE_H: headingOf(U[0], U[1]),
   VIA: at(9, 1.6),               // between the two
-  BOXES: [{ ...at(5, -5.2), h: headingOf(-U[0], -U[1]) }, { ...at(25, -6.2), h: headingOf(U[0], U[1]) }],   // the control boxes: Skeppsholmen's end and Kastellholmen's
+  BOXES: [{ ...at(-1, -6.5), h: headingOf(-U[0], -U[1]) }, { ...at(25, -6.2), h: headingOf(U[0], U[1]) }],   // the control boxes: Skeppsholmen's end and Kastellholmen's (each more than WAIT from its body wherever it walks, or it would wait for her for ever)
   WALK: 2.3,                     // m/s at SCALE 1 (times SCALE)
   WALK_TS: 0.75,                 // the walk clip's speed at that
   TURN: 0.8,                     // rad/s

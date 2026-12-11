@@ -25,6 +25,10 @@ const P2 = (x, z) => ({ x, z });
 const BOY = P2(89.4, -47.4), BOY_FACE = 150;          // facing south-south-east, the way into the yard
 const NORA = P2(86.0, -89.5), NORA_FACE = 200;         // on Slottsbacken in front of Finska kyrkan
 const MORFAR = P2(87.0, -90.4);
+// She left the game (Escape or the cross): the quest stands in the yard, and the game begins again when she
+// has gone away m from where she was put back and stands within back m of the place in front of him.
+// Tyra and Morfar, who had come to watch, are back on Slottsbacken until then.
+const IGEN = { away: 4, back: 1.6, line: 'Kom tillbaka till Järnpojken och ge honom mössan' };
 
 export default {
   id: 'jarnpojken', order: 7, name: 'Järnpojken', place: 'Bollhustäppan',
@@ -74,7 +78,7 @@ export default {
 
   steps: [
     { line: 'Leta efter Järnpojken bakom Finska kyrkan', type: 'reach', at: (P) => P.near, r: 1.6 },
-    playGame('jarnpojken', 'Klappa Järnpojken och ge honom mössan', (P) => P.game, { need: 1 }),
+    playGame('jarnpojken', 'Klappa Järnpojken och ge honom mössan', (P) => P.game, { need: 1, comeBack: { ...IGEN, left: (M) => { for (const nm of ['Tyra', 'Morfar']) { const n = M.side && M.side.npcs.get(nm); if (n) M.side._home(n); } } } }),
     talkTo('Tyra', 'Prata med Tyra', async (T) => {
       await T.say('Han är så söt! Och nu fryser han inte om huvudet.', { anim: 'nod' });
       await T.say('Han är bara 15 centimeter hög. Sveriges minsta offentliga staty!');

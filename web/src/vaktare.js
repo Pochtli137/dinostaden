@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { thingsOf } from './obstacles.js';
 import { headingOf, yawOfHeading, wrap, clamp, damp } from './util.js';
 import { decide, normalise, text } from './kod/program.js';
@@ -77,7 +78,7 @@ export const VOCAB = {
 };
 
 let _gltf = null;
-function loadModel() { if (!_gltf) _gltf = new GLTFLoader().loadAsync('/assets/trex.glb'); return _gltf; }
+function loadModel() { if (!_gltf) _gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/trex.glb'); return _gltf; }
 const d2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
 export class Vaktare {

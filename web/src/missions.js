@@ -120,7 +120,7 @@ export class Missions {
     else if (how !== 'next') this._clearWorld(how);
     else { this._dropScoped('mission'); this._dropScoped('step'); }
     this.i = index; this.si = -1; this.mt = 0; this.st = 0; this._held = false;
-    this.timers = []; this.flags = {}; this.result = null; this.failReason = null; this.leftGame = null;
+    this.timers = []; this.flags = {}; this.result = null; this.failReason = null; this.leftGame = null; this.mgAway = null;
     this.tries = how === 'retry' ? (this.tries || 0) + 1 : 0;
     this.log({ type: 'mission', name: 'start', id: m.id, index, how, from });
     this.times.push({ id: m.id, how, t: this.T });
@@ -447,7 +447,7 @@ export class Missions {
     this.log({ type: 'mission', name: 'minigame', game: s.game });
   }
 
-  _mgStop() { if (this.mg && !this.mg.finished && this.mg.cancel) this.mg.cancel(); this.mg = null; }
+  _mgStop() { if (this.mg && !this.mg.finished && this.mg.cancel) this.mg.cancel(); this.mg = null; this.mgAway = null; }
 
   _nextStep() {
     const m = this.mission, s = m.steps[this.si];
@@ -511,16 +511,29 @@ export class Missions {
       case 'harbour': return false;          // it ends with finish(), from harbour.js or the fallback
       case 'minigame': {
         if (this.leftGame) return false;   // she left the game (below): whoever owns the mission takes it from here
+        // She left a game whose step says comeBack (below): the step stands without the game. It begins
+        // again when she has gone comeBack.away m from where she was put back and stands within
+        // comeBack.back m of the step's place.
+        if (this.mgAway) {
+          const w = this.mgAway, c = s.comeBack;
+          if (!w.from) w.from = { x: h.pos.x, z: h.pos.z };
+          if (!w.gone) w.gone = dist2(h.pos.x, h.pos.z, w.from.x, w.from.z) > c.away;
+          else if (at && dist2(h.pos.x, h.pos.z, at.x, at.z) < c.back) { this.mgAway = null; this.setLine(s.line); this._mgStart(s); }
+          return false;
+        }
         if (!this.mg) return true;   // no minigames wired (logged in _mgStart)
         if (!this.mg.finished) return false;
         // She left it (Escape or the cross, minigames/index.js leave()): nothing is counted. The step
         // before, when it is a talk, is asked again: the person has the task as before she said yes.
-        // Without one the mission stands still with leftGame set, for its owner (sido/index.js drops the quest).
+        // A step with comeBack: { away, back, line, left(M) } keeps its place in the mission and waits for her to
+        // come back to it (sido/quests/flaggkuppen.js: the hoisting comes after the sneak, not after a talk).
+        // Without either the mission stands still with leftGame set, for its owner (sido/index.js drops the quest).
         if (this.mg.left) {
           this.mg = null;
           this.log({ type: 'mission', name: 'minigame_left', game: s.game });
           const prev = this.mission.steps[this.si - 1];
           if (prev && prev.type === 'talk') { this.flags.leftGame = (this.flags.leftGame || 0) + 1; this._startStep(this.si - 1); }
+          else if (s.comeBack) { this.mgAway = { from: null, gone: false }; if (s.comeBack.line) this.setLine(s.comeBack.line); if (s.comeBack.left) s.comeBack.left(this); }
           else this.leftGame = s.game;
           return false;
         }

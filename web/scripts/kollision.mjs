@@ -179,6 +179,11 @@ async function push(h, name, gait) {
   }, [x, z, hd, bike, gait !== 'gå']);
   // (the car away from the thing: it backs, as she would; it cannot be turned round on the spot)
   const back = () => h.g(() => { window.__kol.trace = []; window.__game.setInput({ back: true }); });
+  // (an animal or someone at the car, within a car's length of its middle: what it does then is not the thing's doing.
+  // The animals come at her while the places are tried, and one that shoves the car against a thing makes it shake
+  // and stands in its way when it backs)
+  const beside = () => !wide ? null : h.g(() => { const b = window.__kol.ride(), D = window.__dbg, d = (q) => Math.hypot(q.pos.x - b.pos.x, q.pos.z - b.pos.z);
+    return (D.dinos || []).some((q) => !q.dead && q.pos && d(q) < 4.5) ? 'en dinosaurie intill' : ((D.crowd && D.crowd.people) || []).some((q) => q.model && q.model.visible && d(q) < 3) ? 'någon intill' : null; });
   const where = () => h.g(() => { const s = window.__game.state().hero, t = window.__kol.trace || []; window.__kol.trace = null; return { x: s.x, z: s.z, t }; });
   for (const t of things) {
     if (bike && t.inside) continue;
@@ -204,7 +209,9 @@ async function push(h, name, gait) {
         let way = 0;
         for (let k = k0 + 1; k < n; k++) way += Math.hypot(p.t[k * 2] - p.t[k * 2 - 2], p.t[k * 2 + 1] - p.t[k * 2 - 1]);
         const net = n > k0 + 1 ? Math.hypot(p.t[n * 2 - 2] - p.t[k0 * 2], p.t[n * 2 - 1] - p.t[k0 * 2 + 1]) : 0;
-        if (way > 0.12 && net < way * 0.5) { row.shake++; res.shake.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), way: +way.toFixed(2), net: +net.toFixed(2), off, from: [+x.toFixed(2), +z.toFixed(2), Math.round(hd + off)] }); }
+        const shook = way > 0.12 && net < way * 0.5, at = shook ? await beside() : null;
+        if (shook && at) res.behind.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), by: at, shake: true });
+        else if (shook) { row.shake++; res.shake.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), way: +way.toFixed(2), net: +net.toFixed(2), off, from: [+x.toFixed(2), +z.toFixed(2), Math.round(hd + off)] }); }
         if (off && net > 0.5) row.slide++; else row.stop++;
         if (off) continue;
         // and away again: turned round, a second
@@ -221,10 +228,7 @@ async function push(h, name, gait) {
           if (best >= STUCK_M) break;
         }
         if (best < STUCK_M) {
-          // (what stands behind a car that could not back: an animal or someone there is not the thing's doing)
-          const by = !wide ? null : await h.g(() => { const b = window.__kol.ride(), D = window.__dbg, fx = Math.sin(b.heading), fz = -Math.cos(b.heading);
-            const behind = (q) => { const dx = q.pos.x - b.pos.x, dz = q.pos.z - b.pos.z, al = dx * fx + dz * fz, la = Math.abs(dx * fz - dz * fx); return al < 0 && al > -4.5 && la < 1.6; };
-            return (D.dinos || []).some((q) => !q.dead && q.pos && behind(q)) ? 'en dinosaurie bakom' : ((D.crowd && D.crowd.people) || []).some((q) => q.model && q.model.visible && behind(q)) ? 'någon bakom' : null; });
+          const by = await beside();
           // (and a car that backed all the way to where it was put, less than STUCK_M from the thing with a wall behind it there, is not stuck)
           if (wide && Math.hypot(p1.x - x, p1.z - z) < 0.15) res.home++;
           else if (by) res.behind.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2), by });
@@ -293,7 +297,7 @@ async function place(h, [name, x, z, hd, loop]) {
   all.places[name] = res;
   const thr = (r) => Object.entries(r.events).filter(([, a]) => a.through).map(([k, a]) => `${k} ${a.through}`).join(', ') || 'inga';
   const gs = Object.keys(res.push || {});
-  console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker${res.push[g].unfit ? ' (' + res.push[g].unfit + ' ställen där den inte ryms inte prövade)' : ''}: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}${res.push[g].behind && res.push[g].behind.length ? ' (och ' + res.push[g].behind.length + ' gånger kunde den inte backa för ' + [...new Set(res.push[g].behind.map((q) => q.by))].join(' eller ') + ')' : ''}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
+  console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker${res.push[g].unfit ? ' (' + res.push[g].unfit + ' ställen där den inte ryms inte prövade)' : ''}: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}${res.push[g].behind && res.push[g].behind.length ? ' (och ' + res.push[g].behind.length + ' gånger fast eller darrande med ' + [...new Set(res.push[g].behind.map((q) => q.by))].join(' eller ') + ', inte räknade)' : ''}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
 }
 
 // A brontosaur walks on to its next tree with her standing in its way, 5 m ahead of it on its round:

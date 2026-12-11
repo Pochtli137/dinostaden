@@ -177,10 +177,39 @@ async function install() {
           // a 120 m box round the goal and her (the farm and the pier)
           const bx0 = Math.floor((Math.min(gx, h.pos.x) - 120 - x0) / c), bx1 = Math.floor((Math.max(gx, h.pos.x) + 120 - x0) / c);
           const bz0 = Math.floor((Math.min(gz, h.pos.z) - 120 - z0) / c), bz1 = Math.floor((Math.max(gz, h.pos.z) + 120 - z0) / c);
+          const inBox = (k) => { const x = k % Wd, y = (k - x) / Wd; return x > bx0 && x < bx1 && y > bz0 && y < bz1; };
           while (qh < qt) {
-            const k = q[qh++], x = k % Wd, y = (k - x) / Wd, dk = dist[k] + 1;
-            if (x <= bx0 || x >= bx1 || y <= bz0 || y >= bz1) continue;
+            const k = q[qh++], dk = dist[k] + 1;
+            if (!inBox(k)) continue;
             for (const nk of [k + 1, k - 1, k + Wd, k - Wd]) { if (dist[nk] >= 0 || !okc(nk)) continue; dist[nk] = dk; q[qt++] = nk; }
+          }
+          // No way to her with a cell's margin all along (the kitchen's doorway since the things by its
+          // posts are solid, obstacles.js: her cells go through it three wide with a bend, and no cell in
+          // the bend has all four neighbours): the way over every cell of hers, a cell without the
+          // margin at the price of NARROW with it, so that she keeps the margin wherever there is room.
+          // A child sees the open door and walks through it. Before: no way at all, she walked straight
+          // at the goal and stood against the barn's wall.
+          const hk = idx(h.pos.x, h.pos.z);
+          let reached = false;
+          for (let di = -8; di <= 8 && !reached; di++) for (let dj = -8; dj <= 8; dj++) if (dist[hk + di * Wd + dj] >= 0) { reached = true; break; }
+          path.narrow = false;
+          if (!reached && g0 >= 0) {
+            const NARROW = 64, heap = [[0, g0]];
+            const up = (i) => { while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+            const down = (i) => { for (;;) { let s = i; const l = 2 * i + 1, r = l + 1; if (l < heap.length && heap[l][0] < heap[s][0]) s = l; if (r < heap.length && heap[r][0] < heap[s][0]) s = r; if (s === i) break; [heap[s], heap[i]] = [heap[i], heap[s]]; i = s; } };
+            dist.fill(-1); dist[g0] = 0;
+            while (heap.length) {
+              const [d, k] = heap[0], last = heap.pop();
+              if (heap.length) { heap[0] = last; down(0); }
+              if (d !== dist[k] || !inBox(k)) continue;
+              for (const nk of [k + 1, k - 1, k + Wd, k - Wd]) {
+                if (!(m[nk] & 1)) continue;
+                const nd = d + (okc(nk) ? 1 : NARROW);
+                if (dist[nk] >= 0 && dist[nk] <= nd) continue;
+                dist[nk] = nd; heap.push([nd, nk]); up(heap.length - 1);
+              }
+            }
+            path.narrow = dist[hk] >= 0;
           }
           path.key = key; path.dist = dist; path.q = q;
         }
@@ -207,7 +236,7 @@ async function install() {
           if (nav.gridLos(h.pos.x, h.pos.z, x, z, 1)) best = { x, z };
           else if (best) break;
         }
-        return best ? { x: best.x, z: best.z, left } : null;
+        return best ? { x: best.x, z: best.z, left, narrow: path.narrow } : null;
       },
       // the game's own good moves for this frame (the runner itself reads the real input)
       mgMoves() {
@@ -301,6 +330,8 @@ async function walkTo(s, x, z, { stopAt = 1.2, slow = false, direct = false, run
   if (d < stopAt) { await stop(); return 'framme'; }
   let w = d < 2.5 || direct ? { x, z } : await g(([x, z]) => window.__hp.way(x, z), [x, z]);
   if (!w) w = { x, z };
+  // (said once per goal: the way goes through a place too narrow for a cell's margin)
+  if (w.narrow && walkTo.narrowAt !== x + ',' + z) { walkTo.narrowAt = x + ',' + z; log(`         vägen dit har ett trångt ställe (ingen ruta med marginal), hon går igenom det ändå`); }
   const want = ((Math.atan2(w.x - h.x, -(w.z - h.z)) * 180 / Math.PI) + 360) % 360;
   walkTo.want = want;
   const fast = !slow && (run || d > 5);

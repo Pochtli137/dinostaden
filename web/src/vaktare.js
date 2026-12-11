@@ -238,8 +238,8 @@ export class Vaktare {
     const off = d2(this.pos.x, this.pos.z, goal.x, goal.z) > 0.35;
     const turned = Math.abs(wrap(goalH - this.heading)) > 0.04;
     // (by way of VIA from the other place; the last metres straight to the spot)
-    const far = d2(this.pos.x, this.pos.z, goal.x, goal.z) > 3;
-    if (off && (!this.path.length || this.path[this.path.length - 1] !== goal)) this.path = far ? [V.VIA, goal] : [goal];
+    const away = d2(this.pos.x, this.pos.z, goal.x, goal.z) > 3;
+    if (off && (!this.path.length || this.path[this.path.length - 1] !== goal)) this.path = away ? [V.VIA, goal] : [goal];
     // it gets up before it goes, and does not go while she stands by its body
     const wants = off || turned;
     this.waiting = wants && this.heroDist != null && this.heroDist < V.WAIT;

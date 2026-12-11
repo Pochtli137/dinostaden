@@ -731,7 +731,10 @@ export class Bike {
   _people(dt, t, A, fx, fz, bodies) {
     const C = this.C, crowd = A.crowd;
     // (a vehicle that stops for people, the car, looks for them standing too: it waits until they have stepped aside)
-    if (this.v < 0.8 && !(C.PEOPLE_STOP && this._fwdIn)) return null;
+    // (and backing, behind it: nobody was told there, and someone walking up an alley behind the car pushed it back up the alley)
+    const rev = !!C.PEOPLE_STOP && this._backT > 0.25 && this.v <= 0.05;
+    if (!rev && this.v < 0.8 && !(C.PEOPLE_STOP && this._fwdIn)) return null;
+    if (rev) { fx = -fx; fz = -fz; }
     const rx = -fz, rz = fx;      // her right
     // how far ahead: the bicycle's fixed reach, or as far as a faster vehicle needs to slow down in
     const far = C.PEOPLE_DECEL ? Math.max(C.PEOPLE_R, (this.v * this.v) / (2 * C.PEOPLE_DECEL) + C.PEOPLE_GAP) : C.PEOPLE_R;
@@ -751,9 +754,11 @@ export class Bike {
       p.aside = { x: rx * sg * C.PEOPLE_ASIDE, z: rz * sg * C.PEOPLE_ASIDE };
       const c = !C.PEOPLE_DECEL ? C.PEOPLE_SLOW + Math.max(0, ahead - 2.2) * 1.5
         : C.PEOPLE_STOP && ahead < C.PEOPLE_STOP ? 0 : Math.sqrt(C.PEOPLE_SLOW * C.PEOPLE_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - C.PEOPLE_GAP));
+      if (rev) continue;
       if (cap == null || c < cap) { cap = c; this._blockLat = lat; }
       if (t - (this._bellT || -9) > 2.2 && ahead < far) this._bell(t);
     }
+    if (rev) return null;
     // a dinosaur in the way does not step aside: slower, and she slides round it (the push in ride)
     if (C.DINO_SLOW && bodies) for (const d of bodies) {
       if (d.dead || !d.kind || !d.pos) continue;

@@ -148,7 +148,10 @@ const CAR_GEO = {
     [0.73, 0.5, 0.28], [0.73, -0.5, 0.28], [0, 0.5, 0.28], [0, -0.5, 0.28], [-0.73, 0.5, 0.28], [-0.73, -0.5, 0.28]],
   // the circles people and dinosaurs do not come into: [along, radius]
   PUSH: [[1.05, 0.8], [0, 0.8], [-1.05, 0.8]],
-  RAYS: [0, 0.3, -0.3, 0.6, -0.6],             // the lines ahead a wall is looked for along (to the right of the middle)
+  // the lines ahead a wall is looked for along (to the right of the middle): out to the car's sides and no more
+  // than 0.2 m apart (a lamp post's base is 0.24 m across: between lines 0.3 m apart, and outside the outermost
+  // at 0.6, the car met it at full speed)
+  RAYS: [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.78, -0.78],
   EXITS: [[2.5, 0], [-2.5, 0]],      // where she steps out when neither side is free: past the nose, past the tail
   STRICT: true,                      // a step or a turn that leaves a corner beyond a wall is not taken
 };
@@ -295,13 +298,13 @@ export class Car extends Motor {
     this._slip = 0;
     for (const sg of [first, -first]) {
       if (!this._open(nav, p.x + rx * sg * 1.3, p.z + rz * sg * 1.3, fx, fz)) continue;
-      // (and a hair back: it rests against the thing, and a place that touches does not fit)
+      // (and a little back: it rests against the thing, and a place that touches does not fit; a post between two
+      // of the nose's circles sits 0.15 m in between them. No place that fits on this side: the other side)
       const k = this.C.SIDESTEP * dt * sg;
-      for (const b of [0.005, 0.02]) {
+      for (const b of [0.005, 0.02, 0.06, 0.16]) {
         const nx = p.x + rx * k - fx * b, nz = p.z + rz * k - fz * b;
-        if (this._fits(nav, nx, nz, heading)) { p.x = nx; p.z = nz; this._slip = sg; break; }
+        if (this._fits(nav, nx, nz, heading)) { p.x = nx; p.z = nz; this._slip = sg; return; }
       }
-      return;
     }
   }
   // Stopped for someone who stands where they are (a second, the horn sounded): the car slides sideways

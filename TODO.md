@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-11 eftermiddag (grenen `lamna`: Fiskaffären och Järnpojken står kvar när minispelet lämnas; inte ihopslagen, inte deployad)
+
+**Gjort på `lamna` (från main `4d7c482`):** `minispel_lamna.mjs` kräver nu av Gamla stans sidouppdrag att inget gjort steg går förlorat när ett minispel lämnas, och läser steglistorna för varje minispelssteg (`38e15bb`). Två uppdrag föll: Fiskaffären och Järnpojken (ett `reach`-steg före spelet, hela uppdraget släpptes). De har nu `comeBack` som Flaggkuppen (`34956cc`): uppdraget står kvar, målraden säger "Kom tillbaka till kajen och meta åt Olle" respektive "Kom tillbaka till Järnpojken och ge honom mössan", spelet börjar om när hon gått 4 m bort och kommit tillbaka. Tabell och detaljer i `docs/minispel.md`, Lämna ett minispel.
+**Domare (mot fryst kod, `domare.sh`):** `DEL=sido` före 137 av 143 (de sex som föll rör de två uppdragen), efter med fingrar 151 av 151; hela domaren med mus efter 437 av 437; skyddsnätet 6 av 6.
+**Overifierat:** domaren hoppar bort och tillbaka, ingen har gått sträckan och inget barn har prövat; bara första minispelet per uppdrag lämnas, de senare är lästa ur steglistan; Tyra och morfar flyttas till Slottsbacken när Järnpojken lämnas, inte sett i bild; ingen iPad.
+**Nästa steg:** slå ihop `lamna` efter hela kedjan.
+
 ## Läge 2026-12-11 natt (väktaren på Kastellholmsbron, gårdens och stadens fel ihopslagna i main; inte deployat)
 
 **Inget väntar på Kim.** Det som stod som väntan (lyssna på rösterna, provkörning före deploy) är struket ur stegen: rösterna är live sedan deploy 8 och byts med `build_voices.py --only Namn` den dag någon vill, deploy sker på Kims ord.

@@ -101,10 +101,32 @@ Cykelns bildtid och strömning är oförändrade (**mätt**, två körningar per
 Åtgärden (**val**): medan hon kör motorcykeln eller bilen laddas stadens delar också runt platsen hon är på om fem sekunder (`STREAM_LEAD`, `Garage.lead`, `city.js` `setLead`), och laddade delar tas fram tre gånger så fort (`LEAD_REVEAL`). Till fots och på cykeln är allt som förut. Efter den: närmaste ovisade del minst 61 m i tolv stickprov med två sekunders mellanrum längs hela rakan i 16 m/s, strypt till en fjärdedel (**mätt**, en körning, `blender/cache/fordon/raka_moto2/`), och staden står runt henne (**sett**). **Inte kört:** `fart.mjs` med åtgärden (bildtiden när tre gånger så mycket tas fram per bildruta, och strömningen per bildruta), 9 Mbit/s med åtgärden. Håller den inte på en riktig iPad är ratten `TOP` i `MOTO` och `CAR`.
 
 
+### Rättat 2026-12-11 (grenen `fordonsfel` från main `0205d38`)
+
+Domarna gick mot fryst kod genom `web/scripts/domare.sh`; baslinjen på `main` är trädet `dbc952d351c1`.
+
+| Vad | Grundorsak | Ändring | Domaren före | Domaren efter |
+|---|---|---|---|---|
+| Cykeln med fingrar, dörren till The Hairy Pig | Domarens väg, inte spelet: vägen med en rutas marginal tar slut på var sida om en dörr i en sned vägg, från en ruta som en kruka eller ett dörrblad tagit fanns ingen väg, och närmare än 2,5 m gick hon rakt på, också genom väggen | `cykel_spel.mjs` `way()` utan marginal när vägen saknas, från en tagen ruta i fri linje, rakt på bara i fri linje | 31, 31, 24 av 31 | 31, 30, 31 efter första rättningen (hon stod still inne bredvid dörren), sedan 31 av 31 fem gånger av fem |
+| Bilen backar ur gränden | Bara folk framför bilen fick veta att den kom. Någon som gick uppför gränden bakom sköt den tillbaka i gångfart | `bike.js` `_people`: när bilen backar kliver de bakom undan | 9,6 m fyra gånger av fyra (felet syntes inte i domaren; eget prov: 3 av 14 backningar under 4 m) | 9,6 m nio gånger av nio; eget prov 14 av 14 |
+| Stolpfoten på Slussplan | Väggen söktes längs fem linjer med 0,3 m emellan ut till 0,6 m. Stolpen är 0,24 m och bilen 0,78 m åt var sida. Med stolpen mellan två av nosens cirklar räckte inte 2 cm bakåt för att glida i sidled | `vehicles.js` `RAYS` nio linjer med 0,2 m emellan ut till 0,78 m; `_slipPast` backar upp till 16 cm och prövar andra sidan | Ny kontroll, på gammal kod: 14,2 m/s ner till 13,8 vid stolpen, dunsar 3 | 14,2 m/s ner till 4,3 vid stolpen, dunsar 0, förbi efter 7,4 s (sex körningar, samma tal) |
+| Bilen i kollisionsdomaren | Domarens uppställning: bilens mitt 1,6 m från saken med nosen 1,76 m fram, och vriden på stället bort från saken. Och en riktig sak: en triceratops sköt bilen en meter i en bildruta, förbi ett räcke på 0,3 m | `kollision.mjs`: bilen från 2,4 m, bara där den står fritt, backar därifrån, och det som händer med ett djur eller någon intill räknas för sig. `bike.js`: högst 0,2 m per bildruta från kroppar (`SHOVE_MAX`) | hjälten genom saker 5, fast 3, darrar 38 | hjälten genom saker 0, fast 3, darrar 0 (43 gånger fast eller darrande med en dinosaurie intill, inte räknade) |
+| Blastern när hon kliver av | `unscript()` satte den i handen i samma bildruta, med händerna kvar på styret | `bike.js`: den kommer när hållningen släppt (k under 0,35) | syns från första bildrutan | borta fyra bildrutor, syns när hon står |
+
+Slingorna mätta av domaren: motorcykeln 726 m, bilen 1 810 till 1 817 m (tio körningar). `fordon_spel.mjs` kommentar sa 770 m och 2,4 km och är rättad.
+
+**Kvar, inte rättat:**
+
+- **Bilen står och tutar framför folk som går emot den.** På slingan stannar bilen ibland för två eller tre som kommer gående mot den på en trottoar vid en husvägg (Slottskajen vid 69, -306 och 56, -298, Skeppsbron vid 226, 304). De går på stället mot bilen, bilen väntar på dem och glider fram och tillbaka i sidled, och den tutar 30 till 40 gånger. Domarens bot håller bara gasen och kommer aldrig vidare: bilen med tangenter gav 39, 36, 39 och 33, 39, 36 av 39 på grenen, och samma fel en gång av fem på `main`. En spelare kan styra runt eller backa. Inte utrett vidare.
+- **E-rutan vid bilen** satt över vindrutan i alla elva bilder som togs (från sex håll på Slussplan och i domarens bilder), inte lågt vid bakhjulet. Inte återskapat, inget ändrat.
+- **Dörren till The Hairy Pig är trång i spelet:** öppningen är ungefär 0,6 m i hennes rutor, och bredvid krukan glider hon inte längs väggen när hon trycker mot den inom ungefär 45 grader från väggens normal (steget tas tillbaka när nästa ruta inte går att stå på, och glidningen prövas bara längs x och z medan väggen går i 51 grader). Det är domarens väg som rättats, inte detta.
+- **Tre gånger fast i kollisionsdomaren utan djur intill** (Västerlånggatan -74,8, 13,2 med 0,55 m; Slussplan 74, 395,3 med 0,32 m; Trotzig 74,4, 182,1 med 0 m). Ett liknande fall vid Mälartorget hade en stolpfot bakom ett bakre hörn. De tre är inte undersökta.
+- **`_wasBeyond` i `bike.js`** kan aldrig bli sann: en bil som ställs med ett hörn bortom en vägg rör sig inte alls, fast kommentaren säger att varje väg ut då är öppen. Spelet ställer aldrig bilen så, och domaren gör det inte längre. Inte ändrat.
+
 ## Inte prövat
 
 - **Slutlig kod har inte gått genom en hel omgång domare.** Efter de sista ändringarna saknas: bilen med tangenter och fingrar, motorcykeln (dess 35 av 35 är från före `PEOPLE_WAIT`, som bara gäller bilen), cykeln med tangenter, kollisionsdomaren med fordonens gångarter, `fart.mjs` för motorcykeln och bilen.
-- **Cykeln med fingrar** ger 23 till 31 av 31 på grenen mot 31 av 31 två gånger på main. Felet (hon fastnar till fots vid krukan utanför The Hairy Pig) är inte utrett.
+- **Cykeln med fingrar** gav 23 till 31 av 31 på grenen mot 31 av 31 två gånger på main. Utrett 2026-12-11, se Rättat ovan: det var domarens väg.
 - **Ingen har lyssnat på ljuden.** Motor, tuta och start är syntes som bara är kontrollerad som filer och i ljudmotorns lista.
 - **Ingen iPad, ingen Safari, inget barn.** Fingrarna är Chromes pekhändelser i iPad-storlek.
 - **Bildtiden** är mätt på en delad maskin, och inte alls med den snabbare framtagningen.

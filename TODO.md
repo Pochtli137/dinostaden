@@ -1,5 +1,17 @@
 # TODO
 
+## Läge 2026-12-11 (grenen `fordonsfel`: fem fordonsfel utredda, inte ihopslagen, inte deployad)
+
+**Gjort på `fordonsfel` (från main `0205d38`), mot fryst kod genom `domare.sh`:** tabellen med grundorsak, ändring och domarens tal före och efter står i `docs/fordon.md` avsnittet Rättat 2026-12-11.
+- Cykeln med fingrar vid The Hairy Pig var domarens väg: 31, 31, 24 av 31 på main, 31 av 31 fem gånger av fem efter.
+- Bilen backar ur gränden: folk bakom kliver undan (`_people`). Stolpfoten på Slussplan: bilen bromsar från 14,2 till 4,3 m/s och glider förbi, ny kontroll i bilens domare (39 kontroller).
+- Kollisionsdomaren med `GANG=motorcykel,bil`: mest domarens uppställning, och en riktig sak (en triceratops sköt bilen genom ett räcke, nu högst 0,2 m per bildruta). Hjälten genom saker 5 till 0, fast 3 till 3, darrar 38 till 0.
+- Blastern kommer i handen först när hon släppt styret. `fordon_spel.mjs` kommentar säger nu 730 m och 1,8 km.
+**Domarna på slutlig spelkod:** bilen med tangenter 33, 39, 36 av 39; motorcykeln 35 av 35; cykeln med fingrar 31 av 31; kollisionsdomaren med fordonen: hjälten genom saker 0, fast 3, darrar 0.
+**Inte rättat, står i `docs/fordon.md`:** bilen står och tutar framför folk som går emot den på en trottoar (därav 33 och 36 av 39; också en gång av fem på main); E-rutan vid bilen gick inte att återskapa lågt vid bakhjulet; dörren till The Hairy Pig är trång i spelet; tre gånger fast i kollisionsdomaren utan djur intill.
+**Overifierat:** ingen iPad eller Safari; bilen med fingrar och cykeln med tangenter är inte körda på grenen; skyddsnätet är inte kört på grenen; kostnaden för nio väggstrålar i stället för fem är inte mätt i bildtid.
+**Nästa steg:** slå ihop `fordonsfel` efter hela kedjan; bilen och folk som går emot den.
+
 ## Läge 2026-12-11 (deploy 9: brontosaurierna, flygödlan, motorcykeln och bilen är live)
 
 **Deploy 9** (`dcb81cb`) på https://dinostaden.vercel.app. Mot produktionen: smoke utan fel, motorcykeln 35 av 35 (tangenter), bilen 38 av 38 (fingrar), `farja_dack.mjs` 17 av 17, de nya ljuden hämtas (200). Deployens egen kontroll stoppade första försöket: 16 ljud saknade färsk m4a, omkodade med `tools/audio/sfx/to_m4a.py`.

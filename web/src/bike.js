@@ -415,7 +415,7 @@ export class Bike {
     this._sync = true;                // the camera's body comes over to the bicycle's heading
     this._hp = h.lastDamage;
     this._lastOut = { x: this.pos.x, z: this.pos.z, heading: this.heading };
-    this._backT = 0;
+    this._backT = 0; this._unarm = false;
     const A = this.env.area();
     if (A.hide && A.hide.crouch) A.hide.setCrouch(false);
     h.pos.x = this.pos.x; h.pos.z = this.pos.z;
@@ -448,6 +448,8 @@ export class Bike {
       if (h.unscript) h.unscript();
       // the pose lets go over a moment (update), or at once
       if (snap) { this.k = 0; this.rig.restore(); h._place(); }
+      // (the blaster stays away until her hands have let go: unscript() put it back in her hand at once, on the bars)
+      else if (h.armed) { h.armed(false); this._unarm = true; }
     }
     this._stopLoops();
     this.stats.dismounts++;
@@ -616,6 +618,7 @@ export class Bike {
     // ---- the move, the bodies and the walls
     const ox = this.pos.x, oz = this.pos.z;
     const p = { x: ox + fx * v * dt, z: oz + fz * v * dt };
+    const bx0 = p.x, bz0 = p.z;
     for (const d of ctx.bodies || []) {
       if (d.dead) continue;
       // (a little less than her own 0.35 on foot: the people make way for that circle (people.js
@@ -636,6 +639,9 @@ export class Bike {
         }
       }
     }
+    // (the car: no more than SHOVE_MAX from the bodies in a frame. A triceratops that turned into it shoved it a metre
+    // at once, the circles along its side went past a railing 0.3 m thick and came out on the far side: it stood in the railing)
+    if (this.G.PUSH) { const sx = p.x - bx0, sz = p.z - bz0, sl = Math.hypot(sx, sz), M = this.G.SHOVE_MAX ?? 0.2; if (sl > M) { p.x = bx0 + (sx / sl) * M; p.z = bz0 + (sz / sl) * M; } }
     let turned = 0, lost = 0;
     if (nav.collide) {
       // the front wheel, the back wheel and her own circle; a wall that pushes a wheel aside
@@ -731,7 +737,10 @@ export class Bike {
   _people(dt, t, A, fx, fz, bodies) {
     const C = this.C, crowd = A.crowd;
     // (a vehicle that stops for people, the car, looks for them standing too: it waits until they have stepped aside)
-    if (this.v < 0.8 && !(C.PEOPLE_STOP && this._fwdIn)) return null;
+    // (and backing, behind it: nobody was told there, and someone walking up an alley behind the car pushed it back up the alley)
+    const rev = !!C.PEOPLE_STOP && this._backT > 0.25 && this.v <= 0.05;
+    if (!rev && this.v < 0.8 && !(C.PEOPLE_STOP && this._fwdIn)) return null;
+    if (rev) { fx = -fx; fz = -fz; }
     const rx = -fz, rz = fx;      // her right
     // how far ahead: the bicycle's fixed reach, or as far as a faster vehicle needs to slow down in
     const far = C.PEOPLE_DECEL ? Math.max(C.PEOPLE_R, (this.v * this.v) / (2 * C.PEOPLE_DECEL) + C.PEOPLE_GAP) : C.PEOPLE_R;
@@ -751,9 +760,11 @@ export class Bike {
       p.aside = { x: rx * sg * C.PEOPLE_ASIDE, z: rz * sg * C.PEOPLE_ASIDE };
       const c = !C.PEOPLE_DECEL ? C.PEOPLE_SLOW + Math.max(0, ahead - 2.2) * 1.5
         : C.PEOPLE_STOP && ahead < C.PEOPLE_STOP ? 0 : Math.sqrt(C.PEOPLE_SLOW * C.PEOPLE_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - C.PEOPLE_GAP));
+      if (rev) continue;
       if (cap == null || c < cap) { cap = c; this._blockLat = lat; }
       if (t - (this._bellT || -9) > 2.2 && ahead < far) this._bell(t);
     }
+    if (rev) return null;
     // a dinosaur in the way does not step aside: slower, and she slides round it (the push in ride)
     if (C.DINO_SLOW && bodies) for (const d of bodies) {
       if (d.dead || !d.kind || !d.pos) continue;
@@ -956,6 +967,7 @@ export class Bike {
         this._from = null;
         if (this.k > 0) this._pose(h, smooth(this.k), ctx.t);
       }
+      if (this._unarm && h && this.k < 0.35) { this._unarm = false; if (!(this.env.other && this.env.other(this))) h.armed(true); }
       this._sounds(dt, false);
     }
     this._showPrompt(ctx);

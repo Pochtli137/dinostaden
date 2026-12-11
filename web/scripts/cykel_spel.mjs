@@ -135,13 +135,14 @@ async function install() {
       },
       // The way she sees from where she stands (as scripts/gard_spel.mjs): a walk down a distance
       // field on the island's grid (hero cells with a cell's margin from the walls), the furthest
-      // point of it within clear sight.
-      way(gx, gz, steps = 32) {
+      // point of it within clear sight. mg 0: over every cell of hers, no margin (a doorway in a wall that
+      // runs askew to the grid is too narrow for the margin: the way with it ends on either side of the door).
+      way(gx, gz, steps = 32, mg = 1) {
         const nav = D.level.nav, h = D.hero;
         const Wd = nav.fw, Hd = nav.fh, m = nav.full, c = nav.cell, x0 = nav.fx0, z0 = nav.fz0;
         const idx = (x, z) => Math.floor((z - z0) / c) * Wd + Math.floor((x - x0) / c);
-        const okc = (k) => (m[k] & 1) && (m[k - 1] & 1) && (m[k + 1] & 1) && (m[k - Wd] & 1) && (m[k + Wd] & 1);
-        const key = Math.round(gx * 4) + ',' + Math.round(gz * 4);
+        const okc = mg ? (k) => (m[k] & 1) && (m[k - 1] & 1) && (m[k + 1] & 1) && (m[k - Wd] & 1) && (m[k + Wd] & 1) : (k) => (m[k] & 1) !== 0;
+        const key = Math.round(gx * 4) + ',' + Math.round(gz * 4) + ',' + mg;
         if (path.key !== key) {
           const dist = path.dist && path.dist.length === Wd * Hd ? path.dist.fill(-1) : new Int32Array(Wd * Hd).fill(-1);
           const q = path.q && path.q.length === Wd * Hd ? path.q : new Int32Array(Wd * Hd);
@@ -162,9 +163,13 @@ async function install() {
         let k = idx(h.pos.x, h.pos.z);
         const cxz = (kk) => [x0 + (kk % Wd + 0.5) * c, z0 + (Math.floor(kk / Wd) + 0.5) * c];
         let entry = null;
+        // (off the way's cells: the nearest of them in a clear line. A cell that only a thing took, a pot by a door or a
+        // chair inside it, is ground she stands on (obstacles.js standOk) where her circle is clear of the thing: with
+        // the nav's own line there was no way from such a cell, and she walked straight at the goal, into the wall)
+        const T = nav.things, lineOk = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (c * 0.5))); for (let s = 1; s <= n; s++) { const x = ax + (bx - ax) * s / n, z = az + (bz - az) * s / n; if (!nav.ok(x, z, 1) && !(T && T.floor(x, z) && !T.blocked(x, z, 0.3))) return false; } return true; };
         if (dist[k] < 0) {
           let b = -1, bd = 1e9; const hi = Math.floor((h.pos.z - z0) / c), hj = Math.floor((h.pos.x - x0) / c);
-          for (let di = -8; di <= 8; di++) for (let dj = -8; dj <= 8; dj++) { const kk = (hi + di) * Wd + hj + dj, [ex, ez] = cxz(kk); if (dist[kk] >= 0 && di * di + dj * dj < bd && nav.gridLos(h.pos.x, h.pos.z, ex, ez, 1)) { bd = di * di + dj * dj; b = kk; } }
+          for (let di = -8; di <= 8; di++) for (let dj = -8; dj <= 8; dj++) { const kk = (hi + di) * Wd + hj + dj, [ex, ez] = cxz(kk); if (dist[kk] >= 0 && di * di + dj * dj < bd && lineOk(h.pos.x, h.pos.z, ex, ez)) { bd = di * di + dj * dj; b = kk; } }
           if (b < 0) return null;
           k = b; const [ex, ez] = cxz(b); entry = { x: ex, z: ez };
         }
@@ -200,7 +205,10 @@ async function walkTo(x, z, { stopAt = 1.2, slow = false, maxS = 90, name = '' }
     if (d < stopAt) break;
     if (last && Math.hypot(h.x - last.x, h.z - last.z) < 0.02) stuck++; else stuck = 0;
     last = h;
-    let w = d < 2.5 ? { x, z } : await g(([x, z]) => window.__hp.way(x, z), [x, z]);
+    // (straight at it only in a clear line: 2.5 m from the point outside a door she may stand inside, beside the door)
+    const near = d < 2.5 && await g(([a, c]) => window.__game.los(a.x, a.z, c[0], c[1]), [{ x: h.x, z: h.z }, [x, z]]);
+    let w = near ? { x, z } : await g(([x, z]) => window.__hp.way(x, z) || window.__hp.way(x, z, 32, 0), [x, z]);
+    const found = !!w;
     if (!w) w = { x, z };
     const want = hdgTo(h, w.x, w.z);
     if (PEK) await stick(want, !slow && d > 5, s.cam.yaw, false);
@@ -213,7 +221,7 @@ async function walkTo(x, z, { stopAt = 1.2, slow = false, maxS = 90, name = '' }
     }
     await step(6);
     if (name && i % 20 === 0) await shot(name);
-    if (stuck > 60) { log(`      (står still på väg till ${x.toFixed(0)}, ${z.toFixed(0)})`); break; }
+    if (stuck > 60) { log(`      (står still på väg till ${x.toFixed(0)}, ${z.toFixed(0)}, vid ${h.x.toFixed(2)}, ${h.z.toFixed(2)}, ${near ? 'rakt på' : found ? 'vägen mot ' + w.x.toFixed(2) + ', ' + w.z.toFixed(2) : 'ingen väg'}, inne i ${s.inside})`); break; }
   }
   await stop(); await step(12);
   const s = await snap();

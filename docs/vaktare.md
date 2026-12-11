@@ -74,3 +74,5 @@ jagar ingen, så regeln "inga jagande dinosaurier på Skeppsholmen" står kvar.
 - Ingen röst och ingen person förklarar väktaren; en rad text första gången hon stoppas säger var programmet står.
 - Sixten och Mormors tips till Vraket säger "gå över bron" utan att nämna väktaren.
 - Väktarens gång är modellens gångklipp i fast takt; fötterna kan glida mot marken.
+
+`web/scripts/vaktare_profil.mjs` prövar att programmet följer profilen: en ny profil, raden ändrad på skärmen, sidan omladdad och Fortsätt. Programmet är detsamma och bron är öppen (10 av 10, 2026-12-11).

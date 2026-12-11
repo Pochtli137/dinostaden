@@ -205,7 +205,10 @@ async function walkTo(x, z, { stopAt = 1.2, slow = false, maxS = 90, name = '' }
     if (d < stopAt) break;
     if (last && Math.hypot(h.x - last.x, h.z - last.z) < 0.02) stuck++; else stuck = 0;
     last = h;
-    let w = d < 2.5 ? { x, z } : await g(([x, z]) => window.__hp.way(x, z) || window.__hp.way(x, z, 32, 0), [x, z]);
+    // (straight at it only in a clear line: 2.5 m from the point outside a door she may stand inside, beside the door)
+    const near = d < 2.5 && await g(([a, c]) => window.__game.los(a.x, a.z, c[0], c[1]), [{ x: h.x, z: h.z }, [x, z]]);
+    let w = near ? { x, z } : await g(([x, z]) => window.__hp.way(x, z) || window.__hp.way(x, z, 32, 0), [x, z]);
+    const found = !!w;
     if (!w) w = { x, z };
     const want = hdgTo(h, w.x, w.z);
     if (PEK) await stick(want, !slow && d > 5, s.cam.yaw, false);
@@ -218,7 +221,7 @@ async function walkTo(x, z, { stopAt = 1.2, slow = false, maxS = 90, name = '' }
     }
     await step(6);
     if (name && i % 20 === 0) await shot(name);
-    if (stuck > 60) { log(`      (står still på väg till ${x.toFixed(0)}, ${z.toFixed(0)})`); break; }
+    if (stuck > 60) { log(`      (står still på väg till ${x.toFixed(0)}, ${z.toFixed(0)}, vid ${h.x.toFixed(2)}, ${h.z.toFixed(2)}, ${near ? 'rakt på' : found ? 'vägen mot ' + w.x.toFixed(2) + ', ' + w.z.toFixed(2) : 'ingen väg'}, inne i ${s.inside})`); break; }
   }
   await stop(); await step(12);
   const s = await snap();

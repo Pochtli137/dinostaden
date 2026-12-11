@@ -654,6 +654,42 @@ await shot('vid_dorren');
       `närmast ${minD.toFixed(2)} m från fordonets mitt, ${minGap.toFixed(2)} m mellan personen och fordonets sida när den passerade; farten ${maxV.toFixed(1)} ner till ${minV.toFixed(1)} m/s, personen flyttade sig ${moved.toFixed(2)} m, tutade ${ev.filter((e) => e.name === 'bell').length} gånger, stilla som längst ${longest.toFixed(2)} s`);
   } else log(`      (ingen att ställa i vägen: inte prövat) ${JSON.stringify(set)}`);
 }
+// the car flat out at a lamp post's base in an open square (Slussplan, 0.24 m across): it brakes before it and
+// slides past, whichever part of its nose the post is in front of (between the lines it looks along, 0.3 m apart
+// then, it met the post at full speed, and with the post between two of the nose's circles it stood for good)
+if (CAR) {
+  const POST = { x: 171.44, z: 357.56, hd: 100 };
+  await G((p) => window.__game.teleport(p.x - 40, p.z, p.hd), POST);
+  await ready();
+  const rows = await G(([P, kind]) => {
+    const G = window.__game, v = G.fordon(kind), nav = window.__dbg.level.nav, a = P.hd * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), out = [];
+    const hit = nav.ray(P.x - fx * 2, P.z - fz * 2, fx, fz, 2.4);
+    if (!hit || !nav.los(P.x - fx * 45 - fz * 1.6, P.z - fz * 45 + fx * 1.6, P.x - fx * 3 - fz * 1.6, P.z - fz * 3 + fx * 1.6)) return null;
+    for (const lat of [0.15, -0.45, 0.3, -0.75]) {
+      G.setInput(null); if (v.riding) v.dismount('key', true);
+      const sx = P.x - fx * 45 - fz * lat, sz = P.z - fz * 45 + fx * lat;
+      v.park({ x: sx, z: sz, heading: a }); G.teleport(sx + fz * 1.6, sz - fx * 1.6, P.hd); G.step(5);
+      const took = G.rideAct(); G.step(40);
+      const b0 = v.stats.bumps; let top = 0, at = null, passed = false, frames = 0;
+      G.setInput({ forward: true, sprint: true, yaw: P.hd });
+      for (let i = 0; i < 900 && !passed; i++) {
+        G.step(1); frames++;
+        const al = (v.pos.x - P.x) * fx + (v.pos.z - P.z) * fz;
+        top = Math.max(top, v.v);
+        if (at == null && al > -2.2) at = v.v;      // (its nose 0.3 m from the post)
+        if (al > 6) passed = true;
+      }
+      G.setInput(null);
+      out.push({ lat, took, top: +top.toFixed(1), at: at == null ? null : +at.toFixed(1), bumps: v.stats.bumps - b0, passed, s: +(frames / 60).toFixed(1) });
+    }
+    if (v.riding) v.dismount('key', true);
+    return out;
+  }, [POST, KIND]);
+  if (rows) check('en stolpfot på Slussplan i full fart: bilen bromsar före den och glider förbi', rows.every((r) => r.took && r.passed && r.bumps === 0 && r.at != null && r.at < 3 && r.top > 9),
+    rows.map((r) => `${r.lat} m i sidled: ${r.top} m/s ner till ${r.at} vid stolpen, dunsar ${r.bumps}, ${r.passed ? 'förbi efter ' + r.s + ' s' : 'kom inte förbi'}`).join('; '));
+  else log('      (ingen stolpfot där: inte prövat)');
+  await events();
+}
 // a dinosaur standing in her way: slower, round it, never through it
 {
   const hd = OPEN.hd * Math.PI / 180, fx = Math.sin(hd), fz = -Math.cos(hd);

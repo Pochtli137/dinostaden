@@ -94,6 +94,8 @@ window.__game = {
     return this.state();
   },
   setInput(o) { IN.inputOverride = o ? { ...o } : null; },
+  // no star to walk into (scripts/kollision.mjs: a judge that is pushed about an area ended the round on it now and then)
+  noStar(on = true) { G.noStar = !!on; return G.noStar; },
   // the touch layer (touch.js): what shows and where, and on or off by hand
   touch(on) { if (on !== undefined) setTouch(on); return touchState(); },
   door() { return A.doors && W.hero ? A.doors.toggle(W.hero, W.dinos) : null; },
@@ -227,6 +229,8 @@ window.__game = {
   // the brontosaurs on Skeppsholmen (bronto.js) and the pterosaur by the ferry (flygodla.js), for the tests
   bronto: () => (A.bronto ? A.bronto.status() : null),
   brontos: () => A.bronto,
+  vaktare: () => (A.vaktare ? A.vaktare.status() : null),
+  vaktaren: () => A.vaktare,
   flygodla: () => (W.flyg ? W.flyg.status() : null),
   flygodlan: () => W.flyg,
   ground: (x, z) => groundAt(x, z),

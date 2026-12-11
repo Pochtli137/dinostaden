@@ -20,6 +20,7 @@ Läget och nästa steg står i `TODO.md`. Läs dess första avsnitt, inte hela f
 - Ingen flygning över riktiga Stockholm; innerstaden väntar.
 - Inga jagande dinosaurier på Skeppsholmen (2026-12-06; förut inga alls, 2026-11-30): Skymningen är bara djuren in i ladan. Tre brontosaurier betar fridfullt ur träden på ön, jagar ingen och kan inte skadas (`docs/skeppsholmen.md`).
 - Dinosaurier per ö (2026-12-06; förut 2026-12-01): på Skeppsholmen bara de betande brontosaurierna, inte på gården bland djuren; över färjan en flygödla som bara flyger förbi; på Kastellholmen dessutom medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande. Ingen blaster på Skeppsholmen.
+- En väktardinosaurie ligger tvärs över Kastellholmsbron (2026-12-11): ingen kommer över till Kastellholmen förrän spelaren programmerat om den i spelet. Spelet tillåter att man programmerar om spelet: väktarens beteende är ett program som spelet kör och som ändras i en styrlåda vid bron (`docs/vaktare.md`). Den jagar ingen.
 - Kastellholmens tre äventyr låses upp i ordningen A, C, B efter gårdens dag (2026-12-01, `docs/kastellholmen.md`); svanödlan vid färjan (`docs/skargarden.md`).
 - Radion i Gamla stan får kräva att man skjuter (2026-11-30: "det är okej om man skjuter inne i gamla stan").
 
@@ -45,6 +46,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `tools/slice/tunnelbanan.py`, `blender/landmarks/tunnelbanan.py` | Tunnelbanestationen Gamla stan (stängd) och Munkbroleden: taket som var ett hus, kedjan i `tools/slice/tunnelbanan_bygg.sh` (`docs/tunnelbanan.md`) |
 | `tools/slice/munkbro_slussen.py`, `blender/landmarks/munkbro_slussen.py` | Munkbroleden, Centralbrons viadukt och Slussen ur färsk OSM: markeringar, möbler, bassängen, Slussbron; kedjan i `tools/slice/munkbro_slussen_bygg.sh` (`docs/munkbroleden-slussen.md`) |
 | `tools/slice/storkyrkan.py`, `blender/landmarks/storkyrkan_inne.py` | Storkyrkan inifrån: dörren på Trångsund, kyrkorummet med pelare, valv och inredning, det plana golvet (`terrain.js` `setFlatZone`); kedjan i `tools/slice/storkyrkan_bygg.sh` (`docs/storkyrkan.md`) |
+| `web/src/vaktare.js`, `web/src/kod/` | Väktaren på Kastellholmsbron och programmen man skriver om i spelet: regelmotorn (`kod/program.js`), skärmen (`kod/editor.js`), ordförrådet `VOCAB` och rattarna `VAKT`, domaren `web/scripts/vaktare_spel.mjs` (`docs/vaktare.md`) |
 | `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
 | `web/src/vehicles.js`, `blender/fordon.py` | Motorcykeln på Mynttorget och bilen på Slussplan: tas med E som cykeln, går snabbare; delar klassen i `bike.js`, rattarna i `MOTO` och `CAR` överst, domaren `web/scripts/fordon_spel.mjs` (`docs/fordon.md`) |
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |

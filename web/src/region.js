@@ -16,6 +16,7 @@ export const REGIONS = {
   gamla_stan: {
     id: 'gamla_stan', name: 'Gamla stan', base: '/assets/city/',
     missions: true, weapons: true,
+    dressing: true,   // dressing.json and sidewalks.json lie in the folder (dressing.js); an area without them is not asked
     // the quay at Djurgårdsfärjan's stop Slussen (OSM node 7161105018 lies
     // 9 m out at (303, 226)): the point on city.json's quay edge nearest
     // (294, 226), the normal out over the water, as missions.js quay() finds it

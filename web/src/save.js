@@ -62,6 +62,7 @@ export function blankProfile(name, hero) {
     minigames: {},                         // the best stars per minigame on the farm: { agg: 3, ... }
     side: { done: {}, cards: [] },         // the side quests (sido/index.js): { done: { bashqim: { t, stars } }, cards: ['bashqim', ...] }
     story: {},                             // the story's moments seen (story.js): { intro: true, sms1: true, ... }; Nytt spel clears it
+    kod: {},                               // the programs she has written for the things that have one (kod/program.js): { vaktare: { v, rules } }
     svanodla: { seen: 0, fed: 0, best: 0 }, // the swan lizard by the ferry (svanodla.js): times she came up, cake pieces eaten, best stars
     code: null, synced: 0, created: t, updated: t,
   };
@@ -136,6 +137,7 @@ function fixProfile(p) {
   q.side = sideRecord(q.side);
   q.story = q.story && typeof q.story === 'object' ? q.story : {};
   q.svanodla = svanRecord(q.svanodla);
+  q.kod = q.kod && typeof q.kod === 'object' ? q.kod : {};
   if (typeof q.region !== 'string' || !q.areas[q.region]) q.region = 'gamla_stan';
   return q;
 }

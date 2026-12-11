@@ -96,7 +96,9 @@ async function open(q) {
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
   const K = klocka(page);
   await K.take();
-  await page.evaluate(() => window.__game.immortal(true));
+  // (she is never hurt, and never ends the round by walking into the star: three runs alone on the same code gave
+  // 9, 8 and 8, and the one that found the star measured Skeppsholmen in the phase 'won': fast 39, four places not measured)
+  await page.evaluate(() => { window.__game.immortal(true); if (window.__game.noStar) window.__game.noStar(true); });
   await installSond(page);
   return { page, K, g: (fn, a) => page.evaluate(fn, a) };
 }
@@ -492,7 +494,7 @@ if (AREAS.includes('gamla')) {
   await h.page.close();
 }
 if (AREAS.includes('skepps') && SKEPPS.some((p) => want(p[0]))) {
-  const h = await open('&farja=1&farjetid=12&kastell=alla');
+  const h = await open('&farja=1&farjetid=12&kastell=alla&vaktare=0')   // (the guardian on Kastellholmsbron has its own judge, vaktare_spel.mjs: with it the island's goals are behind its program);
   // over on the ferry; again whenever a place by the pier has taken her back (the ferry runs by its timetable)
   const over = async () => {
     if ((await h.g(() => window.__game.region().id)) === 'skeppsholmen') return false;

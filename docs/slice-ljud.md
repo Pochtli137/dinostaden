@@ -361,3 +361,13 @@ Tabellen kommer ur `measure.py`. Kolumnerna:
 2. **Commons-filerna som saknas** (se Källor): när strypningen släpper, kör `fetch.py` och sedan `build.py`. Bygget tar dem då automatiskt: de andra måsarna blandas in bland måsropen.
 3. **Den riktiga akustiken är overifierad.** Ingen fil har spelats genom akustikdelens motor, som inte fanns i `web/src/audio/` när jag skrev det här. Efterklangen på provlyssningssidan är en enkel modell (flutter mellan två fasader med 1,2 dB förlust per reflektion och en svans), inte motorn.
 4. **Mixen i spelet är overifierad.** `gain_db` och `radius_m` är satta efter rimlighet (gissat). Spelkoden och akustikdelen får justera dem när allt låter tillsammans.
+
+## Rösternas villkor (läst 2026-12-11)
+
+Rösterna i `web/public/assets/audio/voices/` är gjorda med ElevenLabs på en betald plan (Starter) och ligger i det
+publika repot. ElevenLabs villkor för EES (https://elevenlabs.io/terms-of-use-eu, senast ändrade 2026-10-09, primär
+källa) säger i 4(c)(ii) att användaren behåller alla rättigheter till sitt Output, i 1(c) att en betald plan får
+användas kommersiellt, och i 4(a) att nedladdat Output får användas utanför tjänsten så länge villkoren och
+Prohibited Use Policy följs. Inget i villkoren hindrar att filerna delas. Röstbibliotekets tillägg
+(https://elevenlabs.io/vla, 2026-03-06) reglerar dem som delar en röst, inte den som använder en. Det som inte är läst:
+Prohibited Use Policy i sin helhet.

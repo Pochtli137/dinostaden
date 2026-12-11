@@ -130,6 +130,7 @@ export function update(dt) {
   if (A.level && A.level.nav && A.level.nav.things) A.level.nav.things.update(dt);
   if (A.kastell) A.kastell.update(dt, G.t, camera);
   if (A.bronto) A.bronto.update(dt, G.t, camera);
+  if (A.vaktare) A.vaktare.update(dt, G.t, camera);
   const keysOn = G.phase === 'play';
   // The goal line shows in play, and after a mission failed for another
   // reason than her death (the reason, with the retry screen).
@@ -247,7 +248,7 @@ export function update(dt) {
       W.starGhost.traverse((o) => { if (o.isMesh) o.material.opacity = op; });
     }
     if (W.chimeLoop) { W.chimeLoop.setPos(W.starObj.position); W.chimeLoop.setGain(G.starFound ? 0 : sd < 12 ? 1 : 0); }
-    if (!G.starFound && playing && sd < 1.0) {
+    if (!G.starFound && !G.noStar && playing && sd < 1.0) {
       G.starFound = true;
       G.pickup = true;
       W.hero.pickup();

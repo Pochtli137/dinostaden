@@ -749,15 +749,38 @@ export class Bike {
       if (!p.model || !p.model.visible) continue;
       const dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z;
       const ahead = dx * fx + dz * fz;
-      if (ahead < 0.2 || ahead > far) continue;
-      const lat = dx * rx + dz * rz;
-      if (Math.abs(lat) > C.PEOPLE_W + (p.radius || 0.3)) continue;
+      // (the car tells them a little wider than what counts as in its way, PEOPLE_CLEAR, and all along its side: someone
+      // who had stepped aside walked on along their own way at the very edge of its way, in and out of it, and beside the
+      // bonnet, and the car stood and sounded its horn until they had walked past its middle)
+      const clear = !rev && C.PEOPLE_CLEAR ? C.PEOPLE_CLEAR : 0, pr = p.radius || 0.3;
+      if (ahead < (clear ? -this.G.THING_HD : 0.2) || ahead > far) continue;
+      const lat = dx * rx + dz * rz, band = C.PEOPLE_W + pr;
+      if (Math.abs(lat) > band + clear) continue;
+      // in its way: ahead of its middle and inside its width; beside the bonnet only someone its side would touch
+      const beside = clear && ahead < this.G.NOSE + pr;
+      const inWay = ahead >= 0.2 && Math.abs(lat) <= (beside ? this.G.THING_HW + pr + 0.1 : band);
       // aside, away from her line (to the right when dead ahead), until she has passed
       let sg = lat >= 0 ? 1 : -1;
-      // (the side with room: in an alley the wall may be on the side they stand toward)
       const nav = A.level.nav;
-      if (!nav.ok(p.pos.x + rx * sg * 0.7, p.pos.z + rz * sg * 0.7, BITS.hero) && nav.ok(p.pos.x - rx * sg * 0.7, p.pos.z - rz * sg * 0.7, BITS.hero)) sg = -sg;
-      p.aside = { x: rx * sg * C.PEOPLE_ASIDE, z: rz * sg * C.PEOPLE_ASIDE };
+      if (clear) {
+        // (the car: the side where there is room to stand out of its way, chosen once and kept while it comes. Chosen
+        // each frame from the 0.7 m beside them, someone between the car's line and a wall was sent toward the wall
+        // until the wall was 0.7 m off, then across the nose until it was not, and walked on the spot in the car's way)
+        // (kept: toward the far side only for the one who is crossing to it, the car may have turned; beside the bonnet always outward)
+        if (beside) p._asideX = false;
+        else if (p._asideT != null && t - p._asideT < 0.6 && (p._asideX || p._asideSg === sg || Math.abs(lat) < 0.2)) sg = p._asideSg;
+        else {
+          p._asideX = false;
+          const bx = this.pos.x + fx * ahead, bz = this.pos.z + fz * ahead, out = band + pr;
+          const room = (g) => nav.ok(bx + rx * g * out, bz + rz * g * out, BITS.hero) && nav.ok(bx + rx * g * (out + Math.abs(lat)) / 2, bz + rz * g * (out + Math.abs(lat)) / 2, BITS.hero);
+          if (!room(sg) && inWay && room(-sg)) { sg = -sg; p._asideX = true; }
+        }
+        p._asideT = t; p._asideSg = sg;
+        // (out of its way already and a wall next: they stand where they are)
+        if (!inWay && !nav.ok(p.pos.x + rx * sg * 0.5, p.pos.z + rz * sg * 0.5, BITS.hero)) sg = 0;
+      } else if (!nav.ok(p.pos.x + rx * sg * 0.7, p.pos.z + rz * sg * 0.7, BITS.hero) && nav.ok(p.pos.x - rx * sg * 0.7, p.pos.z - rz * sg * 0.7, BITS.hero)) sg = -sg;   // (the side with room: in an alley the wall may be on the side they stand toward)
+      if (sg) p.aside = { x: rx * sg * C.PEOPLE_ASIDE, z: rz * sg * C.PEOPLE_ASIDE };
+      if (!inWay) continue;
       const c = !C.PEOPLE_DECEL ? C.PEOPLE_SLOW + Math.max(0, ahead - 2.2) * 1.5
         : C.PEOPLE_STOP && ahead < C.PEOPLE_STOP ? 0 : Math.sqrt(C.PEOPLE_SLOW * C.PEOPLE_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - C.PEOPLE_GAP));
       if (rev) continue;

@@ -87,7 +87,8 @@ await island();
 const again = (await vakt()).text;
 check('samma program efter omladdning', again === changed && again !== first, again.replace(/\n/g, ' | '));
 let n = 0;
-await g(() => window.__game.teleport(954.0 - 0.4472 * 30, 133.0 - 0.8944 * 30, 153));
+// (she stands where the bridge begins: 'någon kommer till bron' is true within 24 m of its place)
+await g(() => window.__game.teleport(954.0 - 0.4472 * 5, 133.0 - 0.8944 * 5, 153));
 for (; n < 240; n++) { await step(15); if ((await vakt()).passable) break; }
 check('väktaren kliver åt sidan utan att hon rört programmet igen', (await vakt()).passable === true, `efter ${(n * 0.25).toFixed(0)} s`);
 far = await walk(-6, 14);

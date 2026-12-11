@@ -60,7 +60,7 @@ Motorcykeln är snabbast och smal, bilen är nästan lika snabb men går bara p�
 
 ## Domarna
 
-`web/scripts/fordon_spel.mjs` spelar ett fordon som en spelare gör, med riktiga tangenter eller med fingrar (`PEK=1`, iPad-storlek), och inget flyttas för hand under en körning: till fots över torget, på, en slinga, av, därifrån och tillbaka, på igen, den smala gränden, och sedan reglerna (tutan, bett, följe, dörr, någon i vägen, en dinosaurie i vägen, landgången, ett fordon i taget, hem igen) och de tre fordonens fart på samma raka.
+`web/scripts/fordon_spel.mjs` spelar ett fordon som en spelare gör, med riktiga tangenter eller med fingrar (`PEK=1`, iPad-storlek), och inget flyttas för hand under en körning: till fots över torget, på, en slinga, av, därifrån och tillbaka, på igen, den smala gränden, och sedan reglerna (tutan, bett, följe, dörr, någon i vägen, en dinosaurie i vägen, landgången, ett fordon i taget, hem igen, och för bilen en stolpfot på Slussplan i full fart) och de tre fordonens fart på samma raka.
 
 - Motorcykeln: Mynttorget, Västerlånggatan, Kåkbrinken, Stora Nygatan, Myntgatan och hem, 730 m; sedan in i Kåkbrinkens smala del, av där, vidare till fots, på igen och ut.
 - Bilen: runt ön på de breda gatorna (Skeppsbron, Slottskajen, Mynttorget, Myntgatan, Stora Nygatan, Kornhamnstorg, hem), 1,8 km; sedan mot Gåsgränds mynning, där den stannar själv; hon kliver ur och går in i gränden, kommer tillbaka och backar; ställd mitt i gränden av testet kliver hon ur förbi nosen och går därifrån, och bilen går att backa ut.

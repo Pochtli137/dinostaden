@@ -117,7 +117,10 @@ async function picture(h, s, label) {
 // She runs straight at every thing near the place from four sides. Through: the probe's count.
 // Stuck: after the push she turns round and runs away for a second and moves less than 1.5 m.
 async function push(h, name, gait) {
-  const things = await h.g(() => {
+  // (the car's nose is 1.76 m from its middle: put 1.6 m from a thing it began in the thing, and a thin railing let
+  // its nose out on the far side; it comes from 2.4 m, its nose 0.64 m from the thing)
+  const wide = gait === 'bil', REACH = wide ? 2.4 : 1.6;
+  const things = await h.g((reach) => {
     const K = window.__kol, O = K.O, N = Math.round((O.HALF * 2) / O.CELL);
     const nav = window.__dbg.level.nav;
     // clusters of geometry cells (any kind but the rooms' walls), within 28 m
@@ -149,11 +152,11 @@ async function push(h, name, gait) {
       // (a brontosaur is a skinned figure the probe does not draw: its box is what she is tried against, bronto.js)
       lone.push({ kind: /^bronto:/.test(b.owner) ? 'låda brontosaurie' : 'låda ' + b.owner.slice(5), box: /^bronto:/.test(b.owner) ? [b.x, b.z, b.hw, b.hd, b.c, b.s] : null, cx: b.x, cz: b.z, hw: c * b.hw + s * b.hd, hd: s * b.hw + c * b.hd, n: 0, inside: !!(window.__dbg.level.interiorAt && window.__dbg.level.interiorAt(b.x, b.z)) });
     }
-    // from where: 1.6 m outside the box on four sides, where she may stand
-    for (const t of [...out, ...lone]) t.from = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [t.cx + dx * (t.hw + 1.6), t.cz + dz * (t.hd + 1.6)]).filter(([x, z]) => nav.ok(x, z, 1) && nav.los(x, z, t.cx, t.cz));
+    // from where: 1.6 m outside the box on four sides (the car: 2.4 m), where she may stand
+    for (const t of [...out, ...lone]) t.from = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [t.cx + dx * (t.hw + reach), t.cz + dz * (t.hd + reach)]).filter(([x, z]) => nav.ok(x, z, 1) && nav.los(x, z, t.cx, t.cz));
     return [...out.filter((t) => t.from.length).sort((a, b) => b.n - a.n).slice(0, 40), ...lone.filter((t) => t.from.length).slice(0, 24)];
-  });
-  const res = { gait, things: things.length, tries: 0, stuck: [], shake: [], by: {}, boxThrough: [] };
+  }, REACH);
+  const res = { gait, things: things.length, tries: 0, unfit: 0, stuck: [], shake: [], by: {}, boxThrough: [] };
   const kind = { cykel: 'bike', motorcykel: 'moto', bil: 'car' }[gait], bike = !!kind;
   if (bike && !(await h.g((kind) => { const G = window.__game; window.__kol.ride = () => (G.fordon ? G.fordon(kind) : kind === 'bike' && G.cykeln ? G.cykeln() : null); const b = window.__kol.ride(); return !!(b && b.ready && b.on); }, kind))) return null;
   await h.g(([g, bike]) => { const K = window.__kol; const b0 = bike ? K.ride() : null; if (bike && b0) K.bikeWas = { x: b0.pos.x, z: b0.pos.z, heading: b0.heading, slot: b0.slot }; K.tag = 'tryck ' + g; K.skipOwn = bike; if (bike) K.build(K.cx, K.cz); window.__game.quiet(true); }, [gait, bike]);
@@ -163,10 +166,19 @@ async function push(h, name, gait) {
     G.setInput(null);
     if (b && b.riding) b.dismount('key', true);
     G.teleport(x, z, hd);
-    if (bike) { b.park({ x, z, heading: hd * Math.PI / 180 }, true); b.mount(); }
+    if (bike) {
+      b.park({ x, z, heading: hd * Math.PI / 180 }, true);
+      // (a vehicle that keeps its corners on her side of the walls, the car, is not put where it does not stand free:
+      // the game never puts it so, and from there it either stood for good or went out through the wall)
+      if (b._fits) { b._things(true); if (!b._fits(window.__dbg.level.nav, x, z, hd * Math.PI / 180)) return false; }
+      b.mount();
+    }
     window.__kol.trace = [];
     G.setInput({ forward: true, sprint });
+    return true;
   }, [x, z, hd, bike, gait !== 'gå']);
+  // (the car away from the thing: it backs, as she would; it cannot be turned round on the spot)
+  const back = () => h.g(() => { window.__kol.trace = []; window.__game.setInput({ back: true }); });
   const where = () => h.g(() => { const s = window.__game.state().hero, t = window.__kol.trace || []; window.__kol.trace = null; return { x: s.x, z: s.z, t }; });
   for (const t of things) {
     if (bike && t.inside) continue;
@@ -175,8 +187,8 @@ async function push(h, name, gait) {
       const hd = Math.atan2(t.cx - x, -(t.cz - z)) * 180 / Math.PI;
       // straight at it, then 35 degrees off (she should slide along it)
       for (const off of [0, 35]) {
+        if (!(await go(x, z, hd + off))) { res.unfit++; continue; }
         res.tries++; row.tries++;
-        await go(x, z, hd + off);
         await play(h, 1.2, name);
         const p = await where();
         const moved = Math.hypot(p.x - x, p.z - z);
@@ -196,12 +208,12 @@ async function push(h, name, gait) {
         if (off && net > 0.5) row.slide++; else row.stop++;
         if (off) continue;
         // and away again: turned round, a second
-        await go(p.x, p.z, hd + 180);
-        await play(h, 1.0, name);
+        if (wide) await back(); else await go(p.x, p.z, hd + 180);
+        await play(h, wide ? 1.5 : 1.0, name);
         const p1 = await where();
         let best = Math.hypot(p1.x - p.x, p1.z - p.z);
         // not away the way she came (a wall behind her in a small room): any of seven other ways
-        for (const turn of best < STUCK_M ? [90, -90, 135, -135, 45, -45, 0] : []) {
+        for (const turn of best < STUCK_M && !wide ? [90, -90, 135, -135, 45, -45, 0] : []) {
           await go(p.x, p.z, hd + turn);
           await play(h, 1.0, name);
           const p2 = await where();
@@ -272,7 +284,7 @@ async function place(h, [name, x, z, hd, loop]) {
   all.places[name] = res;
   const thr = (r) => Object.entries(r.events).filter(([, a]) => a.through).map(([k, a]) => `${k} ${a.through}`).join(', ') || 'inga';
   const gs = Object.keys(res.push || {});
-  console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
+  console.log(`${name}: löst ${res.loose.length} saker (${res.loose.reduce((s, l) => s + l.m2, 0).toFixed(1)} m²), tom mark i fotavtryck ${res.empty.m2} m²${res.empty.m2 >= 1 ? ' [' + res.empty.at.join('; ') + ']' : ''}` + gs.map((g) => `; ${g} ${res.push[g].tries} försök mot ${res.push[g].things} saker${res.push[g].unfit ? ' (' + res.push[g].unfit + ' ställen där den inte ryms inte prövade)' : ''}: ${thr(res.pushReport[g])}; fast ${res.push[g].stuck.length}, darrar ${res.push[g].shake.length}`).join('') + `; gata ${res.street.seconds} s: ${thr(res.street)}`);
 }
 
 // A brontosaur walks on to its next tree with her standing in its way, 5 m ahead of it on its round:

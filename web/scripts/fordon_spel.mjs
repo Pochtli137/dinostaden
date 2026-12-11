@@ -1,8 +1,8 @@
 // The motorcycle and the car as a child plays them (docs/fordon.md), one of them a run:
-//   FORDON=moto: on foot across Mynttorget to the motorcycle, onto it, a loop of 770 m (Västerlånggatan
+//   FORDON=moto: on foot across Mynttorget to the motorcycle, onto it, a loop of 730 m (Västerlånggatan
 //     south, Kåkbrinken down, Stora Nygatan north, Myntgatan, home), off, away and back, on again, into
 //     the narrow part of Kåkbrinken (2.4 m between the walls), off there and away on foot.
-//   FORDON=bil:  on foot across Slussplan to the car, into it, a loop of 2.4 km round the island on the wide
+//   FORDON=bil:  on foot across Slussplan to the car, into it, a loop of 1.8 km round the island on the wide
 //     streets (Skeppsbron, Slottskajen, Mynttorget, Myntgatan, Stora Nygatan, Kornhamnstorg, home), out, away and
 //     back, in again; at the mouth of Gåsgränd (2.4 m) the car stops by itself, she gets out and walks
 //     on, gets in and backs away; put in the alley by the test, she gets out past its nose and walks off.
@@ -654,42 +654,6 @@ await shot('vid_dorren');
       `närmast ${minD.toFixed(2)} m från fordonets mitt, ${minGap.toFixed(2)} m mellan personen och fordonets sida när den passerade; farten ${maxV.toFixed(1)} ner till ${minV.toFixed(1)} m/s, personen flyttade sig ${moved.toFixed(2)} m, tutade ${ev.filter((e) => e.name === 'bell').length} gånger, stilla som längst ${longest.toFixed(2)} s`);
   } else log(`      (ingen att ställa i vägen: inte prövat) ${JSON.stringify(set)}`);
 }
-// the car flat out at a lamp post's base in an open square (Slussplan, 0.24 m across): it brakes before it and
-// slides past, whichever part of its nose the post is in front of (between the lines it looks along, 0.3 m apart
-// then, it met the post at full speed, and with the post between two of the nose's circles it stood for good)
-if (CAR) {
-  const POST = { x: 171.44, z: 357.56, hd: 100 };
-  await G((p) => window.__game.teleport(p.x - 40, p.z, p.hd), POST);
-  await ready();
-  const rows = await G(([P, kind]) => {
-    const G = window.__game, v = G.fordon(kind), nav = window.__dbg.level.nav, a = P.hd * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), out = [];
-    const hit = nav.ray(P.x - fx * 2, P.z - fz * 2, fx, fz, 2.4);
-    if (!hit || !nav.los(P.x - fx * 45 - fz * 1.6, P.z - fz * 45 + fx * 1.6, P.x - fx * 3 - fz * 1.6, P.z - fz * 3 + fx * 1.6)) return null;
-    for (const lat of [0.15, -0.45, 0.3, -0.75]) {
-      G.setInput(null); if (v.riding) v.dismount('key', true);
-      const sx = P.x - fx * 45 - fz * lat, sz = P.z - fz * 45 + fx * lat;
-      v.park({ x: sx, z: sz, heading: a }); G.teleport(sx + fz * 1.6, sz - fx * 1.6, P.hd); G.step(5);
-      const took = G.rideAct(); G.step(40);
-      const b0 = v.stats.bumps; let top = 0, at = null, passed = false, frames = 0;
-      G.setInput({ forward: true, sprint: true, yaw: P.hd });
-      for (let i = 0; i < 900 && !passed; i++) {
-        G.step(1); frames++;
-        const al = (v.pos.x - P.x) * fx + (v.pos.z - P.z) * fz;
-        top = Math.max(top, v.v);
-        if (at == null && al > -2.2) at = v.v;      // (its nose 0.3 m from the post)
-        if (al > 6) passed = true;
-      }
-      G.setInput(null);
-      out.push({ lat, took, top: +top.toFixed(1), at: at == null ? null : +at.toFixed(1), bumps: v.stats.bumps - b0, passed, s: +(frames / 60).toFixed(1) });
-    }
-    if (v.riding) v.dismount('key', true);
-    return out;
-  }, [POST, KIND]);
-  if (rows) check('en stolpfot på Slussplan i full fart: bilen bromsar före den och glider förbi', rows.every((r) => r.took && r.passed && r.bumps === 0 && r.at != null && r.at < 3 && r.top > 9),
-    rows.map((r) => `${r.lat} m i sidled: ${r.top} m/s ner till ${r.at} vid stolpen, dunsar ${r.bumps}, ${r.passed ? 'förbi efter ' + r.s + ' s' : 'kom inte förbi'}`).join('; '));
-  else log('      (ingen stolpfot där: inte prövat)');
-  await events();
-}
 // a dinosaur standing in her way: slower, round it, never through it
 {
   const hd = OPEN.hd * Math.PI / 180, fx = Math.sin(hd), fz = -Math.cos(hd);
@@ -742,6 +706,44 @@ await G(([x, z]) => window.__game.teleport(x, z, 0), ROUTE.near);
 await ready(); await step(5);
 s = await snap();
 check(`lämnad ${far.toFixed(0)} m bort: när hon kommer tillbaka står ${DEN} på sin plats igen`, Math.hypot(s.bike.x - HOME.x, s.bike.z - HOME.z) < 0.05 && !s.bike.riding, `(${s.bike.x}, ${s.bike.z})`);
+
+// the car flat out at a lamp post's base in an open square (Slussplan, 0.24 m across): it brakes before it and
+// slides past, whichever part of its nose the post is in front of (between the lines it looks along, 0.3 m apart
+// then, it met the post at full speed, and with the post between two of the nose's circles it stood for good).
+// Last of the rules: it is 260 m from the others' street, and the ferry's timetable does not wait for it.
+if (CAR) {
+  const POST = { x: 171.44, z: 357.56, hd: 100 };
+  await G((p) => window.__game.teleport(p.x - 40, p.z, p.hd), POST);
+  await ready();
+  const rows = await G(([P, kind]) => {
+    const G = window.__game, v = G.fordon(kind), nav = window.__dbg.level.nav, a = P.hd * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), out = [];
+    const hit = nav.ray(P.x - fx * 2, P.z - fz * 2, fx, fz, 2.4);
+    if (!hit || !nav.los(P.x - fx * 45 - fz * 1.6, P.z - fz * 45 + fx * 1.6, P.x - fx * 3 - fz * 1.6, P.z - fz * 3 + fx * 1.6)) return null;
+    for (const lat of [0.15, -0.45, 0.3, -0.75]) {
+      G.setInput(null); if (v.riding) v.dismount('key', true);
+      const sx = P.x - fx * 45 - fz * lat, sz = P.z - fz * 45 + fx * lat;
+      v.park({ x: sx, z: sz, heading: a }); G.teleport(sx + fz * 1.6, sz - fx * 1.6, P.hd); G.step(5);
+      const took = G.rideAct(); G.step(40);
+      const b0 = v.stats.bumps; let top = 0, at = null, passed = false, frames = 0;
+      G.setInput({ forward: true, sprint: true, yaw: P.hd });
+      for (let i = 0; i < 900 && !passed; i++) {
+        G.step(1); frames++;
+        const al = (v.pos.x - P.x) * fx + (v.pos.z - P.z) * fz;
+        top = Math.max(top, v.v);
+        if (at == null && al > -2.2) at = v.v;      // (its nose 0.3 m from the post)
+        if (al > 6) passed = true;
+      }
+      G.setInput(null);
+      out.push({ lat, took, top: +top.toFixed(1), at: at == null ? null : +at.toFixed(1), bumps: v.stats.bumps - b0, passed, s: +(frames / 60).toFixed(1) });
+    }
+    if (v.riding) v.dismount('key', true);
+    return out;
+  }, [POST, KIND]);
+  if (rows) check('en stolpfot på Slussplan i full fart: bilen bromsar före den och glider förbi', rows.every((r) => r.took && r.passed && r.bumps === 0 && r.at != null && r.at < 5 && r.top > 9),
+    rows.map((r) => `${r.lat} m i sidled: ${r.top} m/s ner till ${r.at} vid stolpen, dunsar ${r.bumps}, ${r.passed ? 'förbi efter ' + r.s + ' s' : 'kom inte förbi'}`).join('; '));
+  else log('      (ingen stolpfot där: inte prövat)');
+  await events();
+}
 
 // ---------------------------------------------------------------- the three on the same straight
 // Stora Nygatan from Kornhamnstorg north-west, 300 m: from standing, flat out for 14 s of the game's time

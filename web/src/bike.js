@@ -415,7 +415,7 @@ export class Bike {
     this._sync = true;                // the camera's body comes over to the bicycle's heading
     this._hp = h.lastDamage;
     this._lastOut = { x: this.pos.x, z: this.pos.z, heading: this.heading };
-    this._backT = 0;
+    this._backT = 0; this._unarm = false;
     const A = this.env.area();
     if (A.hide && A.hide.crouch) A.hide.setCrouch(false);
     h.pos.x = this.pos.x; h.pos.z = this.pos.z;
@@ -448,6 +448,8 @@ export class Bike {
       if (h.unscript) h.unscript();
       // the pose lets go over a moment (update), or at once
       if (snap) { this.k = 0; this.rig.restore(); h._place(); }
+      // (the blaster stays away until her hands have let go: unscript() put it back in her hand at once, on the bars)
+      else if (h.armed) { h.armed(false); this._unarm = true; }
     }
     this._stopLoops();
     this.stats.dismounts++;
@@ -961,6 +963,7 @@ export class Bike {
         this._from = null;
         if (this.k > 0) this._pose(h, smooth(this.k), ctx.t);
       }
+      if (this._unarm && h && this.k < 0.35) { this._unarm = false; if (!(this.env.other && this.env.other(this))) h.armed(true); }
       this._sounds(dt, false);
     }
     this._showPrompt(ctx);

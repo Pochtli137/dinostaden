@@ -117,6 +117,6 @@ Delen `t-1_-2` gick från 52 795 till 99 913 trianglar. Synligheten (`pvs/`, 18 
 - Gömställena bakom bänkar och altare är inte prövade i spel.
 - Kameran är sedd i stillbilder från tretton lägen, inte i rörelse genom hela rummet; nära pelare och kungastolarnas draperi kan den skymmas (före rättningsvarvet blev en bildvinkel vid predikstolen helt blå av draperiet; den är inte omprövad i rörelse).
 - Bildtiden är inte ommätt efter rättningsvarvet och portalen; den äldre mätningen gjordes på störd maskin.
-- Portalen sticker 0,45 m ut i Trångsund utan eget fotavtryck i navet; ingen har prövat att gå längs väggen där.
+- Portalen har fotavtryck sedan 2026-12-11 (rummets `solids`); den som går tätt längs väggen stannar mot pilastern och får gå runt den.
 - Fyndet vid sidan om: i `city.js` `_prepareMesh` träffar villkoret för `int_props` aldrig för de vanliga rummens möbler (det läser primitivens eget namn), så de ritas belysta. Inte ändrat här.
 - Inte deployat.

@@ -81,7 +81,7 @@ kontroller båda vägarna, inga sidfel. Minispelens botar på testsidan (`tests/
 | Vakten ur högvakten | på bron (958, 141) | minispelet `takt` (marsch): i takt med vakten över bron, hennes skor bredvid vaktens, sett uppifrån |
 | Folke | bänken | flaggan vajar igen; han säger själv att hur matroserna kom in berättas på olika sätt |
 
-Flaggan i världen följer berättelsen (`A.kastell.setFlag`): nere när berättelsen börjar, uppe efter hissningen, nere igen ("halades samma dag"), uppe efter marschen. Avbryts äventyret (området lämnas, ny runda) sätts flaggan upp och skeppet och synfältet tas bort (`cleanup` i uppdragets fil, en ny krok i `sido/index.js`).
+Flaggan i världen följer berättelsen (`A.kastell.setFlag`): nere när berättelsen börjar, uppe efter hissningen, nere igen ("halades samma dag"), uppe efter marschen. Avbryts äventyret (området lämnas, ny runda) sätts flaggan upp och skeppet och synfältet tas bort (`cleanup` i uppdragets fil, en ny krok i `sido/index.js`). Lämnar hon hissningen (Escape eller krysset) står äventyret kvar vid porten: stången är tom igen, målraden säger "Kom tillbaka till Kastellets port och hissa flaggan", och hissningen börjar om när hon gått 4 m bort och står inom 3 m från porten (`FLAGGKUPPEN.IGEN`, `comeBack` i `missions.js`; 2026-12-11, förut släpptes hela äventyret).
 
 **Det som går att ändra** står överst i `flaggkuppen.js` i `FLAGGKUPPEN`: var alla står, vaktmästarens runda, hur långt och brett han ser, hur fort han går, vart hon skickas tillbaka, hissningens och marschens antal slag och takt. Replikerna längre ner.
 

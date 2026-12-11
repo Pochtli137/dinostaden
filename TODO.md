@@ -1,5 +1,13 @@
 # TODO
 
+## Läge 2026-12-11 natt (gren `gardsfel`: gårdens genomspelning 7 av 7 igen, Flaggkuppen behåller äventyret; inte ihopslagen)
+
+**Gjort:** (1) `gard_spel.mjs` med alla sju gav 2 av 7 sedan kollisionerna 2026-12-05. Felet var botens väg, inte spelet: sakerna vid köksdörrens poster (`things.json`) gör att ingen ruta i dörröppningens krök har alla fyra grannar, botens fält med en rutas marginal bröts, den fick ingen väg och gick rakt mot målet in i en vägg. Boten räknar nu en väg över alla hennes rutor när ingen med marginal finns (`docs/gard.md`). Spelet är inte ändrat. (2) Flaggkuppen: den som lämnade hissningen förlorade hela äventyret. Nu står äventyret kvar i hissningens steg, stången är tom, målraden säger "Kom tillbaka till Kastellets port och hissa flaggan", och spelet börjar om när hon gått 4 m bort och står inom 3 m från porten (`comeBack` i `missions.js`, `FLAGGKUPPEN.IGEN`; `docs/minispel.md`).
+**Domare (mot fryst kod, `domare.sh`; före = `main` `0205d38`):** `gard_spel.mjs` tangenter 2 av 7 till 7 av 7, fingrar 2 av 7 till 7 av 7; `minispel_lamna.mjs` `DEL=kastell` med den nya kontrollen 43 av 45 till 45 av 45 (hela domaren på `main` 383 av 383); skyddsnätet 6 av 6; `kastell_spel.mjs` 44 av 44 två gånger.
+**Oväntat:** `kastell_spel.mjs` på `main` gav 33 av 41 i första körningen (samtalet med Folke i Flaggkuppens steg 3 började aldrig, fyra försök, sedan föll Larmet på det) och 44 av 44 i den andra, samma kod. Orsaken är inte utredd; den första gick samtidigt som flera andra domare startade (last 9 till 14).
+**Overifierat:** ingen iPad, inget barn; att gå ifrån porten och komma tillbaka är inte prövat med en människa. Fiskaffären och Järnpojken släpper fortfarande hela uppdraget när minispelet lämnas (ett `reach`-steg före spelet). `minispel_lamna.mjs` med finger (`PEK=1`) och hela domaren är inte körda på grenen.
+**Nästa steg:** slå ihop `gardsfel` i `main`; utred Folke-felet i `kastell_spel.mjs` om det kommer igen.
+
 ## Läge 2026-12-11 (deploy 9: brontosaurierna, flygödlan, motorcykeln och bilen är live)
 
 **Deploy 9** (`dcb81cb`) på https://dinostaden.vercel.app. Mot produktionen: smoke utan fel, motorcykeln 35 av 35 (tangenter), bilen 38 av 38 (fingrar), `farja_dack.mjs` 17 av 17, de nya ljuden hämtas (200). Deployens egen kontroll stoppade första försöket: 16 ljud saknade färsk m4a, omkodade med `tools/audio/sfx/to_m4a.py`.

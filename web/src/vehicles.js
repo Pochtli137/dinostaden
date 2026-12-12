@@ -344,6 +344,7 @@ export class Garage {
   get cur() { for (const v of this.list) if (v.riding) return v; return null; }
   get riding() { return !!this.cur; }
   cam() { const v = this.cur; return (v && v.C.CAM) || null; }
+  shell() { const v = this.cur; return v && v.shell ? v.shell() : null; }      // (what a dinosaur does not walk into: bike.js)
   // where the island should be streamed toward while she rides something fast: STREAM_LEAD seconds ahead of her (or null)
   lead() {
     const v = this.cur;

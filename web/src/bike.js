@@ -332,6 +332,16 @@ export class Bike {
       },
     };
   }
+  // The circles a dinosaur does not walk into while she rides (a car: G.PUSH; dinos.js _move), or null. The car is
+  // her body then, as her own circle is on foot: an animal that ran at her came into the car, and the car's own way
+  // out of it (ride) moved the car, 3 m sideways in a second and against a wall, where the animal held it and bit.
+  shell() {
+    if (!this.riding || !this.G.PUSH) return null;
+    const fx = Math.sin(this.heading), fz = -Math.cos(this.heading);
+    if (!this._shell) this._shell = this.G.PUSH.map(([f, r]) => ({ f, r, x: 0, z: 0 }));
+    for (const c of this._shell) { c.x = this.pos.x + fx * c.f; c.z = this.pos.z + fz * c.f; }
+    return this._shell;
+  }
   // what she walks round on foot: the shop's bicycles and her own where it stands
   bodies() {
     if (!this.on) return [];
@@ -629,11 +639,18 @@ export class Bike {
       } else for (const [f, r] of this.G.PUSH) {
         const q = d.bodyPush(d.pos.x, d.pos.z, p.x + fx * f, p.z + fz * f, r);
         if (!q) continue;
+        // (an animal, d.type and d.radius, beside the car does not hold it back: only the circle that leads, the nose's
+        // going forward and the tail's backing, is pushed against the way the car goes; the others are its flat sides,
+        // pushed sideways only. A raptor that ran along the car's side, touching the middle and the tail circles, took
+        // what the car had gained each frame, and it crept at 0.5 m/s with the gas in until the animal tired)
+        const animal = !!(d.type && d.radius), al = q.x * fx + q.z * fz, against = al * Math.sign(v || 1) < 0;
+        const lead = f === (v < 0 ? this.G.PUSH[this.G.PUSH.length - 1][0] : this.G.PUSH[0][0]);
+        if (animal && against && !lead) { p.x += q.x - fx * al; p.z += q.z - fz * al; continue; }
         p.x += q.x; p.z += q.z;
-        // an animal square in front of a wide vehicle would hold it for good (d.type and d.radius: a
-        // dinosaur; the people step aside by themselves): with the gas in, the
+        // an animal square in front of a wide vehicle would hold it for good (the people step aside by
+        // themselves): with the gas in, the
         // vehicle slides sideways past it, away from the animal's side (to the right when dead centre)
-        if (fwd && this.C.SIDESTEP && d.type && d.radius && (q.x * fx + q.z * fz) * Math.sign(v || 1) < 0) {
+        if (fwd && this.C.SIDESTEP && animal && against) {
           const lat = (d.pos.x - p.x) * -fz + (d.pos.z - p.z) * fx, k = (lat > 0.05 ? -1 : 1) * this.C.SIDESTEP * dt;
           p.x += -fz * k; p.z += fx * k;
         }
@@ -793,7 +810,10 @@ export class Bike {
       if (d.dead || !d.kind || !d.pos) continue;
       const dx = d.pos.x - this.pos.x, dz = d.pos.z - this.pos.z, r = d.radius || 0.6;
       const ahead = dx * fx + dz * fz;
-      if (ahead < 0.2 || ahead > far + r || Math.abs(dx * rx + dz * rz) > C.PEOPLE_W + r) continue;
+      const lat = Math.abs(dx * rx + dz * rz);
+      if (ahead < 0.2 || ahead > far + r || lat > C.PEOPLE_W + r) continue;
+      // (beside the car's bonnet it is not ahead of it: an animal that ran along its side kept it at DINO_SLOW, slower than the animal runs)
+      if (this.G.NOSE && ahead < this.G.NOSE + r && lat > this.G.THING_HW + r * 0.5) continue;
       const c = Math.sqrt(C.DINO_SLOW * C.DINO_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - C.PEOPLE_GAP - r));
       if (cap == null || c < cap) cap = c;
     }

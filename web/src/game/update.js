@@ -227,7 +227,7 @@ export function update(dt) {
   const story = G.phase === 'story';
   if (G.phase !== 'won' && !story) {
     updateFields();
-    const ctx = { nav: A.level.nav, hero: W.hero, sound: W.sound, t: G.t, fields: G.fields, dinos: W.dinos, hide: A.hide, people: A.crowd ? A.crowd.bodies() : null, log, damageHero, shake: (s) => { G.shake = Math.max(G.shake, s); } };
+    const ctx = { nav: A.level.nav, hero: W.hero, sound: W.sound, t: G.t, fields: G.fields, dinos: W.dinos, hide: A.hide, people: A.crowd ? A.crowd.bodies() : null, ride: riding && bike.shell ? bike.shell() : null, log, damageHero, shake: (s) => { G.shake = Math.max(G.shake, s); } };
     for (const d of W.dinos) {
       d.update(dt, ctx);
     }

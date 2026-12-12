@@ -16,6 +16,7 @@
 //   SLOT_LIGHT=1 scripts/slot.sh node scripts/kollision.mjs      (from web/)
 //   URL=http://127.0.0.1:5195  SEK=40  TAG=fore  PLATS=stortorget,gard  BILDER=10  TRYCK=0  O=gamla,skepps
 //   PLATS=trangsund: a place that is only tried when named (NAMED below)
+//   FORSOK=1 (a line per try: from where, where the push ended, how far she got away)
 //   GANG=spring,gå,cykel (also motorcykel and bil, not in the default so the sums compare with older runs)  INNE=0 (no shut-in check)  MOT=<tag> (goals that tag could not reach either are not counted)
 // Out: the table (passes per minute per sort, the worst first), blender/cache/kollision/<TAG>.json
 // and pictures of the first cases of each sort, <TAG>_<nn>_<sort>.png. Exit 1 when she got
@@ -187,7 +188,7 @@ async function push(h, name, gait) {
     return true;
   }, [x, z, hd, bike, gait !== 'gå']);
   // (the car away from the thing: it backs, as she would; it cannot be turned round on the spot)
-  const back = () => h.g(() => { window.__kol.trace = []; window.__game.setInput({ back: true }); });
+  const back = (turn) => h.g((turn) => { window.__kol.trace = []; window.__game.setInput({ back: true, left: turn === 'left', right: turn === 'right' }); }, turn);
   // (an animal or someone at the car, within a car's length of its middle: what it does then is not the thing's doing.
   // The animals come at her while the places are tried, and one that shoves the car against a thing makes it shake
   // and stands in its way when it backs)
@@ -228,10 +229,14 @@ async function push(h, name, gait) {
         await play(h, wide ? 1.5 : 1.0, name);
         const p1 = await where();
         let best = Math.hypot(p1.x - p.x, p1.z - p.z);
+        if (process.env.FORSOK === '1') console.log(`   försök ${name} ${gait} ${t.kind}: från ${x.toFixed(2)}, ${z.toFixed(2)}, ${Math.round(hd)}; efter trycket ${p.x.toFixed(2)}, ${p.z.toFixed(2)}; därifrån ${best.toFixed(2)} m`);
         // not away the way she came (a wall behind her in a small room): any of seven other ways
-        for (const turn of best < STUCK_M && !wide ? [90, -90, 135, -135, 45, -45, 0] : []) {
-          await go(p.x, p.z, hd + turn);
-          await play(h, 1.0, name);
+        // (the car, which is not turned round on the spot: backing with the wheel turned, either way, from where it stands,
+        // as she would. Straight back alone called it stuck across Västerlånggatan, where it does not back straight toward
+        // the wall's nook 1.5 m behind it (the car's rule for alleys) and backs out in an arc; scripts/bil_fast_prov.mjs)
+        for (const turn of best < STUCK_M ? (wide ? ['left', 'right'] : [90, -90, 135, -135, 45, -45, 0]) : []) {
+          if (wide) await back(turn); else await go(p.x, p.z, hd + turn);
+          await play(h, wide ? 1.5 : 1.0, name);
           const p2 = await where();
           best = Math.max(best, Math.hypot(p2.x - p.x, p2.z - p.z));
           if (best >= STUCK_M) break;
@@ -241,7 +246,7 @@ async function push(h, name, gait) {
           // (and a car that backed all the way to where it was put, less than STUCK_M from the thing with a wall behind it there, is not stuck)
           if (wide && Math.hypot(p1.x - x, p1.z - z) < 0.15) res.home++;
           else if (by) res.behind.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2), by });
-          else { row.stuck++; res.stuck.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2) }); }
+          else { row.stuck++; res.stuck.push({ kind: t.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), moved: +best.toFixed(2), from: [+x.toFixed(2), +z.toFixed(2), Math.round(hd)] }); }
         }
       }
     }
@@ -583,7 +588,7 @@ if (TRYCK) {
   console.log('\n== Hon kommer rakt på sakerna och 35 grader snett (' + GANG.join(', ') + ') ==\n' + sondTable(sum.push));
   console.log('\nSlag | gång | försök | går igenom | stannar | glider längs | fastnar | darrar');
   for (const [kind, by] of Object.entries(kinds).sort((a, b) => a[0].localeCompare(b[0]))) for (const [g, t] of Object.entries(by)) console.log(`${kind} | ${g} | ${t.tries} | ${t.through} | ${t.stop} | ${t.slide} | ${t.stuck} | ${t.shake}`);
-  const flat = (key) => Object.entries(all.places).flatMap(([n, p]) => Object.entries(p.push || {}).flatMap(([g, r]) => r[key].map((s) => `${n} ${g} ${s.kind} ${s.x}, ${s.z}` + (s.moved !== undefined ? ` (${s.moved} m)` : ` (väg ${s.way} m, kom ${s.net} m, från ${(s.from || []).join(', ')})`))));
+  const flat = (key) => Object.entries(all.places).flatMap(([n, p]) => Object.entries(p.push || {}).flatMap(([g, r]) => r[key].map((s) => `${n} ${g} ${s.kind} ${s.x}, ${s.z}` + (s.moved !== undefined ? ` (${s.moved} m${s.from ? ', från ' + s.from.join(', ') : ''})` : ` (väg ${s.way} m, kom ${s.net} m, från ${(s.from || []).join(', ')})`))));
   const stuck = flat('stuck'), shake = flat('shake');
   all.stuck = stuck.length; all.shake = shake.length;
   console.log(`fast efter trycket: ${stuck.length}` + (stuck.length ? '\n   ' + stuck.slice(0, 20).join('\n   ') : ''));

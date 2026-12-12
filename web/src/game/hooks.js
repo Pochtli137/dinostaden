@@ -314,7 +314,7 @@ window.__game = {
   occlusion(on) {
     if (on !== undefined) occlusion.on = !!on;
     const p = pvs.stats;
-    return { on: occlusion.on, ...occlusion.stats, pvs: p.active, pvsWhy: p.why, pvsCell: p.cell, pvsBytes: p.bytes, pvsFiles: p.files, tilesHidden: p.active ? p.tilesHidden : occlusion.stats.hidden, meshesHidden: p.active ? p.meshesHidden : 0, backdropHidden: p.active ? p.backdropHidden : 0, drawn: G.sceneDrawn, calls: G.sceneCalls };
+    return { on: occlusion.on, ...occlusion.stats, pvs: p.active, pvsWhy: p.why, pvsCell: p.cell, pvsBytes: p.bytes, pvsFiles: p.files, tilesHidden: p.active ? p.tilesHidden : occlusion.stats.hidden, tilesOut: p.active ? p.tilesOut : 0, meshesHidden: p.active ? p.meshesHidden : 0, backdropHidden: p.active ? p.backdropHidden : 0, drawn: G.sceneDrawn, calls: G.sceneCalls };
   },
   // the GPU time per frame (render.js GPU): on, off, and the samples so far (reset empties them)
   gpu(on, reset = false) {

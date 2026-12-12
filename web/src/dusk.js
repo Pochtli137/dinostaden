@@ -278,7 +278,14 @@ export class Dusk {
   _applyLightmaps(k) {
     const L = this.level;
     if (!L) return;
-    const list = L.lightmapped || [];
+    // By day (k 0) after a pass by day there is nothing to do: every factor is 1, so the pass writes
+    // nothing and only notes each material's value as its base, which the first pass of an evening
+    // does as well (a value the game wrote meanwhile differs from the one noted and is taken as the
+    // base then). The walk over the island's lightmapped materials every frame was 6 % of a frame at
+    // Stortorget throttled 4x (2026-12-12). In the evening and at night it runs every frame as before.
+    if (k === 0 && this._lmK === 0 && this._lmL === L) return;
+    this._lmK = k; this._lmL = L;
+    const list = L.lightmapped || [];   // (on the island a getter that gathers the tiles' materials anew)
     // The street's stone is baked in full sun and burns out under AgX: four
     // times less light hardly showed in the frames, so the ground goes
     // further down than the walls (measured in docs/uppdrag-bygge.md).

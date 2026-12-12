@@ -1,20 +1,22 @@
 # TODO
 
-## Läge 2026-12-12 kväll (grenen `bilrest`: bilen och en levande dinosaurie, tre "fast" i kollisionsdomaren; inte ihopslagen, inte deployad)
+## Läge 2026-12-12 kväll (grenen `bilrest`: bilen och en levande dinosaurie, tre "fast" i kollisionsdomaren; ihopslagen, inte deployad)
 
 **Gjort på `bilrest` (från main `093d70d`, kod i `3d39237`):** kontrollen "en dinosaurie i vägen" föll för att spelet låste bilen, inte för att domaren krävde för mycket. En raptor som sprang mot henne gick in i bilen, bilen sköts 3 m i sidled mot en vägg och stod där i sju sekunder medan djuret bet; och ett djur bredvid bilen tog farten av den. Nu går djuret inte in i bilen hon sitter i (`dinos.js` `_move`, `bike.js` `shell()`), och ett djur vid bilens sida håller den inte tillbaka (`bike.js` `ride` och `_people`). Tabell med belägg i `docs/fordon.md`, Rättat 2026-12-12.
 **Eget prov (`web/scripts/bil_dino_prov.mjs`, 30 försök):** före 24 av 30 (förbi efter 12,3 s i median, först när djuret gett upp), efter 30 av 30 (5,2 s i median, värst 7,2 s).
 **De tre "fast" utan djur intill:** Västerlånggatan och Trotzig är domarens uppställning: bilen står fritt tvärs över en smal gata, backar inte rakt (regeln för gränder) men kommer ut med vriden ratt (2,35 till 2,70 m på 2 s). Kollisionsdomaren backar nu bilen med ratten åt vart håll innan den räknas som fast. Slussplan (räcket vid kajkanten) gick inte att återskapa: samma försök backar 2,35 m tre gånger av tre.
 **Domare mot fryst kod (träd `357a8e52a15f`):** bilen med tangenter 39 av 39 fem gånger av fem, med fingrar 39 av 39 två av två; motorcykeln 35 av 35; cykeln 31 av 31; skyddsnätet 6 av 6; kollisionsdomaren ensam på de tre platserna med motorcykeln och bilen: hjälten genom saker 0, fast 0, darrar 0.
 **Overifierat:** hur bilen kom 0,75 m bortom räcket på Slussplan i den gamla körningen; T. rex i bilens väg, två djur på en gång, ett djur mellan bilen och en vägg; raptorn biter fortfarande en gång i varje möte (hon sitter kvar); tvärs över en gata vid bilens gräns ger W och S var för sig ingenting (A eller D med S tar den ut), inte prövat med ett barn; folk bredvid bilen har kvar den sidofriktion djuren hade; kontrollens rad `live.frozen = true` gör ingenting (raptorn är levande, kontrollen är inte ändrad); hela kollisionsdomaren ensam med standardgångarterna är inte körd på grenen; sett uppifrån och i spelets kamera i iPad-storlek, inte på en iPad.
-**Nästa steg:** slå ihop `bilrest` efter hela kedjan.
+**På det ihopslagna i main (`bilrest` ensam):** skyddsnätet 6 av 6, bilen med tangenter 39 av 39, väktaren 25 av 25, Kastellholmen utan sidfel.
+**Nästa steg:** Slussplan-fallet om det kommer tillbaka; "hjälten genom hus 2" till fots vid Munkbroleden (-200, 184,7) är inte utrett.
 
-## Läge 2026-12-12 kväll (grenen `fart2`: bildtiden i Gamla stan strypt fyra gånger; inte ihopslagen, inte deployad)
+## Läge 2026-12-12 kväll (grenen `fart2`: bildtiden i Gamla stan strypt fyra gånger; ihopslagen, inte deployad)
 
 **Gjort på `fart2` (från main `093d70d`):** CPU p50 strypt fyra gånger från 26,4 till 15,7 ms vid Stortorget, 27,8 till 17,4 vid Västerlånggatan, 27,8 till 13,1 vid Järntorget, 19,8 till 13,4 vid Skeppsbron (sista körningen av var sida; alla körningar och orsakerna i `docs/kod.md` "Farten efter dubbelt folk"). Sju åtgärder, en commit var: folket behåller målet det bad om ett fält för, Mogges kulisser ritas inte längre från Stortorget, backarnas svep och scenens matriser går förbi det som står still eller är dolt, den förberäknade synligheten räknar utelämnade anrop först när vattnet frågar och lämnar en del utanför vyn ute som en, skymningens genomgång vilar om dagen. Folkets antal, farterna och ritavstånden är orörda.
 **Domare (mot fryst kod, `332e5ed`):** bildtiden två körningar (talen ovan är den sista), skyddsnätet 6 av 6, `vaktare_spel.mjs` 25 av 25, `FORDON=bil fordon_spel.mjs` 39 av 39, `kastell_spel.mjs` 44 av 44, inga sidfel.
 **Overifierat:** ingen iPad och ingen Safari är mätt, bara headless Chrome på M3 Max med CPU:n strypt; skymning och natt är inte sedda i bild efter ändringen i `dusk.js` (resonerad: genomgången går som förut så fort k inte är 0); folket går oftare dit det först tänkte, inte granskat i rörelse; de tre sista åtgärderna har en domarkörning var.
-**Nästa steg:** slå ihop `fart2` efter hela kedjan; mät på en riktig iPad; sedan uppdragsmarkörerna (48 anrop per bildruta överallt, kräver att `PLAN_CALLS` vägs om) och färre objekt per stadsdel.
+**På det ihopslagna i main (`bilrest` och `fart2`, `11591bd`):** bildtiden ensam, strypt fyra gånger, CPU p50 / p95: Stortorget 15,9 / 22,4, Västerlånggatan 18,5 / 28,9, Järntorget 13,7 / 24,7, Skeppsbron 12,6 / 24,1 ms, inga sidfel; skyddsnätet 6 av 6, bilen 39 av 39, väktaren 25 av 25, Kastellholmen 44 av 44. Skeppsbron i dag och kväll sedd sida vid sida mot `093d70d` (`vatten_bilder.mjs`): lika, skillnaden är vattnets krusning. Skymning inne på gatorna är inte sedd.
+**Nästa steg:** mät på en riktig iPad; sedan uppdragsmarkörerna (48 anrop per bildruta överallt, kräver att `PLAN_CALLS` vägs om) och färre objekt per stadsdel.
 
 ## Läge 2026-12-11 eftermiddag (grenen `bilfolk`: bilen och folk som går emot den, ihopslagen, inte deployad)
 

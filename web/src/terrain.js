@@ -157,6 +157,21 @@ export function sweep(o) {
   for (let i = 0; i < c.length; i++) sweep(c[i]);
 }
 
+// The same each frame (game/render.js), past what is not shown: a hidden thing's materials are not
+// drawn, and the frame it is shown this walk comes before the draw. The whole walk above is kept for
+// the warm-ups, which compile hidden things too. (The crowd's people out of sight, the quests' sets
+// far off and the hero not chosen were 2 400 of the 5 000 objects walked at Stortorget, 2026-12-12.)
+export function sweepShown(o) {
+  if (!data || !o.visible || o.userData.terrSkip) return;
+  const m = o.material;
+  if (m) {
+    if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
+    if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
+  }
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) sweepShown(c[i]);
+}
+
 // ------------------------------------------------------------ the CPU side
 // Back to flat, the kerbs too: before another area's height model, and for an
 // area without one (city.js CityLevel.dispose and load).

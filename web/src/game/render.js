@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { lift, sweep, unlift } from '../terrain.js';
+import { lift, sweep, sweepShown, unlift } from '../terrain.js';
 import { Post, skyEnv } from '../look.js';
 import { getWater } from '../water.js';
 import { TileOcclusion } from '../occlusion.js';
@@ -145,7 +145,7 @@ function renderFrame() {
   waterUpdate();
   // the hills (terrain.js): new materials onto them, the camera and the
   // lights lifted by the ground under her for the draw only
-  sweep(scene);
+  sweepShown(scene);
   // lift() makes the scene's matrices; the draws (the mirror image and the
   // scene) then leave them as they are instead of walking the scene again
   // each (two or three walks a frame, 6 % of the frame in the profile)

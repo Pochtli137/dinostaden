@@ -494,8 +494,11 @@ export class Water {
     // draw calls (main.js) stand in for the mirror image's, which were as many
     // (Skeppsholmen 520 against 366, the quays of Gamla stan 80 to 250); over
     // PLAN_CALLS the sky and the shore march carry it alone
-    const light = !this.sceneCalls || this.sceneCalls <= WATER.PLAN_CALLS;
-    if (!fade(this.seen && camSd >= -WATER.REFL_NEAR && light)) { this.stats.skipped++; return; }
+    // (calls() counts what the baked visibility left out, pvs.js skipped(): asked only where the answer decides)
+    const near = this.seen && camSd >= -WATER.REFL_NEAR;
+    const calls = near ? (this.calls ? this.calls() : this.sceneCalls) : 0;
+    const light = !calls || calls <= WATER.PLAN_CALLS;
+    if (!fade(near && light)) { this.stats.skipped++; return; }
     // every REFL_EVERY-th frame: in between the last image stays, read through
     // its own matrix, so it still lies right on the world (the parallax lags a frame)
     this._n = (this._n || 0) + 1;

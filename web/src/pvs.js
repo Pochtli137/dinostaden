@@ -101,6 +101,29 @@ function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i 
 
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sphere = new THREE.Sphere(), _v = new THREE.Vector3();
 
+// A shown tile's box for the view test in hide(): round the very spheres three tests its meshes by
+// (the geometry's sphere, lifted onto the hills by city.js when the mesh was revealed), so a box out
+// of view means every mesh of it would have failed three's own test. null where that does not hold:
+// something in the tile is drawn without the test or is no plain mesh.
+const _boxes = new WeakMap(), _bb = new THREE.Box3();
+function viewBox(root) {
+  let b = _boxes.get(root);
+  if (b !== undefined) return b;
+  b = new THREE.Box3();
+  let plain = true;
+  root.traverse((o) => {
+    if (!plain || o.name === 'gamla_stan_far') return;
+    if (o.isLight || o.isPoints || o.isLine || o.isSprite || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh) { plain = false; return; }
+    if (!o.isMesh) return;
+    if (!o.frustumCulled || !o.geometry) { plain = false; return; }
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    b.union(_sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld).getBoundingBox(_bb));
+  });
+  if (!plain || b.isEmpty()) b = null;
+  _boxes.set(root, b);
+  return b;
+}
+
 export class PVS {
   constructor({ on = true, backdrop = true } = {}) {
     this.on = on;
@@ -110,7 +133,13 @@ export class PVS {
     this.data = new Map();      // tile id -> parsed file, or 'wait', or null (none)
     this.cache = new Map();     // tile id -> { root, cell, hide: [meshes], whole }
     this.hiddenNow = [];
-    this.stats = { active: false, why: 'ingen nivå', cell: -1, tiles: 0, tilesHidden: 0, meshesHidden: 0, backdropHidden: 0, skipped: 0, bytes: 0, files: 0 };
+    this.outNow = [];           // tiles out of the camera's view, left out whole this frame
+    this._planes = new THREE.Frustum();   // the view hide() saw, for skipped()
+    this._skipped = 0;
+    this._uncounted = new Set();
+    this.stats = { active: false, why: 'ingen nivå', cell: -1, tiles: 0, tilesHidden: 0, tilesOut: 0, meshesHidden: 0, backdropHidden: 0, bytes: 0, files: 0 };
+    // (the draws left out, counted when asked for: skipped() below)
+    Object.defineProperty(this.stats, 'skipped', { enumerable: true, get: () => this.skipped() });
   }
 
   _attach(level) {
@@ -159,8 +188,11 @@ export class PVS {
   // per-tile occlusion decides.
   hide(level, camera, dressing = null, backdrop = null) {
     this.hiddenNow.length = 0;
+    this.outNow.length = 0;
+    this._uncounted.clear();
+    this._skipped = 0;
     const st = this.stats;
-    st.active = false; st.tilesHidden = 0; st.meshesHidden = 0; st.backdropHidden = 0; st.skipped = 0; st.cell = -1;
+    st.active = false; st.tilesHidden = 0; st.tilesOut = 0; st.meshesHidden = 0; st.backdropHidden = 0; st.cell = -1;
     if (!this.on) { st.why = 'av'; return false; }
     this._attach(level);
     const I = this.index;
@@ -176,6 +208,8 @@ export class PVS {
     if (cell < 0) { st.why = why; return false; }
     st.active = true; st.why = ''; st.cell = cell;
     _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this._planes.copy(_frustum);
+    this._skipped = -1;
     let n = 0;
     for (const t of level.tiles) {
       if (!t.root || !t.root.parent || (t.state !== 'shown' && t.state !== 'ready')) continue;
@@ -195,18 +229,25 @@ export class PVS {
         this.cache.set(t.id, e);
       }
       if (e.whole) {
-        if (t.root.visible) { st.skipped += this._calls(t.root); t.root.visible = false; this.hiddenNow.push(t.root); }
+        if (t.root.visible) { t.root.visible = false; this.hiddenNow.push(t.root); }
         const dg = dressing && dressing.byTile && dressing.byTile.get(t.id);
-        if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); }
+        if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); this._uncounted.add(dg); }   // (hidden with its tile, never counted among the draws left out)
         st.tilesHidden++;
         continue;
+      }
+      // A shown tile wholly out of the camera's view is left out as one: three would have tested and
+      // dropped each of its meshes, in the scene's draw and again in the shadow's walk (a tile's meshes
+      // cast no shadows, city.js), and the masks below would have been walked for nothing. At
+      // Stortorget about half the tiles in the scene stand behind or beside the camera (2026-12-12).
+      if (t.state === 'shown' && t.root.visible) {
+        const box = viewBox(t.root);
+        if (box && !_frustum.intersectsBox(box)) { t.root.visible = false; this.outNow.push(t.root); st.tilesOut++; continue; }
       }
       for (const o of e.hide) {
         if (!o.visible) continue;
         let shown = true;
         for (let p = o.parent; p && p !== t.root; p = p.parent) if (!p.visible) { shown = false; break; }
         if (!shown) continue;   // (a far tile's rooms, off with their group)
-        st.skipped += this._calls(o);
         o.visible = false;
         this.hiddenNow.push(o);
         st.meshesHidden++;
@@ -231,7 +272,6 @@ export class PVS {
           let shown = true;
           for (let p = o.parent; p && p !== backdrop; p = p.parent) if (!p.visible) { shown = false; break; }
           if (!shown) continue;
-          st.skipped += this._calls(o);
           o.visible = false;
           this.hiddenNow.push(o);
           st.backdropHidden++;
@@ -241,19 +281,33 @@ export class PVS {
     return true;
   }
 
-  // the draws it would have made in this view (the water weighs its mirror image by the scene's draws, all in)
-  _calls(root) {
+  // The draws the bake left out in the view hide() saw (the water weighs its mirror image by the
+  // scene's draws, all in: water.js reflect). Counted when asked for, once per frame, from what was
+  // hidden: counted at every hide() it was 4 to 6 % of a frame at Stortorget throttled 4x, for a
+  // number only the water reads, and only by the quays (2026-12-12). What hide() hid is kept until
+  // the next hide() for this; the tiles out of view would have drawn nothing and are not walked.
+  skipped() {
+    if (this._skipped >= 0) return this._skipped;
+    const f = this._planes;
     let k = 0;
-    root.traverseVisible((o) => {
-      if (!o.isMesh) return;
-      if (o.frustumCulled) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); _sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (!_frustum.intersectsSphere(_sphere)) return; }
-      k += Array.isArray(o.material) ? o.material.length : 1;
-    });
+    for (const root of this.hiddenNow) {
+      if (this._uncounted.has(root)) continue;
+      const was = root.visible;
+      root.visible = true;
+      root.traverseVisible((o) => {
+        if (!o.isMesh) return;
+        if (o.frustumCulled) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); _sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (!f.intersectsSphere(_sphere)) return; }
+        k += Array.isArray(o.material) ? o.material.length : 1;
+      });
+      root.visible = was;
+    }
+    this._skipped = k;
     return k;
   }
 
   restore() {
     for (const o of this.hiddenNow) o.visible = true;
-    this.hiddenNow.length = 0;
+    for (const o of this.outNow) o.visible = true;
+    this.outNow.length = 0;
   }
 }

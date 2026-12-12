@@ -185,6 +185,52 @@ Skeppsbron och färjan var lätta före och är det efter (CPU 3 till 4 ms). På
 
 **Nedladdning över nätet** (brotli som Vercel): Gamla stan 77 MB (155 MB på disk), Skeppsholmen 35 MB (49), kulissen 8,7 MB (18; 15,6 MB efter stränderna från färjan 2026-11-22, `docs/kulissen.md`), ljudeffekterna 44 MB på disk varav spelet hämtar AAC-kopiorna och looparna, musiken 48 MB varav en kandidat i taget. Provsträckan (`level/`, 93 MB) deployas men laddas bara med `?stad=prov`.
 
+### Farten efter dubbelt folk (2026-12-12, gren `fart2`)
+
+Bildtiden strypt fyra gånger hade gått från 19 till 29 ms vid Stortorget sedan 2026-11-23. Mätt med domaren mot fryst kod, ensam i maskinen: `SLOT_EXCLUSIVE=1 zsh scripts/domare.sh fart_strypt env GPUTID=0 THROTTLE=4 VY=stortorget,vasterlanggatan,jarntorget,skeppsbron node scripts/fart.mjs`. Headless Chrome på M3 Max, 1280 x 720; ingen iPad är mätt.
+
+**Var ökningen kom ifrån.** Samma kväll, omväxlande körningar: `b40be91` (2026-12-06, 18 personer) gav 23,4 och 23,2 ms p50 vid Stortorget mot 26,4 och 25,8 på main `093d70d` (Västerlånggatan 25,6 och 24,7 mot 27,3 och 26,8; Järntorget 20,8 och 22,5 mot 23,6 och 24,6; Skeppsbron 17,4 och 17,8 mot 20,3 och 19,4). CPU-profilen vid Stortorget: `crowd.update` 2,1 % av tiden på den gamla mot 11,5 % på main, varav navets `fieldStep` 0,6 mot 8,2 %. Resten låg redan i den gamla koden och hade vuxit in sedan november:
+
+- Folkets avståndsfält kastades. En person som bad navet om ett fält till sitt mål drog ett nytt slumpat mål vid nästa försök, så fältet som räknades (150 000 celler per bildruta) aldrig användes: 83 fältjobb per 10 s vid Stortorget, 45 vid Järntorget där ingen person fanns inom 40 m. Med dubbelt folk dubbelt så många.
+- Mogges kulisser ritades från Stortorget och Västerlånggatan sedan 2026-12-05: delens klot mättes över också den dolda fisklådan, som ligger i origo, och blev 110 m i stället för 4. Cirka 170 av 600 ritanrop per bildruta, med skuggor.
+- Scenens matriser: three 0.172 går igenom en stadsdel fast den är märkt `matrixWorldAutoUpdate = false` (märkningen från 2026-10-30 hjälpte inte längre). Delarna var 3 800 av scenens 9 500 objekt och 162 av 527 µs per bildruta ostrypt; folk bortom ritavståndet (68 ben per person) och kulisser långt bort 220 µs till.
+- Genomgångar av hela scenen varje bildruta: materialens svep för backarna (5,6 %), räkningen av de ritanrop den förberäknade synligheten lämnat ute (3 till 6 %, ett tal bara vattnet läser) och skymningens genomgång av ljuskartade material, också mitt på dagen (6 %).
+
+**Åtgärderna, en commit var, CPU p50 / p95 i ms och bildrutor över 33 ms** (varje körning står; kolumnerna är Stortorget, Västerlånggatan, Järntorget, Skeppsbron):
+
+| Kod | Körning | Stortorget | Västerlånggatan | Järntorget | Skeppsbron |
+|---|---|---|---|---|---|
+| main `093d70d` | 1 | 25,7 / 35,8, 48 av 262 | 26,5 / 34,1, 64 av 287 | 26,1 / 31,4, 58 av 291 | 20,1 / 27,8, 24 av 367 |
+| | 2 | 26,4 / 38,7, 59 av 259 | 27,3 / 34,1, 67 av 278 | 24,9 / 30,4, 46 av 316 | 19,6 / 29,3, 12 av 367 |
+| | 3 (sist) | 26,4 / 35,9, 46 av 267 | 27,8 / 35,2, 61 av 272 | 27,8 / 32,3, 50 av 296 | 19,8 / 27,5, 23 av 368 |
+| `5098827` folket behåller målet det bad om ett fält för (`people.js`) | 1 | 24,9 / 28,4, 40 av 292 | 26,4 / 30,3, 50 av 292 | 20,0 / 23,2, 29 av 384 | 17,8 / 23,4, 8 av 428 |
+| | 2 | 24,9 / 29,2, 39 av 288 | 27,4 / 34,9, 62 av 276 | 20,6 / 23,5, 30 av 372 | 17,9 / 23,5, 10 av 423 |
+| `2584672` en kulissdels klot räknas på det som visas (`sido/index.js`) | 1 | 21,9 / 24,5, 31 av 326 | 24,5 / 30,3, 45 av 312 | 20,1 / 24,3, 32 av 379 | 18,1 / 24,4, 7 av 418 |
+| | 2 | 22,7 / 25,5, 40 av 313 | 25,5 / 32,0, 42 av 298 | 20,0 / 27,0, 33 av 356 | 18,1 / 24,7, 19 av 420 |
+| | 3 | 22,2 / 25,0, 41 av 321 | 25,5 / 31,5, 43 av 300 | 19,9 / 24,8, 27 av 382 | 18,6 / 24,1, 7 av 414 |
+| `eb3fec3` backarnas svep går förbi det som inte visas (`terrain.js` `sweepShown`) | 1 | 22,2 / 27,0, 41 av 319 | 24,7 / 27,1, 54 av 316 | 19,2 / 25,2, 33 av 373 | 17,2 / 23,3, 14 av 435 |
+| | 2 | 20,8 / 23,6, 25 av 342 | 23,6 / 29,3, 40 av 325 | 18,1 / 24,9, 21 av 390 | 16,1 / 22,4, 6 av 458 |
+| `ce30e8a` matriserna går förbi stadens delar och det dolda som vilar (`terrain.js` `worldMatrices`, `userData.restHidden`) | 1 | 19,2 / 20,9, 32 av 368 | 22,3 / 28,5, 37 av 339 | 16,7 / 20,5, 19 av 424 | 14,7 / 20,4, 4 av 470 |
+| | 2 | 18,9 / 21,2, 29 av 377 | 21,9 / 27,4, 36 av 349 | 16,2 / 18,2, 3 av 469 | 14,5 / 20,6, 2 av 470 |
+| | 3 | 20,6 / 23,1, 31 av 346 | 22,7 / 27,8, 36 av 338 | 17,0 / 20,8, 14 av 444 | 15,2 / 21,2, 4 av 464 |
+| `71aa2be` de utelämnade ritanropen räknas först när vattnet frågar (`pvs.js` `skipped()`) | 1 | 17,2 / 19,4, 15 av 410 | 22,1 / 27,4, 27 av 344 | 14,9 / 18,5, 1 av 476 | 14,6 / 19,8, 4 av 472 |
+| `938fb45` en del helt utanför kamerans vy lämnas ute som en (`pvs.js` `viewBox`) | 1 | 16,0 / 17,8, 15 av 436 | 18,1 / 23,1, 13 av 415 | 14,2 / 17,6, 4 av 462 | 14,0 / 20,8, 4 av 471 |
+| `0e0b4db` ljuskartornas genomgång vilar om dagen (`dusk.js`) | 1 | 15,0 / 17,0, 8 av 448 | 16,5 / 19,6, 7 av 460 | 13,2 / 16,2, 0 av 480 | 13,7 / 19,5, 3 av 472 |
+| `332e5ed` rättning av räkningen i `71aa2be` (slutet) | 1 | 14,8 / 17,0, 9 av 447 | 17,0 / 22,0, 9 av 444 | 12,9 / 15,1, 0 av 479 | 12,8 / 18,5, 3 av 473 |
+| | 2 | 15,7 / 17,4, 11 av 440 | 17,4 / 19,9, 9 av 439 | 13,1 / 15,9, 0 av 480 | 13,4 / 19,2, 3 av 470 |
+
+Målet var under 24 ms p50 på de tre första platserna. De tre sista åtgärderna har en körning var; deras summa bärs av slutets två körningar mot `ce30e8a`:s tre. Den första körningskedjan gick med sänkt prioritet av misstag och står inte i tabellen (main 25,1, 26,8, 23,6, 20,7; `5098827` 25,2, 26,7, 21,1, 18,6); de filerna ligger kvar som `fart_strypt.2.log` under trädet `653404abf71b` och `fart_strypt.1.log` under `002a783e12b7`.
+
+**Utseendet.** Antalet folk, farterna och ritavstånden är orörda. Sexton bilder (de fyra platserna åt fyra håll, main mot slutet, tittade på sida vid sida och som skillnadsbild): husen, marken, skyltarna, kulissen och vattnet är lika; högst 0,3 % av bildpunkterna skiljer, och de ligger på folk som hunnit olika långt, hennes kontur (animationens fas), en uppdragsmarkörs puls och vattnets krusning. Ritade och utelämnade anrop är samma tal som på main i femton av sexton vyer; i den sextonde (Västerlånggatan söderut) är de ritade 433 mot 677, Mogges kulisser som inte syns därifrån. Talet väger vattnets spegelbild (`PLAN_CALLS`), så nära en kaj där Mogges kulisser ritades i onödan kan spegelbilden tändas där den förut var släckt; ingen sådan plats är funnen eller sökt.
+
+**Det som ändrar beteende.** En person som väntar på ett fält försöker med samma mål i upp till 30 försök i stället för att dra ett nytt varje gång; folket går alltså oftare dit det först tänkte. `worldMatrices` gör inte om matriserna i en stadsdel efter att den visats: det som läggs under en dels rot senare måste göra sina egna (som taken gör i `_loadTile`). Ett dolt objekt med `userData.restHidden` har gamla matriser tills det visas.
+
+**Inte gjort.**
+- Uppdragsmarkörerna ritas var hon än tittar (`frustumCulled = false`, 48 anrop per bildruta på alla fyra platserna). Provat: 32 till 48 färre anrop, men talet som väger vattnets spegelbild sjönk under gränsen vid Skeppsbron och spegelbilden tändes där den förut var släckt. Utseendet ändras, så det är lämnat; görs det ska `PLAN_CALLS` vägas om.
+- Skuggans genomgång ritar det som backarnas lyft släppt igenom kamerans prov, också långt utanför skuggans låda (motorcykeln på Mynttorget från Stortorget, 8 till 11 anrop), och 14 anrop från en namnlös mesh som inte är utredd.
+- Avspärrningarna i kulissen: 33 till 42 anrop inne i gränderna.
+- Det som är kvar i profilen vid Stortorget är threes egen ritning (`renderObjects` 26 %, `projectObject` 12 %): färre objekt i scenen (sammanslagna meshar per del) är nästa steg, en ombyggnad av delarna.
+
 ## Förberäknad synlighet (2026-11-22, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30)
 
 Ocklusion per mesh med GPU-frågor (gren `ocklusion-per-mesh`, inte ihopslagen; jämförd igen 2026-11-30, se nedan) gav bättre median men sämre svans med strypt CPU: 14 till 34 % av Chromes svar kom en bildruta för sent, och då ritades allt. Staden är statisk och kamerans möjliga platser kända, så synligheten bakas i förväg i stället, som Umbra och de flesta spel med en fast värld gör.

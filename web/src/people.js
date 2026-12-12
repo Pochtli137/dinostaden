@@ -34,6 +34,7 @@ const _room = { x: 0, z: 0 };
 const R_BODY = 0.28;            // body radius at scale 1 (m)
 const SEE = 18, SEE_NEAR = 8, SEE_TOWARD = 12, HEAR_ROAR = 25, CONTAGION = 7, CALM_AFTER = 15, CALM_QUIET = 6;
 const ANIM_NEAR = 45, VISIBLE_FAR = 75, STEP_NEAR = 14;
+const ASK_TRIES = 30;   // tries (0.1 s apart) a walker asks for the field of the goal it drew before it draws another
 const CLIP_NAMES = ['idle', 'talk', 'walk', 'walk_formal', 'jog', 'sprint', 'crouch', 'startle'];
 
 // Who walks the slice: variant, behaviour, group. Children follow a grown-up;
@@ -702,6 +703,7 @@ class Person {
     this.model = skClone(variant.gltf.scene);
     this.model.scale.setScalar(this.scale);
     this.model.name = 'person_' + variant.id + '_' + this.id;
+    this.model.userData.restHidden = true;   // (terrain.js worldMatrices: hidden beyond VISIBLE_FAR, its bones then rest)
     this.spine = this.model.getObjectByName('spine_02');
     this.hunch = variant.hunch ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), variant.hunch) : null;
     this.mixer = new THREE.AnimationMixer(this.model);
@@ -746,6 +748,7 @@ class Person {
     this.heading = heading;
     this.speed = 0;
     this.goal = null;
+    this._asked = null;
     this.field = null;
     this.steerAt = 0;
     this.steerPt = null;
@@ -986,8 +989,16 @@ class Person {
 
   _newGoal(t) {
     const C = this.crowd, rng = this.rng;
-    let g = null;
-    if (rng() < 0.35 && !this.mates) {
+    // The goal whose field was not there yet is asked for again, not drawn anew. On the island a field
+    // takes a few frames (CityNav.fieldJob, one at a time): with a new draw at every try the field that
+    // came was for a goal nobody wanted any more, and the next one was started for the next draw. Measured
+    // 2026-12-12 at Stortorget with 36 people: 83 fields in 10 s, nearly all of them thrown away, 8 % of
+    // the frame throttled 4x (fieldStep). After ASK_TRIES tries (a goal outside the nav window never
+    // gets a field) a new goal is drawn as before.
+    let g = this._asked || null;
+    this._asked = null;
+    if (g && dist2(g.x, g.z, this.pos.x, this.pos.z) > 40) g = null;   // (it fled or was moved since it asked)
+    if (!g && rng() < 0.35 && !this.mates) {
       // window-shopping at a shop front within 25 m
       const near = C.fronts.filter((f) => f.shop && dist2(f.x, f.z, this.pos.x, this.pos.z) < 25 && dist2(f.x, f.z, this.pos.x, this.pos.z) > 2);
       if (near.length) { const f = near[Math.floor(rng() * near.length)]; g = { x: f.x, z: f.z, face: f.face }; }
@@ -999,7 +1010,12 @@ class Person {
       g = { x: w.x, z: w.z };
     }
     const f = C._field(g.x, g.z);
-    if (!f) { this.until = t + 0.1; return; }      // field budget used up this frame
+    if (!f) {      // no field yet (one is made at a time): the same goal again next try
+      g.tries = (g.tries || 0) + 1;
+      if (g.tries < ASK_TRIES) this._asked = g;
+      this.until = t + 0.1;
+      return;
+    }
     this.goal = g;
     this.field = f;
     this.state = 'walk';

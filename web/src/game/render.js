@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { lift, sweep, unlift } from '../terrain.js';
+import { lift, sweep, sweepShown, unlift } from '../terrain.js';
 import { Post, skyEnv } from '../look.js';
 import { getWater } from '../water.js';
 import { TileOcclusion } from '../occlusion.js';
@@ -106,9 +106,10 @@ export const pvs = new PVS({ on: params.get('pvs') !== '0' && params.get('ocklud
 const drawScene = () => {
   renderer.render(scene, camera);
   G.sceneDrawn = renderer.info.render.calls;
-  G.sceneCalls = G.sceneDrawn + occlusion.stats.skipped + pvs.stats.skipped;
   occlusion.test(camera);
 };
+// (asked for by the water where it may draw its mirror image, and by the tests: pvs.js skipped() counts then)
+Object.defineProperty(G, 'sceneCalls', { enumerable: true, configurable: true, get: () => (G.sceneDrawn || 0) + occlusion.stats.skipped + pvs.stats.skipped });
 // The GPU time of a whole frame for the measurements (__game.gpu, scripts/fart.mjs):
 // one timer query round render() (EXT_disjoint_timer_query_webgl2), read back
 // when the GPU has answered, a few frames later. Off in play.
@@ -145,7 +146,7 @@ function renderFrame() {
   waterUpdate();
   // the hills (terrain.js): new materials onto them, the camera and the
   // lights lifted by the ground under her for the draw only
-  sweep(scene);
+  sweepShown(scene);
   // lift() makes the scene's matrices; the draws (the mirror image and the
   // scene) then leave them as they are instead of walking the scene again
   // each (two or three walks a frame, 6 % of the frame in the profile)
@@ -236,6 +237,6 @@ function waterReflect() {
   // doubled the mirror image's GPU time (9 against 4 ms on Skeppsholmen, M3
   // Max at 2x), and the area's own tiles stand where its blocks would.
   const bdU = W.backdrop && W.backdrop.mat && W.backdrop.mat.userData.u;
-  water.sceneCalls = G.sceneCalls || 0;
+  water.calls = () => G.sceneCalls;
   water.reflect(renderer, scene, camera, [A.dusk && A.dusk.k > 0.4 ? null : A.dressing && A.dressing.group, A.signs && A.signs.group, W.backdrop && W.backdrop.barricades, A.farm && A.farm.group], [bdU && bdU.uHoleN]);
 }

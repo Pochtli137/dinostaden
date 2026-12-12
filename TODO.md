@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-12 kväll (grenen `fart2`: bildtiden i Gamla stan strypt fyra gånger; inte ihopslagen, inte deployad)
+
+**Gjort på `fart2` (från main `093d70d`):** CPU p50 strypt fyra gånger från 26,4 till 15,7 ms vid Stortorget, 27,8 till 17,4 vid Västerlånggatan, 27,8 till 13,1 vid Järntorget, 19,8 till 13,4 vid Skeppsbron (sista körningen av var sida; alla körningar och orsakerna i `docs/kod.md` "Farten efter dubbelt folk"). Sju åtgärder, en commit var: folket behåller målet det bad om ett fält för, Mogges kulisser ritas inte längre från Stortorget, backarnas svep och scenens matriser går förbi det som står still eller är dolt, den förberäknade synligheten räknar utelämnade anrop först när vattnet frågar och lämnar en del utanför vyn ute som en, skymningens genomgång vilar om dagen. Folkets antal, farterna och ritavstånden är orörda.
+**Domare (mot fryst kod, `332e5ed`):** bildtiden två körningar (talen ovan är den sista), skyddsnätet 6 av 6, `vaktare_spel.mjs` 25 av 25, `FORDON=bil fordon_spel.mjs` 39 av 39, `kastell_spel.mjs` 44 av 44, inga sidfel.
+**Overifierat:** ingen iPad och ingen Safari är mätt, bara headless Chrome på M3 Max med CPU:n strypt; skymning och natt är inte sedda i bild efter ändringen i `dusk.js` (resonerad: genomgången går som förut så fort k inte är 0); folket går oftare dit det först tänkte, inte granskat i rörelse; de tre sista åtgärderna har en domarkörning var.
+**Nästa steg:** slå ihop `fart2` efter hela kedjan; mät på en riktig iPad; sedan uppdragsmarkörerna (48 anrop per bildruta överallt, kräver att `PLAN_CALLS` vägs om) och färre objekt per stadsdel.
+
 ## Läge 2026-12-11 eftermiddag (grenen `bilfolk`: bilen och folk som går emot den, ihopslagen, inte deployad)
 
 **På det ihopslagna i main:** bilen med tangenter 39 av 39 två gånger, väktaren 25 av 25, skyddsnätet 5 av 6 (profilens omladdning gick i tidsgräns en gång, outrett) och sedan 6 av 6 två gånger.

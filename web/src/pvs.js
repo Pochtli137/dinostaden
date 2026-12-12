@@ -101,6 +101,7 @@ function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i 
 
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sphere = new THREE.Sphere(), _v = new THREE.Vector3();
 
+
 export class PVS {
   constructor({ on = true, backdrop = true } = {}) {
     this.on = on;
@@ -110,7 +111,11 @@ export class PVS {
     this.data = new Map();      // tile id -> parsed file, or 'wait', or null (none)
     this.cache = new Map();     // tile id -> { root, cell, hide: [meshes], whole }
     this.hiddenNow = [];
-    this.stats = { active: false, why: 'ingen nivå', cell: -1, tiles: 0, tilesHidden: 0, meshesHidden: 0, backdropHidden: 0, skipped: 0, bytes: 0, files: 0 };
+    this._planes = new THREE.Frustum();   // the view hide() saw, for skipped()
+    this._skipped = 0;
+    this.stats = { active: false, why: 'ingen nivå', cell: -1, tiles: 0, tilesHidden: 0, meshesHidden: 0, backdropHidden: 0, bytes: 0, files: 0 };
+    // (the draws left out, counted when asked for: skipped() below)
+    Object.defineProperty(this.stats, 'skipped', { enumerable: true, get: () => this.skipped() });
   }
 
   _attach(level) {
@@ -159,8 +164,9 @@ export class PVS {
   // per-tile occlusion decides.
   hide(level, camera, dressing = null, backdrop = null) {
     this.hiddenNow.length = 0;
+    this._skipped = 0;
     const st = this.stats;
-    st.active = false; st.tilesHidden = 0; st.meshesHidden = 0; st.backdropHidden = 0; st.skipped = 0; st.cell = -1;
+    st.active = false; st.tilesHidden = 0; st.meshesHidden = 0; st.backdropHidden = 0; st.cell = -1;
     if (!this.on) { st.why = 'av'; return false; }
     this._attach(level);
     const I = this.index;
@@ -176,6 +182,8 @@ export class PVS {
     if (cell < 0) { st.why = why; return false; }
     st.active = true; st.why = ''; st.cell = cell;
     _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this._planes.copy(_frustum);
+    this._skipped = -1;
     let n = 0;
     for (const t of level.tiles) {
       if (!t.root || !t.root.parent || (t.state !== 'shown' && t.state !== 'ready')) continue;
@@ -195,7 +203,7 @@ export class PVS {
         this.cache.set(t.id, e);
       }
       if (e.whole) {
-        if (t.root.visible) { st.skipped += this._calls(t.root); t.root.visible = false; this.hiddenNow.push(t.root); }
+        if (t.root.visible) { t.root.visible = false; this.hiddenNow.push(t.root); }
         const dg = dressing && dressing.byTile && dressing.byTile.get(t.id);
         if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); }
         st.tilesHidden++;
@@ -206,7 +214,6 @@ export class PVS {
         let shown = true;
         for (let p = o.parent; p && p !== t.root; p = p.parent) if (!p.visible) { shown = false; break; }
         if (!shown) continue;   // (a far tile's rooms, off with their group)
-        st.skipped += this._calls(o);
         o.visible = false;
         this.hiddenNow.push(o);
         st.meshesHidden++;
@@ -231,7 +238,6 @@ export class PVS {
           let shown = true;
           for (let p = o.parent; p && p !== backdrop; p = p.parent) if (!p.visible) { shown = false; break; }
           if (!shown) continue;
-          st.skipped += this._calls(o);
           o.visible = false;
           this.hiddenNow.push(o);
           st.backdropHidden++;
@@ -241,19 +247,30 @@ export class PVS {
     return true;
   }
 
-  // the draws it would have made in this view (the water weighs its mirror image by the scene's draws, all in)
-  _calls(root) {
+  // The draws the bake left out in the view hide() saw (the water weighs its mirror image by the
+  // scene's draws, all in: water.js reflect). Counted when asked for, once per frame, from what was
+  // hidden: counted at every hide() it was 4 to 6 % of a frame at Stortorget throttled 4x, for a
+  // number only the water reads, and only by the quays (2026-12-12). What hide() hid is kept until
+  // the next hide() for this.
+  skipped() {
+    if (this._skipped >= 0) return this._skipped;
+    const f = this._planes;
     let k = 0;
-    root.traverseVisible((o) => {
-      if (!o.isMesh) return;
-      if (o.frustumCulled) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); _sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (!_frustum.intersectsSphere(_sphere)) return; }
-      k += Array.isArray(o.material) ? o.material.length : 1;
-    });
+    for (const root of this.hiddenNow) {
+      const was = root.visible;
+      root.visible = true;
+      root.traverseVisible((o) => {
+        if (!o.isMesh) return;
+        if (o.frustumCulled) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); _sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (!f.intersectsSphere(_sphere)) return; }
+        k += Array.isArray(o.material) ? o.material.length : 1;
+      });
+      root.visible = was;
+    }
+    this._skipped = k;
     return k;
   }
 
   restore() {
     for (const o of this.hiddenNow) o.visible = true;
-    this.hiddenNow.length = 0;
   }
 }

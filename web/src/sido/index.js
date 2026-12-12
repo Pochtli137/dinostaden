@@ -120,7 +120,7 @@ export class SideQuests {
       q._there = undefined;
       // what the quest puts in the street (sets.js: Bashqim's stand and van)
       // in a wrapper of its own that only cullSets() switches: the set's own visible is the quest's and its minigame's
-      if (q.set) { try { const s = q.set(q.P); if (s) { const w = new THREE.Group(); w.name = 'set_' + q.id; w.add(s); this.group.add(w); q._set = s; q._setWrap = w; q._setAt = new THREE.Box3().setFromObject(s).getBoundingSphere(new THREE.Sphere()); const T = thingsOf(this.level.nav); if (T) q._things = T.track(w, { rootVisible: false, owner: 'sido:' + q.id }); } } catch (e) { console.warn('side set', q.id, e); } }
+      if (q.set) { try { const s = q.set(q.P); if (s) { const w = new THREE.Group(); w.name = 'set_' + q.id; w.add(s); this.group.add(w); q._set = s; q._setWrap = w; q._setAt = setBounds(s); const T = thingsOf(this.level.nav); if (T) q._things = T.track(w, { rootVisible: false, owner: 'sido:' + q.id }); } } catch (e) { console.warn('side set', q.id, e); } }
       // a quest's extra: { id, update(dt, ctx), restore(), can(), act(), label(), state(), reset(), dispose() }, all optional
       if (q.extra) { try { const x = q.extra(this, q); if (x) { x.id = x.id || q.id; this.extras.push(x); } } catch (e) { console.warn('side extra', q.id, e); } }
       const people = [{ ...q.giver, giver: true }, ...(q.people || [])];
@@ -632,5 +632,22 @@ export class SideQuests {
 const A_SIDE = { cur: null };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const SET_FAR = 120;   // m from the camera to a set's edge: drawn no further (cullSets)
+// The sphere round a set for cullSets: round what is shown of it. A part that is hidden until the quest
+// puts it somewhere (Mogges' box of fish, made at the origin) does not count: with it the sushi bar's
+// sphere reached from Munkbron to the middle of the island (radius 110 m) and its 249 meshes were drawn,
+// with shadows, from Stortorget and Västerlånggatan 200 m off behind the houses (2026-12-12, 156 of 590
+// draws a frame at Stortorget). A set with nothing shown is measured whole, as before.
+const _sb = new THREE.Box3(), _sm = new THREE.Box3();
+function setBounds(set) {
+  set.updateWorldMatrix(true, true);
+  _sb.makeEmpty();
+  set.traverseVisible((o) => {
+    if (!o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    _sb.union(_sm.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+  });
+  if (_sb.isEmpty()) _sb.setFromObject(set);
+  return _sb.getBoundingSphere(new THREE.Sphere());
+}
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _ca = new THREE.Vector3();
 export { DEG, headingOf };

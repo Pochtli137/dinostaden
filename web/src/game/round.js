@@ -195,6 +195,8 @@ export function start(kind) {
   W.hero = heroes[kind];
   const other = heroes[kind === 'tjej' ? 'kille' : 'tjej'];
   other.model.visible = false;
+  // (terrain.js worldMatrices: the hero not chosen rests while hidden; the chosen one is never passed by)
+  other.model.userData.restHidden = true; W.hero.model.userData.restHidden = false;
   releaseTextures(other.model);
   W.hero.armed(true);
   $('title').hidden = true;

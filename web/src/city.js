@@ -810,8 +810,10 @@ export class CityLevel extends Level {
       }
       if (t.state !== 'loading') { this._dispose(t); return; }
       this.group.add(root);
-      // static: the scene's updateMatrixWorld no longer walks the tile's
-      // thousands of objects every frame (5 % of the frame in the profile)
+      // static: the frame's walk of the scene's matrices (terrain.js worldMatrices) passes the tile's
+      // thousands of objects by. (Three's own updateMatrixWorld walks them all the same, since 0.172
+      // at the latest; nothing moves a tile's nodes after this, and what is added to the root later
+      // must make its own matrices, as the ceilings above do.)
       root.updateMatrixWorld(true);
       root.matrixWorldAutoUpdate = false;
       this.stats.loads++;

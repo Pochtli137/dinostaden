@@ -703,6 +703,7 @@ class Person {
     this.model = skClone(variant.gltf.scene);
     this.model.scale.setScalar(this.scale);
     this.model.name = 'person_' + variant.id + '_' + this.id;
+    this.model.userData.restHidden = true;   // (terrain.js worldMatrices: hidden beyond VISIBLE_FAR, its bones then rest)
     this.spine = this.model.getObjectByName('spine_02');
     this.hunch = variant.hunch ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), variant.hunch) : null;
     this.mixer = new THREE.AnimationMixer(this.model);

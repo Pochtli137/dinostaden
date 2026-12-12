@@ -120,7 +120,7 @@ export class SideQuests {
       q._there = undefined;
       // what the quest puts in the street (sets.js: Bashqim's stand and van)
       // in a wrapper of its own that only cullSets() switches: the set's own visible is the quest's and its minigame's
-      if (q.set) { try { const s = q.set(q.P); if (s) { const w = new THREE.Group(); w.name = 'set_' + q.id; w.add(s); this.group.add(w); q._set = s; q._setWrap = w; q._setAt = setBounds(s); const T = thingsOf(this.level.nav); if (T) q._things = T.track(w, { rootVisible: false, owner: 'sido:' + q.id }); } } catch (e) { console.warn('side set', q.id, e); } }
+      if (q.set) { try { const s = q.set(q.P); if (s) { const w = new THREE.Group(); w.name = 'set_' + q.id; w.userData.restHidden = true; w.add(s); this.group.add(w); q._set = s; q._setWrap = w; q._setAt = setBounds(s); const T = thingsOf(this.level.nav); if (T) q._things = T.track(w, { rootVisible: false, owner: 'sido:' + q.id }); } } catch (e) { console.warn('side set', q.id, e); } }
       // a quest's extra: { id, update(dt, ctx), restore(), can(), act(), label(), state(), reset(), dispose() }, all optional
       if (q.extra) { try { const x = q.extra(this, q); if (x) { x.id = x.id || q.id; this.extras.push(x); } } catch (e) { console.warn('side extra', q.id, e); } }
       const people = [{ ...q.giver, giver: true }, ...(q.people || [])];

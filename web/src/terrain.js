@@ -338,6 +338,34 @@ function cullLifted(o) {
   const c = o.children;
   for (let i = 0; i < c.length; i++) cullLifted(c[i]);
 }
+// The scene's matrices as scene.updateMatrixWorld() makes them, but past what stands still:
+// - a city tile (city.js marks its root matrixWorldAutoUpdate false once its matrices are made, "static").
+//   Three 0.172 walks such a subtree all the same and, since the tile's groups compose their matrices
+//   every frame, multiplies every mesh's world matrix again: the tiles were 3 800 of the scene's 9 500
+//   objects and a third of the walk's time at Stortorget (162 of 527 µs unthrottled, 2026-12-12);
+// - a hidden subtree whose owner has marked it userData.restHidden: nothing reads its matrices while it
+//   is hidden (the crowd's people beyond their drawing distance, 68 bones each, the quests' sets far
+//   off, the hero not chosen: another 120 µs). One passed by while its parent moved is marked, so its
+//   matrices are made the frame it is shown again; one that moves itself marks itself (updateMatrix).
+// Classes with their own updateMatrixWorld (cameras, skinned meshes) keep it.
+const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+function worldMatrices(o, force) {
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.matrixWorldAutoUpdate === true) {
+      if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    }
+    o.matrixWorldNeedsUpdate = false;
+    force = true;
+  }
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) {
+    const ch = c[i];
+    if (ch.matrixWorldAutoUpdate === false) continue;   // (also under a moved parent: the scene and the level's group compose every frame, which is all "moved" means here)
+    if (!ch.visible && ch.userData.restHidden) { if (force) ch.matrixWorldNeedsUpdate = true; continue; }
+    if (ch.updateMatrixWorld === _umw) worldMatrices(ch, force); else ch.updateMatrixWorld(force);
+  }
+}
 // (true when it made the scene's matrices: game/render.js then keeps the draws from making them again)
 export function lift(scene, camera, by) {
   saved.length = 0;
@@ -346,7 +374,7 @@ export function lift(scene, camera, by) {
   camera.position.y += by;
   camera.updateMatrixWorld();
   saved.push([camera, by]);
-  scene.updateMatrixWorld();
+  worldMatrices(scene, false);
   _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   cullLifted(scene);
   return true;

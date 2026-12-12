@@ -136,6 +136,7 @@ export class PVS {
     this.outNow = [];           // tiles out of the camera's view, left out whole this frame
     this._planes = new THREE.Frustum();   // the view hide() saw, for skipped()
     this._skipped = 0;
+    this._uncounted = new Set();
     this.stats = { active: false, why: 'ingen nivå', cell: -1, tiles: 0, tilesHidden: 0, tilesOut: 0, meshesHidden: 0, backdropHidden: 0, bytes: 0, files: 0 };
     // (the draws left out, counted when asked for: skipped() below)
     Object.defineProperty(this.stats, 'skipped', { enumerable: true, get: () => this.skipped() });
@@ -188,6 +189,7 @@ export class PVS {
   hide(level, camera, dressing = null, backdrop = null) {
     this.hiddenNow.length = 0;
     this.outNow.length = 0;
+    this._uncounted.clear();
     this._skipped = 0;
     const st = this.stats;
     st.active = false; st.tilesHidden = 0; st.tilesOut = 0; st.meshesHidden = 0; st.backdropHidden = 0; st.cell = -1;
@@ -229,7 +231,7 @@ export class PVS {
       if (e.whole) {
         if (t.root.visible) { t.root.visible = false; this.hiddenNow.push(t.root); }
         const dg = dressing && dressing.byTile && dressing.byTile.get(t.id);
-        if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); }
+        if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); this._uncounted.add(dg); }   // (hidden with its tile, never counted among the draws left out)
         st.tilesHidden++;
         continue;
       }
@@ -289,6 +291,7 @@ export class PVS {
     const f = this._planes;
     let k = 0;
     for (const root of this.hiddenNow) {
+      if (this._uncounted.has(root)) continue;
       const was = root.visible;
       root.visible = true;
       root.traverseVisible((o) => {

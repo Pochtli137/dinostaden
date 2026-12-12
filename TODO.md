@@ -1,5 +1,14 @@
 # TODO
 
+## Läge 2026-12-12 kväll (grenen `bilrest`: bilen och en levande dinosaurie, tre "fast" i kollisionsdomaren; inte ihopslagen, inte deployad)
+
+**Gjort på `bilrest` (från main `093d70d`, kod i `3d39237`):** kontrollen "en dinosaurie i vägen" föll för att spelet låste bilen, inte för att domaren krävde för mycket. En raptor som sprang mot henne gick in i bilen, bilen sköts 3 m i sidled mot en vägg och stod där i sju sekunder medan djuret bet; och ett djur bredvid bilen tog farten av den. Nu går djuret inte in i bilen hon sitter i (`dinos.js` `_move`, `bike.js` `shell()`), och ett djur vid bilens sida håller den inte tillbaka (`bike.js` `ride` och `_people`). Tabell med belägg i `docs/fordon.md`, Rättat 2026-12-12.
+**Eget prov (`web/scripts/bil_dino_prov.mjs`, 30 försök):** före 24 av 30 (förbi efter 12,3 s i median, först när djuret gett upp), efter 30 av 30 (5,2 s i median, värst 7,2 s).
+**De tre "fast" utan djur intill:** Västerlånggatan och Trotzig är domarens uppställning: bilen står fritt tvärs över en smal gata, backar inte rakt (regeln för gränder) men kommer ut med vriden ratt (2,35 till 2,70 m på 2 s). Kollisionsdomaren backar nu bilen med ratten åt vart håll innan den räknas som fast. Slussplan (räcket vid kajkanten) gick inte att återskapa: samma försök backar 2,35 m tre gånger av tre.
+**Domare mot fryst kod (träd `357a8e52a15f`):** bilen med tangenter 39 av 39 fem gånger av fem, med fingrar 39 av 39 två av två; motorcykeln 35 av 35; cykeln 31 av 31; skyddsnätet 6 av 6; kollisionsdomaren ensam på de tre platserna med motorcykeln och bilen: hjälten genom saker 0, fast 0, darrar 0.
+**Overifierat:** hur bilen kom 0,75 m bortom räcket på Slussplan i den gamla körningen; T. rex i bilens väg, två djur på en gång, ett djur mellan bilen och en vägg; raptorn biter fortfarande en gång i varje möte (hon sitter kvar); tvärs över en gata vid bilens gräns ger W och S var för sig ingenting (A eller D med S tar den ut), inte prövat med ett barn; folk bredvid bilen har kvar den sidofriktion djuren hade; kontrollens rad `live.frozen = true` gör ingenting (raptorn är levande, kontrollen är inte ändrad); hela kollisionsdomaren ensam med standardgångarterna är inte körd på grenen; sett uppifrån och i spelets kamera i iPad-storlek, inte på en iPad.
+**Nästa steg:** slå ihop `bilrest` efter hela kedjan.
+
 ## Läge 2026-12-11 eftermiddag (grenen `bilfolk`: bilen och folk som går emot den, ihopslagen, inte deployad)
 
 **På det ihopslagna i main:** bilen med tangenter 39 av 39 två gånger, väktaren 25 av 25, skyddsnätet 5 av 6 (profilens omladdning gick i tidsgräns en gång, outrett) och sedan 6 av 6 två gånger.

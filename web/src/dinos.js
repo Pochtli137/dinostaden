@@ -675,6 +675,8 @@ export class Dino {
     // The hero is solid: back the body off her rather than through her.
     const q = this.bodyPush(nx, nz, ctx.hero.pos.x, ctx.hero.pos.z, ctx.hero.radius);
     if (q) { nx -= q.x; nz -= q.z; }
+    // (and the car she sits in, as her own body: its circles, bike.js shell)
+    if (ctx.ride) for (const c of ctx.ride) { const k = this.bodyPush(nx, nz, c.x, c.z, c.r); if (k) { nx -= k.x; nz -= k.z; } }
     // What stands in the street is solid for it too (obstacles.js): the nav plans round a thing,
     // and this keeps its middle out of one whatever pushed it (her, another animal, a thing put
     // down where it stood, a thing the nav had to leave open). Its middle, not its whole width:

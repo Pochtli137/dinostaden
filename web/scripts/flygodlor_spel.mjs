@@ -189,7 +189,7 @@ function add(T, s) {
     await K.advance(s && s.state === 'flying' ? 0.1 : 0.25);
     s = await P.sample();
     add(T, s);
-    if (s.state === 'flying' && s.t > 9 && shots === 0) await shot('flocken');
+    if (s.state === 'flying' && s.t > 12 && !where.flock) { where.flock = true; await shot('flocken'); }
     if (s.sits >= 0 && !shotSit) { shotSit = true; await K.advance(1.5); add(T, await P.sample()); await shot('sitter'); }
     // when it has sat a few seconds she walks: across the deck to the far side and a bit along it, and back
     if (s.sits >= 0 && !walked && T.sat > 3) {

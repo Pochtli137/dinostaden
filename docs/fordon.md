@@ -176,13 +176,106 @@ Före var också de godkända försöken fel: bilen kom förbi först när djure
 
 Ändringen i domaren (`kollision.mjs` `push`): backar bilen inte 0,6 m rakt, backar den med ratten åt vänster och sedan åt höger från där den står, 1,5 s var, som de andra gångarterna prövar sju andra håll. Bilen vrids fortfarande inte på stället av domaren. Spelet är inte ändrat för dessa fall.
 
-**Kvar, inte rättat:** tvärs över en gata vid bilens gräns (gångbar bredd nära 3,3 m) ger W och S var för sig ingenting, fast bilen står fritt; A eller D tillsammans med S tar den ut, och med fingrar spaken åt det håll hon vill. Inte prövat med ett barn. Regeln för folk har kvar samma sidofriktion som djuren hade (en person som går bredvid bilen och rör en cirkel tar fart av den); inte mätt, inte ändrat.
+**Kvar, inte rättat:** tvärs över en gata vid bilens gräns (gångbar bredd nära 3,3 m) ger W och S var för sig ingenting, fast bilen står fritt; A eller D tillsammans med S tar den ut, och med fingrar spaken åt det håll hon vill. Inte prövat med ett barn. Rättat 2026-12-13, se nedan. Regeln för folk har kvar samma sidofriktion som djuren hade (en person som går bredvid bilen och rör en cirkel tar fart av den); inte mätt, inte ändrat.
 
 Domarna mot fryst kod (`3d39237`, träd `357a8e52a15f`): bilen med tangenter 39 av 39 fem gånger av fem ("39 av 39 kontroller", 221, 211, 192, 188 och 238 s) och med fingrar 39 av 39 två gånger av två (283 och 259 s); kontrollen "en dinosaurie i vägen" höll sju gånger av sju, närmast 1,24 m varje gång, hälsan minus 6. Motorcykeln "35 av 35 kontroller, 139 s" (närmast 0,79 m, hälsan orörd), cykeln "31 av 31 kontroller, 88 s", skyddsnätet "6 av 6 kontroller gick igenom på 132 s". Kollisionsdomaren ensam på de tre platserna med motorcykeln och bilen (`PLATS=vasterlanggatan,slussplan,sido_trotzig GANG=motorcykel,bil O=gamla INNE=0`): "hjälten genom saker 0, fast 0, darrar 0, instängd 0, fotavtryck som inte följde 0, folk genom saker 0, dinosaurier genom saker 0 (genom hus och rum, inbrotten: 0), gårdens djur genom saker 0, tom mark i fotavtryck 0.4 m², mål som inte nås 0, sidfel 0". I den körningen backade bilen på Västerlånggatan 0,52 m rakt och kom ut med vriden ratt; vid Trotzig backade den 1,04 m rakt (samma läge gav 0 m i tre andra körningar: regeln ligger på gränsen där); vid Slussplan 2,35 m. Före domarens ändring, samma kod i övrigt, hela Gamla stan med motorcykeln och bilen: fast 2 (Västerlånggatan och Trotzig).
 
 Triceratops (`DJUR=trike`, 10 försök, en körning): förbi alla tio på 2,8 till 4,3 s, aldrig biten, mitt till mitt som närmast 1,52 m (provets gräns 0,45 m är raptorns och säger inget om ett bredare djur).
 
 **Inte prövat:** T. rex i bilens väg (`DJUR=trex`, inte kört); två djur på en gång; ett djur mellan bilen och en vägg; motorcykeln och cykeln mot ett levande djur (deras kod är inte ändrad, de har bara hennes egen cirkel); spelets egen kamera, en iPad, ett barn.
+
+### Rättat 2026-12-13, bilen tvärs över en smal gata (grenen `tvars` från main `4fefbf4`)
+
+Felet: står bilen tvärs över en gata med en dryg meter luft framför nosen och bakom aktern ger bara gas eller bara back ingenting. Ett barn som trycker och ser att inget händer vet inte att ratten måste vridas.
+
+Grundorsak (**mätt**, bildruta för bildruta i `web/scripts/bil_tvars_prov.mjs` med `SPAR=`, och navets rutor utskrivna runt punkterna):
+
+| Vad | Belägg | Ändring |
+|---|---|---|
+| Regeln för gränder läste husväggen som en gränds mynning. `_alley` prövar gatans bredd i punkter 2,06, 2,81 och 3,56 m från bilens mitt, längs fem linjer (tvärs över bilens linje och 30 och 60 grader åt var sida). Navets gångbara rutor (0,25 m) slutar 0,35 m från väggen i en trappstegskant. I den yttersta rutan längs en vägg som går snett mot rutnätet skärs en linje som går nästan längs väggen av trappstegen åt båda håll och läses en till tre rutor bred. Mynningen låg då 0,3 till 1,05 m framför nosen, närmare än de 1,4 m bilen håller till en gränd, och farten åt det hållet blev 0 | Trotzig, bilen på (74,41, 182,08) riktning -90, vägg 3,27 m framför mitten och 3,21 bakom: punkten 2,81 m fram läser 4,25, 4,0, **0,25**, 3,5, 3,5 m och punkten 2,81 m bak 3,5, 3,5, 3,5, 3,5, **0,25** m, läget "trångt" åt båda håll i alla 180 bildrutor, 0,00 m. Västerlånggatan, (-76,09, 13,19) riktning 90: punkten 2,06 m bak läser 3,5, 3,5, **0,75**, 3,5, 3,5 m, väggen 2,52 m bakom mitten, back 0,00 m. I utskriften ligger punkterna i rutan intill en väggkant som går cirka 45 grader mot rutnätet | `vehicles.js` `_alley`: en punkt med en vägg tvärs över bilens linje inom `EDGE` (1,0 m) bortom den är gatans egen kant och räknas inte. En mynning som är öppen har ingen vägg där |
+| Med den ändringen ensam kör bilen en meter till väggen och står där: tvärs över gatan finns ingen väg rakt fram eller bak | Samma lägen, bara första ändringen: 0,3 till 1,5 m, sedan väggen | `bike.js` `ride`, `vehicles.js` `_swingOut`: hålls bilen av en vägg med bara gas eller bara back och rak ratt i `SWING_WAIT` (0,4 s), och har den väggar både framför nosen och bakom aktern (högst `SWING_ACROSS` 7,6 m emellan längs bilens linje), vrider den sig själv i `TURN_STILL` (55 grader per sekund, samma som när hon själv vrider ratten stilla), nosen (i back: aktern) mot den sida där gatan fortsätter längst, minst 5 m och brett nog för bilen. Väggarna flyttar ut bilen medan den vrider, som i varje bildruta. Den vrider högst 100 grader, bara medan den går under 1 m/s, och slutar när den kört fritt i en halv sekund, när hon styr eller släpper |
+| Med fingrar tog spaken dragen bakåt henne ur bilen när en dörr låg framför nosen. Varje utslag på spaken är `input.forward`, och regeln "står framför en dörr och vill fortfarande fram: hon kliver ur" läste den | Sju av nitton lägen: back med spaken gav 0,00 m och hon stod utanför bilen (före, `PEK=1`) | `bike.js` `ride`: inte medan spaken är dragen bakåt (`_rev`) |
+
+Vad som prövades och togs bort, med skäl (**mätt**):
+
+- **Vridning även framför en verklig gränd**: två körningar av 1 520 där bilen körde 3,4 och 3,6 m vidare till nästa smala ställe, och 57 mot 17 körningar där bilens mitt någon gång lästes som i en för smal gata. Framför en gränd står bilen därför som förut.
+- **Vända åt andra hållet när det valda inte går**: vände in mot gränden bilen stod framför. Tillåts bara där gatan fortsätter 5 m åt båda håll.
+- **`EDGE` 1,2 m**: en körning där bilen backade 2,8 m in i en mynning vid en kilformad husspets (106, 148); med 1,0 m ingen.
+- **Vridning mot varje vägg, och vridning genom att pröva lägen 5 mm bakåt och framåt** (den första committen, `df9824e`): kollisionsdomaren räknade "darrar 7" på Slussplan och vid Trotzig mot 0 på main. Bilen vred sig mot husfasader och saker i öppen gata, gick 5 mm bakåt per bildruta och togs fram igen av gasen (0,23 m väg på 0,4 s, 0,01 m framåt). Rättat i `d650acc`: bara med väggar åt båda håll, väggarna flyttar ut den, och den tar inte fart mot väggen igen förrän vridningen gått fri i `SWING_CLEAR` (0,25 s). Domarens sju lägen spelade i provet (`LAGEN=`, `SEK=1.2`): 7 av 7 darrar före rättningen, 0 efter, och bilen står vid saken som på main.
+- **Utan tak för vridningen**: knuffad runt av väggarna fortsatte bilen 245 grader på ett ställe (läge 12, back i 6 s). Taket 100 grader i `2250d99`.
+
+Eget prov (`web/scripts/bil_tvars_prov.mjs`): nitton lägen, de två från 2026-12-12 som domaren ställde bilen och där den stod efter domarens 1,2 s gas, och femton sökta med `SOK=1` på koden före ändringen (bilen ryms tvärs över, 4,2 till 6,6 m mellan väggarna längs dess linje, gas eller back gav under 0,1 m). Folket inom 30 m borttaget. Bara gas respektive bara back i 3 s, ingenting styrt. Sträckan är mitten till mitten, i parentes hur mycket bilen vridit sig och när den första gången kommit 0,3 m. "Vaggar": bilens mitt gick i något fönster om 0,4 s mer än 0,12 m och kom mindre än hälften så långt (kollisionsdomarens mått för darrning).
+
+| # | Läge (x, z, riktning) | Fritt fram / bak (m) | Gas före | Gas efter | Back före | Back efter |
+|---|---|---|---|---|---|---|
+| 0 | Västerlånggatan (-76,09, 13,19, 90) | 1,53 / 0,76 | 1,39 (6°, 0,3 s) | 1,51 (20°, 0,3 s) ur bilen | 0,00 (0°, aldrig) | 1,57 (41°, 0,7 s) |
+| 1 | Västerlånggatan, efter 1,2 s gas (-74,9, 13,2, 90) | 0,34 / 1,94 | 0,30 (7°, aldrig) | 0,34 (20°, 1,1 s) ur bilen | 0,44 (0°, 0,7 s) | 2,35 (35°, 0,7 s) |
+| 2 | Trotzig (75,21, 182,08, -90) | 2,31 / 0,65 | 0,80 (0°, 0,3 s) | 1,28 (0°, 0,3 s) ur bilen | 0,37 (5°, 2,3 s) | 1,85 (30°, 1,3 s) |
+| 3 | Trotzig, efter 1,2 s gas (74,41, 182,08, -90) | 1,51 / 1,45 | 0,00 (0°, aldrig) | 0,46 (0°, 0,3 s) ur bilen | 0,00 (0°, aldrig) | 2,12 (27°, 0,7 s) |
+| 4 | (-87,05, -10,05, -120) | 1,04 / 1,03 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 1,05 (0°, 0,7 s) | 1,38 (-54°, 0,7 s) |
+| 5 | (-80,48, 3,12, -120) | 1,08 / 1,08 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,39 (0°, 0,7 s) | 1,16 (-73°, 0,7 s) vaggar |
+| 6 | (-63,46, 35,19, -120) | 0,83 / 0,84 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,06 (0°, aldrig) | 1,31 (-57°, 0,7 s) vaggar |
+| 7 | (-57,91, -70,69, -105) | 1,51 / 1,50 | 0,01 (0°, aldrig) | 1,93 (59°, 0,3 s) | 0,01 (0°, aldrig) | 1,73 (-53°, 0,7 s) |
+| 8 | (-53,31, 52,1, -120) | 0,74 / 0,74 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,70 (1°, 0,7 s) | 0,90 (-82°, 0,7 s) vaggar |
+| 9 | (-16,13, 98,63, -135) | 0,77 / 0,77 | 0,08 (0°, aldrig) | 1,37 (68°, 0,3 s) | 0,09 (0°, aldrig) | 1,23 (-56°, 0,7 s) |
+| 10 | (-0,34, 114,34, -135) | 1,37 / 1,37 | 1,39 (0°, 0,3 s) | 1,84 (60°, 0,3 s) | 0,00 (0°, aldrig) | 1,56 (-56°, 0,7 s) |
+| 11 | (5,06, 94,94, -135) | 1,40 / 1,39 | 0,00 (0°, aldrig) | 2,01 (-55°, 0,3 s) | 0,00 (0°, aldrig) | 0,00 (0°, aldrig) |
+| 12 | (9,1, 100,58, -120) | 1,23 / 1,23 | 0,00 (0°, aldrig) | 1,89 (57°, 0,3 s) | 0,00 (0°, aldrig) | 0,15 (-76°, 0,7 s) läst som smalt |
+| 13 | (14,91, 130,09, -135) | 1,54 / 1,53 | 0,08 (0°, aldrig) | 1,86 (62°, 0,3 s) | 0,14 (0°, aldrig) | 1,55 (-63°, 0,7 s) vaggar |
+| 14 | (50,88, 68,62, -135) | 0,87 / 0,88 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,21 (0°, aldrig) | 1,27 (63°, 2,3 s) |
+| 15 | (106,04, 140,56, -150) | 0,84 / 0,84 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen |
+| 16 | (121,59, 105,5, 90) | 0,78 / 0,77 | 0,00 (0°, aldrig) ur bilen | 0,00 (0°, aldrig) ur bilen | 0,79 (0°, 0,7 s) | 1,17 (-59°, 0,7 s) |
+| 17 | (133,59, 165,91, -135) | 1,46 / 1,45 | 0,00 (0°, aldrig) | 1,73 (64°, 0,3 s) | 1,39 (1°, 0,7 s) | 1,97 (41°, 0,7 s) |
+| 18 | (-15,09, 140,91, 135) | 1,37 / 1,38 | 0,00 (0°, aldrig) | 0,08 (0°, aldrig) ur bilen | 1,37 (0°, 0,7 s) | 1,67 (-53°, 0,7 s) |
+
+Summerat, tangenter (fingrar, `PEK=1`, spaken 8 grader från rakt fram och rakt bak, inom parentes):
+
+| | Före (`4fefbf4`) | Efter (`2250d99`) |
+|---|---|---|
+| Minst 1 m, av 38 | 5 (6) | 24 (24) |
+| Under 0,3 m, av 38 | 27 (26) | 11 (11) |
+| Median | 0,01 m (0,01) | 1,31 m (1,38) |
+| Back: minst 0,9 m, av 19 | 3 (2) | 16 (16) |
+| Back: hon ur bilen | 1 (7) | 1 (1) |
+| Gas: minst 1 m och kvar i bilen, av 19 | 2 (3) | 7 (7) |
+| Gas: hon ur bilen vid en dörr | 7 (11) | 12 (12) |
+| Hörn bortom en vägg | 0 (0) | 0 (0) |
+| Vaggar | 0 (inte mätt) | 4 (4) |
+| Längsta steg i en bildruta, största vridning | 0,05 m, 0,36° (0,54°) | 0,05 m, 0,93° (1,00°) |
+
+Samma lägen i 6 s efter (`SEK=6`, en körning): back 3,2 till 10,2 m och 43 till 101 graders vridning i sjutton lägen, gas 3,8 till 5,9 m i de sju lägen där hon sitter kvar. Bilen är på väg längs gatan efter 4 till 6 s; på 3 s har den vridit 27 till 82 grader och kommit 1 till 2 m.
+
+De elva som är kvar under 0,3 m efter 3 s: sju gånger gas med en dörr framför nosen (hon kliver ur utan att bilen rört sig: regeln för dörrar, inte ändrad), läge 15 åt båda håll (bilen är ställd där den inte får köras, hon kliver ur direkt: inget giltigt läge, kvar i listan för att före och efter ska vara samma), läge 11 i back (en verklig mynning bakom aktern, bilen står som förut; gas tar den ut, 2,01 m) och läge 12 i back (0,15 m och 76 grader på 3 s, 4,95 m på 6 s).
+
+Gränderna (`GRAND=1`: från punkter var sjätte meter runt sex platser, åtta riktningar var, 760 lägen, W ensam och S ensam i 4 s, 1 520 körningar):
+
+| | Före | Efter |
+|---|---|---|
+| Mer än 2 m in i en gata smalare än 3,3 m gångbart längs någon linje | 0 | 0 |
+| Bilens mitt någon gång på en plats som regeln läser som för smal | 17 | 25 |
+| Hörn bortom en vägg | 0 | 0 |
+| Under 0,3 m | 297 | 198 |
+
+De åtta fler i andra raden är bilar som vrider sig intill en vägg vid en mynning; ingen av dem kom 2 m. Kontrollen vid Gåsgränd i `fordon_spel.mjs` är orörd och håller (domarna nedan).
+
+**Sett** (bildrutor uppifrån var 0,2 s, före och efter; efter: läge 1, 3 och 5 i back och läge 1 i gas, tagna på `d650acc`, alltså före taket på 100 grader som inte nås i dem): före står bilen på samma plats i alla sexton rutor, fritt, tvärs över gatan. Efter, back: bilen backar tills aktern är vid väggen, står 0,4 s och vrider sedan jämnt, aktern längs gatan, 27 till 73 grader på de 3 s som bilderna täcker; den hoppar inte och står aldrig i en vägg. Vaggningen i läge 5 (mitten 0,15 m mot väggen och ut igen under vridningen) syns inte som ryck vid 0,2 s mellan rutorna. Efter, gas på Västerlånggatan: bilen går till väggen, vrider 20 grader och hon kliver ur vid porten och står mellan nosen och väggen.
+
+**Domare mot fryst kod** (`domare.sh`, träd `ff0f61cba5a8`, commit `2250d99`), slutraderna ordagrant:
+
+- Bilen med tangenter, tre gånger: "39 av 39 kontroller, 197 s", "39 av 39 kontroller, 201 s", "39 av 39 kontroller, 208 s". I alla tre: "framför Gåsgränd (2,4 m) stannar bilen själv och kör inte in  nosen stannade 2.3 m före grändens väggar, efter 8.0 m" och "fastnade aldrig  0 gånger stilla över 1 s med gasen i (0 framför en för smal gata)".
+- Bilen med fingrar (`PEK=1`): "39 av 39 kontroller, 258 s".
+- Motorcykeln, åtta gånger: sex gånger "35 av 35 kontroller", två gånger "34 av 35 kontroller" med "FEL  en dinosaurie i vägen: den saktar in och glider förbi, aldrig igenom  närmast 0.10 m mellan fordonets mitt och djurets kant, farten 13.0 ner till 0.7 m/s förbi, hälsan minus 6". På main (`4fefbf4`, träd `8923e064da4e`) samma domare fyra gånger: 35 av 35 alla fyra. **Resonerat, inte mätt:** ändringen når inte motorcykeln med tangenter (vridningen finns bara i `Car`, `_rev` sätts bara av spaken), raptorn i kontrollen är levande och motorcykeln har inget skal som håller djuret ute (`shell()` gäller bilen). 2 av 8 mot 0 av 4 skiljer inte slump från följd; se Inte prövat.
+- Skyddsnätet: "6 av 6 kontroller gick igenom på 167 s".
+- Kollisionsdomaren ensam på Västerlånggatan, Slussplan och Trotzig med motorcykeln och bilen: "Domare: hjälten genom saker 0, fast 0, darrar 0, instängd 0, fotavtryck som inte följde 0, folk genom saker 0, dinosaurier genom saker 0 (genom hus och rum, inbrotten: 0), gårdens djur genom saker 0, tom mark i fotavtryck 0.4 m², mål som inte nås 0, sidfel 0". På den första committen (`df9824e`, träd `27dd1bcd3a6d`) samma rad med "darrar 7"; det är det som rättades.
+
+**Inte prövat, och kvar:**
+- **Gas mot en dörr tar henne ur bilen.** I tolv av nitton lägen slutar bara gas med att hon står utanför bilen inom 3 s (före sju: då hindrade felet bilen från att nå dörren). Det är regeln för dörrar (hon kör fram till en dörr och kliver ur för att gå in), och på Västerlånggatan ligger dörrarna tätt. Back tar bilen ur läget varje gång. Om ett barn som står tvärs över gatan hellre vill att bilen vrider sig än att hon kliver ur är inte prövat och inte ändrat.
+- **Motorcykelns kontroll "en dinosaurie i vägen" föll 2 gånger av 8 på grenen och 0 av 4 på main.** Ingen kodväg från ändringen till motorcykeln är funnen, men talen räcker inte för att kalla det slump. Kör domaren fler gånger på main innan grenen slås ihop, eller ge motorcykeln ett skal som bilens.
+- **Framför en verklig gränd** ger gas fortfarande ingenting (bilen står vid mynningen, som den ska enligt kontrollen vid Gåsgränd); back tar den därifrån.
+- **Bilen vaggar i 4 av 38 försök** (6 av 38 på 6 s): under vridningen backar den en till två decimeter mot väggen och flyttas ut igen, i perioder om en halv sekund. Det är inte de 5 mm per bildruta som domaren fällde, men det är mer rörelse än en ren vridning. Inte bedömt i spelets kamera.
+- **Ratten och framhjulen står raka** medan bilen vrider sig själv (när hon själv vrider stilla slår de 16 grader). Inte sett i spelets kamera.
+- **I öppen gata, mot en fasad eller en sak utan vägg bakom, står bilen på bara gas som förut**; back tar den därifrån. Det är avsiktligt (domarens darrningar kom därifrån) och gränsen 7,6 m är vald efter de sökta lägena (4,2 till 6,6 m), inte prövad mot fler gator.
+- Spelets egen kamera under vridningen, en riktig iPad, ett barn, folk och djur intill bilen medan den vrider. Fingrarna i provet är provets egen spak (ett fast utslag), inte Chromes pekhändelser; domaren med fingrar kör slingan med pekhändelser.
 
 ## Inte prövat
 

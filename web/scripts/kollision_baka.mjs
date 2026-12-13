@@ -21,6 +21,7 @@ const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const AREA = process.env.O || 'gamla';
 const STEP = +(process.env.STEP || 40);
 const HALF = STEP / 2 + 12;
+const WAIT_R = Math.max(HALF * 1.5, 110);   // m from the stop: the tiles waited for (she stands within STEP * 0.75 of it, and the game loads to 150 m from her)
 const FOLDER = AREA === 'skepps' ? 'regions/skeppsholmen' : 'city';
 // GRANSKA=1: nothing is baked. The area as the game has it (the side quests, the dressing, the things
 // already baked) is walked the same way and every kind of geometry still standing on cells she may
@@ -68,9 +69,11 @@ for (const [x, z] of stops) {
     return p;
   }, [x, z, STEP * 0.75]);
   if (!at) { skipped++; continue; }
-  // every tile that reaches the stop's window shown (the streaming goes on the wall clock)
+  // every tile that reaches the stop's window shown (the streaming goes on the wall clock). WAIT_R, not the
+  // window: a landmark is one tile's and may stand far outside it (the station, 150 m long, is t-4_2's: its column
+  // at Mälartorget, 54 m beyond the tile, was not there yet at the stop that owns it and got no box until 2026-12-13)
   for (let i = 0; i < 300; i++) {
-    const ok = await g(([x, z, r]) => { const L = window.__dbg.level; return !L.tiles || L.tiles.every((t) => t.state === 'shown' || t.state === 'failed' || L._dist(t, x, z) > r); }, [x, z, HALF * 1.5]);
+    const ok = await g(([x, z, r]) => { const L = window.__dbg.level; return !L.tiles || L.tiles.every((t) => t.state === 'shown' || t.state === 'failed' || L._dist(t, x, z) > r); }, [x, z, WAIT_R]);
     if (ok) break;
     await page.waitForTimeout(100);
     await g(() => window.__game.run(1 / 60, { state: false }));

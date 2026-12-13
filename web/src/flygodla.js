@@ -89,11 +89,23 @@ export const FLYGODLA = {
   RELING_IN: 0.055,      // its middle, in from the hull's side
 };
 
-// The poses, degrees. The wings: [droop, sweep back] at the shoulder, the elbow and the wrist; the
+// The poses, degrees. The wings (BRAKE, SPREAD): [droop, sweep back] at the shoulder, the elbow and the wrist; the
 // legs: hip, knee and foot (0 = held straight back, as it flies).
 export const POSE = {
-  FOLD: [[-58, 50], [6, -100], [-8, 128]],
-  FOLD_MEM: [-66, 0.06],            // the membrane's inner part: droop, and how much of its span is left
+  // folded as it sits: where the arm, the forearm and the wing finger point, and to which side of each what is
+  // left of the membrane lies; in its own frame [out to its side, up from its back, forward]. The arm back
+  // along the flank, the forearm forward again, the finger back and up past its back.
+  FOLD: [
+    [[0.15, -0.25, -0.95], [0, -1, 0]],
+    [[0.10, 0.15, 0.98], [0, -1, 0]],
+    [[-0.05, 0.55, -0.83], [0, -1, 0]],
+  ],
+  FOLD_MEM: [-66, 0.06, 0.2],       // the membrane's inner part: droop, and how much of its span and of its chord is left
+  FOLD_CHORD: [0.2, 0.2, 0.2],      // how much of the membrane's chord is left behind the arm, the forearm and the finger
+  // spread to dry as it sits (a cormorant's): up and out, half open
+  SPREAD: [[28, -29], [8, -10], [-14, 34]],
+  SPREAD_MEM: [28, 0.8, 0.9],
+  SPREAD_CHORD: [0.9, 0.9, 0.9],
   BRAKE: [[14, -8], [5, -6], [3, -4]],
   LEG_SIT: [-85, 105, -70],
   LEG_BRAKE: [-48, 20, -30],
@@ -154,18 +166,75 @@ export class FlygFigure {
         ay: new THREE.Vector3(0, 1, 0).applyQuaternion(qi),   // up: turning to a side, sweeping a wing back
         az: new THREE.Vector3(0, 0, 1).applyQuaternion(qi),   // forward: the wing beat
       };
+      // across the bone in the wing's plane: the way the membrane's chord is drawn in to it
+      const c = this.rest[n].az.clone(); c.y = 0;
+      this.rest[n].c = c.lengthSq() > 1e-6 ? c.normalize() : new THREE.Vector3(1, 0, 0);
+      this.rest[n].q = q;                                     // the bone's frame in the figure's
     }
+    this._fold = { of: null, l: [], r: [] };                 // the folded wing's bones, worked out from POSE.FOLD
     this.phase = o.phase ?? 0;   // of the wing beat
     this.power = 0.3;      // 0 gliding .. 1 beating hard
     this.look = 0;         // rad the head turns to a side
     this.nod = 0;          // rad the head looks down
     this.mouth = 0;        // 0 shut .. 1 open
     this.fold = 0;         // 0 the wings out .. 1 folded
+    this.spread = 0;       // 0 .. 1 the wings held up and out to dry as it sits
     this.brake = 0;        // 0 .. 1 the wings held up and forward against the air, the legs reaching down
     this.sit = 0;          // 0 the legs held back .. 1 under it, the neck up
     this.squat = 0;        // -1 .. 1 its knees more or less bent as it sits
-    this._q = new THREE.Quaternion();
+    this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion();
     this._v = new THREE.Vector3(); this._v2 = new THREE.Vector3();
+    this._m = new THREE.Matrix4();
+  }
+
+  // The folded wing: each bone's own turn, from where POSE.FOLD says it points.
+  _folded() {
+    const F = this._fold;
+    if (F.of === POSE.FOLD) return F;
+    F.of = POSE.FOLD;
+    const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), A = new THREE.Matrix4(), B = new THREE.Matrix4();
+    const frame = (m, along, across) => { Y.copy(along).normalize(); Z.crossVectors(across, Y).normalize(); X.crossVectors(Y, Z); return m.makeBasis(X, Y, Z); };
+    for (const [side, sx] of [['l', 1], ['r', -1]]) {
+      let parent = this.rest.body ? this.rest.body.q.clone() : new THREE.Quaternion();
+      F[side] = [];
+      for (let i = 0; i < 3; i++) {
+        const R = this.rest['wing_' + side + i];
+        if (!R) { F[side].push(null); continue; }
+        // the bone's frame at rest (along it, and the way its membrane's chord runs), and the same folded
+        const y0 = new THREE.Vector3(0, 1, 0).applyQuaternion(R.q), c0 = R.c.clone().applyQuaternion(R.q);
+        const d = POSE.FOLD[i][0], m = POSE.FOLD[i][1];
+        const y1 = new THREE.Vector3(sx * d[0], d[1], d[2]), c1 = new THREE.Vector3(-sx * m[0], -m[1], -m[2]);
+        frame(A, y0, c0); frame(B, y1, c1);
+        const turn = new THREE.Quaternion().setFromRotationMatrix(B.multiply(A.invert()));
+        const q = turn.multiply(R.q);                         // its frame in the figure's, folded
+        F[side].push(parent.clone().invert().multiply(q));
+        parent = q;
+      }
+    }
+    return F;
+  }
+
+  // a scale by s along the unit vector c (and nothing across it)
+  _along(c, s) {
+    const k = s - 1, e = this._m.elements;
+    e[0] = 1 + k * c.x * c.x; e[1] = k * c.x * c.y; e[2] = k * c.x * c.z; e[3] = 0;
+    e[4] = k * c.y * c.x; e[5] = 1 + k * c.y * c.y; e[6] = k * c.y * c.z; e[7] = 0;
+    e[8] = k * c.z * c.x; e[9] = k * c.z * c.y; e[10] = 1 + k * c.z * c.z; e[11] = 0;
+    e[12] = 0; e[13] = 0; e[14] = 0; e[15] = 1;
+    return this._m;
+  }
+
+  // The membrane's chord drawn in to a bone: s of it is left. The bone's own matrix is set by hand,
+  // so that the bone after it (whose parent's chord is sp) is not sheared by it.
+  _chord(name, s, parent, sp) {
+    const b = this.bones[name];
+    if (!b) return;
+    if (s > 0.999 && sp > 0.999) { b.matrixAutoUpdate = true; return; }
+    b.matrixAutoUpdate = false;
+    b.updateMatrix();
+    b.matrix.multiply(this._along(this.rest[name].c, s));
+    if (parent && sp <= 0.999) b.matrix.premultiply(this._along(this.rest[parent].c, 1 / sp));
+    b.matrixWorldNeedsUpdate = true;
   }
 
   _turn(name, ...turns) {
@@ -180,7 +249,7 @@ export class FlygFigure {
   // brake and the sit (set on the figure) are laid over it.
   pose(dt, power) {
     this.power = damp(this.power, power, 2.5, dt);
-    const p = this.power, f = smooth(this.fold), br = this.brake, open = 1 - f, sit = this.sit;
+    const p = this.power, f = smooth(this.fold), sp = smooth(this.spread), br = this.brake, open = 1 - f, sit = this.sit;
     this.phase += dt * 2 * Math.PI * this.hz * (0.75 + 0.35 * p);
     const ph = this.phase;
     const beat = (lag) => Math.sin(ph - lag);
@@ -193,15 +262,30 @@ export class FlygFigure {
         [-5 + (3 + 22 * p) * beat(0.9) + br * P.BRAKE[1][0], sweep + br * P.BRAKE[1][1]],
         [-8 + (5 + 26 * p) * beat(1.7) + br * P.BRAKE[2][0], sweep * 1.4 + br * P.BRAKE[2][1]],
       ];
+      let cp = 1;
+      const folded = f > 0 ? this._folded()[side] : null;
       for (let i = 0; i < 3; i++) {
-        const a = lerp(fly[i][0], P.FOLD[i][0], f), s = lerp(fly[i][1], P.FOLD[i][1], f);
-        this._turn('wing_' + side + i, ['az', sx * a * DEG], ['ay', sx * s * DEG]);
+        // (out of the fold the arm is raised first, then the forearm and the finger open: nothing hangs on the way)
+        const spi = folded ? smooth(this.spread * 1.8 - 0.4 * i) : sp;
+        const a = lerp(fly[i][0], P.SPREAD[i][0], spi), s = lerp(fly[i][1], P.SPREAD[i][1], spi);
+        const n = 'wing_' + side + i, bone = this.bones[n];
+        if (folded && folded[i] && spi < 1) {
+          // folded, and from there out to the spread
+          this._turn(n, ['az', sx * P.SPREAD[i][0] * DEG], ['ay', sx * P.SPREAD[i][1] * DEG]);
+          this._q2.copy(bone.quaternion);
+          this._turn(n, ['az', sx * fly[i][0] * DEG], ['ay', sx * fly[i][1] * DEG]);
+          bone.quaternion.slerp(folded[i], f).slerp(this._q2, spi);
+        } else this._turn(n, ['az', sx * a * DEG], ['ay', sx * s * DEG]);
+        const c = lerp(lerp(1, P.FOLD_CHORD[i], f), P.SPREAD_CHORD[i], folded ? smooth(this.spread * 1.8 - 0.8) : sp);
+        this._chord(n, c, i ? 'wing_' + side + (i - 1) : null, cp);
+        cp = c;
       }
-      // the membrane's inner part goes with the arm's beat, and is drawn in to the flank as the wing folds
+      // the membrane's inner part goes with the arm's beat, and is drawn in to the arm as the wing folds
       const mem = this.bones['mem_' + side];
       if (mem) {
-        this._turn('mem_' + side, ['az', sx * lerp(fly[0][0], P.FOLD_MEM[0], f) * DEG]);
-        mem.scale.set(1, lerp(1, P.FOLD_MEM[1], f), 1);
+        this._turn('mem_' + side, ['az', sx * lerp(lerp(fly[0][0], P.FOLD_MEM[0], f), P.SPREAD_MEM[0], sp) * DEG]);
+        mem.scale.set(1, lerp(lerp(1, P.FOLD_MEM[1], f), P.SPREAD_MEM[1], sp), 1);
+        this._chord('mem_' + side, lerp(lerp(1, P.FOLD_MEM[2], f), P.SPREAD_MEM[2], sp), null, 1);
       }
       // the legs: held back as it flies, reaching down as it brakes, under it as it sits
       const k = clamp(sit + br * (1 - sit), 0, 1), sq = this.squat * sit;
@@ -399,7 +483,7 @@ export class Flyg {
       this.coming = false;
       for (const b of this.birds) {
         b.state = 'flock'; b.first = true; b.k = 0; b.perch = null; b.shy = false; b.sat = 0; b.sits = 0; b.callT = 0; b.pitch = 0; b.bank = 0;
-        b.fig.fold = b.fig.brake = b.fig.sit = b.fig.squat = 0; b.fig.look = 0; b.fig.nod = 0; b.fig.phase = b.def.fas;
+        b.fig.fold = b.fig.spread = b.fig.brake = b.fig.sit = b.fig.squat = 0; b.fig.look = 0; b.fig.nod = 0; b.fig.phase = b.def.fas;
         this._slot(b, 0, F, b.pos); b.prev.copy(b.pos);
         b.fig.root.visible = true;
       }
@@ -471,7 +555,7 @@ export class Flyg {
     }
     // ---- where it is: R, the point that is flown (its body's middle in the air, its feet on the rail)
     const R = this._slot(b, t, F, this._a);
-    let k = 0, brake = 0, fold = 0, sit = 0;
+    let k = 0, brake = 0, fold = 0, sit = 0, spread = 0;
     if (b.state === 'landing') {
       const tau = b.t0 + S.LANDA_S - t, e = smooth(tau / 2.2), pc = b.perch;
       // in over the rail from out on the water, from astern and above, slower and slower
@@ -485,9 +569,10 @@ export class Flyg {
       k = 1; sit = 1;
       // the wings fold when it has landed; it spreads them for a moment now and then, and before it lifts
       const st = S.STRACK.reduce((m, s0) => Math.max(m, smooth((b.sat - s0) / 0.8) * (1 - smooth((b.sat - s0 - 2.0) / 0.9))), 0);
-      fold = smooth((b.sat - 0.25) / 1.3) * (1 - 0.72 * st);
+      fold = smooth((b.sat - 0.25) / 1.3);
+      spread = st;                                            // up and out over its back, its body where it was
       brake = 1 - smooth(b.sat / 0.9);
-      if (b.state === 'lifting') { const u = smooth(b.tl / 0.45); fold *= 1 - u; brake = Math.max(brake, u); }
+      if (b.state === 'lifting') { const u = smooth(b.tl / 0.45); fold *= 1 - u; spread *= 1 - u; brake = Math.max(brake, u); }
     } else if (b.state === 'leaving') {
       const e = smooth(b.tl / (b.shy ? 1.0 : 1.6)), pc = b.perch;
       // up and out from the rail, the ferry going on under it, and over to its place in the flock
@@ -532,7 +617,7 @@ export class Flyg {
     let power = clamp(0.2 + 0.36 * smooth((lazy - d.glid * 0.8) / 0.5) - 0.12 * d.glid + climb * 0.16 + (sp < 9 ? 0.3 : 0), 0.06, 1);
     if (brake > 0) power = lerp(power, 1, brake);
     if (b.state === 'sitting') power = 0.2 * brake;
-    fig.fold = fold; fig.brake = brake; fig.sit = sit;
+    fig.fold = fold; fig.spread = spread; fig.brake = brake; fig.sit = sit;
     // ---- the head: to her while it is near; the one that sits looks about, and at her
     const hero = this.c.hero();
     if (hero && hero.pos) {
@@ -590,7 +675,7 @@ export class Flyg {
     const F = this.c.ferry && this.c.ferry(), flying = this.state === 'flying';
     const flock = (this.birds || []).map((b) => {
       const o = { i: b.i, state: b.state, visible: flying && b.fig.root.visible, size: r(b.fig.size), hz: r(b.fig.hz), phase: r3(b.fig.phase), power: r(b.fig.power),
-        fold: r(b.fig.fold), pos: [r3(b.fig.root.position.x), r3(b.fig.root.position.y), r3(b.fig.root.position.z)], heading: r(b.heading), bank: r(b.bank) };
+        fold: r(b.fig.fold), spread: r(b.fig.spread), pos: [r3(b.fig.root.position.x), r3(b.fig.root.position.y), r3(b.fig.root.position.z)], heading: r(b.heading), bank: r(b.bank) };
       if (flying && o.visible) {
         const f = b.fig.feet(new THREE.Vector3());
         o.low = r(b.fig.lowest() - FERRY.WATER);

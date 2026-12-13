@@ -42,10 +42,10 @@ const cams = [
   [[4.5, 3.2, 4.5], [0, 1.9, 0]],          // the front quarter
   [[-3.5, 3.0, -5.5], [0, 1.9, 0]],        // from behind, out on the water
 ].map(([p, t]) => { const c = new THREE.PerspectiveCamera(42, 1, 0.1, 200); c.position.set(...p); c.lookAt(...t); return c; });
-const state = { fold: 0, brake: 0, sit: 0, squat: 0, look: 0, nod: 0, mouth: 0, power: 0.3, phase: 0, pitch: 0, feet: false, y: 3 };
+const state = { spread: 0, fold: 0, brake: 0, sit: 0, squat: 0, look: 0, nod: 0, mouth: 0, power: 0.3, phase: 0, pitch: 0, feet: false, y: 3 };
 const v = new THREE.Vector3();
 function draw() {
-  for (const k of ['fold', 'brake', 'sit', 'squat', 'look', 'nod', 'mouth', 'phase']) fig[k] = state[k];
+  for (const k of ['spread', 'fold', 'brake', 'sit', 'squat', 'look', 'nod', 'mouth', 'phase']) fig[k] = state[k];
   fig.power = state.power;
   fig.root.scale.setScalar(state.size || fig.size);
   fig.root.position.set(0, state.feet ? 2 : state.y, 0);

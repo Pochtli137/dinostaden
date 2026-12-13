@@ -24,7 +24,7 @@ const POSER = process.env.POSER ? JSON.parse(process.env.POSER) : [
   { name: 'faller_ihop', brake: 0.3, fold: 0.5, power: 0.1, pitch: R, sit: 1, feet: true },
   { name: 'sitter', fold: 1, sit: 1, power: 0, pitch: R, feet: true, look: 0 },
   { name: 'sitter_ser', fold: 1, sit: 1, power: 0, pitch: R, feet: true, look: 1.1, nod: 0.2 },
-  { name: 'stracker', fold: 0.28, sit: 1, power: 0, pitch: R, feet: true, look: -0.4 },
+  { name: 'stracker', fold: 1, spread: 1, sit: 1, power: 0, pitch: R, feet: true, look: -0.4 },
 ];
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
@@ -34,7 +34,7 @@ await page.goto(BASE + '/tests/flygodla.html');
 await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
 const extra = process.env.POSE ? { POSE: JSON.parse(process.env.POSE) } : {};
 for (const p of POSER) {
-  const base = { fold: 0, brake: 0, sit: 0, squat: 0, look: 0, nod: 0, mouth: 0, power: 0.3, phase: 0, pitch: 0, feet: false, y: 3 };
+  const base = { spread: 0, fold: 0, brake: 0, sit: 0, squat: 0, look: 0, nod: 0, mouth: 0, power: 0.3, phase: 0, pitch: 0, feet: false, y: 3 };
   const r = await page.evaluate((o) => window.__pose(o), { ...base, ...p, ...extra });
   const f = path.join(OUT, `pose_${TAG}_${p.name}.png`);
   await page.screenshot({ path: f });

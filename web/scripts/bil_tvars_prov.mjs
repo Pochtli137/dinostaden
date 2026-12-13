@@ -24,7 +24,7 @@ const SHOT_OF = new Set((process.env.LAGE || '1,3').split(',').map(Number));
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 // [name, x, z, heading]: the two measured 2026-12-12 (as the collision judge put the car, and where it stood after
-// the judge's 1.2 s of gas) and fourteen found with SOK=1 on the code before the change (the car fits across the
+// the judge's 1.2 s of gas) and fifteen found with SOK=1 on the code before the change (the car fits across the
 // street, 4.2 to 6.6 m between the walls along its line, and W or S alone gave less than 0.1 m in 3 s)
 const PLACES = process.env.LAGEN
   ? process.env.LAGEN.split(';').map((s, i) => { const [x, z, hd] = s.split(',').map(Number); return [`läge ${i}`, x, z, hd]; })
@@ -230,7 +230,7 @@ const INPUT = process.env.PEK === '1'
   ? { forward: { stick: { x: Math.sin(A8) * 0.6, y: Math.cos(A8) * 0.6, m: 0.6 } }, back: { stick: { x: -Math.sin(A8) * 0.6, y: -Math.cos(A8) * 0.6, m: 0.6 } } }
   : { forward: { forward: true }, back: { back: true } };
 const rows = [];
-let alleys = 0, beyond = 0, jumps = 0;
+let alleys = 0, beyond = 0, jumps = 0, shakes = 0;
 for (let i = 0; i < PLACES.length; i++) {
   const [name, X, Z, HD] = PLACES[i];
   const row = { name, at: `${X}, ${Z}, ${HD}` };
@@ -243,7 +243,8 @@ for (let i = 0; i < PLACES.length; i++) {
       if (SPAR === i) console.log(`# ${name}: ryms ${fit.fits}, vägg framför mitten ${fit.ahead}, bakom ${fit.behind}, höger ${fit.right}, vänster ${fit.left}; här bred nog ${fit.here}\n#   regeln läser framåt ${JSON.stringify(fit.fwd)}\n#   regeln läser bakåt ${JSON.stringify(fit.bwd)}`);
     }
     const shots = SHOTS && SHOT_OF.has(i);
-    let n = 0, far = 0, pathLen = 0, maxStep = 0, maxTurn = 0, wasBeyond = false, wasAlley = false, prev = fit, firstMove = null;
+    let n = 0, far = 0, pathLen = 0, maxStep = 0, maxTurn = 0, wasBeyond = false, wasAlley = false, prev = fit, firstMove = null, shook = 0, last = false;
+    const trail = [[fit.x, fit.z]];
     const frames = Math.round(SEK * 60);
     const shot = async () => {
       await g(([x, z, up]) => { const G = window.__game, gy = G.ground(x, z); G.pinCam([x + 0.01, gy + up, z + 0.4], [x, gy + 0.3, z]); G.draw(); G.draw(); }, [X, Z, UP]);
@@ -257,6 +258,15 @@ for (let i = 0; i < PLACES.length; i++) {
       pathLen += step; maxStep = Math.max(maxStep, step); maxTurn = Math.max(maxTurn, tr);
       far = Math.hypot(s.x - X, s.z - Z);
       wasBeyond = wasBeyond || s.beyond; wasAlley = wasAlley || s.here === false;
+      // shaking as the collision judge counts it (kollision.mjs): over 0.4 s the way it went against how far it came
+      trail.push([s.x, s.z]);
+      if (trail.length > 24) {
+        let way = 0;
+        for (let k = trail.length - 23; k < trail.length; k++) way += Math.hypot(trail[k][0] - trail[k - 1][0], trail[k][1] - trail[k - 1][1]);
+        const t0 = trail[trail.length - 24], net = Math.hypot(s.x - t0[0], s.z - t0[1]);
+        last = way > 0.12 && net < way * 0.5;
+        if (last) shook++;
+      }
       if (firstMove == null && far > 0.3) firstMove = f / 60;
       if (SPAR === i) console.log(`${label} ${String(f).padStart(3)} (${s.x.toFixed(2)}, ${s.z.toFixed(2)}) hd ${s.hd.toFixed(1)} v ${s.v.toFixed(2)}${s.narrow ? ' trångt' : ''}${s.beyond ? ' HÖRN BORTOM VÄGG' : ''}${s.here === false ? ' i för smal gata' : ''} läser ${s.reads.map((r) => `${r.d}:${r.w ? Math.min(...r.w) : 'vägg'}`).join(' ')}`);
       prev = s;
@@ -264,24 +274,25 @@ for (let i = 0; i < PLACES.length; i++) {
     }
     await g(() => window.__game.setInput(null));
     const end = prev;
-    row[label] = { far, pathLen, turned: turn(end.hd, HD), maxStep, maxTurn, beyond: wasBeyond, alley: wasAlley, riding: end.riding, firstMove, end: `${end.x.toFixed(2)}, ${end.z.toFixed(2)}` };
+    row[label] = { far, pathLen, turned: turn(end.hd, HD), maxStep, maxTurn, shook, last, beyond: wasBeyond, alley: wasAlley, riding: end.riding, firstMove, end: `${end.x.toFixed(2)}, ${end.z.toFixed(2)}` };
     if (wasAlley) alleys++;
     if (wasBeyond) beyond++;
+    if (shook) shakes++;
     if (maxStep > 0.2 || maxTurn > 4) jumps++;      // (3.5 m/s backing is 0.06 m a frame, 10 m/s 0.17; TURN_STILL 55 deg/s is 0.9 a frame)
   }
   rows.push(row);
 }
 const f2 = (v) => v.toFixed(2);
-console.log('| # | Läge (x, z, riktning) | Ryms | Fritt fram / bak (m) | Gas 3 s: m (vriden, första rörelse) | Back 3 s: m (vriden, första rörelse) |');
+console.log(`| # | Läge (x, z, riktning) | Ryms | Fritt fram / bak (m) | Gas ${SEK} s: m (vriden, första rörelse) | Back ${SEK} s: m (vriden, första rörelse) |`);
 console.log('|---|---|---|---|---|---|');
 rows.forEach((r, i) => {
-  const c = (q) => `${f2(q.far)} (${q.turned.toFixed(0)}°, ${q.firstMove == null ? 'aldrig' : q.firstMove.toFixed(1) + ' s'})${q.alley ? ' LÄST SOM SMALT' : ''}${q.beyond ? ' HÖRN BORTOM VÄGG' : ''}${q.riding ? '' : ' UR BILEN'}`;
+  const c = (q) => `${f2(q.far)} (${q.turned.toFixed(0)}°, ${q.firstMove == null ? 'aldrig' : q.firstMove.toFixed(1) + ' s'})${q.alley ? ' LÄST SOM SMALT' : ''}${q.beyond ? ' HÖRN BORTOM VÄGG' : ''}${q.shook ? ' DARRAR' + (q.last ? ' (ÄN I SLUTET)' : '') : ''}${q.riding ? '' : ' UR BILEN'}`;
   console.log(`| ${i} | ${r.name} (${r.at}) | ${r.fits ? 'ja' : 'nej'} | ${r.free} | ${c(r.gas)} | ${c(r.back)} |`);
 });
 const all = rows.flatMap((r) => [r.gas, r.back]);
 const moved = all.filter((q) => q.far >= 1).length, still = all.filter((q) => q.far < 0.3).length;
 const worstStep = Math.max(...all.map((q) => q.maxStep)), worstTurn = Math.max(...all.map((q) => q.maxTurn));
 console.log(`\n${all.length} försök (${rows.length} lägen, gas och back var för sig, ${SEK} s): minst 1 m ${moved}, under 0,3 m ${still}, kortast ${f2(Math.min(...all.map((q) => q.far)))} m, median ${f2(all.map((q) => q.far).sort((a, b) => a - b)[all.length >> 1])} m`);
-console.log(`mitten någon gång på en plats som läses som för smal ${alleys}, hörn bortom en vägg ${beyond}, hopp (över 0,2 m eller 4 grader i en bildruta) ${jumps}; längsta steg i en bildruta ${f2(worstStep)} m, största vridning ${worstTurn.toFixed(2)} grader`);
+console.log(`mitten någon gång på en plats som läses som för smal ${alleys}, hörn bortom en vägg ${beyond}, darrar (kollisionsdomarens mått, något fönster om 0,4 s) ${shakes}, hopp (över 0,2 m eller 4 grader i en bildruta) ${jumps}; längsta steg i en bildruta ${f2(worstStep)} m, största vridning ${worstTurn.toFixed(2)} grader`);
 await browser.close();
 process.exit(0);

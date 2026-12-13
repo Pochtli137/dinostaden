@@ -717,6 +717,8 @@ export class Bike {
       else if (sp < 0.3 && (lost > 1e-4 || undone || this._heldT > 0)) this._heldT = (this._heldT || 0) + dt;
       this._push = push;
       if (this._heldT > (this.C.SWING_WAIT ?? 0.4) && sp < 1) turned += this._swingOut(nav, p, fx, fz, dt * (1 - sp), this.heading + turned, push);
+      // (moved out by a wall as it turned, it does not gather way toward that wall again)
+      if (this._swingStill) { v = 0; this._swingStill = false; }
     }
     if (Math.abs(real) < Math.abs(v) - 0.01) {
       // held up: the speed is what she really made (a bump when it was a real stop)

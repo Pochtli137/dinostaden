@@ -106,6 +106,7 @@ export const CAR = {
   PEOPLE_STOP: 2.7,     // meter från bilens mitt (nosen är 1,75): står någon närmare än så rakt framför stannar bilen helt
   PEOPLE_ASIDE: 2.0,
   PEOPLE_CLEAR: 0.5,    // meter utanför bilens väg som folk ändå kliver undan, och längs hela bilens sida: de går inte tillbaka in i vägen förrän den är förbi
+  SWING_WAIT: 0.4,      // sekunder bilen står mot en vägg tvärs över sin väg, med bara gas eller bara back och ratten rak, innan den själv vrider sig längs gatan
   PEOPLE_WAIT: 0.5,     // sekunder bilen står och väntar på någon som inte går undan innan den glider i sidled förbi
   DINO_SLOW: 4.0,
   // ---- kroppen ----
@@ -157,6 +158,8 @@ const CAR_GEO = {
   STRICT: true,                      // a step or a turn that leaves a corner beyond a wall is not taken
 };
 
+const EDGE = 1.0;       // metres: a wall this near past a point the alley rule reads makes it the street's edge (the mask ends 0.35 m from the wall, and two cells; more along a line that meets the wall askew. At 1.2 the car backed 2.8 m into a mouth: bil_tvars_prov.mjs GRAND=1)
+const SWING_ROOM = 5;   // metres of street beside the car, wide enough for it, that it turns toward by itself (vehicles.js _swingOut)
 const Y = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion();
 
@@ -262,8 +265,13 @@ export class Car extends Motor {
   }
   // The way ahead (sign 1) or behind (-1) too narrow for the car: how far from its middle, or -1.
   // A wall itself is the wall ray's (bike.js ride); this is the alley whose mouth is open.
+  // (A point with a wall across the car's line less than EDGE m past it is the street's own edge, not a mouth: in
+  // the outermost cells along a wall that runs askew on the grid the fan's lines are cut by the steps of the edge
+  // and read one cell wide. Across a street some 6 m between the walls that held the car both ways: bil_tvars_prov.mjs)
   _alley(nav, fx, fz, look, sign) {
+    const wall = nav.ray ? nav.ray(this.pos.x, this.pos.z, fx * sign, fz * sign, look + EDGE) : null;
     for (let d = this.G.NOSE + 0.3; d <= look; d += 0.75) {
+      if (wall && d > wall.t - EDGE) return -1;
       const w = this._wide(nav, this.pos.x + fx * d * sign, this.pos.z + fz * d * sign, -fz, fx);
       if (w == null) return -1;
       if (!w) return d;
@@ -307,6 +315,36 @@ export class Car extends Motor {
         if (this._fits(nav, nx, nz, heading)) { p.x = nx; p.z = nz; this._slip = sg; return; }
       }
     }
+  }
+  // How far the street goes on from a place along a line: to a wall or to where it is too narrow for the car (14 m at most).
+  _room(nav, x, z, dx, dz) {
+    const hit = nav.ray(x, z, dx, dz, 14), far = hit ? hit.t : 14;
+    for (let d = 1.5; d < far; d += 0.75) if (!this._wide(nav, x + dx * d, z + dz * d, -dz, dx)) return d;
+    return far;
+  }
+  // Held by a wall across its way with only the gas or only the back in and nothing steered,
+  // SWING_WAIT seconds: the car turns by itself where it stands, TURN_STILL degrees a second, its nose (backing:
+  // its tail) toward the side where the street goes on furthest (5 m at least), and keeps that side until it drives free. Across
+  // a narrow street W and S alone moved it a metre between the walls and no further. push 1 the gas, -1 backing.
+  // Returns what it turned; p is moved off the wall, back or on, as little as the turn needs. No turn that fits: none
+  // (the other way round only where the street goes on both ways: toward the side with less street it turned
+  // into the alley it stood before).
+  _swingOut(nav, p, fx, fz, dt, heading, push) {
+    if (!this._swing) {
+      const r = this._room(nav, p.x, p.z, -fz, fx), l = this._room(nav, p.x, p.z, fz, -fx);
+      // (no street to turn along, a dead end or a street that narrows to an alley ahead: it stands, as before)
+      if (Math.max(r, l) < SWING_ROOM) return 0;
+      this._swing = (r >= l ? 1 : -1) * push;
+      this._swingBoth = Math.min(r, l) >= SWING_ROOM;      // street both ways: when the turn does not fit one way round, the other
+      this._swingNo = 0;
+    }
+    const d = this._swing * this.C.TURN_STILL * DEG * dt;
+    for (const b of [0, 0.005, -0.005, 0.02, -0.02, 0.04, -0.04]) {
+      const nx = p.x - fx * push * b, nz = p.z - fz * push * b;
+      if (this._fits(nav, nx, nz, heading + d)) { p.x = nx; p.z = nz; this._swingNo = 0; return d; }
+    }
+    if (this._swingBoth && (this._swingNo += dt) > 0.15) { this._swing = -this._swing; this._swingNo = 0; }
+    return 0;
   }
   // Stopped for someone who stands where they are (a second, the horn sounded): the car slides sideways
   // away from them, sg 1 to its right, until they are out of its way. Never toward them.

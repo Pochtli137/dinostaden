@@ -425,7 +425,7 @@ export class Bike {
     this._sync = true;                // the camera's body comes over to the bicycle's heading
     this._hp = h.lastDamage;
     this._lastOut = { x: this.pos.x, z: this.pos.z, heading: this.heading };
-    this._backT = 0; this._unarm = false;
+    this._backT = 0; this._unarm = false; this._heldT = 0; this._swing = 0;
     const A = this.env.area();
     if (A.hide && A.hide.crouch) A.hide.setCrouch(false);
     h.pos.x = this.pos.x; h.pos.z = this.pos.z;
@@ -576,7 +576,9 @@ export class Bike {
     if (why) { this.dismount(why); return this._settle(dt, h); }
     if (!stop) { this._lastOut.x = this.pos.x; this._lastOut.z = this.pos.z; this._lastOut.heading = this.heading; }
     // stopped in front of it and still wanting on: she steps off by herself
-    else if (Math.abs(this.v) < 0.4 && input.forward) { this.dismount(stop); return this._settle(dt, h); }
+    // (not while the stick is pulled back to back the car: any push of the stick is input.forward, and with a door
+    // ahead of the nose she was out of the car the moment she tried to back away from it)
+    else if (Math.abs(this.v) < 0.4 && input.forward && !this._rev) { this.dismount(stop); return this._settle(dt, h); }
 
     // ---- speed
     const fwd = !!input.forward && !this._rev, back = (!!input.back || !!this._rev) && !fwd;
@@ -685,10 +687,11 @@ export class Bike {
       else if (standOk(nav, ox, p.z)) p.x = ox;
       else { p.x = ox; p.z = oz; }
     }
+    let undone = false;
     if (this.G.STRICT) {
       // a step or a turn that leaves a corner beyond a wall is not taken (unless she already stood so: then any way out is)
       const bad = this._beyond(nav, p.x, p.z, this.heading + turned);
-      if (bad && !this._wasBeyond) { p.x = ox; p.z = oz; turned = 0; this.heading = this._h0 ?? this.heading; this.yawRate = 0; }
+      if (bad && !this._wasBeyond) { p.x = ox; p.z = oz; turned = 0; this.heading = this._h0 ?? this.heading; this.yawRate = 0; undone = true; }
       else this._wasBeyond = bad;
     }
     let real = ((p.x - ox) * fx + (p.z - oz) * fz) / Math.max(dt, 1e-4);
@@ -701,6 +704,19 @@ export class Bike {
       if (held && !waits && (Math.abs(real) < Math.abs(v) - 0.01 || this.narrow)) this._slipPast(nav, p, fx, fz, dt, this.heading + turned);
       else if (this._waitT > (this.C.PEOPLE_WAIT ?? 1)) this._slipAside(nav, p, fx, fz, dt, this.heading + turned, this._blockLat > 0 ? -1 : 1);
       else if (Math.abs(real) > 1.5) this._slip = 0;
+    }
+    // (the car held by a wall across its way with only the gas or only the back in and nothing steered: after
+    // SWING_WAIT seconds it turns by itself along the street, while it is slow, until it has driven free for half a
+    // second; vehicles.js _swingOut. People and animals in its way are not walls: the rules above. Before an alley's
+    // mouth it stands as before: turned there by itself it drove on to the next narrow place, bil_tvars_prov.mjs GRAND=1)
+    if (this._swingOut) {
+      const push = fwd ? 1 : back ? -1 : 0, waits = fwd && pc != null && pc < 0.3, sp = Math.abs(real);
+      const may = push && push === this._push && !(stop && fwd) && !this.wantOff && !waits && !this._slip && Math.abs(this.steerIn) < 0.1;
+      this._freeT = sp > 1.5 ? (this._freeT || 0) + dt : 0;
+      if (!may || this._freeT > 0.5) { this._heldT = 0; this._swing = 0; }
+      else if (sp < 0.3 && (lost > 1e-4 || undone || this._heldT > 0)) this._heldT = (this._heldT || 0) + dt;
+      this._push = push;
+      if (this._heldT > (this.C.SWING_WAIT ?? 0.4) && sp < 1) turned += this._swingOut(nav, p, fx, fz, dt * (1 - sp), this.heading + turned, push);
     }
     if (Math.abs(real) < Math.abs(v) - 0.01) {
       // held up: the speed is what she really made (a bump when it was a real stop)

@@ -4,7 +4,7 @@
 
 **Deploy 10** (`4fefbf4`) på https://dinostaden.vercel.app på Kims "commita pusha och deplohya": väktaren vid Kastellholmen, nattens rättningar (gården, staden, fordonen, minispel som lämnas), bilen och raptorn, bildtiden i Gamla stan. Mot produktionen: smoke 16 av 16, `vaktare_spel.mjs` 25 av 25, bilen med tangenter 39 av 39, inga sidfel.
 **Sett efter `fart2`:** Stortorget, Västerlånggatan och Järntorget i dag, kväll, natt och dag igen mot `093d70d`: högst 0,19 % av bildpunkterna skiljer.
-**Pågår, inte ihopslaget, inte deployat:** grenarna `flock` (fyra flygödlor vid färjan, en sätter sig på relingen; Kim 2026-12-13), `tvars` (bilen tvärs över en trång gata) och `munkbro` (hjälten genom hus vid Munkbroleden).
+**Pågår, inte ihopslaget, inte deployat:** grenarna `flock` (fyra flygödlor vid färjan, en sätter sig på relingen; Kim 2026-12-13) och `tvars` (bilen tvärs över en trång gata). `munkbro` är ihopslagen efter deploy 10 och inte deployad.
 **Overifierat:** ingen iPad och ingen Safari; folkets rörelse efter att de behåller sitt mål är inte granskad i bildrutor.
 
 ## Läge 2026-12-13 (grenen `munkbro`: "hjälten genom hus" vid Munkbroleden utrett och rättat; inte ihopslagen, inte deployad)
@@ -13,7 +13,8 @@
 **Eget prov (`web/scripts/munkbro_prov.mjs`, 24 försök):** före var mitten närmare väggens yta än 0,30 m i 23 av 24 (närmast 0,118 m, median 0,174 m), sondens genomgångar "hjälten genom hus 2"; efter 0 av 24 (närmast 0,343 m, median 0,351 m), inga genomgångar.
 **Domare mot fryst kod (träd `df8f637a45e7`):** kollisionsdomaren ensam på Munkbron, Munkbroleden och Mälartorget (`O=gamla PLATS=munkbron,munkbroleden,malartorget`): "Domare: hjälten genom saker 0, fast 0, darrar 0, instängd 1, fotavtryck som inte följde 0, folk genom saker 0, dinosaurier genom saker 0 (genom hus och rum, inbrotten: 0), gårdens djur genom saker 0, tom mark i fotavtryck 0.1 m², mål som inte nås 0, sidfel 0", slutkod 1 för den instängda. Skyddsnätet: "6 av 6 kontroller gick igenom på 125 s". Före pelaren (träd `58374ab1c014`): "hjälten genom saker 14", alla vid pelaren.
 **Overifierat:** den instängda (`nivå:hus` 176,1, 379,5, "ute men fast (0.22 m)") finns i varje sparad körning sedan 2026-12-11 och är inte utredd; "folk genom hus 2" under trycken vid (-249,5, 189,4), en klack om tre rutor geometri på gångbar mark 45 m från närmaste nya låda, räknas inte i slutraden och är inte utredd; hela kollisionsdomaren över Gamla stan och med fordonen är inte körd på grenen (bara de tre platserna, till fots och på cykel); viadukten, som byggs med samma arkad, är inte mätt; Skeppsholmen är inte ombakad med den nya väntan; sett i bilder från gatan och uppifrån, inte i spelets kamera och inte på en iPad; gallrets och kakelfältens underkant ser vågig ut mot marken i bilderna (fanns före ändringen, inte utrett).
-**Nästa steg:** slå ihop `munkbro`; kör hela kollisionsdomaren på det ihopslagna; den instängda vid (176,1, 379,5).
+**På det ihopslagna i main (`3d6578e`):** skyddsnätet 6 av 6; `munkbro_prov.mjs` 24 försök, för nära ytan i 0, närmast 0,343 m; kollisionsdomaren ensam på Munkbron, Munkbroleden och Mälartorget: hjälten genom saker 0, instängd 1 (den gamla vid 176,1, 379,5), slutkod 1. Ihopslagen, inte deployad.
+**Nästa steg:** kör hela kollisionsdomaren på det ihopslagna; den instängda vid (176,1, 379,5).
 
 ## Läge 2026-12-12 kväll (grenen `bilrest`: bilen och en levande dinosaurie, tre "fast" i kollisionsdomaren; ihopslagen, inte deployad)
 

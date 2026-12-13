@@ -162,6 +162,7 @@ const EDGE = 1.0;       // metres: a wall this near past a point the alley rule 
 const SWING_ROOM = 5;   // metres of street beside the car, wide enough for it, that it turns toward by itself (vehicles.js _swingOut)
 const SWING_ACROSS = 7.6; // metres between the walls along the car's line, at most, for it to turn by itself: its length and 4 m (the places found were 4.2 to 6.6 m)
 const SWING_CLEAR = 0.25; // seconds the turn goes untouched by a wall before the gas takes the car on again
+const SWING_MOST = 100 * DEG; // the most it turns by itself before it has driven free
 const SWING_STEP = 0.03; // metres a frame the walls may move the car while it turns by itself (the corner that leads swings 0.013 m toward the wall)
 const Y = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion();
@@ -343,8 +344,10 @@ export class Car extends Motor {
       if (Math.max(r, l) < SWING_ROOM) return 0;
       this._swing = (r >= l ? 1 : -1) * push;
       this._swingBoth = Math.min(r, l) >= SWING_ROOM;      // street both ways: when the turn does not fit one way round, the other
-      this._swingNo = 0; this._swingHold = 0;
+      this._swingNo = 0; this._swingHold = 0; this._swingSum = 0;
     }
+    // (a quarter turn and a little lays it along the street; pushed round by the walls it went on, 245 degrees at one place)
+    if (this._swingSum > SWING_MOST) return 0;
     // (turned, the walls move it out as they do every frame, and the turn is taken when that is a little and leaves it
     // free. Tried at places a little back and on instead, it went 5 mm back each frame and the gas took it on again:
     // the collision judge counted that as shaking, 7 times at the three places)
@@ -368,6 +371,7 @@ export class Car extends Motor {
       if (Math.hypot(q.x - p.x, q.z - p.z) > 1e-4) this._swingHold = SWING_CLEAR;
       if (this._swingHold > 0) { this._swingHold -= dt; this._swingStill = true; }
       p.x = q.x; p.z = q.z; this._swingNo = 0;
+      this._swingSum += Math.abs(h - heading);
       return h - heading;
     }
     if (this._swingBoth && (this._swingNo += dt) > 0.15) { this._swing = -this._swing; this._swingNo = 0; }

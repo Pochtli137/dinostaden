@@ -108,6 +108,9 @@ export async function loadBaked(level) {
   // file's: Storkyrkan's portal, tools/slice/storkyrkan.py): it stands out of the wall less than her radius, where
   // she has no cell, so the bake, which looks on cells she may walk, never sees it
   for (const it of L.interiors || []) for (const b of it.solids || []) T.addBox({ x: b[0], z: b[1], hw: b[2], hd: b[3], rot: b[4] * DEG }, { owner: 'nivå:' + (b[5] || 'dörr'), optional: true });
+  // and what a landmark's wall has standing outside the line that stops her, by less than her radius (city.json
+  // solids, scripts/kollision_vagg.mjs: the grille and the tile panels of the station's wall on Munkbroleden)
+  for (const b of L.solids || []) T.addBox({ x: b[0], z: b[1], hw: b[2], hd: b[3], rot: b[4] * DEG }, { owner: 'nivå:' + (b[5] || 'vägg'), optional: true });
   for (const b of d.boxes) T.addBox({ x: b[0], z: b[1], hw: b[2], hd: b[3], rot: b[4] * DEG }, { owner: 'nivå:' + (d.kinds[b[5]] || ''), optional: true });
   T.stats.baked = d.boxes.length;
   return d.boxes.length;

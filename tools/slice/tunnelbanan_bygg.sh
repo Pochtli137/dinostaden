@@ -31,4 +31,4 @@ python3 -I tools/utseende/build_sidewalks.py
 python3 -I tools/dressing/build_dressing.py
 python3 -I tools/signs/build_signs.py web/public/assets/city/signs
 python3 -I tools/slice/build_silhouette.py
-echo "then: restart the test server, node web/scripts/pvs_bake.mjs (REGION=gamla_stan), and the checks in docs/tunnelbanan.md"
+echo "then: restart the test server, node web/scripts/pvs_bake.mjs (REGION=gamla_stan), node web/scripts/kollision_vagg.mjs (city.json solids), and the checks in docs/tunnelbanan.md"

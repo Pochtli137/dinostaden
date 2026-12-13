@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flygödlans poser</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #9fc0dc; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+// The pterosaur's poses on their own (served by Vite: /tests/flygodla.html), four views at once:
+// from the deck, from the side, from the front quarter and from above. A piece of the ferry's rail
+// and a box of her height for scale. For looking at, and for tuning POSE in src/flygodla.js.
+//   window.__pose({ fold, brake, sit, squat, look, nod, mouth, power, phase, pitch (degrees), size, feet (on the rail), POSE: {...} })
+import * as THREE from 'three';
+import { FlygFigure, FLYGODLA, POSE } from '../src/flygodla.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setScissorTest(true);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc0dc);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.6));
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(4, 8, 3); scene.add(sun);
+const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
+const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); scene.add(m); return m; };
+// the rail along x: the deck at y 0 on the +z side, the water on the -z side (the figure looks towards +z)
+box(14, 0.06, 0.15, 0x6b4f35, 0, FLYGODLA.RELING_Y - 0.03, 0);
+box(14, 1.0, 0.09, 0xeeebe2, 0, 0.5, -0.03);
+box(14, 0.05, 3, 0x8a6d4c, 0, -0.025, 1.5);
+box(0.45, 1.65, 0.3, 0x3c6ea5, 4.6, 0.825, 1.0);       // her, for scale
+
+const fig = await FlygFigure.load({ size: FLYGODLA.STORLEK * FLYGODLA.FLOCK[FLYGODLA.SITT.VEM].storlek });
+scene.add(fig.root);
+const cams = [
+  [[0.0, 1.7, 6.5], [0, 2.0, 0]],          // from the deck, in front of it
+  [[7.5, 2.0, 0.01], [0, 2.0, 0]],         // from the side, along the rail
+  [[4.5, 3.2, 4.5], [0, 1.9, 0]],          // the front quarter
+  [[-3.5, 3.0, -5.5], [0, 1.9, 0]],        // from behind, out on the water
+].map(([p, t]) => { const c = new THREE.PerspectiveCamera(42, 1, 0.1, 200); c.position.set(...p); c.lookAt(...t); return c; });
+const state = { fold: 0, brake: 0, sit: 0, squat: 0, look: 0, nod: 0, mouth: 0, power: 0.3, phase: 0, pitch: 0, feet: false, y: 3 };
+const v = new THREE.Vector3();
+function draw() {
+  for (const k of ['fold', 'brake', 'sit', 'squat', 'look', 'nod', 'mouth', 'phase']) fig[k] = state[k];
+  fig.power = state.power;
+  fig.root.scale.setScalar(state.size || fig.size);
+  fig.root.position.set(0, state.feet ? 2 : state.y, 0);
+  fig.root.rotation.set(-state.pitch * Math.PI / 180, 0, 0, 'YXZ');
+  fig.pose(0, state.power);
+  if (state.feet) { const f = fig.feet(v); fig.root.position.x -= f.x; fig.root.position.y -= f.y - 0.035 * fig.size - FLYGODLA.RELING_Y; fig.root.position.z -= f.z; }
+  const w = innerWidth / 2, h = innerHeight / 2;
+  cams.forEach((c, i) => {
+    const x = (i % 2) * w, y = (1 - Math.floor(i / 2)) * h;
+    renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+    c.aspect = w / h; c.updateProjectionMatrix();
+    renderer.render(scene, c);
+  });
+  fig.root.updateMatrixWorld(true);
+  const p = (n) => v.setFromMatrixPosition(fig.bones[n].matrixWorld).toArray().map((x) => +x.toFixed(2));
+  return { root: fig.root.position.toArray().map((x) => +x.toFixed(2)), head: p('head'), foot: p('foot_l'), knee: p('leg_l1'), wrist: p('wing_l2'), low: +fig.lowest().toFixed(2) };
+}
+window.__pose = (o = {}) => { if (o.POSE) Object.assign(POSE, o.POSE); Object.assign(state, o); return draw(); };
+window.__ready = true;
+draw();
+</script>
+</body>
+</html>

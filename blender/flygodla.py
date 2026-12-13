@@ -10,10 +10,15 @@ lizard is (blender/svanodla.py): a small lofted body, a long neck, a head with a
 crest (a Pteranodon's), two wings whose membrane is one thin closed sheet from the shoulder to the
 wing tip, short legs trailing behind. The colours are vertex colours; no textures.
 
-The skeleton is straight and flat (the game poses it: the wing beat, the glide, the neck's bend):
+The skeleton is straight and flat (the game poses it: the wing beat, the glide, the neck's bend,
+the wings folded and the legs under it when one sits on the ferry's rail):
   root > body > neck > head > jaw
               > wing_l0 > wing_l1 > wing_l2      (shoulder to elbow, elbow to wrist, wrist to tip)
               > wing_r0 > wing_r1 > wing_r2
+              > mem_l, mem_r                     (the membrane's inner trailing part: follows the arm's beat in
+                                                  the air, and is drawn in to the flank when the wing is folded)
+              > leg_l0 > leg_l1 > foot_l         (hip to knee, knee to ankle, the toes)
+              > leg_r0 > leg_r1 > foot_r
 The model faces +Z in the game, y up, the wings along x; the origin is the body's middle.
 """
 import bpy, bmesh, math, os, random
@@ -32,6 +37,8 @@ WING_Y = 0.07                               # the wings' plane over the body's m
 SHOULDER, ELBOW, WRIST, TIP = (0.18, 0.25), (0.95, 0.44), (1.75, 0.62), (3.3, -0.33)   # (x, z) of the leading edge's joints
 TRAIL = [(0.0, -0.80), (0.5, -0.86), (1.1, -0.80), (1.8, -0.62), (2.5, -0.44), (3.0, -0.36), (3.3, -0.33)]   # the trailing edge (x, z)
 SPAN_N, CHORD_N = 16, 4                     # stations along a wing, and across it (each side of the sheet)
+
+HIPJ, KNEE, ANKLE, TOE_Z = (0.11, -0.06, HIP + 0.1), (0.15, -0.045, -0.80), (0.19, -0.03, -1.17), -1.40   # a leg, held back (x, y, z)
 
 BACK = (0.36, 0.20, 0.11)                   # rust brown
 BACK2 = (0.25, 0.14, 0.09)
@@ -260,11 +267,16 @@ def build_mesh():
             else:
                 w = {b2: 1.0}
             w = {k: v for k, v in w.items() if v > 0}
+            mem_x = 1 - smooth((x - 1.15) / 0.7)             # the membrane inside the wrist hangs between the arm and the flank
             ring = []
             for top in (True, False):
                 ks = range(CHORD_N + 1) if top else range(CHORD_N - 1, 0, -1)
                 for k in ks:
                     c = k / CHORD_N
+                    mk = smooth((c - 0.12) / 0.6) * mem_x
+                    wv = {kk: vv * (1 - mk) for kk, vv in w.items()}
+                    if mk > 0:
+                        wv['mem_%s' % side] = mk
                     th = t0 * (1 - c) ** 1.6 + 0.004 * (1 - c)
                     y = WING_Y + (th if top else -th) + 0.03 * chord * math.sin(math.pi * c)   # a little camber
                     z = zl - chord * c
@@ -273,22 +285,39 @@ def build_mesh():
                     mem = mix(MEMBRANE, MEMBRANE2, 0.25 * streak + 0.45 * smooth((c - 0.7) / 0.3))
                     if not top:
                         mem = mix(mem, BELLY, 0.35)
-                    ring.append((vert((sx * x, y, z), w), mix(mem, ARM, arm_k)))
+                    ring.append((vert((sx * x, y, z), wv), mix(mem, ARM, arm_k)))
             stations.append(ring)
         if sx < 0:
             stations = [r[::-1] for r in stations]
         loft(stations)
 
-    # ---- the legs: thin, held back along the tail
-    for sx in (1, -1):
+    # ---- the legs: thin, held back along the tail, with a knee and an ankle; three toes
+    TOE = mix(BEAK_TIP, BACK2, 0.5)
+    for side, sx in (('l', 1), ('r', -1)):
+        l0, l1, ft = 'leg_%s0' % side, 'leg_%s1' % side, 'foot_%s' % side
         lr = []
-        for t in (0.0, 0.35, 0.7, 1.0):
-            p = (sx * lerp(0.11, 0.2, t), lerp(-0.06, -0.02, t), lerp(HIP + 0.1, TAIL1 - 0.25, t))
-            r = lerp(0.06, 0.018, smooth(t)) + (0.012 if t == 1.0 else 0)
-            lr.append([(vert((p[0] + math.cos(2 * math.pi * k / 5) * r, p[1] + math.sin(2 * math.pi * k / 5) * r, p[2]), {'body': 1.0}), mix(BACK, BELLY, 0.2)) for k in range(5)])
+        for P, t, r, w in (
+                (HIPJ, 0.0, 0.06, {'body': 1.0}),
+                (HIPJ, 0.3, 0.055, {l0: 1.0}),
+                (HIPJ, 0.75, 0.04, {l0: 1.0}),
+                (KNEE, 0.0, 0.036, {l0: 0.5, l1: 0.5}),
+                (KNEE, 0.5, 0.026, {l1: 1.0}),
+                (ANKLE, 0.0, 0.03, {l1: 0.6, ft: 0.4})):
+            Q = KNEE if P is HIPJ else ANKLE
+            p = (sx * lerp(P[0], Q[0], t), lerp(P[1], Q[1], t), lerp(P[2], Q[2], t))
+            lr.append([(vert((p[0] + math.cos(2 * math.pi * k / 5) * r, p[1] + math.sin(2 * math.pi * k / 5) * r, p[2]), w), mix(BACK, BELLY, 0.2)) for k in range(5)])
         if sx < 0:
             lr = [r[::-1] for r in lr]
         loft(lr)
+        # the toes: three thin wedges from the ankle, fanned
+        ax, ay, az = sx * ANKLE[0], ANKLE[1], ANKLE[2]
+        for f, ln in ((-1, 0.85), (0, 1.0), (1, 0.85)):
+            tip = vert((ax + f * 0.085, ay - 0.012, az + (TOE_Z - az) * ln), {ft: 1.0})
+            a = vert((ax + f * 0.03 - 0.026, ay - 0.022, az + 0.01), {ft: 1.0})
+            b = vert((ax + f * 0.03 + 0.026, ay - 0.022, az + 0.01), {ft: 1.0})
+            c = vert((ax + f * 0.03, ay + 0.03, az + 0.01), {ft: 1.0})
+            for tri in ((a, b, tip), (b, c, tip), (c, a, tip), (a, c, b)):
+                face(list(tri), [TOE] * 3)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('Flygodla')
@@ -326,6 +355,10 @@ def build_armature():
         bone('wing_%s0' % side, pts[0], pts[1], 'body')
         bone('wing_%s1' % side, pts[1], pts[2], 'wing_%s0' % side, True)
         bone('wing_%s2' % side, pts[2], pts[3], 'wing_%s1' % side, True)
+        bone('mem_%s' % side, pts[0], (sx * 1.0, WING_Y, SHOULDER[1]), 'body')      # straight out: its length is the span it is drawn in along
+        bone('leg_%s0' % side, (sx * HIPJ[0], HIPJ[1], HIPJ[2]), (sx * KNEE[0], KNEE[1], KNEE[2]), 'body')
+        bone('leg_%s1' % side, (sx * KNEE[0], KNEE[1], KNEE[2]), (sx * ANKLE[0], ANKLE[1], ANKLE[2]), 'leg_%s0' % side, True)
+        bone('foot_%s' % side, (sx * ANKLE[0], ANKLE[1], ANKLE[2]), (sx * ANKLE[0], ANKLE[1], TOE_Z), 'leg_%s1' % side, True)
     bpy.ops.object.mode_set(mode='OBJECT')
     return ob
 

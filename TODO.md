@@ -4,7 +4,7 @@
 
 **Deploy 10** (`4fefbf4`) på https://dinostaden.vercel.app på Kims "commita pusha och deplohya": väktaren vid Kastellholmen, nattens rättningar (gården, staden, fordonen, minispel som lämnas), bilen och raptorn, bildtiden i Gamla stan. Mot produktionen: smoke 16 av 16, `vaktare_spel.mjs` 25 av 25, bilen med tangenter 39 av 39, inga sidfel.
 **Sett efter `fart2`:** Stortorget, Västerlånggatan och Järntorget i dag, kväll, natt och dag igen mot `093d70d`: högst 0,19 % av bildpunkterna skiljer.
-**Pågår, inte ihopslaget, inte deployat:** grenen `tvars` (bilen tvärs över en trång gata). `munkbro` och `flock` (fyra flygödlor vid färjan, en sätter sig på relingen; Kim 2026-12-13) är ihopslagna efter deploy 10 och inte deployade.
+**Ihopslaget efter deploy 10, inte deployat:** `munkbro`, `flock` (fyra flygödlor vid färjan, en sätter sig på relingen) och `tvars` (bilen tvärs över en smal gata). Inget pågår.
 **Overifierat:** ingen iPad och ingen Safari; folkets rörelse efter att de behåller sitt mål är inte granskad i bildrutor.
 
 ## Läge 2026-12-13 (grenen `munkbro`: "hjälten genom hus" vid Munkbroleden utrett och rättat; inte ihopslagen, inte deployad)
@@ -29,13 +29,15 @@
 
 **På det ihopslagna i main (`fb97877`, `flock`):** `flygodlor_spel.mjs` 28 av 28 med tangenter och 28 av 28 med fingrar, `farja_dack.mjs` slutkod 0, Kastellholmen 44 av 44, skyddsnätet 6 av 6. Hopfälld och sträckt pose sedda i bild (`fix_urval.png`). Inte deployat.
 
-## Läge 2026-12-13 (grenen `tvars`: bilen tvärs över en smal gata tar sig ur på bara gas eller bara back; inte ihopslagen, inte deployad)
+## Läge 2026-12-13 (grenen `tvars`: bilen tvärs över en smal gata tar sig ur på bara back, på bara gas i sju av nitton lägen; ihopslagen, inte deployad)
 
 **Gjort på `tvars` (från main `4fefbf4`, kod i `df9824e`, `d650acc`, `2250d99`):** bilen som stod fritt tvärs över en smal gata rörde sig inte på bara W eller bara S. Grundorsak, mätt: regeln för gränder läste husväggen framför nosen och bakom aktern som en gränds mynning (punkten 2,81 m från bilens mitt läste 0,25 m bredd i den yttersta rutan intill en vägg som går snett mot navets rutnät), och farten sattes till 0. Nu räknas en punkt med en vägg inom 1,0 m bortom den som gatans kant (`vehicles.js` `_alley`, `EDGE`), och bilen som hålls av en vägg med väggar åt båda håll vrider sig själv längs gatan efter 0,4 s, högst 100 grader (`_swingOut`, `bike.js` `ride`). Dessutom: med fingrar tog spaken dragen bakåt henne ur bilen vid en dörr; rättat. Tabeller med belägg i `docs/fordon.md`, Rättat 2026-12-13.
 **Eget prov (`web/scripts/bil_tvars_prov.mjs`, 19 lägen, gas och back var för sig i 3 s):** minst 1 m före 5 av 38, efter 24; under 0,3 m före 27, efter 11; median före 0,01 m, efter 1,31 m. Back: minst 0,9 m före 3 av 19, efter 16. På 6 s: back 3,2 till 10,2 m i 17 lägen. Gränderna (`GRAND=1`, 1 520 körningar): mer än 2 m in i en för smal gata 0 före och 0 efter; mitten någon gång på en plats som läses som för smal 17 före, 25 efter; hörn bortom en vägg 0 och 0.
 **Domare mot fryst kod (träd `ff0f61cba5a8`):** bilen med tangenter "39 av 39 kontroller" tre gånger av tre, med fingrar "39 av 39 kontroller, 258 s"; skyddsnätet "6 av 6 kontroller gick igenom på 167 s"; kollisionsdomaren ensam på de tre platserna "hjälten genom saker 0, fast 0, darrar 0, instängd 0"; motorcykeln "35 av 35 kontroller" sex gånger av åtta och "34 av 35 kontroller" två ("FEL  en dinosaurie i vägen ... närmast 0.10 m"), på main 35 av 35 fyra av fyra.
 **Overifierat:** om motorcykelns två fall är slump (ingen kodväg från ändringen till motorcykeln är funnen, talen avgör inte); bara gas med en dörr framför nosen tar henne ur bilen (12 av 19 lägen, före 7), regeln för dörrar är inte ändrad; framför en verklig gränd och mot en fasad i öppen gata står bilen på bara gas som förut; bilen vaggar en till två decimeter mot väggen under vridningen i 4 av 38 försök; ratten står rak medan bilen vrider sig själv; spelets kamera, en iPad och ett barn är inte prövade.
 **Nästa steg:** motorcykelns domare fler gånger på main före ihopslagningen; Kim eller ett barn kör bilen tvärs över Västerlånggatan och säger om vridningen läses som bilens egen; avgör om gas mot en dörr tvärs över gatan ska vrida bilen i stället för att ta henne ur.
+
+**På det ihopslagna i main (`bf01893`, träd `2d964fef6ec8`):** skyddsnätet 6 av 6, bilen 39 av 39 med tangenter och 39 av 39 med fingrar, kollisionsdomaren på Västerlånggatan, Slussplan och Trotzig (motorcykel och bil) hjälten genom saker 0, fast 0, darrar 0, instängd 0, sidfel 0. Motorcykeln 35 av 35 sex gånger av sex (närmast djuret 0,78 till 0,79 m). Med grenens kod har motorcykeln alltså gått igenom 12 gånger av 14, utan den 4 av 4: de två fallen (närmast 0,10 m, de två första körningarna på grenen) är inte förklarade och inte återskapade. Bildbladen på vridningen i `blender/cache/tvars/blad_*.png`, sedda: back vrider jämnt längs gatan, gas slutar med att hon kliver ur vid porten.
 
 ## Läge 2026-12-12 kväll (grenen `bilrest`: bilen och en levande dinosaurie, tre "fast" i kollisionsdomaren; ihopslagen, inte deployad)
 

@@ -50,6 +50,7 @@ Det går att gå fram till varje uppgång men inte in: konturen och tunnelmynnin
 tools/slice/tunnelbanan_bygg.sh          # allt nedan i ordning, cirka 3 minuter
 tools/slice/tunnelbanan_bygg.sh efter    # bara trottoarer, gatuliv, skyltar, silhuett
 cd web && URL=http://127.0.0.1:<port> REGION=gamla_stan scripts/slot.sh node scripts/pvs_bake.mjs
+cd web && URL=http://127.0.0.1:<port> scripts/slot.sh node scripts/kollision_vagg.mjs   # väggens framsida som fotavtryck (city.json solids), efter varje ombyggnad av stationen eller väggarna
 ```
 
 1. `python3 -I tools/slice/tunnelbanan.py --apply`: taket ur planen (`blender/cache/city_plan.json`) och ur `city.json`:s lista över hus. Väggarna och den stängda marken är takets kontur som förut, och varje väggindex är kvar, så `houses.json`, skyltarna och fotoväggarna pekar rätt. En ny körning av `build_city.py` ger samma väggar.
@@ -58,6 +59,7 @@ cd web && URL=http://127.0.0.1:<port> REGION=gamla_stan scripts/slot.sh node scr
 4. `build_asphalt.py`, `tools/phototex/city_tiles.py` för de sex delarna, `swap_tiles.py`, `manifest_totals.py`.
 5. `build_sidewalks.py`, `build_dressing.py`, `build_signs.py`, `build_silhouette.py`.
 6. Baka om synligheten.
+7. `kollision_vagg.mjs`: `build_city.py` skriver `city.json` på nytt utan `solids`, och utan dem går hon 0,17 till 0,23 m in i väggens galler och kakelfält (`docs/kod.md` Kollisioner, 2026-12-13).
 
 Kedjan behöver de råa delarna för resten av ön i `blender/cache/city/` och `blender/cache/city_next/` (länkar till huvudkatalogens cache räcker), och `blender/cache/junotappan.json`. Om `build_city.py` körs om måste navpassen köras igen, som för Junotäppan.
 

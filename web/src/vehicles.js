@@ -106,6 +106,7 @@ export const CAR = {
   PEOPLE_STOP: 2.7,     // meter från bilens mitt (nosen är 1,75): står någon närmare än så rakt framför stannar bilen helt
   PEOPLE_ASIDE: 2.0,
   PEOPLE_CLEAR: 0.5,    // meter utanför bilens väg som folk ändå kliver undan, och längs hela bilens sida: de går inte tillbaka in i vägen förrän den är förbi
+  SWING_WAIT: 0.4,      // sekunder bilen står mot en vägg tvärs över sin väg, med bara gas eller bara back och ratten rak, innan den själv vrider sig längs gatan
   PEOPLE_WAIT: 0.5,     // sekunder bilen står och väntar på någon som inte går undan innan den glider i sidled förbi
   DINO_SLOW: 4.0,
   // ---- kroppen ----
@@ -157,6 +158,12 @@ const CAR_GEO = {
   STRICT: true,                      // a step or a turn that leaves a corner beyond a wall is not taken
 };
 
+const EDGE = 1.0;       // metres: a wall this near past a point the alley rule reads makes it the street's edge (the mask ends 0.35 m from the wall, and two cells; more along a line that meets the wall askew. At 1.2 the car backed 2.8 m into a mouth: bil_tvars_prov.mjs GRAND=1)
+const SWING_ROOM = 5;   // metres of street beside the car, wide enough for it, that it turns toward by itself (vehicles.js _swingOut)
+const SWING_ACROSS = 7.6; // metres between the walls along the car's line, at most, for it to turn by itself: its length and 4 m (the places found were 4.2 to 6.6 m)
+const SWING_CLEAR = 0.25; // seconds the turn goes untouched by a wall before the gas takes the car on again
+const SWING_MOST = 100 * DEG; // the most it turns by itself before it has driven free
+const SWING_STEP = 0.03; // metres a frame the walls may move the car while it turns by itself (the corner that leads swings 0.013 m toward the wall)
 const Y = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion();
 
@@ -262,8 +269,13 @@ export class Car extends Motor {
   }
   // The way ahead (sign 1) or behind (-1) too narrow for the car: how far from its middle, or -1.
   // A wall itself is the wall ray's (bike.js ride); this is the alley whose mouth is open.
+  // (A point with a wall across the car's line less than EDGE m past it is the street's own edge, not a mouth: in
+  // the outermost cells along a wall that runs askew on the grid the fan's lines are cut by the steps of the edge
+  // and read one cell wide. Across a street some 6 m between the walls that held the car both ways: bil_tvars_prov.mjs)
   _alley(nav, fx, fz, look, sign) {
+    const wall = nav.ray ? nav.ray(this.pos.x, this.pos.z, fx * sign, fz * sign, look + EDGE) : null;
     for (let d = this.G.NOSE + 0.3; d <= look; d += 0.75) {
+      if (wall && d > wall.t - EDGE) return -1;
       const w = this._wide(nav, this.pos.x + fx * d * sign, this.pos.z + fz * d * sign, -fz, fx);
       if (w == null) return -1;
       if (!w) return d;
@@ -307,6 +319,63 @@ export class Car extends Motor {
         if (this._fits(nav, nx, nz, heading)) { p.x = nx; p.z = nz; this._slip = sg; return; }
       }
     }
+  }
+  // How far the street goes on from a place along a line: to a wall or to where it is too narrow for the car (14 m at most).
+  _room(nav, x, z, dx, dz) {
+    const hit = nav.ray(x, z, dx, dz, 14), far = hit ? hit.t : 14;
+    for (let d = 1.5; d < far; d += 0.75) if (!this._wide(nav, x + dx * d, z + dz * d, -dz, dx)) return d;
+    return far;
+  }
+  // Held by a wall across its way with only the gas or only the back in and nothing steered,
+  // SWING_WAIT seconds: the car turns by itself where it stands, TURN_STILL degrees a second, its nose (backing:
+  // its tail) toward the side where the street goes on furthest (5 m at least), and keeps that side until it drives free. Across
+  // a narrow street W and S alone moved it a metre between the walls and no further. push 1 the gas, -1 backing.
+  // Returns what it turned; p is moved off the wall as little as the turn needs. No turn that fits: none
+  // (the other way round only where the street goes on both ways: toward the side with less street it turned
+  // into the alley it stood before).
+  _swingOut(nav, p, fx, fz, dt, heading, push) {
+    if (!this._swing) {
+      // (only across a street: walls before the nose and behind the tail. With one wall and the street open the other
+      // way she drives off that way, and the car stops at a house front or a thing as it always did)
+      const a = nav.ray(p.x, p.z, fx, fz, SWING_ACROSS), b = nav.ray(p.x, p.z, -fx, -fz, SWING_ACROSS);
+      if (!a || !b || a.t + b.t > SWING_ACROSS) return 0;
+      const r = this._room(nav, p.x, p.z, -fz, fx), l = this._room(nav, p.x, p.z, fz, -fx);
+      // (no street to turn along, a dead end or a street that narrows to an alley ahead: it stands, as before)
+      if (Math.max(r, l) < SWING_ROOM) return 0;
+      this._swing = (r >= l ? 1 : -1) * push;
+      this._swingBoth = Math.min(r, l) >= SWING_ROOM;      // street both ways: when the turn does not fit one way round, the other
+      this._swingNo = 0; this._swingHold = 0; this._swingSum = 0;
+    }
+    // (a quarter turn and a little lays it along the street; pushed round by the walls it went on, 245 degrees at one place)
+    if (this._swingSum > SWING_MOST) return 0;
+    // (turned, the walls move it out as they do every frame, and the turn is taken when that is a little and leaves it
+    // free. Tried at places a little back and on instead, it went 5 mm back each frame and the gas took it on again:
+    // the collision judge counted that as shaking, 7 times at the three places)
+    const h = heading + this._swing * this.C.TURN_STILL * DEG * dt;
+    const q = { x: p.x, z: p.z }, hx = Math.sin(h), hz = -Math.cos(h), sx = Math.cos(h), sz = Math.sin(h);
+    let rest = 0;
+    for (let pass = 0; pass < 3; pass++) {
+      rest = 0;
+      for (const [off, side, wr] of this.G.PROBES) {
+        const c = { x: q.x + hx * off + sx * side, z: q.z + hz * off + sz * side }, cx = c.x, cz = c.z;
+        nav.collide(c, wr);
+        if (nav.things) nav.things.push(c, wr);
+        q.x += c.x - cx; q.z += c.z - cz;
+        rest = Math.max(rest, Math.hypot(c.x - cx, c.z - cz));
+      }
+      if (rest === 0) break;
+    }
+    if (rest < 0.002 && Math.hypot(q.x - p.x, q.z - p.z) <= SWING_STEP && !this._beyond(nav, q.x, q.z, h)) {
+      // moved out by a wall, it does not gather way toward that wall again: the gas would take it in, the next turn out
+      // (nor for SWING_CLEAR seconds after: it pivots where it stands until the turn has gone that long untouched)
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 1e-4) this._swingHold = SWING_CLEAR;
+      if (this._swingHold > 0) { this._swingHold -= dt; this._swingStill = true; }
+      p.x = q.x; p.z = q.z; this._swingNo = 0;
+      this._swingSum += Math.abs(h - heading);
+      return h - heading;
+    }
+    if (this._swingBoth && (this._swingNo += dt) > 0.15) { this._swing = -this._swing; this._swingNo = 0; }
+    return 0;
   }
   // Stopped for someone who stands where they are (a second, the horn sounded): the car slides sideways
   // away from them, sg 1 to its right, until they are out of its way. Never toward them.

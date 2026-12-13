@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-13 (deploy 10)
+
+**Deploy 10** (`4fefbf4`) på https://dinostaden.vercel.app på Kims "commita pusha och deplohya": väktaren vid Kastellholmen, nattens rättningar (gården, staden, fordonen, minispel som lämnas), bilen och raptorn, bildtiden i Gamla stan. Mot produktionen: smoke 16 av 16, `vaktare_spel.mjs` 25 av 25, bilen med tangenter 39 av 39, inga sidfel.
+**Sett efter `fart2`:** Stortorget, Västerlånggatan och Järntorget i dag, kväll, natt och dag igen mot `093d70d`: högst 0,19 % av bildpunkterna skiljer.
+**Pågår, inte ihopslaget, inte deployat:** grenarna `flock` (fyra flygödlor vid färjan, en sätter sig på relingen; Kim 2026-12-13), `tvars` (bilen tvärs över en trång gata) och `munkbro` (hjälten genom hus vid Munkbroleden).
+**Overifierat:** ingen iPad och ingen Safari; folkets rörelse efter att de behåller sitt mål är inte granskad i bildrutor.
+
 ## Läge 2026-12-12 kväll (grenen `bilrest`: bilen och en levande dinosaurie, tre "fast" i kollisionsdomaren; ihopslagen, inte deployad)
 
 **Gjort på `bilrest` (från main `093d70d`, kod i `3d39237`):** kontrollen "en dinosaurie i vägen" föll för att spelet låste bilen, inte för att domaren krävde för mycket. En raptor som sprang mot henne gick in i bilen, bilen sköts 3 m i sidled mot en vägg och stod där i sju sekunder medan djuret bet; och ett djur bredvid bilen tog farten av den. Nu går djuret inte in i bilen hon sitter i (`dinos.js` `_move`, `bike.js` `shell()`), och ett djur vid bilens sida håller den inte tillbaka (`bike.js` `ride` och `_people`). Tabell med belägg i `docs/fordon.md`, Rättat 2026-12-12.

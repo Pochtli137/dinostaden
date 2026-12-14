@@ -26,7 +26,7 @@ import * as THREE from 'three';
 export const VIND = {
   // per hero: PIVOT where the hair leaves the scalp, as a share of the hair's height from its top;
   // BEND the tip's angle at full wind (rad); LEN the strand length that gets the full angle (m)
-  tjej: { PIVOT: 0.30, BEND: 1.15, LEN: 0.20, FLUT: 0.016, LIFT: 0.25 },
+  tjej: { PIVOT: 0.30, BEND: 1.5, LEN: 0.20, FLUT: 0.018, LIFT: 0.25 },
   kille: { PIVOT: 0.22, BEND: 0.32, LEN: 0.12, FLUT: 0.005, LIFT: 0.0 },
   STIFF: 7.0,        // rad/s: how fast the hair comes round to a new wind
   DAMP: 0.55,        // damping ratio of that (under 1: it swings past a little)

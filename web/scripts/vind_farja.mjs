@@ -2,7 +2,9 @@
 // the picture Kim asked for 2026-12-14 ("står på båten och flygödlorna flyger bredvid. Vind i håret").
 //   scripts/slot.sh node scripts/vind_farja.mjs                  (from web/)
 //   URL=http://127.0.0.1:5195  TAG=nu  HJALTE=tjej|kille  VY=nara,dack,kim  FRAN=11 (s of the flock's way)  BILDER=12  STEG=0.1
-//   W=1180 H=820 (kim: always 1920x1080)   KIM='{"d":3.2,"up":2,"fram":0,"mot":[0,0,0],"vand":-60}'   EXTRA='&...'
+//   W=1180 H=820 (kim: always 1920x1080)   TIDER=6,12 (kim: s of the flock's way, a picture at each)
+//   KIM='{"d":3.2,"up":2,"sida":0,"vand":-60,"mix":0.5,"vrid":0}'  (m from her, m over the deck, degrees round her from straight
+//   opposite the flock, her heading from the bow, how far from her towards the flock's middle the camera looks)   EXTRA='&...'
 //   nara  a camera that goes with the ferry, 1.5 m from her head on her side away from the flock
 //   dack  the game's own camera on deck
 //   fram  as dack, after she has walked forward along the side deck (the wind in her face as she walks)
@@ -25,6 +27,7 @@ const TAG = process.env.TAG || 'nu';
 const HJALTE = process.env.HJALTE || 'tjej';
 const VY = (process.env.VY || 'nara,dack').split(',');
 const FRAN = +(process.env.FRAN || 11), BILDER = +(process.env.BILDER || 12), STEG = +(process.env.STEG || 0.1);
+const TIDER = (process.env.TIDER || '12').split(',').map(Number);   // kim: the s of the flock's way of each picture
 const KIM = { d: 3.2, up: 2.0, vand: null, sida: 0, fov: null, ...(process.env.KIM ? JSON.parse(process.env.KIM) : {}) };
 
 function sheet(files, name, cols = 4, div = 2) {
@@ -60,7 +63,7 @@ for (const vy of VY) {
   for (const f of fs.readdirSync(OUT)) if (f.startsWith(`${TAG}_${HJALTE}_${vy}_`)) fs.unlinkSync(path.join(OUT, f));
   const files = [], rows = [];
   let seen = false, walked = false, n = 0, docked = null;
-  for (let i = 0; i < 6000 && n < (kim ? 1 : BILDER); i++) {
+  for (let i = 0; i < 6000 && n < (kim ? TIDER.length : BILDER); i++) {
     const s = await g(() => ({ r: window.__game.region(), f: window.__game.flygodla(), w: window.__dbg.hero.wind ? window.__dbg.hero.wind.state() : null, ferry: window.__dbg.ferry ? { s: window.__dbg.ferry.s, L: window.__dbg.ferry.L, phase: window.__dbg.ferry.phase, v: window.__dbg.ferry.v, vmax: window.__dbg.ferry.vmax } : null }));
     if (docked == null && s.ferry && s.ferry.phase === 'boarding') docked = s.w ? s.w.k : null;
     const fly = s.f && s.f.state === 'flying';
@@ -71,7 +74,7 @@ for (const vy of VY) {
       await g((a) => { const F = window.__dbg.ferry, h = window.__dbg.hero; h.heading = F.heading + a * Math.PI / 180; }, KIM.vand);
     }
     if (vy === 'fram' && fly && !walked && s.f.t >= FRAN - 3) { walked = true; await g(() => window.__game.setInput({ forward: true })); }
-    if (fly && s.f.t >= FRAN) {
+    if (fly && s.f.t >= (kim ? TIDER[n] : FRAN)) {
       if (vy === 'nara') await g(() => {
         const F = window.__dbg.ferry, Y = window.__game.flygodlan(), h = window.__dbg.hero;
         const hd = F.heading, fx = Math.sin(hd), fz = -Math.cos(hd), rx = Math.cos(hd), rz = Math.sin(hd), y = F.root.position.y;
@@ -89,7 +92,9 @@ for (const vy of VY) {
           let dx = cx - h.pos.x, dz = cz - h.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
           const a = (C.sida || 0) * Math.PI / 180, ex = dx * Math.cos(a) - dz * Math.sin(a), ez = dx * Math.sin(a) + dz * Math.cos(a);
           const p = [h.pos.x - ex * C.d, y + C.up, h.pos.z - ez * C.d];
-          const t = C.mot === 'hon' ? [h.pos.x, y + 1.4, h.pos.z] : [h.pos.x * 0.5 + cx * 0.5, (y + 1.45) * 0.5 + cy * 0.5, h.pos.z * 0.5 + cz * 0.5];
+          const m = C.mix ?? 0.5, t = [h.pos.x * (1 - m) + cx * m, (y + 1.45) * (1 - m) + cy * m, h.pos.z * (1 - m) + cz * m];
+          // (vrid: the view turned this many degrees to the right of that)
+          if (C.vrid) { const v = C.vrid * Math.PI / 180, ux = t[0] - p[0], uz = t[2] - p[2]; t[0] = p[0] + ux * Math.cos(v) - uz * Math.sin(v); t[2] = p[2] + ux * Math.sin(v) + uz * Math.cos(v); }
           window.__game.pinCam(p, t);
           return { hero: [h.pos.x, h.pos.z].map((v) => +v.toFixed(1)), heroHeading: +(((h.heading - F.heading) * 180 / Math.PI + 720) % 360).toFixed(0), ferry: [F.pos.x, F.pos.z].map((v) => +v.toFixed(1)), ferryHeading: +((F.heading * 180 / Math.PI + 360) % 360).toFixed(0), flock: [cx, cy, cz].map((v) => +v.toFixed(1)), cam: p.map((v) => +v.toFixed(1)), side: Y.side, lookHeading: +((Math.atan2(t[0] - p[0], -(t[2] - p[2])) * 180 / Math.PI + 360) % 360).toFixed(0) };
         }, KIM);
@@ -101,7 +106,7 @@ for (const vy of VY) {
       await K.shot(f);
       files.push(f); n++;
       rows.push(`${s.f.t.toFixed(1)} s  färjan ${s.ferry.phase} ${s.ferry.v.toFixed(1)} m/s  vinden ${JSON.stringify(s.w)}`);
-      await K.advance(STEG);
+      if (kim) { await g(() => window.__game.pinCam(null)); await K.advance(0.05); } else await K.advance(STEG);
       continue;
     }
     if (seen && !fly) break;

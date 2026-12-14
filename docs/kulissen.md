@@ -91,7 +91,7 @@ Tre saker som lätt blir fel och som inte är byggda: **Jetline** (stängd 25 ju
 | Kajen | tornen 21,5 m (mätt i bild) | två vita torn med gröna spetsar, klotlyktor på vita stolpar, mörkgröna flaggor (fotot från Kastellholmen) | tornens platser mätta i bild mot OSM:s hus | Ljusslingorna mellan stolparna är påhittade |
 | Skylten GRÖNA LUND | | | på kajen söder om Kättingflygaren, vänd mot vattnet | **Påhittad.** Inget av fotona visar en skylt med parkens namn mot vattnet. Egna blockbokstäver, 3,6 m höga, gräddvita på en mörkgrön tavla; parkens logotyp och grafik är inte kopierade. `SIGN = False` i `build_gronalund.py` tar bort den |
 
-Inte byggt: det låga som husen skymmer från vattnet (Lyktan, Lilla Pariserhjulet, Pop-Expressen, Flygande Mattan, Tekopparna med flera) och scenernas riggar. Parkens hus står kvar i närlagret men låga (en våning under 250 m², annars två, där OSM inget säger) och i parkens färger i stället för Gamla stans; åtta hus har fått det utseende fotona visar (`HOUSE_TAGS`). Kullen med träd bakom parken i fotona är hus i spelet, som förut.
+Inte byggt: det låga inne i parken (Lyktan, Lilla Pariserhjulet, Pop-Expressen, Flygande Mattan, Tekopparna med flera) och scenernas riggar. Bedömningen att de inte bär silhuetten från vattnet är gjord i fotona, inte mätt. Parkens hus står kvar i närlagret men låga (en våning under 250 m², annars två, där OSM inget säger) och i parkens färger i stället för Gamla stans; åtta hus har fått det utseende fotona visar (`HOUSE_TAGS`). Kullen med träd bakom parken i fotona är hus i spelet, som förut.
 
 ### Vägen: egen lätt modell bredvid närlagret
 

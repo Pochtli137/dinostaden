@@ -4,6 +4,11 @@
 //   scripts/slot.sh node scripts/gronalund_bilder.mjs          (from web/, a test server up)
 //   URL=http://127.0.0.1:5231  TAG=fore  W=1280 H=720  K=0.85  VY=farjan,kastell_terrass  EXTRA='&nara=0'
 //   T=12.5   the park's clock held at this many seconds (gronalund.js: the rides stand where they are then)
+//   TIDER=0,3,6,9   the motion in frames: each view once more per time, by day, <TAG>_<view>_t<s>.png
+//   VY=nara   close to the park from over the water (only when named: not one of the fixed eleven)
+//   VY=stortorget,vasterlanggatan,osterlanggatan   in the alleys, the camera turned towards the park: is it drawn?
+// Per view one line: was the park drawn in twenty frames (gronalund.js counts its draws), and what the baked
+// visibility (pvs.js) left out of the backdrop.
 // Out: blender/cache/gronalund/<TAG>_<view>_<dag|kvall>.png and <TAG>_vyer.json (the cameras used)
 // The camera is pinned (__game.pinCam). A view with 'stand' puts the camera 2.4 m
 // over the ground where she stands there (the height read from the game).
@@ -24,7 +29,9 @@ const W = +(process.env.W || 1280), H = +(process.env.H || 720);
 const K = +(process.env.K || 0.85);
 const T = process.env.T != null ? +process.env.T : 12.5;
 const ONLY = process.env.VY ? process.env.VY.split(',') : null;
-const want = (n) => !ONLY || ONLY.includes(n);
+const NAMED = ['nara', 'stortorget', 'vasterlanggatan', 'osterlanggatan'];
+const want = (n) => (ONLY ? ONLY.includes(n) : !NAMED.includes(n));
+const TIDER = process.env.TIDER ? process.env.TIDER.split(',').map(Number) : [];
 const PARK = [1440, 45, 205];   // the middle of the park's towers, 45 m up
 
 // [name, camera [x, y, z] or {stand: [x, z]}, target [x, y, z]]: metres, x east, z south
@@ -41,6 +48,10 @@ const GAMLA = [
   ['farjan_soder', [760, 6, 372], [760, 18, 900]],
   ['slussen_vast', [-60, 5, 365], [-600, 14, 520]],
   ['blasieholmen', [330, 5, 150], [470, 8, -460]],
+  // in among the houses, where the park is behind them (named only)
+  ['stortorget', { stand: [-12, -3.2] }, PARK],
+  ['vasterlanggatan', { stand: [-75, 13] }, PARK],
+  ['osterlanggatan', { stand: [118, 95] }, PARK],
 ];
 const SKEPPS = [
   // Skeppsholmen's ferry pier: Djurgården's west shore at Allmänna gränd and Gröna Lund
@@ -51,6 +62,8 @@ const SKEPPS = [
   ['kastell_ost', { stand: [1143, 286] }, [1420, 40, 205]],
   // the pier, south-east past Kastellholmen to Södermalm's east end and Beckholmen
   ['brygga_soder', [1058, 5, 8], [1600, 15, 700]],
+  // over the water 170 m from the towers: the rides' motion (TIDER)
+  ['nara', [1262, 22, 262], [1420, 46, 205]],
 ];
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] });
@@ -96,7 +109,24 @@ async function shoot([name, p, t]) {
     await page.screenshot({ path: path.join(OUT, `${TAG}_${name}_${kind}.png`) });
   }
   await g(() => window.__dbg.dusk.reset(0));
-  console.log(name, 'klar', JSON.stringify(p));
+  for (const t of TIDER) {
+    const had = await g((t) => { const P = window.__backdrop && window.__backdrop.park; if (!P) return false; P.hold = t; return true; }, t);
+    if (!had) break;
+    await step(0.2);
+    await g(() => window.__game.step(1, 0));
+    await page.screenshot({ path: path.join(OUT, `${TAG}_${name}_t${String(t).replace('.', '_')}.png`) });
+  }
+  if (TIDER.length) await g((t) => { const P = window.__backdrop && window.__backdrop.park; if (P) P.hold = t; }, T);
+  // is the park drawn from here? Twenty frames, counted by the park itself (its onBeforeRender)
+  const seen = await g(() => {
+    const P = window.__backdrop && window.__backdrop.park, D = window.__dbg;
+    const a = P ? P.drawn : 0;
+    let hidden = 0, active = false;
+    for (let i = 0; i < 20; i++) { window.__game.step(1, 1 / 60); const st = D.pvs.stats; active = st.active; hidden = Math.max(hidden, st.backdropHidden); }
+    return { park: !!P, drawn: P ? P.drawn - a : 0, pvs: active, why: D.pvs.stats.why, backdropHidden: hidden, calls: D.renderer.info.render.calls };
+  });
+  // (the park counts a frame at most once per 4 ms, so twenty quick frames can count fewer: zero or not is the answer)
+  console.log(name, 'klar', JSON.stringify(p), 'parken ritad:', seen.drawn > 0 ? 'ja' : 'nej', JSON.stringify(seen));
 }
 try {
   await g(() => { window.__game.teleport(288, 226, 90); window.__game.step(2); });

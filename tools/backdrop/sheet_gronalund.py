@@ -4,6 +4,8 @@
     python3 -I tools/backdrop/sheet_gronalund.py jamfor fore efter       # before and after per view, day and evening,
                                                                          # and how many pixels differ
     python3 -I tools/backdrop/sheet_gronalund.py referens fore efter     # the reference photos beside the game's view
+    python3 -I tools/backdrop/sheet_gronalund.py rorelse prov3 nara      # the frames of TIDER=... side by side, and how
+                                                                         # much of the picture changes from one to the next
 
 The reference photos lie in blender/cache/gronalund/referens/ with kallor.json (photographer and licence per photo);
 they are models to look at, and neither they nor the sheets are in the repo.
@@ -134,5 +136,35 @@ def referens(a, b):
     print(out, sheet.size)
 
 
+def rorelse(tag, view):
+    import glob
+    import re
+    fr = []
+    for p in glob.glob(os.path.join(D, f'{tag}_{view}_t*.png')):
+        t = float(re.search(r'_t([0-9_]+)\.png$', p).group(1).replace('_', '.'))
+        fr.append((t, Image.open(p).convert('RGB')))
+    fr.sort(key=lambda x: x[0])
+    if not fr:
+        print('inga bildrutor', tag, view)
+        return
+    W = 960
+    cols = 3
+    H = round(W * fr[0][1].height / fr[0][1].width)
+    rows = (len(fr) + cols - 1) // cols
+    sheet = Image.new('RGB', (cols * (W + 6), rows * (H + 6)), (20, 20, 20))
+    prev = None
+    for i, (t, im) in enumerate(fr):
+        note = ''
+        if prev is not None:
+            n, box = differ(prev, im, 8)
+            note = f'   {n} bildpunkter ändrade sedan förra'
+            print(f't {t:5.1f} s: {n} bildpunkter ändrade (mer än 8/255) sedan förra rutan, ruta {box}')
+        sheet.paste(label(fit(im, W, H), f't = {t:g} s{note}', 18), ((i % cols) * (W + 6), (i // cols) * (H + 6)))
+        prev = im
+    out = os.path.join(D, f'rorelse_{tag}_{view}.jpg')
+    sheet.save(out, quality=88)
+    print(out, sheet.size)
+
+
 if __name__ == '__main__':
-    {'jamfor': jamfor, 'referens': referens}[sys.argv[1]](*sys.argv[2:4])
+    {'jamfor': jamfor, 'referens': referens, 'rorelse': rorelse}[sys.argv[1]](*sys.argv[2:4])

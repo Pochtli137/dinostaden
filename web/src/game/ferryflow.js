@@ -6,6 +6,7 @@ import { holeUniforms } from '../level.js';
 import { A, G, IN, ROUND, W, params, setGoalLine, tmpA } from './state.js';
 import { applyBackdrop, enterRegion } from './area.js';
 import { camera } from './render.js';
+import { VIND } from '../hairwind.js';
 
 // ---------------------------------------------------------------- the ferry
 // The ferry runs from Slussen all the time, from the first mission on (Kim 2026-12-06: "båten till
@@ -79,6 +80,12 @@ export function updateFerry(dt, input = null) {
   if (W.svan) W.svan.update(dt, G.t);
   // (input: the keys and the stick, update.js: she walks the deck while the ferry crosses)
   W.ferry.update(dt, { t: G.t, hero: W.hero, camera, look, level: A.level, input, noCamera: !!(W.svan && W.svan.owns) });
+  // the wind of her own way in the hair of the one on deck (hairwind.js): from ahead, by the ferry's speed
+  const F = W.ferry, hw = W.hero && W.hero.wind;
+  if (hw) {
+    if (F.carrying && F.phase === 'sailing' && F.vmax > 0) hw.blow(-Math.sin(F.heading), Math.cos(F.heading), VIND.FARJA * F.v / F.vmax);
+    hw.update(dt);
+  }
   // the pterosaur that flies past out on the water (flygodla.js)
   if (W.flyg) W.flyg.update(dt, G.t);
   // Mormor waiting on the pier the first time (story.js)

@@ -361,6 +361,8 @@ export function update(dt) {
     if (A.missionBot) A.missions.bot(dt, mctx, botHooks); else A.missions.update(dt, mctx);
   }
   if (W.harbour) { W.harbour.update(dt, G.t); W.harbour.camera(camera); }
+  // the wind in her hair (hairwind.js): the quay in Båten blows it, and ashore it dies down
+  if (W.hero && W.hero.wind) W.hero.wind.update(dt);
   // the story's moments (story.js): her hands, the phone, Mormor, and the camera over all the others
   if (W.story) { W.story.update(dt); W.story.camera(camera); }
   W.breakFx.update(dt, A.level);

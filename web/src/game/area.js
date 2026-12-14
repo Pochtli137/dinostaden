@@ -297,7 +297,6 @@ export function regionDrama() {
           // her heading in the scene is the steering's too (hero.js takes ctx.body in RE4), so she turns without stepping
           setBody: (hd) => { R.body = hd; R.qt = null; R.pendingTurn = 0; },
         });
-        W.harbour.prepareHair(heroes.tjej && heroes.tjej.model);
       }
       W.harbour.dusk = A.dusk;
       W.harbour.onPhone = () => !!(W.story && W.story.harbourPhone());

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vind i håret</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #9fc0dc; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+// The wind in the heroes' hair on its own (served by Vite: /tests/vind.html?vem=tjej|kille), four
+// views at once: from her side, the front quarter, from above and from behind. For looking at, and
+// for tuning VIND in src/hairwind.js. Nothing runs by itself: the page is stepped.
+//   window.__vind({ dir (degrees: where the wind blows towards, 0 = towards her back, 90 = towards her right... in the world),
+//                   k (0..1), klipp ('idle', 'walk', 'jog'), yaw (degrees she is turned), VIND: {...}, P: {...} })
+//   window.__steg(dt)       one step and a picture
+//   window.__matt()         what was measured off the model
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { Hero } from '../src/hero.js';
+import { HairWind, VIND } from '../src/hairwind.js';
+
+const q = new URLSearchParams(location.search);
+const vem = q.get('vem') === 'kille' ? 'kille' : 'tjej';
+const key = vem === 'tjej' ? 'girl15' : 'boy15';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setScissorTest(true);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc0dc);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 2.0));
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.4); sun.position.set(3, 8, 4); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ color: 0x8a6d4c, roughness: 0.8 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+// an arrow on the floor: the way the wind blows
+const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0.02, 0), 1.0, 0x1144cc, 0.25, 0.14);
+scene.add(arrow);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const [g, clips, speeds] = await Promise.all([
+  loader.loadAsync(`/assets/hero_${key}.glb`), loader.loadAsync(`/assets/anims/hero_${key}_clips.glb`),
+  fetch('/assets/anims/speeds.json').then((r) => r.json()).catch(() => null),
+]);
+const hero = new Hero(vem, g, clips, speeds, key);
+hero.armed(false);
+scene.add(hero.model);
+const hw = new HairWind(hero.model, vem);
+const headY = vem === 'tjej' ? 1.5 : 1.6;
+const cams = [
+  [[1.25, headY + 0.05, 0.0], 30],       // from her left side
+  [[0.85, headY + 0.25, 0.95], 30],      // the front quarter
+  [[0.0, headY + 1.5, 0.01], 26],        // from above
+  [[-0.7, headY + 0.35, -1.1], 30],      // from behind, the other side
+].map(([p, fov]) => { const c = new THREE.PerspectiveCamera(fov, 1, 0.05, 50); c.position.set(...p); c.lookAt(0, headY - 0.08, 0); return c; });
+const S = { dir: 0, k: 1, klipp: 'idle', yaw: 0, t: 0 };
+function draw() {
+  const w = innerWidth / 2, h = innerHeight / 2;
+  cams.forEach((c, i) => {
+    const x = (i % 2) * w, y = (1 - Math.floor(i / 2)) * h;
+    renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+    c.aspect = w / h; c.updateProjectionMatrix();
+    renderer.render(scene, c);
+  });
+}
+window.__vind = (o = {}) => {
+  if (o.VIND) Object.assign(VIND, o.VIND);
+  if (o.P) { Object.assign(hw.P, o.P); const bb = hw.mesh.geometry.boundingBox, P = hw.P; hw.U.uWP.value.set(bb.max.y - (bb.max.y - bb.min.y) * P.PIVOT, P.LEN, P.BEND, P.LIFT); hw.U.uWF.value.set(P.FLUT, VIND.GUST, VIND.JACKET); }
+  if (o.U) for (const [n, v] of Object.entries(o.U)) hw.U[n].value.fromArray(v);
+  for (const n of ['dir', 'k', 'klipp', 'yaw']) if (o[n] != null) S[n] = o[n];
+  return S;
+};
+window.__steg = (dt = 1 / 60) => {
+  S.t += dt;
+  const W = {};
+  const n = S.klipp;
+  if (hero.actions[n + '_lower']) { W[n + '_lower'] = 1; W[n + '_upper'] = 1; } else W[n] = 1;
+  hero.heading = 0;
+  hero.scripted(dt, W);
+  hero.model.rotation.set(0, S.yaw * Math.PI / 180, 0);
+  const a = S.dir * Math.PI / 180, x = Math.sin(a), z = -Math.cos(a);
+  arrow.setDirection(new THREE.Vector3(x, 0, z));
+  arrow.visible = S.k > 0;
+  hw.blow(x, z, S.k);
+  hw.update(dt);
+  draw();
+  return hw.state();
+};
+window.__matt = () => ({ span: hw.span, head: hw.headBox, U: Object.fromEntries(Object.entries(hw.U).map(([n, u]) => [n, u.value.toArray ? u.value.toArray().map((v) => +v.toFixed(3)) : u.value])), clips: Object.keys(hero.actions) });
+window.__klar = true;
+window.__steg(0);
+</script>
+</body>
+</html>

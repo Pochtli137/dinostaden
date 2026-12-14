@@ -1,5 +1,16 @@
 # TODO
 
+## Läge 2026-12-14 (grenen `cykeldino`: cykeln och en dinosaurie i vägen mätt och rättat som motorcykeln; inte ihopslagen, inte deployad)
+
+**Beställningen (Kim 2026-12-14):** cykeln ska få samma rättning mot djur som motorcykeln fick.
+**Mätt först (`FORDON=bike` i `web/scripts/moto_dino_prov.mjs`, 40 försök):** felet fanns. Hjulens linje (framdäckets spets 0,895 m fram till bakdäckets 0,875 m bak, läst ur modellen) låg i djurets kropp i 35 av 40 försök, som mest 0,24 m in och som längst 3,1 s.
+**Gjort på `cykeldino` (från main `06130e4`; `e3d336f` provet och domaren, `ff04421` spelet):** `bike.js` `GEO.WHEELS`, sex cirklar på 0,25 m längs hjulen som når 0,1 m förbi däckens spetsar; de går genom motorcykelns kod i `ride` och `shell`. Bara djur: folket, väggarna, gränderna, av- och påstigningen och farterna är orörda. `cykel_spel.mjs` har kontrollen "en dinosaurie i vägen" (32 kontroller, gräns 0,05 m). Allt i `docs/cykel.md` "Cykeln och en dinosaurie i vägen".
+**Provet före och efter (40 försök var, en körning per sida):** hjulens linje i djuret 35 och 0 (efter minst 0,10 m); tid förbi median 6,5 och 6,2 s, värst 9,7 och 7,6 s; under 2 m/s framför djuret median 1,6 och 1,2 s, värst 3,9 och 1,8 s; biten 27 och 25. Cykeln står alltså inte längre nos mot nos än förut, och kortare än motorcykeln (1,6 s).
+**Domare mot fryst kod (träd `45750253bd95`):** cykeln med tangenter "32 av 32 kontroller" tre gånger av tre (103, 119 och 179 s; närmast 0,13, 0,11 och 0,15 m), med fingrar "32 av 32 kontroller, 211 s"; motorcykeln "35 av 35 kontroller, 157 s"; bilen "39 av 39 kontroller, 201 s"; skyddsnätet "6 av 6 kontroller gick igenom på 185 s". Nya kontrollen på spelet före ändringen: "31 av 32 kontroller, 135 s", "närmast -0.11 m".
+**Sett i bild (uppifrån, `blender/cache/cykel/cykeldino/` i grenens worktree):** före ligger raptorns huvud över korgen och framhjulet i fem rutor; efter stannar nosen vid framdäckets spets och djuret går runt till hennes högra sida.
+**Overifierat:** efter ändringen står cykeln helt stilla (0 m/s) en dryg sekund nos mot nos i stället för att krypa i 0,7 m/s, inte bedömt i spelets kamera; nosen rör korgens kant och hennes hand när djuret står vid sidan (korgen är bredare än hjulens linje); ett djur stilla tvärs över gatan, triceratops, T. rex, två djur, ett djur i en gränd eller mot en vägg: inte körda för cykeln; en körning om 40 per sida; ingen iPad. Upptäckt på vägen och inte ändrat: motorcykelns `FRONT` och `REAR` är navens lägen, inte däckens spetsar, så dess cirklar slutar 0,2 m innanför däckens ändar (`docs/fordon.md` skriver "framhjulets spets 0,74 m").
+**Nästa steg:** ihopslagning med hela kedjan; Kim avgör om motorcykelns cirklar ska nå däckens spetsar som cykelns, och om cykeln och motorcykeln ska glida i sidled förbi ett djur som bilen (`SIDESTEP`).
+
 ## Läge 2026-12-14 (grenen `motodino`: motorcykeln och en dinosaurie i vägen utrett och rättat; inte ihopslagen, inte deployad)
 
 **Frågan:** motorcykelns kontroll "en dinosaurie i vägen" föll 2 gånger av 18 med "närmast 0.10 m", annars 0,78 till 0,79 m. Slump, eller en följd av `tvars`?

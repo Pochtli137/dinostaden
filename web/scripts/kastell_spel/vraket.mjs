@@ -5,9 +5,10 @@
 //   1. down to the first flag, the lamp on it, and out with Escape (the cross with fingers): she stands
 //      on the quay, Maja has the task again, the flag stays found
 //   2. down again and out over the deep past the stern until the big one has her: she is on the quay,
-//      Maja speaks at once, the flag stays found
-//   3. down again, every flag, the lamp on the big one when it comes, and up at the ladder
-const dive = { n: 0 };
+//      Maja speaks at once, and what she had found stays found (the lamp finds a flag or two on the way out)
+//   3. down again, every flag, still while the big one passes (as one who stops and stares), the lamp on
+//      it when it comes for her, and up at the ladder
+const dive = { n: 0, kept: 0 };      // (kept: how many flags she had when she was last put out)
 
 export async function step(h, info) {
   if (info.type !== 'minigame' || info.game !== 'dyk') return false;
@@ -85,11 +86,11 @@ export async function step(h, info) {
   if (dive.n === 2) {
     // ---- 2. out over the deep until something has her
     check('dyk: flaggan från förra dyket är hittad när hon går ner igen', s.found.length === 1 && before && before.dives === 2, `${s.found.join(', ')}; dyk ${before && before.dives}`);
-    let shots = 0, deep = 0, seen = null;
+    let shots = 0, deep = 0, seen = null, had = s.found;
     for (let i = 0; i < 1500; i++) {
       s = await st();
       if (!s || s.phase !== 'swim') break;
-      deep = Math.min(deep, s.pos[1]); seen = s.regi;
+      deep = Math.min(deep, s.pos[1]); seen = s.regi; had = s.found;
       await steer(await want('dalig'));
       await wait(100);
       if (shots < 2 && s.regi.big.state === ['pass', 'stalk'][shots]) { await wait(shots ? 4000 : 2500); await shot(`vraket_dyk2_${['passerar', 'kommer'][shots]}`); shots++; }
@@ -102,7 +103,8 @@ export async function step(h, info) {
     await wait(1700);
     const m = await mem(), sd = await side(), hp = await hero();
     check('dyk: tagen står hon på kajen igen och Maja talar av sig själv', hp.phase === 'talk' && sd.talk.on && sd.active && sd.active.step === info.step - 1, `fas ${hp.phase}, steg ${sd.active && sd.active.step}, "${sd.talk.line || ''}"`);
-    check('dyk: det hon hittat är kvar efter att hon blivit tagen', m && m.found.length === 1 && m.caught === 1 && m.up === 'caught', JSON.stringify(m));
+    check('dyk: det hon hittat är kvar efter att hon blivit tagen', m && m.found.length === had.length && had.every((id) => m.found.includes(id)) && m.found.includes('band') && m.caught === 1 && m.up === 'caught', `${JSON.stringify(m)}; under ytan hade hon ${had.join(', ')}`);
+    dive.kept = m ? m.found.length : 0;
     await shot('vraket_dyk2_kajen');
     // Maja's lines, and down again
     for (let i = 0; i < 60; i++) {
@@ -119,13 +121,14 @@ export async function step(h, info) {
   }
 
   // ---- 3. every flag, the lamp on the big one when it comes, and up
-  check('dyk: flaggan är kvar på tredje dyket', s.found.length === 1, s.found.join(', '));
+  check('dyk: flaggorna är kvar på tredje dyket', s.found.length === dive.kept && s.found.includes('band'), s.found.join(', '));
   let shots = 0, deep = 0, last = s, wards = 0, t0 = s.regi.time, stalkShot = false;
   for (let i = 0; i < 3000; i++) {
     s = await st();
     if (!s || s.done || s.phase === 'taken') break;
     last = s; deep = Math.min(deep, s.pos[1]); wards = s.regi.seen.ward;
-    await steer(await want('bra'));
+    // (while it passes she stops and stares)
+    await steer(s.regi.big.state === 'pass' || s.regi.big.state === 'over' ? null : await want('bra'));
     await wait(100);
     if (shots < 3 && s.found.length >= [3, 4, 5][shots]) { await shot(`vraket_dyk3_${s.found.length}_flaggor`); shots++; }
     if (!stalkShot && s.regi.big.state === 'stalk' && s.regi.big.d < 9) { stalkShot = true; await shot('vraket_dyk3_ogonen'); }

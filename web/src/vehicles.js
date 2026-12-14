@@ -172,7 +172,8 @@ const Y = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion();
 
 // ---------------------------------------------------------------- what the two have in common
-class Motor extends Bike {
+// (exported: the kick scooter, spark.js, stands at home and comes back there by the same rule, with no engine)
+export class Motor extends Bike {
   constructor(o, cfg, geo) {
     super({ ...o, cfg, geo });
     this.stats.horns = 0;
@@ -404,10 +405,11 @@ export class Car extends Motor {
 }
 
 // ---------------------------------------------------------------- the garage
-// The bicycle, the motorcycle and the car as one thing for the frame: she rides one at a time.
+// The bicycle, the motorcycle, the car and the kick scooter (spark.js) as one thing for the frame: she rides one at a time.
 const ICONS = {
   bike: null,     // (index.html's own)
   moto: '<circle cx="11" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="37" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M11 32l8-12h12l6 12M19 20l6 12h12M28 20l5-7h5M17 16h9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  spark: '<circle cx="10" cy="36" r="4.5" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="38" cy="36" r="4.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M15.5 36h14l4-5M38 31L33.5 10M27 10h12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
   car: '<circle cx="13" cy="33" r="5.5" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="35" cy="33" r="5.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M7.5 33H5v-8l6-2 4-9h14l6 9 8 2v8h-2.5M18.5 33h11M17 23h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 export class Garage {

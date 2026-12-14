@@ -215,7 +215,8 @@ export function update(dt) {
   const aimHeading = G.target ? headingOf(G.target.pos.x - W.hero.pos.x, G.target.pos.z - W.hero.pos.z) : G.camHeading;
   const bodies = A.crowd ? W.dinos.concat(A.crowd.bodies()) : W.dinos;
   // (on foot she walks round the bicycles; riding, the bicycle moves her)
-  const steps = riding ? bike.ride(dt, G.t, playing ? input : {}, { nav: A.level.nav, bodies, noRide, touch: IN.touch }) : W.hero.update(dt, G.t, playing ? input : {}, {
+  // (riding on the farm: its animals are bodies too, the kick scooter does not go through them; farm.js bodies)
+  const steps = riding ? bike.ride(dt, G.t, playing ? input : {}, { nav: A.level.nav, bodies: A.farm ? bodies.concat(A.farm.bodies()) : bodies, noRide, touch: IN.touch }) : W.hero.update(dt, G.t, playing ? input : {}, {
     nav: A.level.nav, camHeading: G.ctrlHeading, aimHeading, target: G.target, frozen: !playing,
     pickup: G.pickup || (A.missions && A.missions.heroPose === 'pickup'), bodies: bike ? bodies.concat(bike.bodies()) : bodies,
     tank: true, body: R.body, aimMode: R.aim, strafe: AD_STRAFE, crouch: !!(A.hide && A.hide.crouch),
@@ -343,7 +344,7 @@ export function update(dt) {
   // People, after the camera (their level of detail needs this frame's
   // frustum) and before the listener.
   updateView();
-  if (A.farm) A.farm.update(dt, { t: G.t, hero: W.hero, camera });
+  if (A.farm) A.farm.update(dt, { t: G.t, hero: W.hero, camera, ride: riding && bike.shell && bike.shell() ? { circles: bike.shell(), fx: Math.sin(bike.heading), fz: -Math.cos(bike.heading) } : null });
   if (A.crowd) {
     A.crowd.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, sound: W.sound, nav: A.level.nav, heard: heard.splice(0), camera, listener: { x: W.hero.pos.x, z: W.hero.pos.z } });
     if (playing && G.t >= (G.recycleT || 0)) { G.recycleT = G.t + 1; A.crowd.recycle(W.hero.pos.x, W.hero.pos.z, (x, z) => inView(x, z, 1.2)); }

@@ -335,10 +335,12 @@ export class Bike {
   // The circles a dinosaur does not walk into while she rides (a car: G.PUSH; dinos.js _move), or null. The car is
   // her body then, as her own circle is on foot: an animal that ran at her came into the car, and the car's own way
   // out of it (ride) moved the car, 3 m sideways in a second and against a wall, where the animal held it and bit.
+  // (the motorcycle: the circles over its wheels, G.WHEELS; her own circle at its middle the animal keeps out of already)
   shell() {
-    if (!this.riding || !this.G.PUSH) return null;
+    const C = this.G.PUSH || this.G.WHEELS;
+    if (!this.riding || !C) return null;
     const fx = Math.sin(this.heading), fz = -Math.cos(this.heading);
-    if (!this._shell) this._shell = this.G.PUSH.map(([f, r]) => ({ f, r, x: 0, z: 0 }));
+    if (!this._shell) this._shell = C.map(([f, r]) => ({ f, r, x: 0, z: 0 }));
     for (const c of this._shell) { c.x = this.pos.x + fx * c.f; c.z = this.pos.z + fz * c.f; }
     return this._shell;
   }
@@ -638,6 +640,13 @@ export class Bike {
       if (!this.G.PUSH) {
         const q = d.bodyPush(d.pos.x, d.pos.z, p.x, p.z, 0.33);
         if (q) { p.x += q.x; p.z += q.z; }
+        // (an animal, d.type and d.radius, is kept off the wheels too: with the middle alone the front wheel went 0.4 m
+        // into a raptor that stood nose to nose with her, and through its flank when it turned. Not the people: they
+        // make way for her circle by themselves, people.js _separate, and that is not changed)
+        if (this.G.WHEELS && d.type && d.radius) for (const [f, r] of this.G.WHEELS) {
+          const k = d.bodyPush(d.pos.x, d.pos.z, p.x + fx * f, p.z + fz * f, r);
+          if (k) { p.x += k.x; p.z += k.z; }
+        }
       } else for (const [f, r] of this.G.PUSH) {
         const q = d.bodyPush(d.pos.x, d.pos.z, p.x + fx * f, p.z + fz * f, r);
         if (!q) continue;

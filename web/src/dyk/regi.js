@@ -9,7 +9,8 @@
 //                  at the edge of what she can see; then over her, between her and the light; then it
 //                  comes for her out of the dark, slowly, its eyes answering the lamp. The lamp on its
 //                  head turns it away. The longer she stays down and the further she is from the wreck,
-//                  the sooner it is back, the faster it comes and the less the lamp holds it. The
+//                  the sooner it is back, the faster it comes and the less the lamp holds it. With the
+//                  last flag found it comes once more, from the side she has to swim home by. The
 //                  shallows by the quay are hers: it does not come in there.
 //
 //   const regi = new Regi(set, big, paddlers);
@@ -71,7 +72,7 @@ export class Regi {
     // where she looks, level; and, where that would take the big one into the shallows by the quay, the
     // other way or straight out from the quay (the first of the three that keeps it in deep water)
     const g = _v.set(c.gaze.x, 0, c.gaze.z).normalize();
-    const pick = (ok) => { for (const [x, z] of [[g.x, g.z], [-g.x, -g.z], [1, 0]]) if (ok(x, z)) return g.set(x, 0, z); return g.set(1, 0, 0); };
+    const pick = (ok, first) => { for (const [x, z] of [...(first ? [first] : []), [g.x, g.z], [-g.x, -g.z], [1, 0]]) if (ok(x, z)) return g.set(x, 0, z); return g.set(1, 0, 0); };
     const right = _w;
     if (state === 'pass') {
       // across in front of her, far off: from one side to the other, a little under her
@@ -93,7 +94,9 @@ export class Regi {
       // out of the dark ahead of her and to one side, where the lamp's edge will find its eyes
       const s = this.rng() < 0.5 ? 1 : -1, a = s * lerp(P.STALK.side[0], P.STALK.side[1], this.rng()), from = P.STALK.from + HAV.HEAD;
       const ca = Math.cos(a), sa = Math.sin(a);
-      pick((x, z) => c.pos.x + (x * ca + z * sa) * from >= P.SAFE + 2);
+      // (with every flag found she turns for home: then it comes from that side, between her and the quay,
+      // so it is in front of her lamp and not behind her back)
+      pick((x, z) => c.pos.x + (x * ca + z * sa) * from >= P.SAFE + 2, c.home ? [-1, 0] : null);
       const d = _t.copy(g).applyAxisAngle(right.set(0, 1, 0), a);
       B.pos.copy(c.pos).addScaledVector(d, from); B.pos.y = c.pos.y - 0.6;      // (its head this far off)
       this._clear(B.pos, 1.3);

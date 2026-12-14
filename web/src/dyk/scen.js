@@ -3,7 +3,7 @@
 //
 // The dark: Kim's rule for the world is no fog, anywhere (2026-11-22). Under water the light has
 // to end with the distance, so this scene, and only this one, has the water's own attenuation and a
-// lamp: every material in it is put in the water (inWater below: what is far takes the colour of the
+// lamp: every material in it is put in the water (makeWater below: what is far takes the colour of the
 // water in that direction, lighter up toward the surface, black down into the deep). It is not
 // scene.fog, and the world above the surface is another THREE.Scene with other materials: none of it
 // can show there.

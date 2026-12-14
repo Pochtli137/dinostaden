@@ -62,12 +62,81 @@ listan `steps`. Efter en ändrad replik: röstskriptet (`docs/sidouppdrag.md`, R
 
 **Spelas:** prata med Sixten vid bron (E eller ett tryck på triangeln), följ målraden och lapparna till Maja, Elsa
 och Viggo; hos var och en ett samtal, ett minispel och ett samtal till; tillbaka till Sixten och svara. Ungefär tio
-minuter med promenaderna (uppskattat; headless med teleporter 30 s speltid utöver samtalen).
+minuter med promenaderna (uppskattat).
 
 **Domare:** `web/scripts/kastell_spel.mjs` spelar äventyret från färjan till vykortet med tangenter och med fingrar
-(`PEK=1`, 1180 x 820), varje replik och varje minispel, och tar bilder till `blender/cache/kastell/`: 15 av 15
-kontroller båda vägarna, inga sidfel. Minispelens botar på testsidan (`tests/minispel.html?spel=lykta&variant=vrak`,
-`?spel=ordna&variant=artal|segel|salut`): se `docs/minispel.md`.
+(`PEK=1`, 1180 x 820), varje replik och varje minispel, och tar bilder till `blender/cache/kastell/`. Dyket spelas av
+`web/scripts/kastell_spel/vraket.mjs` (se Dyket nedan). Minispelens botar på testsidan
+(`tests/minispel.html?spel=dyk`, `?spel=ordna&variant=artal|segel|salut`): se `docs/minispel.md`.
+
+#### Dyket (2026-12-14)
+
+Kim 2026-12-14: "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk
+thalassofobia." Förut undersökte hon vraket uppifrån med minispelet `lykta` (varianten `vrak`); den varianten är
+borttagen. Nu går hon i vattnet vid västra kajen och simmar själv ner. Koden: `web/src/minigames/dyk.js` (spelet),
+`web/src/dyk/scen.js` (vattnet och vraket), `web/src/dyk/figurer.js` (simtagen, havsödlan, raptorerna),
+`web/src/dyk/regi.js` (vad som kommer och när), `blender/havsodla.py` (havsödlan), `tools/audio/sfx/dyk_sfx.py`
+(ljuden).
+
+**Vad hon gör.** Maja har satt fem gula flaggor på vraket: måttbandets början vid förstäven, spanten där hon är
+bredast (bandet tvärs över läser 6,5 m), stenarna hon fylldes med, kanonkulorna, och bandets slut vid akterstäven
+(32 m). Lampan hållen på en flagga i 0,85 s inom 4,5 m hittar den; en hittad flagga lyser kvar och fylls i raden
+överst, och flaggorna vid bandens ändar säger måttet ("6,5 m", "32 m"). Vraket ligger med fören vid kajen på 3 m
+djup och aktern 32 m ut på 12 m djup, så vägen är en enda: längs kölen ut och tillbaka, och de hittade flaggorna
+är ledljusen hem. Med alla fem tänds lyktan över stegen vid kajen, och där simmar hon upp. Ingen luftmätare: tiden
+pressas av det som finns i vattnet, inte av en mätare.
+
+**Styrningen.** Hon simmar dit hon tittar. Tangenter: W framåt, S bakåt, A och D vrider, mellanslag och C upp och
+ner (blicken tippar med); musen tittar (ett klick håller den). Pek: en spak under vänster tumme (framåt, bakåt,
+vrid), höger tumme tittar, två runda knappar upp och ner. Lämnad i fred lägger sig blicken strax under vågrätt, där
+vraket är. Hon simmar 1,3 m/s i stötar med bentaget (vattnet är tungt, hon kan inte simma ifrån något).
+
+**Det som finns i vattnet** (`dyk/regi.js`, rattarna i `REGI`):
+
+| Vad | När | Hur nära |
+|---|---|---|
+| Tre raptorer som simmat över från Gamla stan (Larmet) | hela tiden, i långsamma varv vid ytan över vrakets yttre halva; ju längre hon är nere desto mer över henne, aldrig närmare kajen än 9 m | underifrån: magar och paddlande ben mot ljuset. De når henne bara om hon går upp rakt under en (inom 2,1 m, grundare än 1,25 m) |
+| En havsödla, 13,5 m (en mosasaurie, byggd i samma stil) | först efter 22 s under ytan: en passage 11,5 m bort, i kanten av det man ser. Sedan, när hon är djupare än 4,5 m med två flaggor: över henne, mellan henne och ljuset. Sedan kommer den | den kommer ur mörkret 15,5 m bort, långsamt (0,6 m/s, 1,5 när den är som djärvast), huvudet först; ögonen svarar lampan på 24 m som två punkter innan något annat syns. Inom 2,8 m har den henne |
+
+Lampan på havsödlans huvud i en halv sekund vänder den, och den försvinner i mörkret. Djärvheten växer med tiden
+under ytan (fullt efter 170 s), med avståndet från vraket (5 m från kölen börjar räknas, och ute över djupet väntar
+den inte alls) och lite med varje flagga; då är den tillbaka fortare (20 s ner till 7 s), kommer fortare och kräver
+längre tid i lampan. Med alla fem flaggor kommer den en gång till på vägen hem. Grundvattnet vid kajen (de första
+6 m) är hennes: där börjar ingenting, och en havsödla på väg in vänder. Hjärtat (`hero_heartbeat_low`) stiger med
+hur nära något är, vattenljudet tystnar under det, och bildens kanter mörknar.
+
+**När något når henne.** Ingenting visas: bilden blir svart på en tredjedels sekund, och hon står på kajen igen hos
+Maja, som säger "Oj, där kom du upp fort! Något stort var efter dig." och "Lys på det nästa gång, så viker det
+undan. Ner igen?". Flaggorna hon hittat är hittade (minnet ligger i äventyrets `flags.dyk`), så inget går förlorat
+utom vägen, samma regel som vaktmästaren i Flaggkuppen. Har hon redan alla fem när den når henne räknas dyket som
+klart. Varje gång den haft henne är den lite försiktigare nästa dyk, och stjärnorna blir en färre (3, 2, 1). Ingen
+kan förlora äventyret. Lämnar hon själv (Escape, krysset, eller musen släppt) står hon också hos Maja, som frågar
+"Ner igen? Flaggorna du har lyst på lyser kvar där nere."
+
+**Scenen och mörkret: ett avsteg från regeln om dimma som Kim får säga ja eller nej till.** Kims regel är "ingen
+dimma, någonstans" (2026-11-22). Den gäller luften i världen och är orörd där. Under ytan måste ljuset ta slut med
+avståndet, annars finns inget mörker att vara rädd för. Dyket är därför en egen scen (`THREE.Scene`) som ritas i
+stället för världen medan hon är under ytan (`minigames/base.js` `stage()`, `game/render.js`), med egen kamera
+(spelets kamerafiler är inte rörda). I den scenen, och bara där, har varje material vattnets dämpning: det som är d
+meter bort behåller exp(-(0,105 d)²) av sig självt (hälften på 8 m, en femtedel på 12 m) och går mot vattnets färg
+i den riktningen, ljusare uppåt och svart nedåt. Det är inte `scene.fog`, och figurerna som hämtas ur spelets filer
+får egna kopior av sina material i dykets scen, så ingenting av det kan synas i världen. Lampan är en strålkastare
+(20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten; säger Kim nej går `MURK` i
+`DYK` att sätta till 0, och då syns botten och djuren på hela avståndet.
+
+**Simtagen.** Hjältarna har inget simklipp. `Swimmer` i `figurer.js` ställer benen och den fria armen i kod på
+figurens ben, för både tjejen och killen: bröstsim med en arm (den andra håller lampan mot blicken), grodspark
+(1,45 s per tag), en liten fladder med benen i glidet, och vila med långsamma tag när hon står still.
+
+**Ljuden.** Egen syntes (`tools/audio/sfx/dyk_sfx.py`, ingen tredje parts licens): vattnets dova brus under ytan,
+plumset, hennes bubblor, havsödlans rop långt borta när den passerar, svepet när den vänder, klangen när en flagga
+hittas, slaget när något når henne, och ytan när hon kommer upp. Hjärtat är spelets `hero_heartbeat_low`. Världens
+ljud tystas medan hon är under (`sound.js` `hush`). Manifestet är `manifest_dyk.json`; ursprunget står i
+`krediter.html`.
+
+**Rattarna.** `DIVE` överst i `minigames/dyk.js` (farter, kameran, hur länge lampan ska hållas), `DYK` i
+`dyk/scen.js` (platsen, vattnets dämpning och färger, lampan), `REGI` i `dyk/regi.js` (allt om djuren), `SWIM` och
+`HAV` i `dyk/figurer.js`. Genvägen `?shortcut=dyket` ställer henne hos Maja med dyket som nästa steg.
 
 ### C. Flaggkuppen 1990 (steg 4)
 

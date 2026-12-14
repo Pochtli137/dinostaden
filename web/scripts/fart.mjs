@@ -434,7 +434,8 @@ if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket'].some(wan
     await settle();
     const ok = await g(() => { const S = window.__game.sido(), q = S && S.quests.find((q) => q.id === 'vraket'); if (!q) return false; S.accept(q); S.active.M._startStep(1); return true; });
     const under = () => g(() => { const r = window.__game.sido().run; return !!(r && r.state === 'play' && r.game && r.game.under); });
-    for (let i = 0; ok && i < 200 && !(await under()); i++) await g(() => window.__game.step(6));
+    // (the dive's file and figures load in wall time: wait for them between the steps)
+    for (let i = 0; ok && i < 200 && !(await under()); i++) { await g(() => window.__game.step(6)); await page.waitForTimeout(100); }
     if (await under()) {
       await g(() => { const gm = window.__game.sido().run.game; gm.pos.set(8, -3.4, 0.5); gm.yaw = 0; window.__game.step(60); });
       await measure('dyket', { pan: false });

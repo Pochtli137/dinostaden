@@ -101,8 +101,8 @@ vraket är. Hon simmar 1,3 m/s i stötar med bentaget (vattnet är tungt, hon ka
 Lampan på havsödlans huvud i en halv sekund vänder den, och den försvinner i mörkret. Djärvheten växer med tiden
 under ytan (fullt efter 170 s), med avståndet från vraket (5 m från kölen börjar räknas, och ute över djupet väntar
 den inte alls) och lite med varje flagga; då är den tillbaka fortare (20 s ner till 7 s), kommer fortare och kräver
-längre tid i lampan. Med alla fem flaggor kommer den en gång till på vägen hem. Grundvattnet vid kajen (de första
-6 m) är hennes: där börjar ingenting, och en havsödla på väg in vänder. Hjärtat (`hero_heartbeat_low`) stiger med
+längre tid i lampan. Med alla fem flaggor kommer den en gång till på vägen hem. Grundvattnet vid kajen (från
+kajen till 6 m in på vraket) är hennes: där börjar ingenting, och en havsödla på väg in vänder. Hjärtat (`hero_heartbeat_low`) stiger med
 hur nära något är, vattenljudet tystnar under det, och bildens kanter mörknar.
 
 **När något når henne.** Ingenting visas: bilden blir svart på en tredjedels sekund, och hon står på kajen igen hos

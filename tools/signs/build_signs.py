@@ -690,9 +690,32 @@ def main():
     def near_keys(key):
         return [k for k in placed if same_plane(k, key)]
 
-    def free(key, a0, a1, y0, y1, gap=0.08):
-        return not any(a0 < b1 + gap and b0 < a1 + gap and y0 < c1 + gap and c0 < y1 + gap
-                       for k in near_keys(key) for b0, b1, c0, c1, _ in placed[k])
+    # Every placed plate where it stands: (x, z, nx, nz, half width, y0, y1). The keys above measure a wall's
+    # offset from the world's origin, so two walls of one facade that meet at a shallow corner get offsets
+    # metres apart 200 m out and were not seen as one plane: two plates were laid into each other there
+    # (Mynttorget | Högvaktstrappan, Jordnära | Nail Houze; web/scripts/skyltar_sok.mjs `skylt`). `at` is the
+    # asked plate's (x, z, normal): it is also tested against every plate that faces within 26 degrees of it
+    # and lies within 0.35 m of its plane.
+    geo = []
+
+    def put(key, a0, a1, y0, y1, tag, x, z, n):
+        placed[key].append((a0, a1, y0, y1, tag))
+        geo.append((x, z, n[0], n[1], (a1 - a0) / 2, y0, y1))
+
+    def free(key, a0, a1, y0, y1, gap=0.08, at=None):
+        if any(a0 < b1 + gap and b0 < a1 + gap and y0 < c1 + gap and c0 < y1 + gap
+               for k in near_keys(key) for b0, b1, c0, c1, _ in placed[k]):
+            return False
+        if at is not None:
+            x, z, n = at
+            hw = (a1 - a0) / 2
+            for bx, bz, bnx, bnz, bhw, c0, c1 in geo:
+                if n[0] * bnx + n[1] * bnz < 0.9 or not (y0 < c1 + gap and c0 < y1 + gap):
+                    continue
+                dx, dz = bx - x, bz - z
+                if abs(dx * n[0] + dz * n[1]) < 0.35 and abs(-dx * n[1] + dz * n[0]) < hw + bhw + gap:
+                    return False
+        return True
 
     def wall_off(x, z, n2, off):
         # the face out from the house's real outline, not from the sign's pos: off minus how far pos already
@@ -828,7 +851,7 @@ def main():
                     if not FA.solid(x, z, n2, t2, W / 2):
                         continue
                     a = along(n2, x, z)
-                    if not free(key, a - W / 2, a + W / 2, yc - Hh / 2, yc + Hh / 2, gap=0.12 if typ == 'emalj' else 0.08):
+                    if not free(key, a - W / 2, a + W / 2, yc - Hh / 2, yc + Hh / 2, gap=0.12 if typ == 'emalj' else 0.08, at=(x, z, n2)):
                         continue
                     if MESH is not None:
                         mres = MESH.plate(x, yc, z, n2, W, Hh, 'plate', OFF)
@@ -857,7 +880,7 @@ def main():
                     d = sg * k * 0.05
                     x, z = cx + t2[0] * d, cz + t2[1] * d
                     a = along(n2, x, z)
-                    if FA.solid(x, z, n2, t2, W / 2) and free(key, a - W / 2, a + W / 2, yc - Hh / 2, yc + Hh / 2, gap=0.04):
+                    if FA.solid(x, z, n2, t2, W / 2) and free(key, a - W / 2, a + W / 2, yc - Hh / 2, yc + Hh / 2, gap=0.04, at=(x, z, n2)):
                         if MESH is not None:
                             mres = MESH.plate(x, yc, z, n2, W, Hh, 'plate', OFF)
                             if mres is None:
@@ -893,7 +916,7 @@ def main():
         if abs(slid) > 0.001:
             log['slid'] += 1
         a = along(n2, x, z)
-        placed[key].append((a - W / 2, a + W / 2, yc - Hh / 2, yc + Hh / 2, s['id']))
+        put(key, a - W / 2, a + W / 2, yc - Hh / 2, yc + Hh / 2, s['id'], x, z, n2)
         n3 = np.array([n2[0], 0, n2[1]])
         u3 = np.cross((0, 1, 0), n3)
         off = mres['off'] if mres is not None else wall_off(x, z, n2, OFF) + (LM_ADJ.get(s['id']) or 0.0)
@@ -948,7 +971,7 @@ def main():
             log['number_skipped_wall'] += 1
             num_records.append(dict(number=hn['number'], street=hn['street'], skipped='not on house wall'))
             continue
-        if not free(key, a - Wn / 2, a + Wn / 2, yc - 0.11, yc + 0.11):
+        if not free(key, a - Wn / 2, a + Wn / 2, yc - 0.11, yc + 0.11, at=(x, z, n2)):
             log['number_skipped_dup'] += 1
             num_records.append(dict(number=hn['number'], street=hn['street'], skipped='another number there'))
             continue
@@ -961,7 +984,7 @@ def main():
                 for sg in ((1,) if k == 0 else (1, -1)):
                     xx, zz = x0 + t2n[0] * sg * k * 0.05, z0 + t2n[1] * sg * k * 0.05
                     aa = along(n2, xx, zz)
-                    if not (FA.solid(xx, zz, n2, t2n, Wn / 2) and free(key, aa - Wn / 2, aa + Wn / 2, yc - 0.11, yc + 0.11)):
+                    if not (FA.solid(xx, zz, n2, t2n, Wn / 2) and free(key, aa - Wn / 2, aa + Wn / 2, yc - 0.11, yc + 0.11, at=(xx, zz, n2))):
                         continue
                     mres = MESH.plate(xx, yc, zz, n2, Wn, 0.22, 'number', 0.03)
                     if mres is not None:
@@ -975,7 +998,7 @@ def main():
                 continue
             if abs(x - x0) + abs(z - z0) > 1e-6:
                 log['number_slid'] += 1
-        placed[key].append((a - Wn / 2, a + Wn / 2, yc - 0.11, yc + 0.11, 'n:' + hn['number']))
+        put(key, a - Wn / 2, a + Wn / 2, yc - 0.11, yc + 0.11, 'n:' + hn['number'], x, z, n2)
         n3 = np.array([n2[0], 0, n2[1]])
         u3 = np.cross((0, 1, 0), n3)
         off = mres['off'] if mres is not None else wall_off(x, z, n2, 0.03)
@@ -1053,7 +1076,7 @@ def main():
                         d = sg * k * 0.1
                         x, z = px + t2[0] * d, pz + t2[1] * d
                         a = along(n2, x, z)
-                        if FA.solid(x, z, n2, t2, 0.1) and free(key, a - 0.12, a + 0.12, 2.75, 3.55, gap=0.25):
+                        if FA.solid(x, z, n2, t2, 0.1) and free(key, a - 0.12, a + 0.12, 2.75, 3.55, gap=0.25, at=(x, z, n2)):
                             ok = (x, z, d)
                             break
                     if ok:
@@ -1065,7 +1088,7 @@ def main():
                     continue
                 x, z, d = ok
                 a = along(n2, x, z)
-                placed[key].append((a - 0.12, a + 0.12, 2.75, 3.55, 'shop:' + name))
+                put(key, a - 0.12, a + 0.12, 2.75, 3.55, 'shop:' + name, x, z, n2)
                 tid = tile_of(x, z)
                 mesh = meshes[tid]
                 mesh.cat = 'butik'
@@ -1115,7 +1138,7 @@ def main():
                                 d = sg * k * 0.1
                                 x, z = px + t2[0] * d, pz + t2[1] * d
                                 a = along(n2, x, z)
-                                if FA.solid(x, z, n2, t2, bw_try / 2) and free(key, a - bw_try / 2, a + bw_try / 2, yb - bh / 2, yb + bh / 2):
+                                if FA.solid(x, z, n2, t2, bw_try / 2) and free(key, a - bw_try / 2, a + bw_try / 2, yb - bh / 2, yb + bh / 2, at=(x, z, n2)):
                                     if MESH is not None:
                                         mres = MESH.plate(x, yb, z, n2, bw_try, bh, 'board', 0.0)
                                         if mres is None:
@@ -1138,7 +1161,7 @@ def main():
                     continue
                 x, z, d = ok
                 a = along(n2, x, z)
-                placed[key].append((a - bw / 2, a + bw / 2, yb - bh / 2, yb + bh / 2, 'shop:' + name))
+                put(key, a - bw / 2, a + bw / 2, yb - bh / 2, yb + bh / 2, 'shop:' + name, x, z, n2)
                 tid = tile_of(x, z)
                 mesh = meshes[tid]
                 mesh.cat = 'butik'

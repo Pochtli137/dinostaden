@@ -57,3 +57,85 @@ Kostnaden (headless Chrome på M3 Max, testservern; `GPUTID=0`, två körningar 
 Kulissen laddas efter titeln (`boot.js`), så de 7 MB till väntar inte titeln, men på 4G (9 Mbit/s) kommer närlagret cirka 6 s senare än förut.
 
 `web/scripts/kuliss_bilder.mjs` tar bilder från fasta vyer (kameran fäst med `__game.pinCam`), dag och kväll: från färjan som Kims bild, rakt mot Stadsgården, från Slussens brygga åt öster och väster, mot Blasieholmen, och från Skeppsholmens brygga mot Djurgården och Södermalm. `web/scripts/fart.mjs` har `brygga` (Skeppsholmens brygga, kameran fäst mot Djurgården), färjans mätning med kameran fäst mot kulissen och `GPUTID=0`.
+
+## Gröna Lund
+
+Kim 2026-12-14, med en bild från färjan (`blender/cache/artefakter/kim_farjan_grona_lund.png`): "gör om gröna lund så att det ser ut som gröna lund". Förut var parken det som närlagret gör av OSM:s hus: attraktionernas fotavtryck uppdragna till taggen `height` som släta pastellfärgade cylindrar och lådor, bakom en rad femvåningshus i Gamla stans färger.
+
+### Källorna och året
+
+Bilden gäller **säsongen 2026**. Lästa 2026-12-14:
+
+| Källa | Slag | Vad den bär |
+|---|---|---|
+| gronalund.com, en sida per attraktion | primär | höjd, längd, fart, tillverkare, premiärår; att Vilda Musen är stängd 2026 |
+| Wikipedia på svenska och engelska | sekundär | Jetlines rivning, Vilda Musens flytt, Fritt Falls tornhöjd, Ikaros fallhöjd, pariserhjulet |
+| OpenStreetMap genom Overpass, 2026-12-14 21:14 UTC (ODbL) | primär för läget | attraktionernas platser, banornas plan, husen, bryggorna: `tools/backdrop/gronalund_data.json` (frågan står överst i `build_gronalund.py`) |
+| Foton ur Wikimedia Commons (tabellen sist) | förlaga | form, färg och det som är mätt i bild; fotona ligger inte i repot |
+
+Tre saker som lätt blir fel och som inte är byggda: **Jetline** (stängd 25 juni 2023, permanent 14 juni 2024, riven vintern 2025 till 2026; sv.wikipedia, som i sin tur har Aftonbladet 2025-11-07), **Vilda Musen** (gronalund.com: "håller stängt under 2026"; en.wikipedia: nedmonterad 2025 för rivningen av Jetline, åter 2027 som Vildare Musen på ny plats) och **pariserhjulet** (1967 till 2006; sv.wikipedia, listan över tidigare åkattraktioner). Fotot från Kastellholmen 2024 visar Jetline; fotot från april 2026 visar parken utan den.
+
+### Vad som är byggt
+
+| Attraktion | Mått (källa) | Form och färg (källa) | Plats | Förenklat eller påhittat |
+|---|---|---|---|---|
+| Eclipse | 121 m till toppen, 8 m kedjor, 24 åkande (gronalund.com; OSM `height` 121) | ljust fackverkstorn 4,6 m brett, förgylld glob av band, spira, mast och vimpel (fotona 2024 och 2026) | OSM väg 877287650 | Mätt i bild mot de 121 m: fackverket slutar vid 92 m, globen 94 till 103 m, spiran till 110 m. Parken anger åkhöjden 95 m, vilket inte går ihop med fotot; stjärnan i modellen stannar vid 86 m, under kragen. Tolv armar med 24 stolar |
+| Fritt Fall | fallet 80 m (gronalund.com; OSM `height` 80), tornet 100 m (sv.wikipedia) | vitt torn med skena på två sidor, sexkantigt huvud, trumma och mast (fotona) | OSM väg 1122922291 | Mätt i bild: huvudet 77 till 82 m, trumman till 87 m, mastens topp cirka 105 m, alltså 5 m över Wikipedias siffra. Gondolerna är lådor |
+| Ikaros | 95 m med en sol på toppen (gronalund.com), fallet 76 m (sv.wikipedia) | grått fackverkstorn med maskinhus och förgylld sol (fotona) | OSM väg 1122930534 | Solens sexton flammor är ögonmått; de två gondolerna är en del |
+| Katapulten | 55 m (gronalund.com; OSM `height` 55) | vitt fyrkantigt torn, gult fackverk runt från cirka 14 till 42 m (mätt i bild), vitt huvud med två vimplar | OSM väg 1122927971 | Sätesringen är en låda |
+| Insane | 35,5 m, 250 m bana (gronalund.com) | violetta ben och balkar som en hög port sedd från kortsidan, vit hissmast, vit räls vikt fram och tillbaka (fotona) | OSM väg 1312875532, en rak linje på 32,5 m | Vecken är raka sträckor med halvcirklar i ändarna, de riktiga dyker och rullar; 203 m räls i modellen; två vagnar som hålls upprätta |
+| Monster | 34 m, 700 m, 90 km/h, de åkande hänger under rälsen (gronalund.com) | mörk räls på tjocka grå pelare; liften klättrar västerut till toppen vid vattnet intill färjebryggan (fotona 2024) | planen ur OSM:s vägar (578 m) | **Profilen är egen**, läst ur fotona och OSM:s `layer`: liften till 34 m, sedan backar på 16 till 24 m. Inversionerna är inte byggda, rälsen står upprätt hela vägen. 620 m och 17 pelare i modellen |
+| Kvasten | 20 m, 400 m, 55 km/h (gronalund.com) | mörkröd räls på ljusa pelare (fotona) | planen ur OSM (365 m) | Profilen läst ur `layer` 0, 1 och 2; 19,3 m i modellen |
+| Twister | 15 m över vattnet som högst, 480 m, trä (gronalund.com) | vit träställning på kajen med banan ovanpå (fotona) | planen ur OSM (461 m) | Profilen läst ur `layer`; ställningen är ett glest fackverk; 14,8 m i modellen |
+| Kättingflygaren | 12 m, 44 åkande (gronalund.com: "du svävar över vattnet") | baldakin randig i blekgult och grönt över en målad pelare, på egen brygga (fotot från Kastellholmen) | OSM väg 116067382 | 16 stolar i stället för 44 |
+| Kajen | tornen 21,5 m (mätt i bild) | två vita torn med gröna spetsar, klotlyktor på vita stolpar, mörkgröna flaggor (fotot från Kastellholmen) | tornens platser mätta i bild mot OSM:s hus | Ljusslingorna mellan stolparna är påhittade |
+| Skylten GRÖNA LUND | | | på kajen söder om Kättingflygaren, vänd mot vattnet | **Påhittad.** Inget av fotona visar en skylt med parkens namn mot vattnet. Egna blockbokstäver, 3,6 m höga, gräddvita på en mörkgrön tavla; parkens logotyp och grafik är inte kopierade. `SIGN = False` i `build_gronalund.py` tar bort den |
+
+Inte byggt: det låga som husen skymmer från vattnet (Lyktan, Lilla Pariserhjulet, Pop-Expressen, Flygande Mattan, Tekopparna med flera) och scenernas riggar. Parkens hus står kvar i närlagret men låga (en våning under 250 m², annars två, där OSM inget säger) och i parkens färger i stället för Gamla stans; åtta hus har fått det utseende fotona visar (`HOUSE_TAGS`). Kullen med träd bakom parken i fotona är hus i spelet, som förut.
+
+### Vägen: egen lätt modell bredvid närlagret
+
+Närlagret behåller marken, träden och husen. Attraktionerna är en egen modell, `gronalund.glb`, som `backdrop.js` lägger i kulissens grupp (`web/src/gronalund.js`). Skälen:
+
+- Fackverk och räls får ingen plats i närlagrets ljuskartor, som är gjorda för väggar och tak sedda ovanifrån. Modellen bär ljuset per hörn i stället (solen och himlen som det yttre lagret räknar dem, utan skuggor: attraktionerna står över allt runt dem; alfa är himlens andel, så kvällen dämpar den som resten av kulissen).
+- Rörelsen kräver en matris per del, och närlagret är en primitiv per ruta.
+- Resten av kulissen rörs så lite som möjligt: bara rutan `n4_0` är ombyggd (nedan).
+
+Ett nät, ett ritanrop: 15 130 trianglar, 149 kB. TEXCOORD_0 bär delens nummer och nattljusets nummer. `?tivoli=0` stänger av parken, `?tivolitid=<s>` håller attraktionernas klocka stilla för bilder.
+
+### Rörelsen
+
+Arton delar flyttas i hörnprogrammet av en matris var (`uPart`), uträknade en gång per bildruta och bara när nätet ritas (`onBeforeRender`). Inga skelett.
+
+| Del | Rörelse |
+|---|---|
+| Eclipses stjärna | snurrar, stiger och sjunker, 100 s per tur |
+| Fritt Falls två gondoler | lyfts och faller, 62 s, en halv tur isär |
+| Ikaros, Katapulten | lyfts och faller, 70 och 48 s |
+| Monster, Kvasten, Twister | ett tåg var längs banan, varvet 61, 52 och 50 s, långsamt över krönen och fort i sänkorna |
+| Insane | två vagnar ner genom vecken, 40 s |
+| Kättingflygaren | snurrar med baldakinen lutad 7 grader |
+
+Tiderna är valda för ögat, inte hämtade ur en källa.
+
+### Kvällen
+
+Varje del har ett eget sken (`GLOW`) som tänds med öns lyktor: tornen varmt som i strålkastare, Katapulten blå, solen och globen i guld, skylten varm. 603 lampor längs banorna, på tornen, i kajens slingor och under skylten ritas som punkter i ett additivt ritanrop, tänds en och en och fladdrar svagt; om dagen ritas de inte alls. Förlagan är två nattfoton från Södermalm i mars 2018 (belysta torn, blå Katapulten, Twister tecknad i varma lampor, ljus längs kajen). De är tagna före Monster och med Jetline kvar: lampornas färger per attraktion 2026 är inte belagda.
+
+### Närlagret: bara en ruta ombyggd
+
+Cycles-bakningen går inte att upprepa bit för bit: en ny bakning ger nytt brus i varje rutas ljuskarta (medel 0,05 till 1,1 nivåer, p99 2 till 8) och i bladens och bergens ljus per hörn (upp till 18 av 255). För att resten av kulissen ska vara densamma har `build_near.py pack` ett läge som behåller rutor: `KEEP=<kopia av förra bygget med dump/> REBUILT=n4_0`. De 43 behållna rutorna får förra byggets ljuskartor och ljus per hörn, och varje triangel paras mot förra bygget; bygget stannar om en behållen ruta ändrats.
+
+Kontrollen (`web/scripts/near_dump.mjs` och `tools/backdrop/near_same.py`, som jämför de packade filerna triangel för triangel som lagrade heltal: läge, uv0, uv1, färg): **43 rutor lika i varje triangel, 1 113 691 trianglar**; 43 av 44 ljuskartor byte för byte lika; `backdrop.glb` och atlasen byte för byte lika. Bara `n4_0` skiljer: 43 308 trianglar blev 27 420 när attraktionernas lådor försvann och husen blev låga.
+
+### Referensfotona
+
+Bara förlagor, inte i repot (kopior i worktreets `blender/cache/gronalund/referens/` med `kallor.json`).
+
+| Foto (Wikimedia Commons) | Fotograf, licens | Datum | Använt till |
+|---|---|---|---|
+| "Gröna Lund, 11 augusti 2024.jpg" | Pellesten, CC BY 4.0 | 2024-08-11 | vyn från Kastellholmen: silhuetten, måtten i bild, kajen. Jetline står kvar i den |
+| "Gröna Lund - 20260417 - 13.jpg" | AleWi, CC BY-SA 4.0 | 2026-04-17 | läget 2026 |
+| "Gröna Lund and Djurgården ferry.jpg" | OleNeitzel, CC BY 4.0 | 2024-07-04 | sedd från vattnet, entrésidan |
+| "Gröna Lund Stockholm night from Söderbergs trappor (39057119560).jpg" | chas B, CC BY 2.0 | 2018-03-17 | kvällen |
+| "... Live Composite - night view from Söderbergs trappor with passing aircraft (25994793947).jpg" | chas B, CC BY 2.0 | 2018-03-17 | kvällen |

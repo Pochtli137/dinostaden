@@ -1,5 +1,16 @@
 # TODO
 
+## Läge 2026-12-14 (grenen `gronalund`: Gröna Lund ombyggt i kulissen; pågår, inte ihopslagen, inte deployad)
+
+**Kim 2026-12-14:** "gör om gröna lund så att det ser ut som gröna lund", med en bild från färjan där parken var släta pastellcylindrar bakom en rad hus.
+**Gjort på `gronalund` (från main `3050d82`; `afbc487`, `dea0fc8`, `06f2490`):** attraktionerna som de stod säsongen 2026 som en egen lätt modell bredvid närlagret (`tools/backdrop/build_gronalund.py`, `web/src/gronalund.js`, 15 130 trianglar, 149 kB, ett ritanrop): Eclipse, Fritt Fall, Ikaros, Katapulten, Insane, Monster, Kvasten, Twister, Kättingflygaren, kajens torn, lyktor och flaggor och en skylt GRÖNA LUND. Arton delar rör sig i hörnprogrammet; på kvällen eget sken per del och 603 lampor. Parkens hus står kvar i närlagret, låga och i parkens färger. Källor, vad som är belagt och vad som är förenklat eller påhittat: `docs/kulissen.md`, avsnittet Gröna Lund.
+**Rättat mot källorna:** ingen Jetline (riven vintern 2025 till 2026), ingen Vilda Musen (stängd 2026), inget pariserhjul (borta sedan 2006). Skylten mot vattnet är påhittad (`SIGN = False` tar bort den).
+**Resten av kulissen:** bara närlagrets ruta `n4_0` är ombyggd. De andra 43 rutorna är lika i varje triangel som lagrade heltal (1 113 691 trianglar, `tools/backdrop/near_same.py`), 43 av 44 ljuskartor och `backdrop.glb` byte för byte lika.
+**Sett:** bilder ur spelet från färjan och Kastellholmen, dag och kväll (`blender/cache/gronalund/prov1_*`, `prov2_*` i grenens worktree), bredvid fotot från Kastellholmen 2024: tornen, Insanes port, Monsters lift och bågar, Kättingflygaren och Twister känns igen; på kvällen belysta torn, lampor längs banorna och skylten läsbar. Inga sidfel.
+**Pågår när detta skrivs:** PVS-bakningen för båda områdena med parkens nät (kulissen ritas hel tills den är inne). **Inte gjort än:** bilderna före och efter från elva vyer och pixelräkningen, bladet bredvid referensfotona, rörelsen sedd i bildrutor, bildtiden före och efter, domarna.
+**Overifierat:** allt under "inte gjort än"; ingen iPad och ingen Safari; kvällens färger per attraktion 2026 har ingen källa (nattfotona är från 2018).
+**Nästa steg:** baka klart PVS och committa filerna, ta efterbilderna, mät bildtiden (datorn gick på batteri 14/12 kväll: mät om på nätström), kör domarna, sedan ihopslagning.
+
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 
 **Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.

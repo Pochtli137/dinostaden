@@ -1,12 +1,14 @@
 # TODO
 
-## Läge 2026-12-14 (grenen `dyk`: dyket vid vraket; pågår, inte ihopslagen, inte deployad)
+## Läge 2026-12-14 (grenen `dyk`: dyket vid vraket; inte ihopslagen, inte deployad)
 
 **Kim 2026-12-14 om Vraket utan namn:** "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk thalassofobia."
-**Byggt hittills på `dyk` (från main `3050d82`):** minispelet `dyk` (`web/src/minigames/dyk.js`, `web/src/dyk/`) ersätter lyktan över vraket: hon simmar själv ner i en egen scen under ytan, lyser på Majas fem flaggor och simmar upp vid stegen. I vattnet: tre raptorer som paddlar i ytan och en havsödla på 13,5 m (`blender/havsodla.py`). Lyktans variant `vrak` är borttagen, genvägen `dyket` finns, ljuden är egen syntes (`tools/audio/sfx/dyk_sfx.py`).
-**Sett:** stillbilder och bildrutor på testsidan (`tests/minispel.html?spel=dyk`); testbotten klarar dyket där på 61 s.
-**Overifierat:** allt i det riktiga spelet (plumset från kajen, Majas repliker efter ett dyk, ljuden), domarna, bildtiden, rösterna för de sju nya replikerna, iPad.
-**Nästa steg:** köra `kastell_spel.mjs` mot grenen, mäta bildtiden, bygga rösterna, skriva dokumenten.
+**Gjort på `dyk` (från main `3050d82`):** minispelet `dyk` (`web/src/minigames/dyk.js`, `web/src/dyk/`) ersätter lyktan över vraket hos Maja: hon går i vid västra kajen och simmar själv ner i en egen scen under ytan, lyser på Majas fem gula flaggor längs vraket (32 m, 6,5 m, stenarna, kanonkulorna) och simmar upp vid stegen. I vattnet: tre raptorer som paddlar i ytan och en havsödla på 13,5 m (`blender/havsodla.py`) som först passerar långt bort, sedan går över henne och sedan kommer ur mörkret; lampan på dess huvud vänder den. Når något henne blir bilden svart och hon står hos Maja igen med flaggorna kvar. Simtagen är kod på hjältarnas ben, ljuden egen syntes (`manifest_dyk.json`), Majas sju nya repliker har röst (`build_voices.py --only Maja`, `--check` 0 saknas). Varianten `vrak` i `lykta.js` är borttagen. Genvägen `?shortcut=dyket`. Allt står i `docs/kastellholmen.md`, avsnittet Dyket.
+**Två saker Kim får säga ja eller nej till:** (1) mörkret under ytan är vattnets dämpning i dykets egen scen (`DYK.MURK`), ett avsteg från bokstaven i "ingen dimma, någonstans"; världen ovan ytan är orörd. (2) `CLAUDE.md` är inte ändrad på grenen (en agents uppdrag räcker inte för att ändra den). Tre rader där blir osanna när grenen slås ihop: regeln Dinosaurier per ö (nu också i vattnet vid vraket medan dyket pågår), genvägslistan (`dyket`) och filtabellen (`web/src/minigames/dyk.js`, `web/src/dyk/`, `blender/havsodla.py`).
+**Sett:** stillbilder och bildrutor var 0,1 s på testsidan (simtagen från sidan och bakifrån, havsödlan som kommer och viker, ytan underifrån), och bilder ur det riktiga spelet från domarens körning (start under ytan, havsödlan i lampans kant, ute över djupet). Det läser som mörkt djupt vatten och inte som en blå låda; det som ser billigt ut är vrakets trä (släta mörka klossar utan textur) och den släta botten.
+**Domare:** första körningen av `kastell_spel.mjs` med tangenter mot grenen gav 31 av 34; de tre som föll var kontroller i spelaren som räknade fel antal flaggor (rättade i `2ca0f75`). Omkörningen och resten av domarna väntar på plats i kön när detta skrivs; se slutet av avsnittet när det är uppdaterat.
+**Overifierat:** domarna efter rättningen, bildtiden, plumset och uppstigningen i bildrutor i det riktiga spelet, killen, ljuden och rösterna (inte lyssnade på), iPad och ett barn.
+**Nästa steg:** domarna klara och citerade, bildtiden mätt mot gården, tre bilder i 1920 x 1080 åt Kim i `blender/cache/dyk/`; sedan Kims ja eller nej till mörkret och till hur hårt det skräms.
 
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 

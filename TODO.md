@@ -23,6 +23,8 @@
 **Overifierat:** ingen iPad och ingen Safari; bildtiden är inte mätt med datorn på nätström efter att koden committades (körning 1 och 2 gick mot samma källkod ocommittad); svanödlan använder samma triangel och är dömd av färjans domare men inte sedd i bild, gårdens samtal (`farm_talk.js`) använder den också och är inte prövat alls; varför `profil` faller i skyddsnätet (omladdningen tar över 30 s när sex kontroller går samtidigt, datorn i lågenergiläge) är inte utrett; Skeppsholmens vatten är inte jämfört i bild; en triangel på en bro eller färja (där marken under den inte är backarnas) är inte prövad i bildkanten.
 **Nästa steg:** ihopslagning med hela kedjan; mät på en riktig iPad; sedan färre objekt per stadsdel (`docs/kod.md` "Farten efter dubbelt folk", Inte gjort).
 
+**På det ihopslagna i main (`f8581a2`):** skyddsnätet 6 av 6 två gånger av två (på nätström; profilens omladdning föll inte), `sido_bilder.mjs` 115 av 115, `farja_dack.mjs` 17 av 17, flygödlorna slutkod 0 utan sidfel, motorcykeln 35 av 35. Bildbladet vid Slussen sett: lika före och efter, dag och kväll. Inte deployat.
+
 ## Läge 2026-12-13 (deploy 10)
 
 **Deploy 10** (`4fefbf4`) på https://dinostaden.vercel.app på Kims "commita pusha och deplohya": väktaren vid Kastellholmen, nattens rättningar (gården, staden, fordonen, minispel som lämnas), bilen och raptorn, bildtiden i Gamla stan. Mot produktionen: smoke 16 av 16, `vaktare_spel.mjs` 25 av 25, bilen med tangenter 39 av 39, inga sidfel.

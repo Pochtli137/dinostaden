@@ -520,6 +520,65 @@ for (const [street, label] of [['Lilla Nygatan', 'på öppen gata'], ['Kåkbrink
   check(`någon står i vägen ${label}: hon plingar, bromsas, kommer förbi och kör inte igenom`, passed && ev.some((e) => e.name === 'bell') && minD > 0.55 && minV < maxV - 1.5 && longest < 1,
     `${street}${at.width ? ', ' + at.width + ' m bred' : ''}: närmast ${minD.toFixed(2)} m från cykelns mitt, farten ${maxV.toFixed(1)} ner till ${minV.toFixed(1)} m/s, personen flyttade sig ${moved.toFixed(2)} m, plingade ${ev.filter((e) => e.name === 'bell').length} gånger, stilla som längst ${longest.toFixed(2)} s`);
 }
+// A dinosaur in her way, as the motorcycle's judge has it (fordon_spel.mjs) and on the same stretch of Stora Nygatan:
+// a raptor put 30 m ahead runs at her, the two meet nose to nose, and she keeps the pedals down without steering.
+// "Through" is measured between the line of the wheels, from the front tyre's end to the back tyre's (off the model:
+// each wheel's middle along the heading and the tyre's radius, 0.895 m ahead of the bicycle's middle and 0.875 m
+// behind), and the animal's body, the capsule along its spine that the game keeps things out of (dinos.js bodyPush,
+// half a metre wide): 0 or less and a wheel is in the animal. The people on the street are left as they are.
+// docs/cykel.md "Cykeln och en dinosaurie i vägen"; the same meeting 40 times: moto_dino_prov.mjs with FORDON=bike.
+{
+  s = await snap();
+  if (s.bike.riding) { await G(() => window.__game.bikeAct()); await step(40); }
+  const O = { x: -60, z: 124, hd: 321 };
+  await G((o) => { const G = window.__game, h = o.hd * Math.PI / 180; G.clearDinos(); G.cykeln().park({ x: o.x, z: o.z, heading: h }); G.teleport(o.x - Math.cos(h) * 1.2, o.z - Math.sin(h) * 1.2, o.hd); }, O);
+  for (let i = 0; i < 160; i++) { if (await g(() => window.__game.ready(60))) break; await page.waitForTimeout(250); await step(1); }
+  await step(6);
+  const E = await G(() => {
+    const v = window.__game.cykeln(); v.root.updateMatrixWorld(true);
+    const fx = Math.sin(v.heading), fz = -Math.cos(v.heading), al = (o) => { const e = o.matrixWorld.elements; return (e[12] - v.pos.x) * fx + (e[14] - v.pos.z) * fz; };
+    return { nose: al(v.parts.wheelF) + v.G.WHEEL_R, tail: -al(v.parts.wheelR) + v.G.WHEEL_R };
+  });
+  const took = await G(() => window.__game.bikeAct()); await step(45);
+  const dn = await G((o) => { const G = window.__game, h = o.hd * Math.PI / 180; const d = G.spawnDino('raptor', o.x + Math.sin(h) * 30, o.z - Math.cos(h) * 30); return d ? (d.id ?? true) : null; }, O);
+  if (took && dn != null && (await snap()).bike.riding) {
+    // (the game keeps 0.1 m at the ends of the tyres, bike.js GEO.WHEELS; half of it is the limit, as the motorcycle's)
+    const LIM = 0.05;
+    const hp0 = (await snap()).hero.health;
+    await G(() => window.__game.setInput({ forward: true, sprint: true }));
+    let minB = 99, minD = 99, maxV = 0, vAt = 99, passed = false, time = 0, slow = 0, inT = 0, tired = null, on = true;
+    for (let i = 0; i < 600 && !passed; i++) {
+      await step(2);
+      const q = await G((E) => { const b = window.__game.bike(), ds = (window.__dbg.dinos || []).filter((d) => !d.dead); let best = null; const h = b.heading * Math.PI / 180;
+        const fx = Math.sin(h), fz = -Math.cos(h), P = [b.x - fx * E.tail, b.z - fz * E.tail], Q = [b.x + fx * E.nose, b.z + fz * E.nose];
+        const ps = (p, a, c) => { const ux = c[0] - a[0], uz = c[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uz) / (ux * ux + uz * uz))); return Math.hypot(p[0] - a[0] - ux * t, p[1] - a[1] - uz * t); };
+        const side = (a, c, p) => (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]);
+        for (const d of ds) { const dx = d.pos.x - b.x, dz = d.pos.z - b.z, dd = Math.hypot(dx, dz); if (best && dd >= best.d) continue;
+          const k = d.kind, ex = Math.sin(d.heading), ez = -Math.cos(d.heading), ax = d.pos.x - ex * k.length * 0.3, az = d.pos.z - ez * k.length * 0.3;
+          const vx = ex * (k.length * 0.3 + k.front * 0.8), vz = ez * (k.length * 0.3 + k.front * 0.8);
+          // (the spine A..B against the bicycle's line P..Q: two segments, 0 where they cross)
+          const A = [ax, az], B = [ax + vx, az + vz], cross = side(A, B, P) * side(A, B, Q) < 0 && side(P, Q, A) * side(P, Q, B) < 0;
+          best = { d: dd, ahead: dx * fx + dz * fz, body: (cross ? 0 : Math.min(ps(A, P, Q), ps(B, P, Q), ps(P, A, B), ps(Q, A, B))) - k.width * 0.5, rest: (d.restUntil || 0) > window.__dbg.G.t }; }
+        return { riding: b.riding, v: b.v, best }; }, E);
+      if (!q.riding || !q.best) { on = q.riding; break; }
+      time += 2 / 60;
+      minD = Math.min(minD, q.best.d); minB = Math.min(minB, q.best.body); maxV = Math.max(maxV, q.v);
+      if (q.best.body <= 0) inT += 2 / 60;
+      if (q.best.d < 5) vAt = Math.min(vAt, q.v);
+      if (q.best.d < 3 && q.best.ahead > 0 && q.v < 2) slow += 2 / 60;
+      if (tired == null && q.best.rest) tired = time;
+      if (q.best.ahead < -3) passed = true;
+      if (i % 12 === 0) await shot('dino');
+    }
+    await G(() => window.__game.setInput(null)); await step(10);
+    s = await snap();
+    const bitten = hp0 - s.hero.health;
+    check('en dinosaurie i vägen: hjulen går aldrig in i djuret, och hon kommer förbi', on && s.bike.riding && passed && minB > LIM,
+      `närmast ${minB.toFixed(2)} m mellan hjulens linje (${E.nose.toFixed(3)} m fram, ${E.tail.toFixed(3)} m bak) och djurets kropp${inT > 0 ? ', i djuret ' + inT.toFixed(1) + ' s' : ''}, mitt till mitt ${minD.toFixed(2)} m, ${passed ? 'förbi efter ' + time.toFixed(1) + ' s' : 'inte förbi på ' + time.toFixed(1) + ' s'}${tired != null ? ' (djuret tröttnade efter ' + tired.toFixed(1) + ' s)' : ''}, farten ${maxV.toFixed(1)} ner till ${vAt === 99 ? '?' : vAt.toFixed(1)} m/s förbi, under 2 m/s framför djuret ${slow.toFixed(1)} s, hälsan ${bitten > 0.5 ? 'minus ' + bitten.toFixed(0) : 'orörd'}`);
+    await shot('dino_forbi');
+  } else log(`      (ingen dinosaurie gick att ställa ut: inte prövat) ${JSON.stringify({ took, dn })}`);
+  await G(() => { window.__game.clearDinos(); window.__dbg.hero.health = 100; });
+}
 s = await snap();
 if (s.bike.riding) { await G(() => window.__game.bikeAct()); await step(40); }
 // the ferry's gangway (the ferry runs to a timetable since 2026-12-06: wait until she lies at this quay)

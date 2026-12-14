@@ -11,6 +11,9 @@
 //          a wheel is in the animal. The judge's measure since 2026-12-14
 //   scripts/slot.sh node scripts/moto_dino_prov.mjs            (from web/, the test server up)
 //   URL=http://127.0.0.1:5195  ANTAL=40  LIKA=10  FORDON=moto|bike|car  FOLK=1 (the people left on the street)
+//   (the bicycle, FORDON=bike: its line is from the front tyre's end to the back tyre's, read off the model, the
+//   axles and the tyre's radius: 0.895 m ahead of its middle and 0.875 m behind. "nav" in its rows is the line from
+//   axle to axle, which is what the motorcycle's G.FRONT and G.REAR are. docs/cykel.md)
 //   (the car's line is its middle from bumper to bumper: 0.09 m at the nose where its front circle ends; the judge
 //   keeps the car's own measure, bil_dino_prov.mjs)
 //   FORST=1 (before each trial the judge's check before this one: someone stood 30 m ahead, she rides past flat out,
@@ -19,6 +22,7 @@
 //           frame, everything else its own. Nose to nose dead centre is where she is held longest)
 //   STILLA=90 (the animal is held where it was put, turned so many degrees from the street: the judge's "frozen"
 //              raptor, which the game does not have; 90 is across the street, 0 its tail towards her)
+//   UT=file.json (every trial's row)
 //   SPAR=3 (one trial, a line every 0.1 s)  BILDER=dir (with SPAR: a picture from above every 0.1 s)
 import { createRequire } from 'module';
 import path from 'path';
@@ -45,6 +49,17 @@ await page.waitForFunction(() => window.__game && window.__dbg && window.__game.
 const g = (fn, a) => page.evaluate(fn, a);
 await g(() => { const D = window.__dbg; (D.level.data.spawn.dino_zones || []).forEach((z, i) => D.G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
 const ready = async () => { for (let i = 0; i < 200; i++) { if (await g(() => window.__game.ready(60))) break; await page.waitForTimeout(250); await g(() => { window.__game.step(1); }); } await g(() => { window.__game.step(6); }); };
+// the ends of the vehicle's line, metres ahead of and behind its middle. The bicycle's are the tyres' ends, off the
+// model where it stands parked (upright): each wheel's middle along its heading, and the tyre's radius
+const ENDS = await g((kind) => {
+  const v = window.__game.fordon(kind), G = v.G;
+  if (kind !== 'bike') return { nose: G.NOSE ?? G.FRONT, tail: G.NOSE ?? G.REAR, axF: G.NOSE ?? G.FRONT, axR: G.NOSE ?? G.REAR, from: 'G' };
+  v.root.updateMatrixWorld(true);
+  const fx = Math.sin(v.heading), fz = -Math.cos(v.heading), al = (o) => { const e = o.matrixWorld.elements; return (e[12] - v.pos.x) * fx + (e[14] - v.pos.z) * fz; };
+  const f = al(v.parts.wheelF), r = -al(v.parts.wheelR);
+  return { nose: f + G.WHEEL_R, tail: r + G.WHEEL_R, axF: f, axR: r, from: 'modellen', G: { FRONT: G.FRONT, REAR: G.REAR, WHEEL_R: G.WHEEL_R, WALL_R: G.WALL_R, WHEELS: G.WHEELS || null } };
+}, KIND);
+console.log('fordonets linje: ' + JSON.stringify(ENDS, (k, x) => typeof x === 'number' ? +x.toFixed(3) : x));
 const rnd = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 const park = () => g(([at, kind]) => { const G = window.__game, v = G.fordon(kind); G.setInput(null); if (v.riding) v.dismount('key', true); G.clearDinos(); window.__dbg.hero.health = 100; v.park({ x: at.x, z: at.z, heading: at.hd * Math.PI / 180 }); const h = at.hd * Math.PI / 180; G.teleport(at.x - Math.cos(h) * 1.8, at.z - Math.sin(h) * 1.8, at.hd); }, [OPEN, KIND]);
@@ -87,9 +102,9 @@ async function trial(i) {
   const hold = HOLD == null ? null : { x: set.x, z: set.z, h: (OPEN.hd + HOLD) * Math.PI / 180 };
   await g(() => window.__game.setInput({ forward: true, sprint: true }));
   let slow = 0, tired = null;
-  let edge = 99, body = 99, maxV = 0, vAt = 99, passed = false, t = 0, at = null, q = null, n = 0, bitAt = null;
+  let edge = 99, body = 99, axle = 99, inT = 0, maxV = 0, vAt = 99, passed = false, t = 0, at = null, q = null, n = 0, bitAt = null;
   for (let f = 0; f < 400 && !passed; f++) {
-    q = await g(([kind, hold, mid]) => {
+    q = await g(([kind, hold, mid, E]) => {
       const G = window.__game, D = window.__dbg, v = G.fordon(kind);
       // (held: put back before each frame, so the vehicle meets it where it stands; what the frame did to it is undone)
       for (let k = 0; k < 2; k++) {
@@ -107,20 +122,22 @@ async function trial(i) {
         const vx = ex * (k.length * 0.3 + k.front * 0.8), vz = ez * (k.length * 0.3 + k.front * 0.8);
         const s = Math.max(0, Math.min(1, ((b.x - ax) * vx + (b.z - az) * vz) / (vx * vx + vz * vz)));
         // (the spine a..a+v against the vehicle's line tail..nose: two segments, 0 where they cross)
-        const nose = v.G.NOSE ?? v.G.FRONT, tail = v.G.NOSE ?? v.G.REAR, fx = Math.sin(h), fz = -Math.cos(h);
-        const A = [ax, az], B = [ax + vx, az + vz], P = [b.x - fx * tail, b.z - fz * tail], Q = [b.x + fx * nose, b.z + fz * nose];
+        const fx = Math.sin(h), fz = -Math.cos(h), A = [ax, az], B = [ax + vx, az + vz];
         const ps = (p, a, c) => { const ux = c[0] - a[0], uz = c[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uz) / (ux * ux + uz * uz))); return Math.hypot(p[0] - a[0] - ux * t, p[1] - a[1] - uz * t); };
         const side = (a, c, p) => (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]);
-        const cross = side(A, B, P) * side(A, B, Q) < 0 && side(P, Q, A) * side(P, Q, B) < 0;
-        const spine = cross ? 0 : Math.min(ps(A, P, Q), ps(B, P, Q), ps(P, A, B), ps(Q, A, B));
-        best = { d: dd, ahead: dx * Math.sin(h) - dz * Math.cos(h), lat: dx * Math.cos(h) + dz * Math.sin(h), r: d.radius || 0.5, body: spine - k.width * 0.5, s, st: d.state, att: d.attackT >= 0, bites: d.bites, rest: (d.restUntil || 0) > D.G.t, hd: ((d.heading * 180 / Math.PI) % 360 + 360) % 360, x: d.pos.x, z: d.pos.z };
+        const line = (nose, tail) => {
+          const P = [b.x - fx * tail, b.z - fz * tail], Q = [b.x + fx * nose, b.z + fz * nose];
+          const cross = side(A, B, P) * side(A, B, Q) < 0 && side(P, Q, A) * side(P, Q, B) < 0;
+          return (cross ? 0 : Math.min(ps(A, P, Q), ps(B, P, Q), ps(P, A, B), ps(Q, A, B))) - k.width * 0.5;
+        };
+        best = { d: dd, ahead: dx * Math.sin(h) - dz * Math.cos(h), lat: dx * Math.cos(h) + dz * Math.sin(h), r: d.radius || 0.5, body: line(E.nose, E.tail), axle: line(E.axF, E.axR), s, st: d.state, att: d.attackT >= 0, bites: d.bites, rest: (d.restUntil || 0) > D.G.t, hd: ((d.heading * 180 / Math.PI) % 360 + 360) % 360, x: d.pos.x, z: d.pos.z };
       }
       return { riding: b.riding, v: b.v, x: b.x, z: b.z, hd: b.heading, hp: D.hero.health, n: ds.length, best };
-    }, [KIND, hold, process.env.MITT === '1']);
+    }, [KIND, hold, process.env.MITT === '1', ENDS]);
     if (!q.riding || !q.best) break;
     t += 2 / 60; n = Math.max(n, q.n);
     if (q.best.d - q.best.r < edge) { edge = q.best.d - q.best.r; at = { t, lat: q.best.lat, ahead: q.best.ahead, rel: ((q.best.hd - q.hd) % 360 + 540) % 360 - 180, s: q.best.s, st: q.best.st + (q.best.att ? '/biter' : '') }; }
-    body = Math.min(body, q.best.body); maxV = Math.max(maxV, q.v);
+    body = Math.min(body, q.best.body); axle = Math.min(axle, q.best.axle); if (q.best.body <= 0) inT += 2 / 60; maxV = Math.max(maxV, q.v);
     if (bitAt == null && q.hp < set.hp - 0.5) bitAt = t;
     if (q.best.d < 5) vAt = Math.min(vAt, q.v);
     if (q.best.d < 3 && q.best.ahead > 0 && q.v < 2) slow += 2 / 60;
@@ -134,18 +151,20 @@ async function trial(i) {
     }
   }
   await g(() => window.__game.setInput(null));
-  return { i, passed, riding: !!q && q.riding, t: +t.toFixed(1), edge: +edge.toFixed(2), body: +body.toFixed(2), maxV: +maxV.toFixed(1), vAt: vAt === 99 ? null : +vAt.toFixed(1), bitten: +(set.hp - (q ? q.hp : 0)).toFixed(0), bitAt, slow: +slow.toFixed(1), tired, ahead: +ahead.toFixed(1), lat: +lat.toFixed(2), hd0: set.hd0, at, n, k: set.k };
+  return { i, passed, riding: !!q && q.riding, t: +t.toFixed(1), edge: +edge.toFixed(2), body: +body.toFixed(2), axle: +axle.toFixed(2), inT: +inT.toFixed(1), maxV: +maxV.toFixed(1), vAt: vAt === 99 ? null : +vAt.toFixed(1), bitten: +(set.hp - (q ? q.hp : 0)).toFixed(0), bitAt, slow: +slow.toFixed(1), tired, ahead: +ahead.toFixed(1), lat: +lat.toFixed(2), hd0: set.hd0, at, n, k: set.k };
 }
 
-const say = (r) => r.error ? `FEL  ${r.i}: ${r.error}` : `${r.riding && r.passed && r.body > LIM ? 'ok  ' : 'FEL '} ${r.i} (raptorn ${r.ahead} m fram, ${r.lat} m i sidled, vänd ${r.hd0.toFixed(0)}): ${r.passed ? 'förbi efter ' + r.t + ' s' : 'aldrig förbi'}, kant ${r.edge} m, linje ${r.body} m; när kanten var närmast (${r.at.t.toFixed(2)} s): djuret ${r.at.ahead.toFixed(2)} m fram och ${r.at.lat.toFixed(2)} m åt höger, vridet ${r.at.rel.toFixed(0)} grader mot fordonet, ${(r.at.s * 100).toFixed(0)} % längs kroppen, ${r.at.st}; ${r.maxV} ner till ${r.vAt} m/s, under 2 m/s framför djuret i ${r.slow} s, ${r.tired == null ? 'djuret tröttnade inte' : 'djuret tröttnade efter ' + r.tired.toFixed(1) + ' s'}, hälsan ${r.bitten > 0 ? 'minus ' + r.bitten + ' (' + r.bitAt.toFixed(2) + ' s)' : 'orörd'}${r.n > 1 ? ', ' + r.n + ' djur' : ''}${r.riding ? '' : ', av fordonet'}`;
+const say = (r) => r.error ? `FEL  ${r.i}: ${r.error}` : `${r.riding && r.passed && r.body > LIM ? 'ok  ' : 'FEL '} ${r.i} (raptorn ${r.ahead} m fram, ${r.lat} m i sidled, vänd ${r.hd0.toFixed(0)}): ${r.passed ? 'förbi efter ' + r.t + ' s' : 'aldrig förbi'}, kant ${r.edge} m, linje ${r.body} m${r.axle !== r.body ? ' (nav ' + r.axle + ' m)' : ''}${r.inT > 0 ? ', i djuret ' + r.inT + ' s' : ''}; när kanten var närmast (${r.at.t.toFixed(2)} s): djuret ${r.at.ahead.toFixed(2)} m fram och ${r.at.lat.toFixed(2)} m åt höger, vridet ${r.at.rel.toFixed(0)} grader mot fordonet, ${(r.at.s * 100).toFixed(0)} % längs kroppen, ${r.at.st}; ${r.maxV} ner till ${r.vAt} m/s, under 2 m/s framför djuret i ${r.slow} s, ${r.tired == null ? 'djuret tröttnade inte' : 'djuret tröttnade efter ' + r.tired.toFixed(1) + ' s'}, hälsan ${r.bitten > 0 ? 'minus ' + r.bitten + ' (' + r.bitAt.toFixed(2) + ' s)' : 'orörd'}${r.n > 1 ? ', ' + r.n + ' djur' : ''}${r.riding ? '' : ', av fordonet'}`;
 if (TRACE != null) { const r = await trial(TRACE); console.log(say(r)); console.log('  djurets mått: ' + JSON.stringify(r.k)); }
 else {
-  const rows = [];
+  const rows = []; globalThis.__rows = rows;
   for (let i = 0; i < N; i++) { const r = await trial(i); rows.push(r); console.log(say(r)); }
   const ok = rows.filter((r) => !r.error), c = (f) => ok.filter(f).length;
+  const med = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : NaN; };
   const span = (a) => a.length ? `${Math.min(...a).toFixed(2)} till ${Math.max(...a).toFixed(2)}` : 'inga';
-  console.log(`${ok.length} prov (${KIND}): godkända (i fordonet, förbi, linje över ${LIM} m) ${c((r) => r.riding && r.passed && r.body > LIM)}, förbi ${c((r) => r.passed)}, kant över 0,2 m (domarens gamla mått) ${c((r) => r.edge > 0.2)}, kant högst 0,2 m ${c((r) => r.edge <= 0.2)} (${span(ok.filter((r) => r.edge <= 0.2).map((r) => r.edge))}), övriga ${span(ok.filter((r) => r.edge > 0.2).map((r) => r.edge))}; linje högst 0 m (ett hjul i djuret) ${c((r) => r.body <= 0)}, linje ${span(ok.map((r) => r.body))}; bitna ${c((r) => r.bitten > 0)}; djuret tröttnade (tre bett) i ${c((r) => r.tired != null)}, under 2 m/s framför djuret ${span(ok.map((r) => r.slow))} s`);
+  console.log(`${ok.length} prov (${KIND}): godkända (i fordonet, förbi, linje över ${LIM} m) ${c((r) => r.riding && r.passed && r.body > LIM)}, förbi ${c((r) => r.passed)}, kant över 0,2 m (domarens gamla mått) ${c((r) => r.edge > 0.2)}, kant högst 0,2 m ${c((r) => r.edge <= 0.2)} (${span(ok.filter((r) => r.edge <= 0.2).map((r) => r.edge))}), övriga ${span(ok.filter((r) => r.edge > 0.2).map((r) => r.edge))}; linje högst 0 m (ett hjul i djuret) ${c((r) => r.body <= 0)}, linje ${span(ok.map((r) => r.body))}${KIND === 'bike' ? `, från nav till nav högst 0 m ${c((r) => r.axle <= 0)} (${span(ok.map((r) => r.axle))})` : ''}, i djuret som längst ${Math.max(0, ...ok.map((r) => r.inT)).toFixed(1)} s; förbi efter median ${med(ok.filter((r) => r.passed).map((r) => r.t)).toFixed(1)} s (värst ${Math.max(0, ...ok.map((r) => r.t)).toFixed(1)}), under 2 m/s framför djuret median ${med(ok.map((r) => r.slow)).toFixed(1)} s, över 3 s i ${c((r) => r.slow > 3)}; farten närmare än 5 m som lägst median ${med(ok.filter((r) => r.vAt != null).map((r) => r.vAt)).toFixed(1)} m/s; bitna ${c((r) => r.bitten > 0)}; djuret tröttnade (tre bett) i ${c((r) => r.tired != null)}, under 2 m/s framför djuret ${span(ok.map((r) => r.slow))} s`);
 }
+if (process.env.UT && TRACE == null) fs.writeFileSync(process.env.UT, JSON.stringify(globalThis.__rows || [], null, 1));
 if (errors.length) console.log('sidfel: ' + errors.slice(0, 5).join(' | '));
 await browser.close();
 process.exit(0);

@@ -394,7 +394,7 @@ Medan farten ökar kommer nästa spark efter 0,04 s; när hon håller farten st�
 
 Kroppen: benet hon står på böjs i sparken (`LEG_KICK`), överkroppen lutar 8 grader framåt och 11 till i sparken, höften vrids lite med benet. Styrstången skjuts ut efter hennes längd så att handtagen är 10 cm över höften (`BAR_OVER_HIP`; modellens rör glider i ytterröret).
 
-**Mätt** hela färden i domaren (398 m, 922 lägen): foten på plattan och sparkfoten i marken som mest 1,9 cm från sin plats, händerna 0,0 cm från handtagen.
+**Mätt** hela färden i domaren (397 m, 882 lägen var 0,05 s, 26 sparkar): foten på plattan och sparkfoten i marken som mest 1,2 cm från sin plats, händerna 0,0 cm från handtagen.
 
 ### Sett i bildrutor
 
@@ -406,7 +406,7 @@ Var 0,1 s från sidan och bakifrån (påstigningen, de första sparkarna, sparka
 
 ## Ljudet
 
-Befintliga ljud, inget nytt och ingen motor: cykelns rullande däck (`bike_roll`, en slinga vars styrka följer farten), hennes eget fotsteg (`step_hero_jog`) varje gång sparkfoten sätts i marken, cykelns klocka (`bike_bell`) på skjutknappen och när någon står i vägen. Cykelns frihjul (tickandet) används inte: en sparkcykel har inget. **Mätt** i domaren: rullandet startat en gång, 27 sparkljud på 27 sparkar, inget av motorcykelns eller bilens ljud. **Inte prövat**: ingen har lyssnat.
+Befintliga ljud, inget nytt och ingen motor: cykelns rullande däck (`bike_roll`, en slinga vars styrka följer farten), hennes eget fotsteg (`step_hero_jog`) varje gång sparkfoten sätts i marken, cykelns klocka (`bike_bell`) på skjutknappen och när någon står i vägen. Cykelns frihjul (tickandet) används inte: en sparkcykel har inget. **Mätt** i domaren: rullandet startat en gång, 26 sparkljud på 26 sparkar, inget av motorcykelns eller bilens ljud och inget frihjul. **Inte prövat**: ingen har lyssnat.
 
 ## Öns regler
 
@@ -431,7 +431,7 @@ Till fots kliver djuren undan för henne (`farm.js` `_separate`), och hon hålls
 2. **Vid hjulen** kliver ett djur i sidled ut ur hjulens linje, 12 cm utanför cirklarna (`FARM.RIDE_GAP`, `RIDE_STEP`).
 3. **Kan djuret inte kliva undan** (ett staket bakom) hålls sparkcykeln utanför det: djuren är kroppar för den som åker (`farm.js` `bodies`), med hjulens cirklar som för en dinosaurie. Hon kan alltid kliva av.
 
-**Mätt**: en ko (radie 0,9 m) rakt i vägen från 7 m: hon plingar, kon går 2,9 m åt sidan, närmast 1,24 m mellan hjulens linje och kons kropp, förbi på 2,7 s. Ett får: 2,1 m åt sidan, förbi på 2,0 s. En höna: 1,9 m, 2,2 s. Samma ko utan någonstans att gå (gårdens mark stängd för den i provet): 4 s med gasen i, närmast 0,10 m, kon står kvar, sparkcykeln går inte igenom.
+**Mätt** (domaren med tangenter): en ko (radie 0,9 m) rakt i vägen från 7 m: hon plingar, kon går 2,1 m åt sidan, närmast 1,23 m mellan hjulens linje och kons kropp, förbi på 2,6 s, lägsta fart framför kon 3,2 m/s. Ett får: 2,2 m åt sidan, förbi på 2,3 s. En höna: 2,9 m, 2,4 s. Samma ko utan någonstans att gå (gårdens mark stängd för den i provet): 4 s med gasen i, närmast 0,10 m, kon står kvar, sparkcykeln går inte igenom.
 
 Uppdragen är inte ändrade. Det som är nytt för dem: ett djur som hon åker mot flyttar sig upp till ett par meter åt sidan, som det gör en bit när hon går in i det.
 
@@ -458,7 +458,14 @@ Medianen är 0,3 till 0,4 ms högre efter (strypt fyra gånger, alltså under 0,
 
 `web/scripts/spark_spel.mjs` spelar den som ett barn: från gårdsplanen till fots fram till sparkcykeln, på, över ön till Kastellholmsbron, ut till väktaren, tillbaka, av, bort och tillbaka, på igen; med riktiga tangenter eller fingrar (`PEK=1`), `HJALTE=kille`. Efter färden prövas reglerna en i taget med spelets krokar.
 
-@@DOMARE@@
+Mot fryst kod genom `web/scripts/domare.sh` (träd `a4eaa55b5dc9`, commit `e979b2b`), slutraderna ordagrant:
+
+| Domare | Kommando | Slutrad |
+|---|---|---|
+| Sparkcykeln, tangenter | `node scripts/spark_spel.mjs` | "38 av 38 kontroller, 89 s", "ok   inga sidfel" |
+| Sparkcykeln, fingrar | `env PEK=1 node scripts/spark_spel.mjs` | "38 av 38 kontroller, 113 s", "ok   inga sidfel" (hönan hade ingen fri väg och prövades inte; knappens ord Plinga är kontrollen som tillkommer) |
+| Sparkcykeln, killen | `env HJALTE=kille node scripts/spark_spel.mjs` | "37 av 37 kontroller, 93 s", "ok   inga sidfel" (hönan inte prövad) |
+@@DOMARE_REST@@
 
 ## Egna val som går att ändra
 

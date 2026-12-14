@@ -654,30 +654,52 @@ await shot('vid_dorren');
       `närmast ${minD.toFixed(2)} m från fordonets mitt, ${minGap.toFixed(2)} m mellan personen och fordonets sida när den passerade; farten ${maxV.toFixed(1)} ner till ${minV.toFixed(1)} m/s, personen flyttade sig ${moved.toFixed(2)} m, tutade ${ev.filter((e) => e.name === 'bell').length} gånger, stilla som längst ${longest.toFixed(2)} s`);
   } else log(`      (ingen att ställa i vägen: inte prövat) ${JSON.stringify(set)}`);
 }
-// a dinosaur standing in her way: slower, round it, never through it
+// a dinosaur in her way: slower, round it, never through it. The raptor is alive (nothing reads `frozen` on an
+// animal): it runs at her and the two meet nose to nose. For the motorcycle "through" is measured between the line
+// of its wheels, nose to tail, and the animal's body, the capsule along its spine that the game keeps things
+// out of (dinos.js bodyPush: half a metre wide, from 0.8 m behind its middle to 0.7 m ahead of it): 0 and a wheel is
+// in the animal. Until 2026-12-14 it was the vehicle's middle against a circle of the animal's radius round its
+// middle, which said where on the animal the vehicle met it, not whether it was in it: nose to nose 0.79 m (passed,
+// with the motorcycle's front wheel in the animal's head), alongside the flank of an animal that had tired and
+// turned 0.10 m (failed, 2 times of 14 on 2026-12-13); docs/fordon.md, moto_dino_prov.mjs.
 {
   const hd = OPEN.hd * Math.PI / 180, fx = Math.sin(hd), fz = -Math.cos(hd);
   await put(OPEN);
-  const dn = await G(([o, fx, fz]) => { const G = window.__game; const d = G.spawnDino('raptor', o.x + fx * 30, o.z + fz * 30); const all = window.__dbg.dinos || []; const live = all[all.length - 1]; if (live) { live.frozen = true; } return d ? (d.id ?? true) : null; }, [OPEN, fx, fz]);
+  const dn = await G(([o, fx, fz]) => { const G = window.__game; const d = G.spawnDino('raptor', o.x + fx * 30, o.z + fz * 30); return d ? (d.id ?? true) : null; }, [OPEN, fx, fz]);
   if (dn != null) {
     await G(() => window.__game.setInput({ forward: true, sprint: true }));
-    let minD = 99, maxV = 0, vAt = 99, passed = false, bitten = 0;
+    let minD = 99, minE = 99, minB = 99, maxV = 0, vAt = 99, passed = false, bitten = 0;
+    // (the game keeps 0.1 m at the ends of the motorcycle's wheels, vehicles.js WHEELS; half of it is the limit. The car
+    // is 1.56 m wide and its centre line says little: it keeps its measure, its middle against the animal's circle,
+    // where its three circles of 0.8 m give 1.24 m every time)
+    const LIM = 0.05;
+    let tired = null, time = 0;
     const hp0 = (await snap()).hero.health;
     for (let i = 0; i < 400 && !passed; i++) {
       await step(2);
-      const q = await G((kind) => { const b = window.__game.fordon(kind).state(), ds = (window.__dbg.dinos || []).filter((d) => !d.dead); let best = null; const h = b.heading * Math.PI / 180;
-        for (const d of ds) { const dx = d.pos.x - b.x, dz = d.pos.z - b.z, dd = Math.hypot(dx, dz); if (!best || dd < best.d) best = { d: dd, ahead: dx * Math.sin(h) - dz * Math.cos(h), r: d.radius || 0.5 }; }
+      const q = await G((kind) => { const v = window.__game.fordon(kind), b = v.state(), ds = (window.__dbg.dinos || []).filter((d) => !d.dead); let best = null; const h = b.heading * Math.PI / 180;
+        const nose = v.G.NOSE ?? v.G.FRONT, tail = v.G.NOSE ?? v.G.REAR, fx = Math.sin(h), fz = -Math.cos(h), P = [b.x - fx * tail, b.z - fz * tail], Q = [b.x + fx * nose, b.z + fz * nose];
+        const ps = (p, a, c) => { const ux = c[0] - a[0], uz = c[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uz) / (ux * ux + uz * uz))); return Math.hypot(p[0] - a[0] - ux * t, p[1] - a[1] - uz * t); };
+        const side = (a, c, p) => (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]);
+        for (const d of ds) { const dx = d.pos.x - b.x, dz = d.pos.z - b.z, dd = Math.hypot(dx, dz); if (best && dd >= best.d) continue;
+          const k = d.kind, ex = Math.sin(d.heading), ez = -Math.cos(d.heading), ax = d.pos.x - ex * k.length * 0.3, az = d.pos.z - ez * k.length * 0.3;
+          const vx = ex * (k.length * 0.3 + k.front * 0.8), vz = ez * (k.length * 0.3 + k.front * 0.8);
+          // (the spine A..B against the vehicle's line P..Q: two segments, 0 where they cross)
+          const A = [ax, az], B = [ax + vx, az + vz], cross = side(A, B, P) * side(A, B, Q) < 0 && side(P, Q, A) * side(P, Q, B) < 0;
+          best = { d: dd, ahead: dx * Math.sin(h) - dz * Math.cos(h), body: (cross ? 0 : Math.min(ps(A, P, Q), ps(B, P, Q), ps(P, A, B), ps(Q, A, B))) - k.width * 0.5, r: d.radius || 0.5, rest: (d.restUntil || 0) > window.__dbg.G.t }; }
         return { riding: b.riding, v: b.v, best }; }, KIND);
       if (!q.riding || !q.best) break;
-      minD = Math.min(minD, q.best.d - q.best.r); maxV = Math.max(maxV, q.v);
+      minD = Math.min(minD, q.best.d); minE = Math.min(minE, q.best.d - q.best.r); minB = Math.min(minB, q.best.body); maxV = Math.max(maxV, q.v);
       if (q.best.d < 5) vAt = Math.min(vAt, q.v);
+      time += 2 / 60;
+      if (tired == null && q.best.rest) tired = time;
       if (q.best.ahead < -3) passed = true;
       if (i % 12 === 0) await shot('dino');
     }
     await G(() => window.__game.setInput(null)); await step(10);
     s = await snap();
     bitten = hp0 - s.hero.health;
-    check('en dinosaurie i vägen: den saktar in och glider förbi, aldrig igenom', s.bike.riding && passed && minD > (CAR ? 0.45 : 0.2), `närmast ${minD.toFixed(2)} m mellan fordonets mitt och djurets kant, farten ${maxV.toFixed(1)} ner till ${vAt === 99 ? '?' : vAt.toFixed(1)} m/s förbi, hälsan ${bitten > 0 ? 'minus ' + bitten.toFixed(0) : 'orörd'}`);
+    check('en dinosaurie i vägen: den saktar in och glider förbi, aldrig igenom', s.bike.riding && passed && (CAR ? minE > 0.45 : minB > LIM), `närmast ${CAR ? minE.toFixed(2) + ' m mellan fordonets mitt och djurets kant' : minB.toFixed(2) + ' m mellan hjulens linje och djurets kropp'}, mitt till mitt ${minD.toFixed(2)} m, ${passed ? 'förbi efter ' + time.toFixed(1) + ' s' : 'inte förbi på ' + time.toFixed(1) + ' s'}${tired != null ? ' (djuret tröttnade efter ' + tired.toFixed(1) + ' s)' : ''}, farten ${maxV.toFixed(1)} ner till ${vAt === 99 ? '?' : vAt.toFixed(1)} m/s förbi, hälsan ${bitten > 0 ? 'minus ' + bitten.toFixed(0) : 'orörd'}`);
     await G(() => window.__game.clearDinos());
   } else log('      (ingen dinosaurie gick att ställa ut: inte prövat)');
 }

@@ -138,6 +138,10 @@ const MOTO_GEO = {
   ...GEO,
   WHEEL_R: 0.31, WHEELBASE: 1.44, FRONT: 0.74, REAR: 0.70, WALL_R: 0.3, BODY_R: 0.45, THING_HW: 0.3, THING_HD: 1.05,
   SIDE: 0.72,
+  // the circles along the wheels that an animal is kept out of, beside her own at the middle: [along, radius]
+  // (bike.js ride and shell). With her circle alone the front wheel stood 0.4 m into a raptor that met her nose to
+  // nose. Close enough together that an animal's body stays 0.1 m from the line between the wheels' ends.
+  WHEELS: [[0.6, 0.25], [0.45, 0.25], [0.3, 0.25], [-0.3, 0.25], [-0.45, 0.25], [-0.58, 0.25]],
 };
 const CAR_GEO = {
   ...GEO,

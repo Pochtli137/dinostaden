@@ -1,5 +1,14 @@
 # TODO
 
+## Läge 2026-12-14 (grenen `vaktrod`: röd väktare med fenor, vänd mot den som kommer; pågår, inte dömd, inte ihopslagen, inte deployad)
+
+**Kim 2026-12-14:** "stordinosen står vänd åt fel håll och jag vill ha en röd med fenor på ryggen och hur ska man engaga med den?" och om storleken: "den röda ödlan ska vara 50% större än t-rex".
+**Gjort på `vaktrod` (från main `3050d82`, kod i `769f3d9` och `d341fcd`):** egen figur `web/public/assets/vaktare.glb` ur Quaternius tyrannosaurie (röd hud, fenor längs ryggen, eget klipp där den lägger sig på magen); `VAKT.SCALE` 2,25 (20,7 m lång, 9,75 m hög) och allt annat räknat ur den i `layout()`; den ligger längs bron med huvudet mot den som kommer och kroppen är det som stänger vägen; den kliver åt sidan till kajen på Kastellholmen; styrlådorna står till vänster där hon går, med stor tänd skärm, raden som bestämmer stor och blinkande, och kabel till djuret. Allt står i `docs/vaktare.md`.
+**Sett i bildrutor (`blender/cache/artefakter/vaktrod/`, inte i git):** den ligger längs bron och fyller bredden, lyfter huvudet och ser på henne från båda hållen; reser sig genom klippet, backar av bron, vänder på kajen och ställer sig mellan vägen och vattnet; sover vid sidan under trädet med kroppen på kajen; röd i dag, skymning och natt; programmet uppe med djuret synligt bredvid från lådan på Skeppsholmen. Ser inte bra ut: benen går på stället när den vänder; huvudet kommer in över brons kant när den följer henne med blicken från sidan.
+**Inte gjort än:** domarna (`vaktare_spel.mjs` med tangenter och fingrar, `vaktare_profil.mjs`, Kastellholmen, skyddsnätet) är inte körda mot den här koden; bildtiden vid bron är inte mätt (`web/scripts/vaktare_fart.mjs` finns); de två jämförelsebilderna i 1,5 och 2,25 är inte tagna; lådan på Kastellholmen på sin nya plats (34 m efter brons mitt) är inte sedd i bild.
+**Overifierat:** ingen iPad och ingen Safari; ingen riktig pekskärm.
+**Nästa steg:** kör domarna genom `scripts/domare.sh`, mät bildtiden före och efter, ta jämförelsebilderna så att Kim kan välja storlek.
+
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 
 **Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.

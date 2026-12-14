@@ -15,6 +15,7 @@
 // what it was on the flat island and the streets climb away from her.
 import * as THREE from 'three';
 import { versioned } from './versions.js';
+import { HouseLevels } from './houselevels.js';
 
 // The pavements' kerbs (Kim 2026-11-21, tools/utseende/build_sidewalks.py):
 // a signed distance to the pavement's edge, 0.5 m a texel. What rides on the
@@ -42,6 +43,8 @@ _flat.needsUpdate = true;
 TERRAIN.uTerr.value = _flat;
 let data = null;   // { x0, z0, cell, w, h, base: Float32Array, top: Float32Array, max }
 let curb = null;   // { x0, z0, cell, w, h, v: Uint8Array, zero, per, h: kerb height }
+let houses = null; // HouseLevels: the footprints and each house's level (terrain_houses.json), or null
+let amb = null;    // Uint8Array per cell: 1 where the house channel is not one value round the cell (a blended read)
 
 // ------------------------------------------------------------ the shader side
 const LIFT_GLSL = `
@@ -52,6 +55,12 @@ uniform sampler2D uCurb;
 uniform vec4 uCurbXf;
 uniform float uCurbH;
 uniform mat4 uFlat;
+#ifdef TERRAIN_CITY
+// what to add to the texture's two reads at this vertex (a geometry without the attribute reads 0):
+// y  the house's own level minus the house read, where the read blends two houses' levels (houseFix below)
+// x  for a thing that rides as one piece (a street sign), the ground at its middle minus the ground read
+attribute vec2 aLiftFix;
+#endif
 // How much of the level floor holds at (x, z): 1 in the hall, rising from 0 along the doorway, 0 outside.
 float flatW(vec2 p) {
   if (uFlat[1].w <= 0.0) return 0.0;
@@ -65,7 +74,7 @@ float flatW(vec2 p) {
 float terrainLift(vec3 w) {
   vec2 bt = textureLod(uTerr, (w.xz - uTerrXf.xy) * uTerrXf.zw, 0.0).rg;
 #ifdef TERRAIN_CITY
-  float h = mix(bt.r, bt.g, smoothstep(0.15, 3.5, w.y));
+  float h = mix(bt.r + aLiftFix.x, bt.g + aLiftFix.y, smoothstep(0.15, 3.5, w.y));
 #ifdef TERRAIN_FLAT
   h = mix(h, uFlat[1].z, flatW(w.xz));
 #endif
@@ -188,6 +197,8 @@ export function resetTerrain() {
   setFlatZone(null);
   data = null;
   curb = null;
+  houses = null;
+  amb = null;
 }
 
 // A level floor inside one house (Storkyrkan, docs/storkyrkan.md): the ground model slopes 3 m under the church
@@ -242,6 +253,26 @@ export async function loadTerrain(base) {
   TERRAIN.uTerr.value = tex;
   TERRAIN.uTerrXf.value.set(meta.x0, meta.z0, 1 / W, 1 / H);
   data = { x0: meta.x0, z0: meta.z0, cell: meta.cell, w: meta.w, h: meta.h, base: base_, top, max, source: meta.source };
+  // the houses' footprints and levels (an area without the file keeps the texture's blended read; ?husniva=0 too)
+  const hm = new URLSearchParams(location.search).get('husniva') === '0' ? null
+    : await fetch(base + 'terrain_houses.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (hm && hm.houses) {
+    houses = new HouseLevels(hm);
+    // where a read of the house channel can blend: the 3 x 3 cells round a cell do not hold one value
+    const w = meta.w, h = meta.h;
+    amb = new Uint8Array(n);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const c = top[j * w + i];
+        let on = 0;
+        for (let dj = -1; dj <= 1 && !on; dj++) {
+          const jj = Math.max(0, Math.min(h - 1, j + dj));
+          for (let di = -1; di <= 1; di++) { if (Math.abs(top[jj * w + Math.max(0, Math.min(w - 1, i + di))] - c) > 0.01) { on = 1; break; } }
+        }
+        amb[j * w + i] = on;
+      }
+    }
+  }
   return data;
 }
 
@@ -309,6 +340,83 @@ export function liftAt(x, y, z) {
   const k = Math.max(0, Math.min(1, (y - 0.15) / 3.35));
   return b + (t - b) * k * k * (3 - 2 * k);
 }
+
+// ------------------------------------------------------------ the houses' own levels
+// The texture's house read near a party wall is a blend of two houses' levels (houselevels.js). These give a
+// vertex the level of the house it is part of: the attribute aLiftFix, added to the texture's reads in the shader.
+const _ambAt = (x, z) => {
+  const i = Math.floor((x - data.x0) / data.cell), j = Math.floor((z - data.z0) / data.cell);
+  return i >= 0 && j >= 0 && i < data.w && j < data.h && amb[j * data.w + i] === 1;
+};
+
+// A city mesh (a tile's): every vertex where the read blends gets its house's level. Which house: the one under
+// a point a little way from the vertex towards the middle of a triangle it is part of and in behind that
+// triangle's face, so a facade's corner vertex on the party wall falls in its own house and not the neighbour's.
+// (IN metres in: a gable on the party wall itself lies on the line between the two footprints, and belongs to the
+// house behind it.) Returns true when the mesh got the attribute.
+const IN = 0.25;
+export function houseFix(mesh) {
+  if (!data || !houses) return false;
+  const g = mesh.geometry, pos = g.attributes.position;
+  if (!pos || g.morphAttributes.position) return false;
+  const n = pos.count, e = mesh.matrixWorld.elements;
+  const W = new Float32Array(n * 3), need = new Uint8Array(n);
+  let any = 0;
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    W[3 * i] = wx; W[3 * i + 1] = wy; W[3 * i + 2] = wz;
+    if (wy > 0.15 && _ambAt(wx, wz)) { need[i] = 1; any++; }
+  }
+  if (!any) return false;
+  const idx = g.index ? g.index.array : null;
+  const nt = idx ? idx.length / 3 : n / 3;
+  const fix = new Float32Array(2 * n);
+  let set = 0;
+  for (let t = 0; t < nt; t++) {
+    const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2;
+    if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
+    const ax = W[3 * a], ay = W[3 * a + 1], az = W[3 * a + 2], bx = W[3 * b], by = W[3 * b + 1], bz = W[3 * b + 2], cx = W[3 * c], cy = W[3 * c + 1], cz = W[3 * c + 2];
+    // the face's normal, flat on the ground (a roof's or a floor's has none: the point stays over the vertex)
+    let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const nl = Math.hypot(nx, nz), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    if (nl > 0.3 * Math.abs(ny) && nl > 0) { nx /= nl; nz /= nl; } else { nx = 0; nz = 0; }
+    const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
+    for (const v of [a, b, c]) {
+      if (need[v] !== 1) continue;
+      need[v] = 2;
+      const x = W[3 * v], z = W[3 * v + 2];
+      let dx = mx - x, dz = mz - z;
+      const dl = Math.hypot(dx, dz);
+      if (dl > 0.15) { dx *= 0.15 / dl; dz *= 0.15 / dl; }
+      const f = houses.fix(houses.pick(x + dx - nx * IN, z + dz - nz * IN, 1), bilinear(data.top, x, z));
+      if (f !== 0) { fix[2 * v + 1] = f; set++; }
+    }
+  }
+  if (!set) return false;
+  g.setAttribute('aLiftFix', new THREE.BufferAttribute(fix, 2));
+  return true;
+}
+
+// A thing on a wall (a sign, a flower box, a lantern, a drainpipe) rides as one piece: the level it hangs by is
+// its house's, found behind it along the wall's outward normal (nx, nz), or off the houses the texture's read at
+// its own middle. null on the flat island.
+export function topRef(x, z, nx = 0, nz = 0) {
+  if (!data) return null;
+  const tex = bilinear(data.top, x, z);
+  if (houses) {
+    const k = houses.behind(x, z, nx, nz);
+    if (k >= 0 && houses.blended(k, tex)) return houses.houses[k].y;
+  }
+  return tex;
+}
+// aLiftFix.y for a vertex at (x, z) of a thing that hangs by `ref` (topRef).
+export const topFix = (ref, x, z) => (ref == null || !data ? 0 : ref - bilinear(data.top, x, z));
+// aLiftFix.x for a vertex at (x, z) of a thing whose foot is the ground at (ax, az): all of it rides on that.
+export const groundFix = (ax, az, x, z) => (data ? bilinear(data.base, ax, az) - bilinear(data.base, x, z) : 0);
+// The texture's house read at (x, z): what a thing off the houses (a sign on a pole) hangs by.
+export const topAt = (x, z) => (data ? bilinear(data.top, x, z) : null);
+export const houseLevels = () => houses;
 
 // ------------------------------------------------------------ render time
 // Lift the camera by `by` (the ground under her, smoothed) and every light by

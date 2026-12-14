@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figurerna: förvridna nät</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #b9c4cc; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+// Every skinned figure of the game on its own (served by Vite: /tests/figurer.html), for the search for twisted
+// faces and bodies (scripts/figurer_sok.mjs, Kim 2026-12-14: "ibland blir ansikten ... distortade").
+// Each figure's clips are played through, and every pair of clips half and half (a crossfade's middle), and the
+// skinned mesh is measured against its rest pose:
+//   head    how far the head's own vertices (weight 0.95 or more on the head bone) move in the head bone's frame,
+//           as a share of the head's size: 0 for a head that is only turned, more when the face itself is bent
+//   face    the most an edge between two such vertices is stretched or squeezed (1 = as at rest)
+//   body    the most any edge of the mesh is stretched (a joint bends edges; a bone that flies off pulls a spike)
+//   scale   the most any bone's scale differs from its rest (a clip that scales a bone stretches what hangs on it)
+//   window.__figurer.list()                     the figures and their clips
+//   await window.__figurer.run(id?)             the measurements (one figure, or all)
+//   await window.__figurer.show(id, { clip, pair: [a, b], t, part: 'head' | 'body' })   a picture of one pose
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb9c4cc);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667080, 2.0));
+const sun = new THREE.DirectionalLight(0xfff2e0, 2.0); sun.position.set(2, 5, 4); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.02, 200);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const load = (u) => loader.loadAsync(u);
+const json = (u) => fetch(u).then((r) => r.json());
+
+// the figures and where their clips are (as the game pairs them: hero.js, people.js, sido/npc.js, farm.js, dinos.js)
+const FIGS = [
+  { id: 'hjalte_tjej', file: '/assets/hero_girl15.glb', clips: ['/assets/anims/hero_girl15_clips.glb', '/assets/anims/side_girl15.glb'] },
+  { id: 'hjalte_kille', file: '/assets/hero_boy15.glb', clips: ['/assets/anims/hero_boy15_clips.glb', '/assets/anims/side_boy15.glb'] },
+];
+const people = await json('/assets/people/people.json');
+for (const v of Object.values(people.variants)) {
+  const s = v.sex === 'f' ? 'female' : 'male';
+  FIGS.push({ id: 'folk_' + v.id, name: v.name, file: '/assets/people/' + v.file, clips: [`/assets/anims/people_${s}_clips.glb`, `/assets/anims/side_people_${v.sex}.glb`], scale: v.scale });
+}
+const animals = await json('/assets/animals/animals.json');
+for (const [k, v] of Object.entries(animals)) FIGS.push({ id: 'djur_' + k, name: v.name, file: '/assets/animals/' + v.file, clips: [] });
+for (const k of ['raptor', 'trex', 'trike', 'bronto', 'flygodla', 'svanodla']) FIGS.push({ id: 'dino_' + k, file: `/assets/${k}.glb`, clips: [] });
+
+const cache = new Map();
+async function figure(id) {
+  if (cache.has(id)) return cache.get(id);
+  const F = FIGS.find((f) => f.id === id);
+  const g = await load(F.file);
+  const clips = [...g.animations];
+  for (const u of F.clips) { const c = await load(u).catch(() => null); if (c) clips.push(...c.animations); }
+  const root = g.scene;
+  root.updateMatrixWorld(true);
+  const meshes = [];
+  root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  const fig = { F, root, clips, meshes, mixer: new THREE.AnimationMixer(root), parts: [] };
+  // the rest pose: the skeleton as bound
+  for (const m of meshes) m.skeleton.pose();
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const m of meshes) {
+    const pos = m.geometry.attributes.position, n = pos.count;
+    const bones = m.skeleton.bones;
+    let hi = bones.findIndex((b) => /^(def[-_.]?)?head$/i.test(b.name));
+    if (hi < 0) hi = bones.findIndex((b) => /head/i.test(b.name) && !/end|top|nub|tail/i.test(b.name));
+    const head = hi >= 0 ? bones[hi] : null;
+    const SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
+    const rest = new Float32Array(3 * n), wHead = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+      rest[3 * i] = v.x; rest[3 * i + 1] = v.y; rest[3 * i + 2] = v.z;
+      if (head) for (let k = 0; k < 4; k++) if (SI.getComponent(i, k) === hi) wHead[i] += SW.getComponent(i, k);
+    }
+    // the head's own vertices, in the head bone's frame at rest
+    const rigid = [];
+    for (let i = 0; i < n; i++) if (wHead[i] >= 0.95) rigid.push(i);
+    const restHead = new Float32Array(3 * rigid.length);
+    let hsize = 0;
+    if (head) {
+      inv.copy(head.matrixWorld).invert();
+      const bb = new THREE.Box3();
+      rigid.forEach((i, q) => { v.set(rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]); bb.expandByPoint(v); v.applyMatrix4(inv); restHead[3 * q] = v.x; restHead[3 * q + 1] = v.y; restHead[3 * q + 2] = v.z; });
+      hsize = rigid.length ? bb.getSize(new THREE.Vector3()).length() : 0;
+    }
+    // the edges, once each, with their rest lengths; which lie wholly in the head
+    const idx = m.geometry.index ? m.geometry.index.array : null, nt = idx ? idx.length / 3 : n / 3;
+    const seen = new Set(), ea = [], eb = [];
+    const edge = (a, b) => { const k = a < b ? a * 1048576 + b : b * 1048576 + a; if (!seen.has(k)) { seen.add(k); ea.push(a); eb.push(b); } };
+    for (let t = 0; t < nt; t++) { const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2; edge(a, b); edge(b, c); edge(c, a); }
+    const len = new Float32Array(ea.length), inHead = new Uint8Array(ea.length);
+    const d = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]);
+    for (let e = 0; e < ea.length; e++) { len[e] = d(rest, ea[e], eb[e]); inHead[e] = wHead[ea[e]] >= 0.95 && wHead[eb[e]] >= 0.95 ? 1 : 0; }
+    // the stored precision: the position attribute's type and the smallest step it can hold, in metres
+    const e = m.matrixWorld.elements, sc = Math.hypot(e[0], e[1], e[2]);
+    const arr = pos.array, type = arr.constructor.name + (pos.normalized ? ' (normaliserad)' : '');
+    const step = arr instanceof Float32Array ? 0 : sc * (pos.normalized ? 1 / (arr instanceof Int16Array ? 32767 : arr instanceof Uint16Array ? 65535 : arr instanceof Int8Array ? 127 : 255) : 1);
+    const restScale = bones.map((b) => { const q = b.matrixWorld.elements; return [Math.hypot(q[0], q[1], q[2]), Math.hypot(q[4], q[5], q[6]), Math.hypot(q[8], q[9], q[10])]; });
+    fig.parts.push({ m, n, head, headName: head ? head.name : null, rest, rigid, restHead, hsize, ea, eb, len, inHead, d, type, step, restScale, cur: new Float32Array(3 * n), headShare: n ? rigid.length / n : 0, soft: wHead.reduce((s, w) => s + (w > 0.05 && w < 0.95 ? 1 : 0), 0) });
+  }
+  cache.set(id, fig);
+  return fig;
+}
+
+// the mesh as it is posed now, against its rest
+function measure(fig) {
+  const out = { head: 0, face: 1, body: 1, squeeze: 1, scale: 0, spikes: 0 };
+  fig.root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const P of fig.parts) {
+    const { m, n, cur } = P;
+    for (let i = 0; i < n; i++) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); cur[3 * i] = v.x; cur[3 * i + 1] = v.y; cur[3 * i + 2] = v.z; }
+    if (P.head && P.rigid.length) {
+      inv.copy(P.head.matrixWorld).invert();
+      let worst = 0;
+      P.rigid.forEach((i, q) => { v.set(cur[3 * i], cur[3 * i + 1], cur[3 * i + 2]).applyMatrix4(inv); const dd = Math.hypot(v.x - P.restHead[3 * q], v.y - P.restHead[3 * q + 1], v.z - P.restHead[3 * q + 2]); if (dd > worst) worst = dd; });
+      // (in the head bone's own units: back to metres with the bone's scale)
+      const q = P.head.matrixWorld.elements;
+      out.head = Math.max(out.head, (worst * Math.hypot(q[0], q[1], q[2])) / (P.hsize || 1));
+    }
+    for (let e = 0; e < P.ea.length; e++) {
+      if (P.len[e] < 1e-4) continue;
+      const r = P.d(cur, P.ea[e], P.eb[e]) / P.len[e];
+      if (P.inHead[e]) { if (Math.abs(r - 1) > Math.abs(out.face - 1)) out.face = r; }
+      if (r > out.body) out.body = r;
+      if (r < out.squeeze) out.squeeze = r;
+      if (r > 3) out.spikes++;
+    }
+    m.skeleton.bones.forEach((b, k) => { const q = b.matrixWorld.elements, s = [Math.hypot(q[0], q[1], q[2]), Math.hypot(q[4], q[5], q[6]), Math.hypot(q[8], q[9], q[10])]; for (let a = 0; a < 3; a++) out.scale = Math.max(out.scale, Math.abs(s[a] / P.restScale[k][a] - 1)); });
+  }
+  return out;
+}
+
+function pose(fig, spec) {
+  fig.mixer.stopAllAction();
+  for (const P of fig.parts) P.m.skeleton.pose();
+  const names = spec.pair || [spec.clip];
+  for (const nm of names) {
+    const c = fig.clips.find((c) => c.name === nm);
+    if (!c) continue;
+    const a = fig.mixer.clipAction(c);
+    a.reset(); a.setEffectiveWeight(1 / names.length); a.play();
+    a.time = c.duration * spec.t;
+  }
+  fig.mixer.update(0);
+}
+
+const r3 = (x) => Math.round(x * 1000) / 1000;
+async function run(only = null, { samples = 12, pairSamples = 3 } = {}) {
+  const res = [];
+  for (const F of FIGS) {
+    if (only && F.id !== only) continue;
+    const fig = await figure(F.id);
+    const info = { id: F.id, name: F.name || '', clips: fig.clips.map((c) => c.name), meshes: fig.parts.map((P) => ({ name: P.m.name, vertices: P.n, headBone: P.headName, headVertices: P.rigid.length, softHeadVertices: P.soft, position: P.type, step_mm: r3(P.step * 1000), headSize: r3(P.hsize) })), rows: [] };
+    const names = [...new Set(fig.clips.map((c) => c.name))];
+    for (const nm of names) for (let s = 0; s < samples; s++) {
+      const t = s / (samples - 1) * 0.999;
+      pose(fig, { clip: nm, t });
+      const m = measure(fig);
+      info.rows.push({ clip: nm, t: r3(t), head: r3(m.head), face: r3(m.face), body: r3(m.body), squeeze: r3(m.squeeze), scale: r3(m.scale), spikes: m.spikes });
+    }
+    for (let a = 0; a < names.length; a++) for (let b = a + 1; b < names.length; b++) for (let s = 0; s < pairSamples; s++) {
+      const t = (s + 0.5) / pairSamples;
+      pose(fig, { pair: [names[a], names[b]], t });
+      const m = measure(fig);
+      info.rows.push({ pair: [names[a], names[b]], t: r3(t), head: r3(m.head), face: r3(m.face), body: r3(m.body), squeeze: r3(m.squeeze), scale: r3(m.scale), spikes: m.spikes });
+    }
+    res.push(info);
+  }
+  return res;
+}
+
+let shown = null;
+async function show(id, spec = {}) {
+  const fig = await figure(id);
+  if (shown) scene.remove(shown.root);
+  shown = fig;
+  scene.add(fig.root);
+  if (spec.clip || spec.pair) pose(fig, spec); else { fig.mixer.stopAllAction(); for (const P of fig.parts) P.m.skeleton.pose(); }
+  fig.root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const P = fig.parts.find((p) => p.head) || fig.parts[0];
+  const v = new THREE.Vector3();
+  if (spec.part === 'head' && P && P.head) {
+    P.rigid.forEach((i) => { P.m.getVertexPosition(i, v).applyMatrix4(P.m.matrixWorld); box.expandByPoint(v); });
+  } else box.setFromObject(fig.root);
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  // from the front quarter (the figures face +z)
+  const dir = new THREE.Vector3(spec.side ? 1 : 0.45, 0.12, spec.side ? 0.1 : 1).normalize();
+  camera.position.copy(c).addScaledVector(dir, s * 1.9);
+  camera.lookAt(c);
+  renderer.render(scene, camera);
+  return measure(fig);
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+window.__figurer = { list: () => FIGS.map((f) => f.id), run, show, figure };
+</script>
+</body>
+</html>

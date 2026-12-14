@@ -1,0 +1,117 @@
+// The camera in and out of a corner, in frames: she stands with her back in the corner, walks
+// out, turns round (Q), walks back in, turns a full turn on the spot and backs out. A picture
+// every 0.1 s on one sheet, and per frame the probe of hornkamera_sond.mjs and the camera's step
+// relative to her (the picture may not jump: kamera.mjs allows 0.15 m a frame).
+//   scripts/slot.sh node scripts/hornkamera_rutor.mjs            (from web/, against the test server)
+//   URL=http://127.0.0.1:5195  TAG=fore  PLATS="x,z,into"  (a corner out of hornkamera.mjs's list; into: the heading into it)
+//   FALL=horn (default) | gata (a straight run down an open street with a turn: the feel in the open)
+//   HJALTE=kille   PEK=1 (iPad size)   BILDER=0 (numbers only)
+// Out: blender/cache/artefakter/hornkamera/rutor_<TAG>_<FALL>.png and .json
+import { createRequire } from 'module';
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { installProbe } from './hornkamera_sond.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.resolve(here, '../../blender/cache/artefakter/hornkamera');
+const TAG = process.env.TAG || 'prov', FALL = process.env.FALL || 'horn';
+const TMP = path.join(OUT, `rutor_${TAG}_${FALL}`);
+fs.mkdirSync(TMP, { recursive: true });
+const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
+const PEK = process.env.PEK === '1', PICS = process.env.BILDER !== '0';
+const HERO = process.env.HJALTE === 'kille' ? 'kille' : 'tjej';
+const [PX, PZ, INTO] = (process.env.PLATS || (FALL === 'gata' ? '-80.5,3,154' : '-75.375,18.375,261')).split(',').map(Number);
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
+const ctx = await browser.newContext({ viewport: PEK ? { width: 1180, height: 820 } : { width: 1280, height: 720 }, ...(PEK ? { hasTouch: true, deviceScaleFactor: 1 } : {}) });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+const g = (fn, a) => page.evaluate(fn, a);
+await page.goto(`${BASE}/?seed=1&debug=1&hjalte=${HERO}&uppdrag=0`);
+await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
+await g(() => { const G = window.__dbg.G, zones = window.__dbg.level.data.spawn.dino_zones || []; zones.forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
+await installProbe(page);
+await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(2); }, [PX, PZ, (INTO + 180) % 360]);
+for (let i = 0; i < 160; i++) { if (await g(() => window.__game.ready(40))) break; await page.waitForTimeout(200); await g(() => { window.__game.step(1); }); }
+await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(30); }, [PX, PZ, (INTO + 180) % 360]);
+
+// the acts: [name, seconds, input, what to do at its start]
+const ACTS = FALL === 'gata' ? [
+  ['står', 0.5, null],
+  ['går', 2.0, { forward: true }],
+  ['springer', 2.0, { forward: true, sprint: true }],
+  ['svänger höger', 1.5, { forward: true, right: true }],
+  ['svänger vänster', 1.5, { forward: true, left: true }],
+  ['står', 1.0, null],
+] : [
+  ['ryggen i hörnet', 0.6, null],
+  ['går ut', 1.5, { forward: true }],
+  ['vänder (Q)', 0.5, null, 'q'],
+  ['går in', 2.2, { forward: true }],
+  ['står i hörnet', 0.6, null],
+  ['vrider ett varv (D)', 2.2, { right: true }],
+  ['backar ut', 1.2, { back: true }],
+  ['står', 0.5, null],
+];
+const rows = [], files = [];
+let k = 0;
+for (const [name, secs, input, at] of ACTS) {
+  await g(({ input, at }) => { window.__game.setInput(input); if (at === 'q') window.__game.quickTurn(); }, { input, at });
+  for (let f = 0; f < Math.round(secs * 10); f++) {
+    // six frames, the camera's largest step relative to her among them
+    const r = await g(() => {
+      const G = window.__game, cam = window.__dbg.camera, hero = window.__dbg.hero;
+      let step = 0, quick = false;
+      for (let i = 0; i < 6; i++) {
+        const b = [cam.position.x - hero.pos.x, cam.position.y, cam.position.z - hero.pos.z];
+        G.step(1, 1 / 60, i === 5);
+        step = Math.max(step, Math.hypot(cam.position.x - hero.pos.x - b[0], cam.position.y - b[1], cam.position.z - hero.pos.z - b[2]));
+        quick = quick || G.camInfo().re4.quick;
+      }
+      const p = window.__probe();
+      return { ...p, steg: +step.toFixed(3), quick };
+    });
+    r.akt = name; r.t = +(k / 10).toFixed(1);
+    rows.push(r);
+    if (PICS) { const file = path.join(TMP, String(k).padStart(3, '0') + '.png'); await page.screenshot({ path: file }); files.push(file); }
+    k++;
+  }
+}
+await g(() => { window.__game.setInput(null); });
+const sheet = path.join(OUT, `rutor_${TAG}_${FALL}.png`);
+if (PICS) {
+  execFileSync('python3', ['-c', `
+import sys, json
+from PIL import Image, ImageDraw
+files = sys.argv[3:]
+rows = json.load(open(sys.argv[2]))
+cols = 10; w = 384; h = round(w * ${PEK ? 820 / 1180 : 720 / 1280}); n = len(files)
+sheet = Image.new('RGB', (cols * w, ((n + cols - 1) // cols) * (h + 18)))
+d = ImageDraw.Draw(sheet)
+for i, f in enumerate(files):
+    im = Image.open(f).convert('RGB').resize((w, h))
+    x, y = (i % cols) * w, (i // cols) * (h + 18)
+    sheet.paste(im, (x, y + 18))
+    r = rows[i]
+    bad = r['bak'] > 0 or (r['steg'] > 0.15 and not r['quick'])
+    d.rectangle([x, y, x + w, y + 18], fill=(150, 0, 90) if bad else (30, 30, 30))
+    d.text((x + 4, y + 3), '%.1f s  %s  bak %.0f %%  steg %.2f m' % (r['t'], r['akt'], r['bak'] * 100, r['steg']), fill=(255, 255, 255))
+sheet.save(sys.argv[1])
+`, sheet, path.join(TMP, 'rows.json'), ...(fs.writeFileSync(path.join(TMP, 'rows.json'), JSON.stringify(rows)), files)]);
+}
+fs.writeFileSync(path.join(OUT, `rutor_${TAG}_${FALL}.json`), JSON.stringify({ plats: [PX, PZ, INTO], rows }, null, 0));
+const bad = rows.filter((r) => r.bak > 0), jumps = rows.filter((r) => r.steg > 0.15 && !r.quick);
+for (const [name] of ACTS) {
+  const a = rows.filter((r) => r.akt === name);
+  if (!a.length) continue;
+  console.log(`${name}: ${a.length} rutor, bakom en yta i ${a.filter((r) => r.bak > 0).length} (som mest ${(Math.max(...a.map((r) => r.bak)) * 100).toFixed(0)} % av bilden), största steg ${Math.max(...a.map((r) => r.steg)).toFixed(3)} m, bom ${Math.min(...a.map((r) => r.boom)).toFixed(2)} till ${Math.max(...a.map((r) => r.boom)).toFixed(2)} m`);
+}
+for (const e of errors.slice(0, 5)) console.log('fel: ' + e);
+console.log(`rutor ${TAG} ${FALL} vid ${PX}, ${PZ}: ${bad.length} av ${rows.length} rutor bakom en yta, ${jumps.length} steg över 0,15 m utanför snabbvändningen, ${errors.length ? errors.length + ' sidfel' : 'inga sidfel'}${PICS ? '; ' + sheet : ''}`);
+await browser.close();
+process.exit(0);

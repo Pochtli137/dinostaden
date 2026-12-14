@@ -217,7 +217,7 @@ export default class Dyk extends MiniGame {
     this._play('dyk_plums', 1);
     if (this.ctx.log) this.ctx.log({ type: 'dyk', name: 'under', dive: this.mem.dives, found: this._n() });
   }
-  // Where the world's camera meets the water: over the wreck a little out from her bow (the spot's
+  // Where the world's camera meets the water: beside the wreck a little out from her bow (the spot's
   // `water`), h m over the surface. The world is drawn with the camera lifted by the ground under her
   // (terrain.js lift()) and the water is not lifted, so that lift is taken off here.
   _surface(h, out = this._t) {
@@ -259,7 +259,7 @@ export default class Dyk extends MiniGame {
     if (k >= 1) this._up('done');
   }
   // She is up with every flag found (how: 'done' by the ladder, 'caught' taken up): the world again while
-  // the stars come, from just over the water by the wreck's bow, looking back at the quay. A star less
+  // the stars come, from just over the water beside the wreck's bow, looking back at the quay. A star less
   // for each time something had her.
   _up(how) {
     this.mem.up = how;

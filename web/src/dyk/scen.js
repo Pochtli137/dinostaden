@@ -506,6 +506,8 @@ export function buildSet(rng = Math.random) {
       lamp.light.target.position.copy(from).addScaledVector(dir, 6);
       lamp.beam.position.copy(from);
       lamp.beam.lookAt(_v.copy(from).add(dir));
+      // (pointed up at the bright surface the beam's own glow would wash the picture out: it is seen against the dark)
+      lamp.beam.material.uniforms.uPow.value = 0.14 * (1 - 0.75 * sstep(0.25, 0.8, dir.y));
       const u = snow.material.uniforms;
       u.uT.value = t; u.uEye.value.copy(eye); u.uLamp.value.copy(from); u.uDir.value.copy(dir); u.uPx.value = (typeof innerHeight === 'number' ? innerHeight : 720);
       u.uAmb.value = 0.07 * (1 - 0.8 * k) * (1 - 0.7 * shade);

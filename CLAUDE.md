@@ -49,6 +49,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/vaktare.js`, `web/src/kod/` | Väktaren på Kastellholmsbron och programmen man skriver om i spelet: regelmotorn (`kod/program.js`), skärmen (`kod/editor.js`), ordförrådet `VOCAB` och rattarna `VAKT`, domaren `web/scripts/vaktare_spel.mjs` (`docs/vaktare.md`) |
 | `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
 | `web/src/vehicles.js`, `blender/fordon.py` | Motorcykeln på Mynttorget och bilen på Slussplan: tas med E som cykeln, går snabbare; delar klassen i `bike.js`, rattarna i `MOTO` och `CAR` överst, domaren `web/scripts/fordon_spel.mjs` (`docs/fordon.md`) |
+| `web/src/spark.js`, `blender/spark.py` | Sparkcykeln vid mormors hus på Skeppsholmen (mekanisk, ingen motor): tas med E som cykeln och går lika fort, hon står på plattan och sparkar; samma klass som cykeln, rattarna i `SPARK` överst, domaren `web/scripts/spark_spel.mjs` (`docs/fordon.md` Sparkcykeln) |
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
 | `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |
 | `web/src/audio/`, `sound.js` | Ljudmotorn och bryggan till den (`docs/slice-ljud.md`) |
@@ -75,7 +76,7 @@ cd web && npx vite --config src/tests/vite.test.config.mjs --port 5195  # testse
 
 URL-växlarna (`?stad=prov`, `?uppdrag=0`, `?farja=fri` och resten) står i `docs/struktur.md`.
 
-Genvägar för att ta sig runt fort (Kim 2026-12-14, `web/src/game/shortcut.js`): `?shortcut=<namn>` ställer henne direkt på en plats när spelet startar, med profilerna av och berättelsens början överhoppad. Platser: `stortorget`, `vasterlanggatan`, `jarntorget`, `skeppsbron`, `munkbroleden`, `slussen`, `storkyrkan`, `kyrkan`, `motorcykeln`, `bilen`, `cykeln`, `farjan` och `flygodlorna` (ombord och iväg), `skeppsholmen`, `garden`, `bron`, `kastellholmen`, `kastellet`, `vraket`; uppdrag: `uppdrag1` till `uppdrag5` och `gard1` till `gard7`. `?shortcut=lista` skriver namnen i konsolen, och `&hjalte=tjej` hoppar över titeln.
+Genvägar för att ta sig runt fort (Kim 2026-12-14, `web/src/game/shortcut.js`): `?shortcut=<namn>` ställer henne direkt på en plats när spelet startar, med profilerna av och berättelsens början överhoppad. Platser: `stortorget`, `vasterlanggatan`, `jarntorget`, `skeppsbron`, `munkbroleden`, `slussen`, `storkyrkan`, `kyrkan`, `motorcykeln`, `bilen`, `cykeln`, `farjan` och `flygodlorna` (ombord och iväg), `skeppsholmen`, `garden`, `sparken`, `bron`, `kastellholmen`, `kastellet`, `vraket`; uppdrag: `uppdrag1` till `uppdrag5` och `gard1` till `gard7`. `?shortcut=lista` skriver namnen i konsolen, och `&hjalte=tjej` hoppar över titeln.
 
 ## Skyddsnätet
 

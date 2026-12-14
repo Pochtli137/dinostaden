@@ -12,6 +12,7 @@ Planen står i `docs/skargarden.md`, ön och gården i `docs/skeppsholmen.md`, m
 | `web/src/missions.js` | Två små tillägg: `places` i konstruktorn (ett annat områdes platser) och `s.bot` (ett steg med egen bot för `?uppdrag=test`) |
 | `web/src/save.js` | Schema 3: `regions.<id>` (gårdens kontrollpunkt, klarade uppdrag, `done`) och `minigames` (bästa stjärnor per spel); `checkpointIn(profil, område)` |
 | `web/src/minigames/{agg,mjolka,valla,gris}.js` | Med `full: false` läggs ingen egen mark: ladans golv, fårhagens gräs och gårdsplanens grus syns i stället |
+| `web/src/spark.js` | Sparkcykeln vid mormors hus (2026-12-14, `docs/fordon.md` Sparkcykeln). I `farm.js`: `bodies()` (djuren som kroppar för den som åker), och i `_separate` att ett djur kliver åt sidan för sparkcykelns plingning och ut ur hjulens linje (`FARM.RIDE_GAP`, `RIDE_STEP`). Till fots är inget ändrat |
 | `web/scripts/gard_bilder.mjs`, `web/scripts/gard_planer/` | Spela gården headless och ta bilder (ingen testsvit): `oversikt`, `spel`, `skymning`, `kedja` |
 
 ### Djuren (punkt 14)
@@ -62,6 +63,14 @@ Varför (Kim 2026-12-01: "djuren följer inte efter när man ska leda dom till l
 ### Sparandet
 
 `save.js` schema 3. Uppdrag med en lista som har `region` (gårdens) skrivs i `profil.regions.skeppsholmen` (`checkpoint`, `completed`, `done`), inte i Gamla stans kontrollpunkt. `minigame_done` skriver bästa stjärnor per spel i `profil.minigames`. Fortsätt på Skeppsholmen börjar på gårdens kontrollpunkt (`checkpointIn` i `main.js` `startAway`). Framstegstalet för molnets konfliktregel räknar gårdens klarade uppdrag med.
+
+### Sparkcykeln vid mormors hus (2026-12-14)
+
+En mekanisk sparkcykel står mot boningshusets vägg intill köksdörren. Hon tar den med E som cykeln i Gamla stan och åker över Skeppsholmen; allt om den står i `docs/fordon.md` under Sparkcykeln. Det som rör gården:
+
+- **Djuren.** Ett djur rakt framför sparkcykeln får en plingning och kliver åt sidan, och sparkcykeln saktar in förbi det. Ett djur som inte kan kliva undan håller sparkcykeln utanför sig: hon åker aldrig igenom ett djur. Mätt med en ko, ett får och en höna (`web/scripts/spark_spel.mjs`).
+- **Uppdragen.** Hon är av sparkcykeln i samma bildruta som ett samtal eller ett minispel tar över, och den går inte att ta medan gården äger scenen. Vid köket, ladan och hönshuset kliver hon av utanför dörren.
+- **Inte prövat:** Skymningen och dagens uppdrag spelade med sparkcykeln mellan platserna.
 
 ## Genomspelad som ett barn (2026-11-22)
 

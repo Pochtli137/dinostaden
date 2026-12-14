@@ -18,6 +18,7 @@ import { FERRY, Ferry } from '../ferry.js';
 import { BreakFx, extendDino } from '../breakin.js';
 import { Beacons, loadMissionSfx } from '../beacons.js';
 import { LOOK_SKY, beaconLight, beaconSpot, camera, envTex, outdoorEnv, renderer, scene, water } from './render.js';
+import { HairWind } from '../hairwind.js';
 import { $, A, BLASTER, G, W, canvas, goneQueue, heroes, kinds, log, params, saves, setGoalLine } from './state.js';
 import { applyBackdrop, attachLevel, buildCrowd, buildHide, loadDressing, loadFirstLevel, loadSigns, regionDrama, soundLevel, writeCredits } from './area.js';
 import { buildStar, showTitle, start } from './round.js';
@@ -93,6 +94,8 @@ export async function boot() {
   for (const h of Object.values(heroes)) { envOnFigures(h.model, false); scene.add(h.model); }
   // the teens' eyes: a softer sky in them, else the reflection covers the iris and they look pale and staring
   for (const h of Object.values(heroes)) h.model.traverse((o) => { if (o.isMesh && /eye/i.test(o.name) && !/brow/i.test(o.name)) o.material.envMapIntensity = 0.4; });
+  // the wind in their hair (hairwind.js): on the ferry's deck under way, and at the quay in Båten
+  for (const h of Object.values(heroes)) h.wind = new HairWind(h.model, h.kind);
   for (const [n, g] of Object.entries({ raptor, trex, trike })) {
     if (!g) continue;
     kinds[n] = new DinoKind(n, g, W.speeds);
@@ -231,6 +234,8 @@ function warmHeroFade() {
         const ms = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => {
           const k = m.clone();
           k.transparent = true; k.depthWrite = false; k.opacity = m.opacity * 0.5;
+          // (the hair's and the jacket's wind is in their programs, hairwind.js)
+          k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey;
           return k;
         });
         o.material = Array.isArray(o.material) ? ms : ms[0];

@@ -21,15 +21,14 @@
 //   hb.reset()                          // Spela igen, Försök igen
 //   hb.state()                          // tests
 //
-// The hair: a vertex shader on the heroine's Hair mesh (hero_girl.glb, from
-// blender/heroes.py: Quaternius Hair_Long rigged to the head bone), weighted
-// from the crown (nothing moves there) to the ends, so the hair moves with
-// her head and the wind on top. Off (amplitude 0) outside this scene.
+// The hair: the heroes' own wind (hairwind.js, the same as on the ferry's
+// deck), blown here off the water at VIND.KAJ. Off outside this scene.
 //
 // ?hamn=0: the old ending (the ferry already alongside, aboard and away).
 
 import * as THREE from 'three';
 import { getWater } from './water.js';
+import { VIND } from './hairwind.js';
 
 export const HARBOUR = {
   BLEND: 2.0,          // s from the game camera to the scene's
@@ -38,7 +37,7 @@ export const HARBOUR = {
   DOCK_AT: 1.5,        // s after the quiet begins the ferry starts in
   DOCK_MAX: 30,        // s: alongside or not, the scene goes on
   GULLS: 6,
-  HAIR_AMP: 1.0,
+  HAIR_AMP: 1.0,       // of VIND.KAJ (hairwind.js)
   HAIR_RAMP: 3.0,      // s for the wind to come up
   MUSIC_FADE: 2.5,     // s time constant of the music going
   SCARE_R: 60,         // m: a dinosaur this near her is sent off again
@@ -60,50 +59,10 @@ export class Harbour {
     this.active = false; this.t = 0; this.T = 0;
     this.timers = [];
     this.gulls = null;
-    this.hair = null;          // { mesh, uniforms }
-    this.uniforms = { uHairT: { value: 0 }, uHairAmp: { value: 0 }, uHairWind: { value: new THREE.Vector3(0, 0, -1) }, uHairSpan: { value: new THREE.Vector2(1.8, 0.3) } };
+    this.uniforms = { uHairT: { value: 0 }, uHairAmp: { value: 0 } };   // the scene's clock (the glow's too) and how far the wind is up
     this.cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), from: null, fromLook: null, fov: null };
     this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._m = new THREE.Matrix4();
     this.events = [];
-  }
-
-  // ------------------------------------------------------------ the hair
-  // Once, at load: the Hair mesh gets its own material with the wind in its
-  // vertex shader (amplitude 0, so the program is built before the scene).
-  prepareHair(model) {
-    if (this.hair || !model) return !!this.hair;
-    let mesh = null;
-    model.traverse((o) => { if (!mesh && o.isMesh && /^hair/i.test(o.name)) mesh = o; });
-    if (!mesh) return false;
-    const g = mesh.geometry;
-    if (!g.boundingBox) g.computeBoundingBox();
-    const bb = g.boundingBox;
-    this.uniforms.uHairSpan.value.set(bb.max.y, Math.max(0.05, bb.max.y - bb.min.y));
-    // its own material: the eyebrows share the original (heroes.py head_materials)
-    const mat = mesh.material.clone();
-    const U = this.uniforms;
-    mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uHairT; uniform float uHairAmp; uniform vec3 uHairWind; uniform vec2 uHairSpan;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-  {
-    // 0 at the crown, 1 at the ends; the crown holds and the ends fly
-    float hw = clamp((uHairSpan.x - position.y) / uHairSpan.y, 0.0, 1.0);
-    hw = hw * hw * (0.4 + 0.6 * hw);
-    // slow over the head: the hair's layers lie a few mm apart and must move together
-    float ph = position.x * 3.0 + position.z * 2.0;
-    float gust = 0.62 + 0.38 * sin(uHairT * 1.7 + ph * 0.35) * sin(uHairT * 0.53 + 1.3);
-    float flut = sin(uHairT * 9.0 + ph + position.y * 6.0) + 0.5 * sin(uHairT * 13.7 + ph * 1.7);
-    vec3 side = normalize(vec3(-uHairWind.z, 0.0, uHairWind.x) + vec3(1e-5));
-    transformed += uHairAmp * hw * (uHairWind * gust * 0.085 + side * flut * 0.022 + vec3(0.0, 0.022 * gust, 0.0));
-  }`);
-    };
-    mat.customProgramCacheKey = () => 'hairwind';
-    mat.name = (mat.name || 'Hair') + '_wind';
-    mesh.material = mat;
-    this.hair = { mesh, mat };
-    return true;
   }
 
   // ------------------------------------------------------------ the gulls
@@ -233,8 +192,6 @@ export class Harbour {
     if (this.dusk && this.dusk.k > HARBOUR.DUSK) this.dusk.set(HARBOUR.DUSK, 8);
     this._makeGlow();
     this._placeGlow();
-    // the wind and the hair
-    this.uniforms.uHairWind.value.copy(this.f).negate();
     // gulls over the quay and the water in front of her
     this._makeGulls();
     for (const g of this.gulls.list) { g.cx = this.H.x + this.f.x * 12 - this.s.x * 3; g.cz = this.H.z + this.f.z * 12 - this.s.z * 3; }
@@ -272,11 +229,10 @@ export class Harbour {
     // the wind comes up
     this.uniforms.uHairT.value += dt;
     this.uniforms.uHairAmp.value = HARBOUR.HAIR_AMP * smooth(this.t / HARBOUR.HAIR_RAMP);
-    if (this.hair && this.hair.mesh) {
-      // the wind in the hair's own frame (her heading turns it)
-      this._m.copy(this.hair.mesh.matrixWorld).invert();
-      this._v.copy(this.f).negate().addScaledVector(this.s, 0.35 * Math.sin(this.t * 0.4)).normalize().transformDirection(this._m);
-      this.uniforms.uHairWind.value.copy(this._v);
+    // off the water, swinging a little along the quay (hairwind.js turns it into her hair's own frame)
+    if (h && h.wind) {
+      this._v.copy(this.f).negate().addScaledVector(this.s, 0.35 * Math.sin(this.t * 0.4));
+      h.wind.blow(this._v.x, this._v.z, VIND.KAJ * this.uniforms.uHairAmp.value);
     }
     if (this.glow) { this.glow.U.uI.value = HARBOUR.GLOW * smooth(this.t / 6); getWater().glow(null, null, this.glow.U.uI.value * HARBOUR.PATH); }
     this._gullsUpdate(dt);
@@ -415,6 +371,6 @@ export class Harbour {
   }
 
   state() {
-    return { active: this.active, t: +this.t.toFixed(2), titled: !!this.titled, dockedAt: this.dockedAt, handed: !!this.handed, hair: !!this.hair, hairAmp: +this.uniforms.uHairAmp.value.toFixed(2), events: this.events.slice() };
+    return { active: this.active, t: +this.t.toFixed(2), titled: !!this.titled, dockedAt: this.dockedAt, handed: !!this.handed, hair: !!(this.heroFn() && this.heroFn().wind && this.heroFn().wind.mesh), hairAmp: +this.uniforms.uHairAmp.value.toFixed(2), events: this.events.slice() };
   }
 }

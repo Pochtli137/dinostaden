@@ -41,7 +41,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/farm.js`, `farm_missions.js` | Gården på Skeppsholmen (`docs/gard.md`) |
 | `web/src/sido/`, `web/src/minigames/` | Sidouppdragen och minispelen (`docs/sidouppdrag.md`, `docs/minispel.md`) |
 | `web/src/kastellholmen.js` | Kastellholmens saker i kod: flaggan, vraket, kanonerna, tavlan (`docs/kastellholmen.md`) |
-| `web/src/ferry.js`, `game/ferryflow.js`, `svanodla.js` | Djurgårdsfärjan, gången på däck och svanödlan som matas med tårta (`docs/skargarden.md`) |
+| `web/src/ferry.js`, `game/ferryflow.js`, `svanodla.js`, `hairwind.js` | Djurgårdsfärjan, gången på däck, svanödlan som matas med tårta och fartvinden i håret på däck (`docs/skargarden.md`) |
 | `web/src/bronto.js`, `flygodla.js` | Brontosaurierna som betar ur träden på Skeppsholmen (`docs/skeppsholmen.md`) och de fyra flygödlorna över färjan, en sätter sig på relingen (`docs/skargarden.md`, domaren `web/scripts/flygodlor_spel.mjs`); rattarna i `BRONTO` och `FLYGODLA` överst |
 | `tools/slice/tunnelbanan.py`, `blender/landmarks/tunnelbanan.py` | Tunnelbanestationen Gamla stan (stängd) och Munkbroleden: taket som var ett hus, kedjan i `tools/slice/tunnelbanan_bygg.sh` (`docs/tunnelbanan.md`) |
 | `tools/slice/munkbro_slussen.py`, `blender/landmarks/munkbro_slussen.py` | Munkbroleden, Centralbrons viadukt och Slussen ur färsk OSM: markeringar, möbler, bassängen, Slussbron; kedjan i `tools/slice/munkbro_slussen_bygg.sh` (`docs/munkbroleden-slussen.md`) |

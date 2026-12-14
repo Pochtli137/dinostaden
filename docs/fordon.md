@@ -465,7 +465,14 @@ Mot fryst kod genom `web/scripts/domare.sh` (träd `a4eaa55b5dc9`, commit `e979b
 | Sparkcykeln, tangenter | `node scripts/spark_spel.mjs` | "38 av 38 kontroller, 89 s", "ok   inga sidfel" |
 | Sparkcykeln, fingrar | `env PEK=1 node scripts/spark_spel.mjs` | "38 av 38 kontroller, 113 s", "ok   inga sidfel" (hönan hade ingen fri väg och prövades inte; knappens ord Plinga är kontrollen som tillkommer) |
 | Sparkcykeln, killen | `env HJALTE=kille node scripts/spark_spel.mjs` | "37 av 37 kontroller, 93 s", "ok   inga sidfel" (hönan inte prövad) |
-@@DOMARE_REST@@
+| Cykeln | `node scripts/cykel_spel.mjs` | INTE KÖRD ÄN |
+| Motorcykeln | `env FORDON=motorcykel node scripts/fordon_spel.mjs` | INTE KÖRD ÄN |
+| Bilen | `env FORDON=bil node scripts/fordon_spel.mjs` | INTE KÖRD ÄN |
+| Gården | `node scripts/gard_spel.mjs` | INTE KÖRD ÄN |
+| Väktaren | `node scripts/vaktare_spel.mjs` | INTE KÖRD ÄN |
+| Skyddsnätet | `EGEN=1 ... node scripts/skyddsnat.mjs --url {URL}` | INTE KÖRD ÄN |
+
+De sex sista stod i kö från 23:42 den 14 december bakom andra agenters mätningar (en ensam `fart.mjs` väntade på en bakning av synligheten, och då startar inget nytt). Raderna fylls i när de har gått.
 
 ## Egna val som går att ändra
 

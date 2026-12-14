@@ -57,15 +57,15 @@ RIDE_IDS = {
 }
 # Houses in the park whose look shows in the photos (docs/kulissen.md): tags laid over OSM's
 HOUSE_TAGS = {
-    # the pale blue house with white trim and red tiles behind the chair swing (Lustiga Huset; the photo from Kastellholmen)
+    # the pale blue house with white trim and red tiles behind the chair swing (the photo from Kastellholmen; OSM's node Lustiga Huset lies in it)
     221564005: {'building:levels': '2', 'building:colour': '#9dbfe6', 'roof:material': 'roof_tiles', 'roof:shape': 'hipped'},
     656252745: {'building:levels': '2', 'building:colour': '#9dbfe6', 'roof:material': 'roof_tiles', 'roof:shape': 'hipped'},
-    221564001: {'building:levels': '1', 'building:colour': '#e9e6dc', 'roof:material': 'roof_tiles', 'roof:shape': 'hipped'},   # Kärlekstunneln
+    221564001: {'building:levels': '1', 'building:colour': '#e9e6dc', 'roof:material': 'roof_tiles', 'roof:shape': 'hipped'},   # OSM's node Kärlekstunneln lies in it
     656252736: {'building:levels': '1', 'building:colour': '#e9e6dc', 'roof:colour': '#3c3f42'},
-    116337358: {'height': '12', 'building:colour': '#3b3d42', 'roof:shape': 'flat', 'roof:colour': '#2a2b2e'},                  # Stora Scen: a dark stage house
-    189539225: {'building:colour': '#6b5644', 'roof:colour': '#3a3a3c'},                                                         # the brown timber hall by Monster (Tyrol)
+    116337358: {'height': '12', 'building:colour': '#3b3d42', 'roof:shape': 'flat', 'roof:colour': '#2a2b2e'},                  # Stora Scen (OSM's name): a dark stage house
+    189539225: {'building:colour': '#6b5644', 'roof:colour': '#3a3a3c'},                                                         # the brown hall by Monster
     241793135: {'building:levels': '1', 'building:colour': '#e9e6dc', 'roof:colour': '#3c3f42'},                                 # the low white house at the ferry pier
-    241949321: {'building:levels': '2', 'building:colour': '#e8c877', 'roof:material': 'roof_tiles'},                            # Bellmanshuset
+    241949321: {'building:levels': '2', 'building:colour': '#e8c877', 'roof:material': 'roof_tiles'},                            # the yellow house with red tiles
 }
 # the rest of the park's houses (kiosks, pavilions, halls) have no tags in OSM: one storey (two for the big ones), in the
 # colours the photos show along the water: white and cream wood, some yellow, falu red and green; roofs dark, tiled or green
@@ -516,7 +516,7 @@ class Park:
         self.report['Eclipse'] = dict(at=[x, z], ground=round(g, 1), lattice=92, globe=[94.3, round(yt - g, 1)], tip=121.0, width=W)
 
     def fritt_fall(self):
-        """Fritt Fall, Intamin (1998, the old lookout tower rebuilt; Tilt 2004): the drop is 80 m (gronalund.com; OSM way
+        """Fritt Fall, Intamin (1998; Tilt 2004): the drop is 80 m (gronalund.com; OSM way
         1122922291 height 80). A white shaft with a rail on two sides, a six-sided white head, a white drum and a mast
         (the photos; measured in them the head sits at 77 to 82 m, the drum to 87 m and the mast's tip at about 105 m;
         sv.wikipedia gives the tower 100 m). Place: OSM."""
@@ -552,8 +552,8 @@ class Park:
         self.report['Fritt Fall'] = dict(at=[x, z], ground=round(g, 1), drop=80, head=[77.5, 82], drum=87.3, mast=105)
 
     def ikaros(self):
-        """Ikaros, Intamin Sky Jump (2017): 95 m with the sun on top, the riders tip face down at 76 m (gronalund.com,
-        sv.wikipedia; OSM way 1122930534 height 95). A grey lattice tower with a machine house and a gilded sun with
+        """Ikaros, Intamin (2017): 95 m with the sun on top (gronalund.com; OSM way 1122930534 height 95), the riders tip
+        face down at 76 m (sv.wikipedia). A grey lattice tower with a machine house and a gilded sun with
         sixteen flames (the photos). Place: OSM."""
         m, (x, z) = self.m, (1397.5, 198.4)
         g = self.ground(x, z)
@@ -606,7 +606,7 @@ class Park:
         self.report['Ikaros'] = dict(at=[x, z], ground=round(g, 1), top=95.0, tilt=76, width=W)
 
     def katapulten(self):
-        """Katapulten, S&S Combo tower (2004): 55 m (gronalund.com; OSM way 1122927971 height 55). A white square shaft
+        """Katapulten, S&S Power (2001), shot up by compressed air: 55 m (gronalund.com; OSM way 1122927971 height 55). A white square shaft
         with a yellow lattice round it from about 14 to 42 m and a white head with two small pennants (the photos of
         2024 and April 2026). Place: OSM."""
         m, (x, z) = self.m, (1378.0, 211.0)

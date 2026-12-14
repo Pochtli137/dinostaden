@@ -198,7 +198,9 @@ class Builder {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     // each thing rides the hills as one piece, on its house's level (terrain.js topRef)
-    if (this.f.some((v) => v !== 0)) g.setAttribute('aLiftFix', new THREE.Float32BufferAttribute(this.f, 2));
+    let far = 0;
+    for (let i = 1; i < this.f.length; i += 2) far = Math.max(far, Math.abs(this.f[i]));
+    if (far > 0) { g.setAttribute('aLiftFix', new THREE.Float32BufferAttribute(this.f, 2)); g.userData.liftFix = far; }
     g.computeBoundingSphere();
     return g;
   }

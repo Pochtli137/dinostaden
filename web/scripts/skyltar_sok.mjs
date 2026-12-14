@@ -19,6 +19,7 @@
 //   node scripts/skyltar_sok.mjs --json out.json         every finding as data
 //   scripts/slot.sh node scripts/skyltar_sok.mjs --bilder 12 --url http://127.0.0.1:5195 [--ut dir] [--tagg fore]
 //                                                        pictures of the worst findings, taken in the game
+//                                                        (--slag skev,hojd and --vad gatuskylt,butik choose which)
 //   scripts/slot.sh node scripts/skyltar_sok.mjs --scen --url ...
 //                                                        also against the scene's geometry: a ray from in front of
 //                                                        each plate's corners into the built tiles says whether a
@@ -271,7 +272,7 @@ if (arg('scen')) {
       const ray = new THREE.Raycaster();
       ray.far = 1.6;
       const meshes = [];
-      (level.group || level.root || window.__dbg.scene).traverse((o) => { if (o.isMesh && o.visible && !o.userData.cameraIgnore && o.geometry && o.geometry.attributes.position && /^(?!signs|dressing|pavement)/.test(o.name || '')) { let p = o, tile = false; while (p) { if (p.userData && p.userData.terrSkip) tile = true; p = p.parent; } meshes.push(o); } });
+      (level.group || level.root || window.__dbg.scene).traverse((o) => { if (o.isMesh && o.visible && !o.userData.cameraIgnore && o.geometry && o.geometry.attributes.position && /^(?!signs|dressing|pavement)/.test(o.name || '')) { let p = o, tile = false; while (p) { if (/^tile_/.test(p.name || '')) tile = true; p = p.parent; } if (tile) meshes.push(o); } });
       const o3 = new THREE.Vector3(), d3 = new THREE.Vector3();
       return L.map((p) => {
         const out = [];
@@ -344,7 +345,7 @@ const NB = +(arg('bilder', 0)) || 0;
 if (NB) {
   fs.mkdirSync(OUT, { recursive: true });
   const G = await game();
-  const pick = finds.filter((f) => (arg('slag') ? arg('slag').split(',').includes(f.slag) : true)).slice(0, NB);
+  const pick = finds.filter((f) => (arg('slag') ? arg('slag').split(',').includes(f.slag) : true) && (arg('vad') ? arg('vad').split(',').includes(f.vad.split(' ')[0]) : true)).slice(0, NB);
   let i = 0;
   for (const f of pick) {
     const [nx, nz] = f.normal, [x, y, z] = f.pos;
@@ -352,7 +353,18 @@ if (NB) {
     await G.settle();
     const g0 = await G.g(([x, z]) => { const T = window.__dbg.level.terrain; return T ? 1 : 0; }, [x, z]);
     const up = lift(x, y, z, topRef(x, z, nx, nz), [x, z]);
-    await G.g(([p, t]) => { window.__game.pinCam(p, t); window.__game.step(3); }, [[x + nx * 4.2 + -nz * 1.2, y + up - 0.9, z + nz * 4.2 + nx * 1.2], [x, y + up, z]]);
+    // as far out in the street as there is street (an alley is 2 m wide), at most 4.2 m
+    const d = Math.max(1.4, await G.g(([x, z, nx, nz]) => {
+      const nav = window.__dbg.level.nav;
+      let d = 0.6;
+      for (let s = 0.6; s <= 4.2; s += 0.2) {
+        const j = Math.floor((x + nx * s - nav.fx0) / nav.cell), i = Math.floor((z + nz * s - nav.fz0) / nav.cell);
+        if (i < 0 || j < 0 || i >= nav.fh || j >= nav.fw || !(nav.full[i * nav.fw + j] & 1)) break;
+        d = s;
+      }
+      return d;
+    }, [x, z, nx, nz]) - 0.2);
+    await G.g(([p, t]) => { window.__game.pinCam(p, t); window.__game.step(3); }, [[x + nx * d + -nz * 0.25 * d, y + up - 0.2 * d, z + nz * d + nx * 0.25 * d], [x, y + up, z]]);
     await G.page.waitForTimeout(500);
     const file = path.join(OUT, `${TAG}_${String(++i).padStart(2, '0')}_${f.slag}_${f.tile}_${Math.round(x)}_${Math.round(z)}.png`);
     await G.page.screenshot({ path: file });

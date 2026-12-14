@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, liftBounds, setFlatZone, houseFix } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, liftBounds, setFlatZone, houseFix, WHOLE_PIECES } from './terrain.js';
 
 export { THREE };   // for test pages that must share this three.js instance (web/tests/level.html)
 
@@ -852,7 +852,8 @@ export class CityLevel extends Level {
     const ts = performance.now();
     if (subdivideLong(o)) this.stats.split = (this.stats.split || 0) + 1;
     // near a party wall each vertex stands on its own house's level, not on a blend of two (terrain.js)
-    if (houseFix(o)) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
+    // (a roof hangs out over its footprint and a room's cut lies level in it: they ride in whole pieces)
+    if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
     liftBounds(o);
     const ms = performance.now() - ts;
     this.stats.splitMs = (this.stats.splitMs || 0) + ms;

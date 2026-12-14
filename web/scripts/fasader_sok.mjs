@@ -139,7 +139,7 @@ for (const f of files) {
     verts += mesh.geometry.attributes.position.count;
     measure(mesh, false, before);
     const t0 = performance.now();
-    if (T.houseFix(mesh)) fixedMeshes++;
+    if (T.houseFix(mesh, T.WHOLE_PIECES.test(mesh.name.split(':')[1] || ''))) fixedMeshes++;
     const dt = performance.now() - t0;
     ms += dt; msMax = Math.max(msMax, dt);
     measure(mesh, true, now);

@@ -26,6 +26,7 @@ import { Swimmer, SeaLizard, Paddler } from '../dyk/figurer.js';
 import { Regi, REGI } from '../dyk/regi.js';
 import { loadMissionSfx } from '../beacons.js';
 import { KASTELL } from '../kastellholmen.js';
+import { liftAt } from '../terrain.js';
 
 export const DIVE = {
   SWIM: 1.3, BACK: 0.6, RISE: 1.0,             // m/s: where she looks, backwards, straight up and down (the water is heavy: she cannot get away fast)
@@ -36,7 +37,7 @@ export const DIVE = {
   START: { x: DYK.LADDER.x + 3.0, y: -1.5, z: DYK.LADDER.z },      // where she is when the water closes over her: pushed off from the ladder
   TOP: -0.8,                                   // she is never nearer the surface than this (m): it is the ceiling
   UP: { r: 2.4, y: -1.9 },                     // with all five: this near the ladder and this near the surface she is up
-  PLUNGE: 0.55, TAKEN: 1.25, RISE_S: 1.5,      // s: the camera into the water; the dark when something has her; up through the surface
+  PLUNGE: 1.0, TAKEN: 1.25, RISE_S: 1.5,       // s: the camera out over the water and into it; the dark when something has her; up through the surface
   BREATH: [3.4, 1.5],                          // s between her bubbles: calm, afraid
   STICK: 62,                                   // px: the stick's reach
 };
@@ -216,15 +217,21 @@ export default class Dyk extends MiniGame {
     this._play('dyk_plums', 1);
     if (this.ctx.log) this.ctx.log({ type: 'dyk', name: 'under', dive: this.mem.dives, found: this._n() });
   }
-  // the world's camera goes from where it stood out over the water and down to it
+  // Where the world's camera meets the water: over the wreck a little out from her bow (the spot's
+  // `water`), h m over the surface. The world is drawn with the camera lifted by the ground under her
+  // (terrain.js lift()) and the water is not lifted, so that lift is taken off here.
+  _surface(h, out = this._t) {
+    const sp = this.ctx.spot, w = sp.water;
+    return out.set(w.x, KASTELL.WATER_Y + h - liftAt(sp.stand.x, 0, sp.stand.z), w.z);
+  }
+  // the world's camera goes from where it stood out over the water, and then down to it
   _plunge(dt) {
     this.pt += dt;
-    const sp = this.ctx.spot, c0 = this._c0, k = clamp(this.pt / DIVE.PLUNGE, 0, 1), e = k * k;
-    if (sp && sp.stand && c0) {
-      const dx = sp.x - sp.stand.x, dz = sp.z - sp.stand.z, n = Math.hypot(dx, dz) || 1;
-      const to = this._t.set(sp.stand.x + dx / n * 2.6, KASTELL.WATER_Y + 0.15, sp.stand.z + dz / n * 2.6);
-      this.camera.position.copy(c0.p).lerp(to, e);
-      const m = new THREE.Matrix4().lookAt(to, this._w.set(sp.stand.x + dx / n * 4.4, KASTELL.WATER_Y - 3, sp.stand.z + dz / n * 4.4), THREE.Object3D.DEFAULT_UP);
+    const sp = this.ctx.spot, c0 = this._c0, k = clamp(this.pt / DIVE.PLUNGE, 0, 1), e = smooth(k);
+    if (sp && sp.water && c0) {
+      const w = sp.water, to = this._surface(0.15);
+      this.camera.position.set(lerp(c0.p.x, to.x, e), lerp(c0.p.y, to.y, k * k * k), lerp(c0.p.z, to.z, e));      // (over the quay's edge first: the height goes last)
+      const m = new THREE.Matrix4().lookAt(to, this._surface(-3, this._w).add(this._u.set(w.dx * 1.8, 0, w.dz * 1.8)), THREE.Object3D.DEFAULT_UP);
       this.camera.quaternion.copy(c0.q).slerp(new THREE.Quaternion().setFromRotationMatrix(m), smooth(k));
     }
     if (k >= 1) this._under();
@@ -252,17 +259,16 @@ export default class Dyk extends MiniGame {
     if (k >= 1) this._up('done');
   }
   // She is up with every flag found (how: 'done' by the ladder, 'caught' taken up): the world again while
-  // the stars come, from just over the water off the quay, looking back at it. A star less for each time
-  // something had her.
+  // the stars come, from just over the water by the wreck's bow, looking back at the quay. A star less
+  // for each time something had her.
   _up(how) {
     this.mem.up = how;
     const sp = this.ctx.spot;
-    if (!this.full && sp && sp.stand) {
+    if (!this.full && sp && sp.water) {
       this.stage(null);
       if (this.snd && this.snd.hush) this.snd.hush(false);
-      const dx = sp.x - sp.stand.x, dz = sp.z - sp.stand.z, n = Math.hypot(dx, dz) || 1;
-      this.camera.position.set(sp.stand.x + dx / n * 3.2, KASTELL.WATER_Y + 0.32, sp.stand.z + dz / n * 3.2);
-      this.camera.lookAt(sp.stand.x - dx / n * 2, 1.3, sp.stand.z - dz / n * 2);
+      this.camera.position.copy(this._surface(0.32));
+      this.camera.lookAt(sp.stand.x, 1.3, sp.stand.z);
       this._bob = this.camera.position.y;
     }
     this._play('dyk_upp', 1);

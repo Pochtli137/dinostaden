@@ -90,7 +90,10 @@ export default {
     const [sx, sz] = KASTELL.WRECK_STERN, [bx, bz] = KASTELL.WRECK_BOW, L = Math.hypot(bx - sx, bz - sz);
     const dx = (bx - sx) / L, dz = (bz - sz) / L;
     const quay = walkable(level, VRAKET.MAJA.at[0] + 1.2, VRAKET.MAJA.at[1] + 1.4);
-    P.vrak = { x: (sx + bx) / 2, z: (sz + bz) / 2, rot: Math.atan2(-dz, dx), stand: { ...quay, h: 270 }, exit: { ...quay, h: hdg(quay, P2(...VRAKET.MAJA.at)) } };
+    // (water: where the dive's camera goes down through the surface and comes up again, over the wreck a
+    // little out from her bow, and the way along her out from the shore)
+    P.vrak = { x: (sx + bx) / 2, z: (sz + bz) / 2, rot: Math.atan2(-dz, dx), stand: { ...quay, h: 270 }, exit: { ...quay, h: hdg(quay, P2(...VRAKET.MAJA.at)) },
+      water: { x: bx - dx * 3.5, z: bz - dz * 3.5, dx: -dx, dz: -dz } };
     // the time line: an easel beside the board, she in front of it
     const elsa = P2(...VRAKET.ELSA.at), face = VRAKET.ELSA.heading;
     const easel = along(along(elsa, face, 0.6), face - 90, 2.4);

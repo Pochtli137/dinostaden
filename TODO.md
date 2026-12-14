@@ -18,6 +18,8 @@
 **Overifierat:** ingen iPad och ingen Safari; bildtiden under 0,3 ms är inte visad (bruset är större); ingen domare spelar killen på färjan (han är sedd där i åtta bildrutor utan sidfel); kajen i Båten är sedd i en bild efter bytet till den gemensamma vinden, inte i bildrutor; svanödlans minispel och gången i land med vinden på är inte sedda; hjälten bleknad nära en vägg med vinden på (samma program, genomskinligt) är inte prövat; `PEK=1` är inte kört.
 **Nästa steg:** Kim ser bilden och bildrutorna och avgör om styrkan (`VIND.tjej.BEND`) är rätt; sedan ihopslagning med hela kedjan.
 
+**På det ihopslagna i main (`e24708a`):** skyddsnätet 6 av 6, `farja_dack.mjs` 17 av 17 med tangenter och 17 av 17 med fingrar, flygödlorna 28 av 28, Kastellholmen 44 av 44, inga sidfel. Kims bild och bildrutorna i `blender/cache/vind/`, sedda.
+
 ## Läge 2026-12-14 (grenen `motodino`: motorcykeln och en dinosaurie i vägen utrett och rättat; inte ihopslagen, inte deployad)
 
 **Frågan:** motorcykelns kontroll "en dinosaurie i vägen" föll 2 gånger av 18 med "närmast 0.10 m", annars 0,78 till 0,79 m. Slump, eller en följd av `tvars`?

@@ -13,10 +13,40 @@
 //   m.screen(camera) -> { x, y, r } | null  // where it is on the screen (px), for a tap
 //   m.dispose()
 //
-// Cost: two meshes of 8 triangles each and one shared material pair for all
-// markers; nothing is drawn while it is off.
+// Cost: four meshes of 8 triangles each (the triangle and its rim, and their
+// ghosts) and two shared material pairs for all markers; nothing is drawn
+// while it is off, and one outside a camera's view is left out by three's own
+// test (2026-12-14: they were drawn wherever she looked, 48 draw calls a
+// frame with twelve people marked). The hills lift it in the vertex shader
+// (terrain.js), so its bounds are a sphere of its own per marker that holds
+// it both flat and lifted: no camera (the scene's, the mirror image's) can
+// lose one that shows. ?markorgallring=0: drawn always, as before.
+// What the test leaves out of the scene's pass is counted (markerFrame()):
+// the water weighs its mirror image by the scene's draw calls (water.js
+// PLAN_CALLS, game/render.js sceneCalls) and is to light and go out where it did.
 
 import * as THREE from 'three';
+import { groundAt } from '../terrain.js';
+
+const CULL = typeof location === 'undefined' || new URLSearchParams(location.search).get('markorgallring') !== '0';
+// the scene's pass of one frame: the markers' draw calls made in it, of 4 per marker shown
+const FRAME = { drawn: 0, camera: null };
+const LIVE = new Set();
+function counted(renderer, scene, camera) { if (camera === FRAME.camera) FRAME.drawn++; }
+// After the scene's draw (game/render.js): how many of the markers' draw calls the frustum test left
+// out of it, and the count started again for the next frame.
+export function markerFrame(camera) {
+  let want = 0;
+  if (CULL) for (const m of LIVE) {
+    // (it would be drawn at all: itself and what it hangs in shown)
+    let p = m.root;
+    while (p && p.visible) p = p.parent;
+    if (!p) want += 4;
+  }
+  const left = Math.max(0, want - FRAME.drawn);
+  FRAME.drawn = 0; FRAME.camera = camera;
+  return left;
+}
 
 export const MARK = {
   W: 0.4, H: 0.36, D: 0.08,      // m: the triangle's width, height and thickness
@@ -27,6 +57,7 @@ export const MARK = {
   GHOST: 0.33,                   // its strength through walls
   FADE: 4,                       // 1/s in and out
   NEAR_PULSE: 2.2,               // Hz of the glow when she can talk
+  BOUND_K: 1.3, BOUND_M: 0.5,    // its bounds: the geometry's sphere times this, and metres of room below and above (the kerb, the slope across it)
 };
 
 // the key to press, small beside the triangle when she is near (the triangle
@@ -80,6 +111,10 @@ function parts() {
     ghostRim: mk({ color: 0x3a2410, transparent: true, opacity: MARK.GHOST * 0.8, depthTest: false, depthWrite: false }),
   };
   for (const n of ['faceMat', 'rimMat', 'ghostFace', 'ghostRim']) shared[n].name = 'quest_marker_' + n;
+  // the sphere round both geometries (unscaled), for the markers' own bounds
+  face.computeBoundingSphere(); rim.computeBoundingSphere();
+  shared.cy = rim.boundingSphere.center.y;
+  shared.r = Math.max(rim.boundingSphere.radius, face.boundingSphere.radius + face.boundingSphere.center.distanceTo(rim.boundingSphere.center));
   return shared;
 }
 
@@ -94,13 +129,17 @@ export class QuestMarker {
     // the ghost through the houses, drawn after everything
     const gf = new THREE.Mesh(S.face, S.ghostFace), gr = new THREE.Mesh(S.rim, S.ghostRim);
     gf.renderOrder = 1001; gr.renderOrder = 1000;
-    for (const m of [f, r, gf, gr]) { m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; this.glow.add(m); }
+    // one sphere for the four, set every frame (update): three's test and terrain.js cullLifted read it
+    this.bound = new THREE.Sphere(new THREE.Vector3(0, S.cy, 0), S.r);
+    this._cy = S.cy; this._r = S.r;
+    for (const m of [f, r, gf, gr]) { m.castShadow = false; m.receiveShadow = false; m.frustumCulled = CULL; if (CULL) { m.boundingSphere = this.bound; m.onBeforeRender = counted; } this.glow.add(m); }
     this.root.add(this.glow);
     this.root.visible = false;
     this.k = 0; this.ph = Math.random() * 6.28;
     this.pos = new THREE.Vector3();
     this.size = 1;
     group.add(this.root);
+    LIVE.add(this);
   }
 
   update(dt, { t = 0, camera, on, near = false, x, y, z }) {
@@ -120,6 +159,12 @@ export class QuestMarker {
     this.root.scale.setScalar(this.size);
     // facing the camera about the up axis, a slow sway on top
     this.root.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z) + Math.sin(this.ph * 0.5) * 0.25, 0);
+    if (!CULL) return;
+    // its bounds in its own (scaled) frame: from where it stands on the flat island up to where the
+    // ground under it lifts it in the picture, with room for the kerb and the slope across it
+    const L = groundAt(x, z), s = this.size || 1;
+    this.bound.center.y = this._cy + 0.5 * L / s;
+    this.bound.radius = this._r * MARK.BOUND_K + (0.5 * Math.abs(L) + MARK.BOUND_M) / s;
   }
 
   // its centre and radius on the screen (px), or null when off or behind the camera
@@ -134,6 +179,6 @@ export class QuestMarker {
     return { x, y, r };
   }
 
-  dispose() { if (this.root.parent) this.root.parent.remove(this.root); }
+  dispose() { LIVE.delete(this); if (this.root.parent) this.root.parent.remove(this.root); }
 }
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();

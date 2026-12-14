@@ -32,7 +32,7 @@ ASSETS = os.path.join(ROOT, 'web', 'public', 'assets')
 RAW = os.environ.get('DINO_FIGURES_RAW') or os.path.join(ROOT, 'src_assets', 'figures_raw')   # a worktree's own copy
 MAX_PX = 1024
 FILES = ['hero_girl15.glb', 'hero_boy15.glb', 'anims/hero_girl15_clips.glb', 'anims/hero_boy15_clips.glb',
-         'hero_girl.glb', 'hero_boy.glb', 'raptor.glb', 'trex.glb', 'trike.glb', 'star.glb',
+         'hero_girl.glb', 'hero_boy.glb', 'raptor.glb', 'trex.glb', 'trike.glb', 'star.glb', 'vaktare.glb',
          'anims/hero_girl_clips.glb', 'anims/hero_boy_clips.glb', 'anims/people_female_clips.glb',
          'anims/people_male_clips.glb'] + [f'people/p{i:02d}.glb' for i in range(1, 13)]
 GLTFPACK = ['npx', '-y', 'gltfpack@1.3.0']

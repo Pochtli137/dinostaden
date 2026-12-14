@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { lift, sweep, sweepShown, unlift } from '../terrain.js';
+import { markerFrame } from '../sido/marker.js';
 import { Post, skyEnv } from '../look.js';
 import { getWater } from '../water.js';
 import { TileOcclusion } from '../occlusion.js';
@@ -106,10 +107,13 @@ export const pvs = new PVS({ on: params.get('pvs') !== '0' && params.get('ocklud
 const drawScene = () => {
   renderer.render(scene, camera);
   G.sceneDrawn = renderer.info.render.calls;
+  G.markersLeft = markerFrame(camera);
   occlusion.test(camera);
 };
-// (asked for by the water where it may draw its mirror image, and by the tests: pvs.js skipped() counts then)
-Object.defineProperty(G, 'sceneCalls', { enumerable: true, configurable: true, get: () => (G.sceneDrawn || 0) + occlusion.stats.skipped + pvs.stats.skipped });
+// (asked for by the water where it may draw its mirror image, and by the tests: pvs.js skipped() counts then;
+// the quest markers the frustum test left out are counted in too, sido/marker.js markerFrame(), so the
+// weight is what it was when they were drawn wherever she looked)
+Object.defineProperty(G, 'sceneCalls', { enumerable: true, configurable: true, get: () => (G.sceneDrawn || 0) + occlusion.stats.skipped + pvs.stats.skipped + (G.markersLeft || 0) });
 // The GPU time of a whole frame for the measurements (__game.gpu, scripts/fart.mjs):
 // one timer query round render() (EXT_disjoint_timer_query_webgl2), read back
 // when the GPU has answered, a few frames later. Off in play.

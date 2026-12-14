@@ -124,6 +124,12 @@ får egna kopior av sina material i dykets scen, så ingenting av det kan synas 
 (20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten; säger Kim nej går `MURK` i
 `DYK` att sätta till 0, och då syns botten och djuren på hela avståndet.
 
+**Ner och upp.** Hon syns inte kliva i (figuren är dold medan ett minispel pågår): spelets kamera flyger från där
+den stod ut över vattnet strax utanför vrakets för och ner genom ytan på en sekund, med plums och bubblor, och sedan
+är dykets scen bilden. Upp: vid stegen stiger hon mot ytan i 1,5 s medan bilden går mot ljus; sedan står spelets
+kamera strax över vattnet vid fören, vänd mot kajen, medan stjärnorna visas, och efteråt står hon hos Maja. Punkten
+över vattnet är platsens `water` i `vraket.js`.
+
 **Simtagen.** Hjältarna har inget simklipp. `Swimmer` i `figurer.js` ställer benen och den fria armen i kod på
 figurens ben, för både tjejen och killen: bröstsim med en arm (den andra håller lampan mot blicken), grodspark
 (1,45 s per tag), en liten fladder med benen i glidet, och vila med långsamma tag när hon står still.

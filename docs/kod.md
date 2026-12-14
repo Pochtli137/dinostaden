@@ -234,10 +234,49 @@ Målet var under 24 ms p50 på de tre första platserna. De tre sista åtgärder
 **Det som ändrar beteende.** En person som väntar på ett fält försöker med samma mål i upp till 30 försök i stället för att dra ett nytt varje gång; folket går alltså oftare dit det först tänkte. `worldMatrices` gör inte om matriserna i en stadsdel efter att den visats: det som läggs under en dels rot senare måste göra sina egna (som taken gör i `_loadTile`). Ett dolt objekt med `userData.restHidden` har gamla matriser tills det visas.
 
 **Inte gjort.**
-- Uppdragsmarkörerna ritas var hon än tittar (`frustumCulled = false`, 48 anrop per bildruta på alla fyra platserna). Provat: 32 till 48 färre anrop, men talet som väger vattnets spegelbild sjönk under gränsen vid Skeppsbron och spegelbilden tändes där den förut var släckt. Utseendet ändras, så det är lämnat; görs det ska `PLAN_CALLS` vägas om.
+- Uppdragsmarkörerna ritas var hon än tittar (`frustumCulled = false`, 48 anrop per bildruta på alla fyra platserna). Provat: 32 till 48 färre anrop, men talet som väger vattnets spegelbild sjönk under gränsen vid Skeppsbron och spegelbilden tändes där den förut var släckt. Utseendet ändras, så det är lämnat; görs det ska `PLAN_CALLS` vägas om. **Gjort 2026-12-14**, nästa avsnitt: det var sidouppdragens trianglar, inte uppdragens fyrar.
 - Skuggans genomgång ritar det som backarnas lyft släppt igenom kamerans prov, också långt utanför skuggans låda (motorcykeln på Mynttorget från Stortorget, 8 till 11 anrop), och 14 anrop från en namnlös mesh som inte är utredd.
 - Avspärrningarna i kulissen: 33 till 42 anrop inne i gränderna.
 - Det som är kvar i profilen vid Stortorget är threes egen ritning (`renderObjects` 26 %, `projectObject` 12 %): färre objekt i scenen (sammanslagna meshar per del) är nästa steg, en ombyggnad av delarna.
+
+### Sidouppdragens trianglar utanför bild (2026-12-14, gren `markor`)
+
+De 48 ritanropen per bildruta som förra avsnittet kallar uppdragsmarkörerna var inte uppdragens fyrar (`beacons.js`: 3 anrop med uppdragen på, 0 med `?uppdrag=0`, mätt med `web/scripts/markor_prov.mjs`). De var guldtrianglarna över folk med ett sidouppdrag (`web/src/sido/marker.js`, redan noterade som "tio givare med fyra meshar var" i avsnittet Laddningen): tolv markerade personer över hela ön, fyra nät var (triangeln, dess kant och de två som syns svagt genom husen), alla med `frustumCulled = false`. De ritades alltså var hon än tittade, också i vattnets spegelbild (24 anrop till varannan bildruta vid Skeppsbron), och också med uppdragen av.
+
+**Vilka som syns.** Över ett varv på varje plats (24 riktningar) är i medel 3 av de 12 i bild: 12,7 av 48 anrop vid Stortorget, 12,2 vid Västerlånggatan, 12,3 vid Järntorget, 11,8 vid Skeppsbron. I den riktning `fart.mjs` mäter (kameran sveper 15 grader i sekunden från platsens riktning, högst 60 grader) är det 1 vid Stortorget, 2 vid Västerlånggatan, 9 vid Järntorget (hela ön ligger åt det hållet) och ingen vid Skeppsbron. En triangel växer med avståndet till 3,4 gånger och syns genom husen, så den är en prick på några bildpunkter också på 600 m; ingen avståndsgräns är därför satt.
+
+**Åtgärden.** Threes eget prov mot kamerans vy är påslaget för trianglarnas nät. Backarna lyfter dem i vertexshadern (`terrain.js`), så det platta gränsklotet duger inte: varje triangel har ett eget klot (`QuestMarker.bound`, satt på näten som `boundingSphere`, som threes prov och `cullLifted` läser) som varje bildruta ställs så att det rymmer triangeln både där den står på den platta ön och där marken under den lyfter den, med 30 % och 0,5 m till för trottoarkanten och lutningen tvärs över den (`MARK.BOUND_K`, `MARK.BOUND_M`). Klotet är alltid för stort, aldrig för litet, och gäller för varje kamera: scenens, spegelbildens. Delarna är inte ihopslagna per triangel: de två genomskinliga ritas i en ordning över alla trianglar (alla kanter, sedan alla ytor), och ett nät per triangel hade ändrat bilden där två trianglar överlappar. `?markorgallring=0` ritar dem överallt som förut.
+
+**Vattnets vägning.** Talet som avgör om spegelbilden ritas (`G.sceneCalls` mot `WATER.PLAN_CALLS` 250) är scenens ritade anrop plus de som den förberäknade synligheten och ocklusionen lämnat ute. Nu räknas också de anrop provet lämnat ute för trianglarna (`markerFrame()` i `sido/marker.js`, anropad efter scenens ritning i `game/render.js`: fyra per visad triangel minus dem som ritades i scenens pass, räknade i `onBeforeRender`). Talet är alltså samma heltal som när de ritades överallt, och `PLAN_CALLS` är orörd. Kontrollerat per bildruta: ritade plus utelämnade är 4 per visad triangel i 24 av 24 bildrutor på alla fyra platserna (`markor_prov.mjs`, `GRUPP=sidequests`).
+
+**Bildtiden.** `GPUTID=0 THROTTLE=4 VY=stortorget,vasterlanggatan,jarntorget,skeppsbron fart.mjs`, ensam i maskinen, före (`EXTRA='&markorgallring=0'`, samma kod) och efter omväxlande. CPU p50 / p95 i ms och ritade anrop i medel; kolumnerna är Stortorget, Västerlånggatan, Järntorget, Skeppsbron:
+
+| Körning | | Stortorget | Västerlånggatan | Järntorget | Skeppsbron |
+|---|---|---|---|---|---|
+| 1 (10:45, direkt) | före | 22,6 / 26,9, 401 | 27,9 / 33,1, 476 | 18,1 / 25,2, 404 | 19,6 / 29,8, 253 |
+| | efter | 19,9 / 26,3, 357 | 23,2 / 31,1, 430 | 15,9 / 20,5, 389 | 17,0 / 25,2, 216 |
+| 2 (direkt) | före | 19,8 / 25,8, 401 | 22,7 / 28,6, 469 | 17,5 / 24,3, 405 | 17,1 / 26,9, 263 |
+| | efter | 19,2 / 25,1, 354 | 21,2 / 27,2, 427 | 16,8 / 23,8, 392 | 17,1 / 26,3, 216 |
+| 3 (12:10, domaren, sänkt prioritet) | före | 23,2 / 28,4, 405 | 27,4 / 44,1, 499 | 21,3 / 38,9, 431 | 20,5 / 37,9, 157 |
+| | efter | 22,8 / 28,1, 361 | 26,6 / 41,4, 459 | 20,7 / 38,7, 419 | 19,8 / 36,3, 110 |
+| 4 (12:14, domaren) | före | 22,7 / 27,8, 400 | 27,3 / 41,8, 503 | 21,0 / 33,6, 431 | 20,9 / 36,2, 158 |
+| | efter | 22,7 / 26,6, 360 | 26,8 / 40,5, 469 | 21,4 / 40,3, 419 | 19,9 / 36,7, 109 |
+| 5 (12:19, domaren) | före | 23,1 / 28,3, 399 | 28,8 / 43,0, 502 | 22,5 / 40,1, 432 | 20,9 / 37,5, 157 |
+| | efter | 22,7 / 26,9, 361 | 27,6 / 43,8, 470 | 20,9 / 38,0, 418 | 19,2 / 37,4, 110 |
+
+Anropen: 32 till 49 färre vid Stortorget, Västerlånggatan och Skeppsbron, 12 till 15 färre vid Järntorget. Bildtiden: skillnaden i p50 (före minus efter) är i de fem paren 2,7, 0,6, 0,4, 0,0 och 0,4 ms vid Stortorget, 4,7, 1,5, 0,8, 0,5 och 1,2 vid Västerlånggatan, 2,2, 0,7, 0,6, -0,4 och 1,6 vid Järntorget och 2,6, 0,0, 0,7, 1,0 och 1,7 vid Skeppsbron: i median 0,4, 1,2, 0,7 och 1,0 ms. Bruset mellan körningar är omkring 1 ms, så vinsten är av brusets storlek på varje enskild plats, men den pekar åt samma håll i 17 av 20 jämförelser (två är 0,0, en är -0,4). Det första paret ger störst skillnad; varför är inte utrett. Körningarna 3 till 5 gick med datorn på batteri i lågenergiläge (13 till 16 % kvar) (cirka 230 bildrutor på 8 s mot 300 till 460 i körning 1 och 2), så talen går inte att jämföra med tabellen i förra avsnittet; körning 3 gick dessutom med sänkt prioritet (zsh sänker bakgrundsjobb). Körning 1 och 2 gick mot samma källkod innan den var committad. Ingen iPad är mätt.
+
+**Utseendet.** Tre prov, alla i `web/scripts/markor_bilder.mjs`:
+
+- Samma bildruta ritad två gånger med tiden stilla, först med trianglarna aldrig gallrade (som förut) och sedan gallrade, och bilden läst ur spelets canvas (`KANT=1`): på sex platser (Stortorget, Järntorget, Skeppsbron, färjans brygga, Slottskajen och 7 m från en markerad person) i 72 riktningar rakt fram och 25 grader uppåt, och med varje markerad person inom 160 m lagd strax innanför och strax utanför bildens fyra kanter i steg om 0,25 grader. Dag: 1 612 bildpar, 0 skiljer, i 861 av paren var minst en triangel utelämnad, vattnets spegelbild tänd i 293. Kväll (skymning 0,75): 1 612 bildpar, 0 skiljer, spegelbilden tänd i 292. 26 par per körning räknas inte (bilden stod inte still av sig själv). Samma prov med gränskloten krympta till 2 cm (`SABOT=1`) slår till: 77 av 340 par skiljer.
+- Före (main `3044d6c`) och efter i var sin sidladdning, dag och kväll, på elva platser (`markor_jamfor.py`, bladen `blender/cache/markor/jamfor_<plats>.png`): Skeppsbron från `fart.mjs`:s plats och från kajkanten, bryggan, Slussen, Slottskajen, fyra riktningar där vägningen ligger nära 250, Järntorget och Västerlånggatan. Spegelbilden är tänd respektive släckt i samma 22 av 22 bilder. Vägningen är samma tal i 16 av 22; i de sex andra skiljer den 1 till 43, på platser där den också skiljer mellan körningar av samma kod (färjan vid bryggan går efter klockan; Järntorget om dagen gav 704, 950 och 1 046 i tre körningar av main). Bildpunkter som skiljer mer än 8 steg av 255: 0,06 till 0,93 % före mot efter, 0,00 till 0,26 % mellan två körningar av samma kod tagna direkt efter varandra. Tittat på bladen: skillnaden är hennes kontur (animationens fas), vattnets krusning, färjan vid bryggan, pappersspårets lappar och hur högt en triangel gungar just då (fasen slumpas vid start; triangeln genom huset vid Järntorgets högra bildkant finns i alla körningar, `utsnitt_jarntorget_triangel.png`); husen, kajen, spegelbilden och lyktorna är lika. Bildens korn skiljer ett eller två steg i 83 till 89 % av bildpunkterna mellan vilka två sidladdningar som helst, också av samma kod, så ett tal utan tröskel säger ingenting här.
+- Där vägningen avgör: från Slottskajen i riktning 255 är vägningen 316 med 226 ritade anrop efter (270 före); utan de räknade anropen hade talet legat under 250 och spegelbilden tänts, som i det tidigare försöket. Den är släckt före och efter.
+
+**Domare mot fryst kod (träd `f6351a151931`).** Skyddsnätet 5 av 6, 5 av 6 och 6 av 6: de två fallen är `profil` (sidan laddades inte om på 30 s), som ensam går 26 av 26 och som samma dag föll en gång av två på main. `sido_bilder.mjs` 115 av 115 med tangenter och 116 av 116 med fingrar, `farja_dack.mjs` 17 av 17, inga sidfel.
+
+**Det som ändrar beteende.** Inget i spelet. `G.sceneDrawn` (det `fart.mjs` skriver som ritade anrop) är lägre; `G.sceneCalls` är oförändrat. `QuestMarker` används också av gårdens samtal (`farm_talk.js`) och svanödlan (`svanodla.js`), som får samma prov och samma räkning.
+
+**Inte gjort.** Ytan och kanten i ett nät per triangel (ett anrop mindre per triangel i bild för det ogenomskinliga paret, utan synlig skillnad; det genomskinliga paret går inte utan att bilden ändras där två trianglar överlappar). Uppdragens fyrar (`beacons.js`) har kvar `frustumCulled = false` på partiklar, ljuskäglor och pappersspåret: 3 anrop per bildruta med ett uppdrag igång.
 
 ## Förberäknad synlighet (2026-11-22, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30)
 
@@ -464,7 +503,7 @@ Bildtiden (`fart.mjs`, `GPUTID=0`, två varv; CPU p50 / p95 i ms, bildrutor öve
 | Samtalet med Bashqim | 5,4 till 5,9 / 6,6 till 6,7; 7,1 till 7,6 | 5,0 till 5,2 / 6,4 till 6,5; 6,5 till 6,7 | 20,6 till 21,7 / 26,8 till 27,2; 28 | 17,0 till 17,7 / 19,9 till 22,5; 6 till 12 |
 | Kajscenen | 5,5 till 5,7 / 7,2 till 7,6; 5,8 till 6,3 | 4,9 till 5,0 / 6,9 till 7,2; 5,0 till 5,2 | 19,5 till 20,2 / 26,6 till 28,0; 28 till 30 | 15,3 till 16,6 / 21,6 till 25,3; 19 till 21 |
 
-Geometrierna efter promenaden i Gamla stan 1 013 till 826, GPU-minnet före titeln 428 till 395 MB. Kvar: kajscenens längsta bildruta (p99 strypt 44 till 47 ms, telefonen, åtgärd 3) och guldtrianglarna, tio givare med fyra meshar var som ritas utan frustumtest var hon än är (40 anrop, `sido/marker.js`); ingen av dem rör personerna eller ståndet.
+Geometrierna efter promenaden i Gamla stan 1 013 till 826, GPU-minnet före titeln 428 till 395 MB. Kvar: kajscenens längsta bildruta (p99 strypt 44 till 47 ms, telefonen, åtgärd 3) och guldtrianglarna, tio givare med fyra meshar var som ritas utan frustumtest var hon än är (40 anrop, `sido/marker.js`; gjort 2026-12-14, "Sidouppdragens trianglar utanför bild"); ingen av dem rör personerna eller ståndet.
 
 ## Borttaget 2026-11-22
 

@@ -34,7 +34,8 @@ också på Skeppsholmen. Ett sidouppdrag kan tas när gårdens dag står i sitt 
 
 ### A. Vraket utan namn (steg 2)
 
-`web/src/sido/quests/vraket.js`, ett sidouppdrag med `region: 'skeppsholmen'` och `order: 11`. Inga dinosaurier.
+`web/src/sido/quests/vraket.js`, ett sidouppdrag med `region: 'skeppsholmen'` och `order: 11`. Inga dinosaurier på land;
+i vattnet vid vraket finns de medan dyket pågår (Kim 2026-12-14, se Dyket nedan).
 Finns när gårdens dag är spelad en gång (profilens `regions.skeppsholmen.done`), eller när området saknar uppdrag
 (`?uppdrag=0`); `?kastell=alla` öppnar alla tre äventyren på en gång för att prova. Efter gårdens gryning står
 Mormors tips på slutskärmen ("Det ligger ett gammalt skepp under vattnet vid Kastellholmen. Gå över bron och fråga
@@ -43,7 +44,7 @@ Sixten!") tills äventyret är klart, och guldtriangeln står över Sixten vid b
 | Vem | Var | Vad |
 |---|---|---|
 | Sixten (äldre man, keps) | brons södra ände (969,5, 164,0) | ger gåtan: ett skepp under vattnet som ingen vet namnet på; tar emot svaret |
-| Maja, marinarkeolog | västra kajen vid vraket (966,4, 229,0) | minispelet `lykta` (vrak): lys med lampan över vraket sett uppifrån genom grumligt vatten, hitta alla 14 par spant, måttbandet rullas ut längs kölen. Hon säger måtten: 32 m och 6,5 m, full av sten, kanonkulor |
+| Maja, marinarkeolog | västra kajen vid vraket (966,4, 229,0) | minispelet `dyk`: hon går i vattnet vid kajen och simmar själv ner till vraket med en lampa, lyser på Majas fem gula flaggor och simmar upp igen (Dyket nedan). Maja säger måtten: 32 m och 6,5 m, full av sten, kanonkulor |
 | Elsa, guide | historietavlan (1059,4, 280,6) | minispelet `ordna` (årtal): 1640, 1670, 1818, 1880 i ordning på en tidslinje. Bron byggdes 1640 på femton sänkta skepp; Grå Ulv sänktes 1670, så det är inte hon |
 | Viggo, seglare på Tre Kronor | kajen vid Kolskjulet (1139,0, 344,0) | minispelet `ordna` (segel): focken, märsseglet och bramseglet på en övningsmast, det största längst ner. Femton skepp, femton namn; forskarna vet inte än |
 | Sixten igen | bron | hon svarar själv: Grå Ulv, Vasa eller Ingen vet än. Ett fel svar förklaras och tas bort; rätt är "Ingen vet än" |
@@ -54,8 +55,9 @@ den primära). Det spelet säger som inte står där: att Vasa sjönk 1628 och s
 kunskap, inte kollat mot källa i dag), och att masten vid Kolskjulet är en övningsmast (påhittad, finns bara medan
 minispelet spelas). Antalet spant (14 par) är modellens, inte vrakets, och sägs därför inte som fakta.
 
-**Det som går att ändra** står överst i `vraket.js` i `VRAKET`: var var och en står, lampans tid och bredd, årtalen och
-seglen i rätt ordning, svaren på sista frågan. Replikerna är `T.say` och `T.ask` längre ner i samma fil, stegen är
+**Det som går att ändra** står överst i `vraket.js` i `VRAKET`: var var och en står, årtalen och
+seglen i rätt ordning, svaren på sista frågan; Majas repliker kring dyket i `MAJA` strax under. Dykets rattar står i
+Dyket nedan. Replikerna är `T.say` och `T.ask` längre ner i samma fil, stegen är
 listan `steps`. Efter en ändrad replik: röstskriptet (`docs/sidouppdrag.md`, Rösterna).
 
 **Spelas:** prata med Sixten vid bron (E eller ett tryck på triangeln), följ målraden och lapparna till Maja, Elsa

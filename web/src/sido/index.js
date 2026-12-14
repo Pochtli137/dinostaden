@@ -288,9 +288,11 @@ export class SideQuests {
   // a talk or a side minigame has the frame (game/update.js)
   frame(dt, ctx) {
     this.t = ctx.t;
-    if (this.run) {
-      this.run.update(dt);
-      if (this.run.finished && this.run._sideDone) this.run._sideDone();
+    const run = this.run;
+    if (run) {
+      run.update(dt);
+      // (a game may put her out itself in its update, dyk.js: then the run is already taken away)
+      if (this.run === run && run.finished && run._sideDone) run._sideDone();
     }
     if (this.talk.on) this.talk.frame(dt);
     for (const n of this.npcs.values()) { n.update(dt, { t: ctx.t, hero: ctx.hero, always: true }); n.cull(null); }

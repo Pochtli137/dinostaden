@@ -11,6 +11,8 @@
 **Overifierat:** varför de två fallen kom i `tvars` två första körningar (2 av 18 mot 3 av 200 kan vara slump, talen avgör inte); profilens omladdning utan nät föll en gång av två; nos mot nos står motorcykeln fortfarande nästan stilla 1,6 s i median (värst 2,8 s) och blir biten i 26 av 40; ett djur som står stilla tvärs över gatan håller motorcykeln för gott om hon inte styr (provets låsning, inte sett i spelet); cykeln har samma fel som motorcykeln hade (inte mätt, inte ändrat); triceratops, T. rex, två djur, ett djur mot en vägg, fingrar, spelets kamera, iPad: inte körda.
 **Nästa steg:** Kim avgör om motorcykeln ska glida i sidled förbi ett djur som bilen gör (`SIDESTEP`), och om cykeln ska få samma cirklar; sedan ihopslagning med hela kedjan.
 
+**På det ihopslagna i main (`3ddb935`, samma kodträd som grenens):** motorcykeln 35 av 35 tre gånger med tangenter och en gång med fingrar (närmast 0,11 till 0,12 m mellan hjulens linje och djurets kropp), bilen 39 av 39, cykeln 31 av 31, skyddsnätet 6 av 6 (första körningen 5 av 6, profilens omladdning utan nät föll en gång medan en annan domare gick), kollisionsdomaren på Västerlånggatan, Slussplan och Trotzig utan fel. Inte deployat.
+
 ## Läge 2026-12-13 (deploy 10)
 
 **Deploy 10** (`4fefbf4`) på https://dinostaden.vercel.app på Kims "commita pusha och deplohya": väktaren vid Kastellholmen, nattens rättningar (gården, staden, fordonen, minispel som lämnas), bilen och raptorn, bildtiden i Gamla stan. Mot produktionen: smoke 16 av 16, `vaktare_spel.mjs` 25 av 25, bilen med tangenter 39 av 39, inga sidfel.

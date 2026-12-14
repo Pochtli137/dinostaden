@@ -197,13 +197,29 @@ async function runSpot(s, idx) {
       await take(`vriden ${k * 30}, siktar`, 16);
       await g(() => { window.__game.setInput(null); });
       await take(`vriden ${k * 30}, efter siktet`, 20);
+      // the quick turn (Q) there and back: the camera sweeps half a turn in 0.3 s
+      for (const way of ['vänder', 'vänder åter']) {
+        await g(() => { window.__game.quickTurn(); });
+        for (const f of [5, 10, 15, 20]) await take(`vriden ${k * 30}, ${way} (Q) ${f} rutor`, 5);
+        await take(`vriden ${k * 30}, ${way} (Q) efteråt`, 25);
+      }
     }
   }
-  // out of the corner backwards and in again (the camera goes first into the wall)
+  // out of the corner backwards (the camera goes first into what is behind her)
   await g(() => { window.__game.setInput({ back: true }); });
   await take('backar', 12);
   await take('backar mer', 24);
   await g(() => { window.__game.setInput(null); });
+  // and at a sprint into it from 2.5 m out, where there is a free line to run
+  const from = await g((s) => {
+    const nav = window.__dbg.level.nav, a = s.into * Math.PI / 180, x = s.x - Math.sin(a) * 2.5, z = s.z + Math.cos(a) * 2.5, k = nav.index(x, z);
+    return k >= 0 && (nav.mask[k] & 1) && nav.los(x, z, s.x, s.z) ? [x, z] : null;
+  }, s);
+  if (from) {
+    await g(({ from, s }) => { window.__game.teleport(from[0], from[1], s.into); window.__game.step(20, 1 / 60, false); window.__game.setInput({ forward: true, sprint: true }); }, { from, s });
+    for (const f of [8, 16, 24, 32, 48]) await take(`springer in, ${f} rutor`, f === 48 ? 16 : 8);
+    await g(() => { window.__game.setInput(null); });
+  }
   return { ...s, bak: worst.bak, varst: worst, bild: pic, n: samples.length, hus: samples.filter((r) => r.hus).length, vagg: samples.filter((r) => r.vagg).length,  djup: Math.max(...samples.map((r) => r.djup)), over: samples.filter((r) => r.bak >= LIMIT).map((r) => [r.vad, r.bak, r.djup, r.yaw, r.look[1]]) };
 }
 

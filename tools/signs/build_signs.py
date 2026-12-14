@@ -694,13 +694,36 @@ def main():
     # offset from the world's origin, so two walls of one facade that meet at a shallow corner get offsets
     # metres apart 200 m out and were not seen as one plane: two plates were laid into each other there
     # (Mynttorget | Högvaktstrappan, Jordnära | Nail Houze; web/scripts/skyltar_sok.mjs `skylt`). `at` is the
-    # asked plate's (x, z, normal): it is also tested against every plate that faces within 26 degrees of it
-    # and lies within 0.35 m of its plane.
+    # asked plate's (x, z, normal): it is also tested against every plate on another wall that faces within 26
+    # degrees of it and lies within 0.35 m of its plane. Heights are compared as the game draws them: it lifts
+    # each plate as one piece by the ground and the house level at its own middle (web/src/signs.js), which at
+    # Högvaktstrappan differ by 0.34 m between two walls half a metre apart, so a plate stacked 0.6 m under
+    # another still went into it.
     geo = []
+    tpath = os.path.join(ROOT, 'web', 'public', 'assets', 'city', 'terrain.json')
+    TERR = None
+    if os.path.exists(tpath):
+        tm = json.load(open(tpath))
+        raw = np.frombuffer(open(os.path.join(os.path.dirname(tpath), tm['bin']), 'rb').read(), dtype='<u2').reshape(tm['h'], tm['w'], 2)
+        TERR = (tm, raw.astype(np.float64) * tm['scale'] + tm.get('offset', 0.0))
+
+    def hills(x, z, y):
+        # what the game adds to a plate's height: the ground under its middle towards the house level by height
+        if TERR is None:
+            return 0.0
+        tm, g = TERR
+        fx, fz = (x - tm['x0']) / tm['cell'] - 0.5, (z - tm['z0']) / tm['cell'] - 0.5
+        i0, j0 = int(min(max(math.floor(fx), 0), tm['w'] - 2)), int(min(max(math.floor(fz), 0), tm['h'] - 2))
+        tx, tz = min(max(fx - i0, 0.0), 1.0), min(max(fz - j0, 0.0), 1.0)
+        v = (g[j0, i0] * (1 - tx) + g[j0, i0 + 1] * tx) * (1 - tz) + (g[j0 + 1, i0] * (1 - tx) + g[j0 + 1, i0 + 1] * tx) * tz
+        k = min(max((y - 0.15) / 3.35, 0.0), 1.0)
+        k = k * k * (3 - 2 * k)
+        return float(v[0] + (v[1] - v[0]) * k)
 
     def put(key, a0, a1, y0, y1, tag, x, z, n):
         placed[key].append((a0, a1, y0, y1, tag))
-        geo.append((x, z, n[0], n[1], (a1 - a0) / 2, y0, y1))
+        up = hills(x, z, (y0 + y1) / 2)
+        geo.append((x, z, n[0], n[1], (a1 - a0) / 2, y0 + up, y1 + up, key))
 
     def free(key, a0, a1, y0, y1, gap=0.08, at=None):
         if any(a0 < b1 + gap and b0 < a1 + gap and y0 < c1 + gap and c0 < y1 + gap
@@ -709,8 +732,9 @@ def main():
         if at is not None:
             x, z, n = at
             hw = (a1 - a0) / 2
-            for bx, bz, bnx, bnz, bhw, c0, c1 in geo:
-                if n[0] * bnx + n[1] * bnz < 0.9 or not (y0 < c1 + gap and c0 < y1 + gap):
+            up = hills(x, z, (y0 + y1) / 2)
+            for bx, bz, bnx, bnz, bhw, c0, c1, bkey in geo:
+                if n[0] * bnx + n[1] * bnz < 0.9 or same_plane(bkey, key) or not (y0 + up < c1 + gap and c0 < y1 + up + gap):
                     continue
                 dx, dz = bx - x, bz - z
                 if abs(dx * n[0] + dz * n[1]) < 0.35 and abs(-dx * n[1] + dz * n[0]) < hw + bhw + gap:

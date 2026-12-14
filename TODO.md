@@ -1,5 +1,18 @@
 # TODO
 
+## Läge 2026-12-14 (grenen `hornkamera`: kameran genom väggar i hörn, och ett helt varv runt henne; inte ihopslagen, inte deployad)
+
+**Kim 2026-12-14:** "man clippar genom väggar om man står i ett hörn", och sedan "jag vill att man ska kunna göra en 360 kring karaktären, just nu är det bara 180".
+**Gjort på `hornkamera` (från main `3050d82`):**
+- Sökningen `web/scripts/hornkamera.mjs` (`15e322a`, `5618ab4`, `c6b6ee5`): platser ur navets mask (inåtgående hörn, mot en vägg, gränder, rum, dörrar), hon ställs där, vrids i steg, tittar upp och ner och åt sidorna, siktar, snabbvänder, backar och springer in. Måttet (`hornkamera_sond.mjs`): strålar från hennes huvud till närplanets nio punkter mot nivåns trianglar; andelen av bilden som ligger bakom en yta. Bildrutor var 0,1 s in i och ut ur ett hörn: `hornkamera_rutor.mjs`.
+- Före (kameran som den var, `?lins=0`): 130 fynd av 2 316 platser (110 med minst 20 % av bilden). Per slag (prövade, fynd): mot vägg 419, 12; hörn 243, 43; gränd 207, 9; rum 1 144, 65; dörr 303, 1. Listor och bilder i `blender/cache/artefakter/hornkamera/fore_1/` och `fore_2/`.
+- Rättat i `c6b6ee5` (`web/src/game/camera/re4.js`, `common.js`, `proxy.js`): linsen står bara där hon själv kunde stå (ingen vägglinje inom 0,33 m, en ruta hon kunde stå på inom 0,3 m, ingen sak ur `obstacles.js` inom 0,27 m), annars går den in mot henne; närplanet 0,04 m nära väggar; snabbvändningens lyft stannar under det som hänger över; proxyn väljer delar efter vad geometrin täcker (stationen på Munkbroleden saknades i proxyn vid sin bortre ände). `?lins=0` ger kameran som den var. Allt i `docs/re4-kamera.md` "Linsen i väggen".
+- De 68 fyndplatserna i sökningens första halva: 63 fynd före, 3 efter (`detalj_fore`, `detalj_efter3`).
+**Kvar som ingen kameraregel löser (plats och bild):** två pilastrar vid stationens vägg på Munkbroleden (-256,4, 166,6 och -251,9, 181,4): hennes mitt står 0,10 m från pilasterns yta, för pilasterns bakade låda i `things.json` är 0,3 m för kort; och trädet som lutar över gången i Junotäppan (59,4, 144,1). Bilder i `blender/cache/artefakter/hornkamera/detalj_efter3/`.
+**Inte gjort än när detta skrevs (datorn gick på batteri):** hela sökningen efter rättningen (`DEL=1/2 TAG=efter_1`, `DEL=2/2 TAG=efter_2`); bildrutorna före och efter på fem platser (`rutor_fore_*`, `rutor_efter_*`); domarna mot fryst kod (skyddsnätet, `src/tests/kamera.mjs`, `FORDON=bil fordon_spel.mjs`); närplanet 0,04 m mot flimmer på långt håll; fingrar (`PEK=1`); Skeppsholmen (`O=skepps`).
+**Varvet runt henne (inte börjat i koden):** `web/scripts/kamera_varv.mjs` (`13c5b3f`) mäter hur långt kameran går åt varje håll, skrivet men inte kört. I dag stannar blicken vid 75 grader åt varje håll (`RE.lookYaw` i `re4.js`), och med finger vrids hon själv förbi gränsen. Planen: blicken går hela varvet när hon står, W och spaken vrider henne mot kamerans håll, blicken fjädrar tillbaka bakom henne när hon rör sig som i dag, siktet viker in blicken i hennes kropp som i dag.
+**Nästa steg:** kör det som står under "Inte gjort än", sedan varvet som egna commits.
+
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 
 **Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.

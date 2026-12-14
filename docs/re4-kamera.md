@@ -342,6 +342,53 @@ Domarnas gränser är oförändrade: 0,15 m per ruta, 0,2 m frigång och 0,15 m 
 - Rumspunkten söks ut till 8 m från rummets mittpunkt i stället för 3 m. Formosa och Mäster Olofsgården föll förut på "ingen gångbar punkt".
 - `KAMERA_BARA=id,id` kör bara de interiörerna. Ett steg över 0,1305 m loggar rutorna runt steget (`around`, med `after`: hur långt hon eller kameran flyttades efter kamerans uppdatering).
 
+## Linsen i väggen (2026-12-14, gren `hornkamera`)
+
+Kim: "man clippar genom väggar om man står i ett hörn".
+
+**Sökningen.** `web/scripts/hornkamera.mjs` tar platser ur navets mask och väggar (inåtgående hörn, tätt mot en vägg, gränder, rum, dörrar), ställer henne där med ryggen mot hörnet, vrider henne ett varv i steg om 30 grader, tittar upp, ner och åt sidorna, siktar, snabbvänder (Q) mitt i, backar och springer in. Måttet står i `hornkamera_sond.mjs`: strålar från hennes huvud till närplanets nio punkter mot nivåns alla trianglar (inte mot djupbufferten: 2 917 av nivåns material är dubbelsidiga och triangelordningen är blandad, så baksidor går inte att räkna). Andelen punkter som ligger bakom en yta är andelen av bilden som ser in i eller genom något. Ett fynd är en plats där minst 2 % av bilden ligger bakom en yta i något läge. Provet: av 24 platser nära starten gav måttet ett fynd, rummet hos Money Change med 67 % av bilden inne i en mellanvägg medan hon siktar (bilden visar väggens insida just där), och noll på de 23 andra.
+
+**Före.** 130 fynd av 2 316 platser (220 146 lägen, 669 över gränsen), 110 med minst 20 % av bilden.
+
+| Slag | Prövade | Fynd | Minst 20 % |
+|---|---|---|---|
+| Mot en vägg | 419 | 12 | 8 |
+| Inåtgående hörn | 243 | 43 | 42 |
+| Gränd | 207 | 9 | 8 |
+| Rum | 1 144 | 65 | 51 |
+| Dörr | 303 | 1 | 1 |
+
+**Orsakerna, mätta per steg i riggen** (310 lägen över gränsen på 68 fyndplatser, `DETALJ=1`): bommens ände och axelns steg satte linsen bakom ytan i 94, proxyns knuff i 95, följaren ensam i 76 (den fria vägen i snabbvändningen och i siktets övergång, och dess sista utväg), reglerna efteråt i 5, väggarnas knuff i 1, och i 39 stod linsen i fri luft men närplanets hörn (0,155 m ut vid 0,1 m) skar en yta. Bakom siffrorna:
+- Det som står mot en vägg står i de 0,35 m hon inte kommer in i: pilastrar, socklar, portalers omfattningar, stationens väggyta. Navet har ingen vägg för dem, och linsen fick stå 0,25 m från vägglinjen.
+- Proxyn känner ytor men inte vilken sida som är insidan, så dess knuff sköt linsen in i pelare lika ofta som ut ur dem.
+- Proxyn valde delar efter deras 64 m-ruta. Stationen på Munkbroleden är 150 m lång och ligger i en enda del, 57 m utanför rutan: vid stationens bortre ände fanns den inte i proxyn alls.
+- Lyftet i snabbvändningen gick rakt upp i det som hänger över (takfot, trädkrona, valv).
+
+**Regeln nu** (`re4.js` `camSafe`, `lensPlace`; `common.js` `wallWithin`, `standGap`, `lensNear`; `proxy.js` `boxReaches`, `proxyTiles`): linsen står bara där hon själv kunde stå. En plats är bra när
+- den inte ligger i ett hus och ingen av navets väggar står mellan henne och platsen (som förut),
+- ingen vägglinje är inom 0,33 m i plan (`LENS.wall`; 0,2 m i det bortskurna huset, `LENS.wallIn`),
+- en ruta hon kunde stå på finns inom 0,3 m (`LENS.cell`; 0,45 m i det bortskurna husets rum),
+- ingen sak ur `obstacles.js` som når linsens höjd är inom 0,27 m (`LENS.thing`).
+
+Där riggen hamnar på en plats som inte är bra går linsen in mot henne: först vågrätt till över hennes huvud, sedan ner mot huvudet, där hon tonas bort (`lensPlace`, första bra plats, på 3 mm när). Samma sak efter följarens steg om det slutade fel (`C.guards` räknar). Där ingen vägg eller sak är så nära ändras ingenting. Närplanet är 0,04 m när linsen är nära en vägg, ett tak eller en sak och 0,1 m annars (`lensNear`; `render.js` ställer tillbaka 0,1 för kameror som inte är spelets). Väggarnas knuff håller 0,33 m utomhus i stället för 0,25.
+
+`?lins=0` ger kameran som den var, för jämförelse.
+
+**Efter, på de 68 fyndplatserna i sökningens första halva:** 63 fynd före, 3 efter.
+
+**Det ingen kameraregel löser.**
+- Två pilastrar vid stationens vägg på Munkbroleden (-256,4, 166,6 och -251,9, 181,4): hon står med mitten 0,10 m från pilasterns yta, för pilasterns bakade låda i `things.json` är 0,3 m kortare än pilastern. Hennes kropp står i betongen, och i en snabbvändning går linsen över hennes huvud. Rättas i bakningen (`scripts/kollision_baka.mjs`), inte i kameran.
+- Trädet i Junotäppan (59,4, 144,1) lutar över gången: stammen är 2,4 m över hennes huvud, och linsen på 2,8 m står i den när hon tittar ner. Trädets låda täcker bara foten.
+
+**Köra** (från `web/`, mot testservern):
+
+```
+URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera.mjs          # sökningen (DEL=1/2, TAG, PLATSER="x,z,in;...", MATT=1, DETALJ=1, LINS=0, PEK=1, O=skepps, VARV=1)
+URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera_rutor.mjs    # bildrutor var 0,1 s in i och ut ur ett hörn (FALL=horn|gata, PLATS, TAG, LINS=0, HJALTE, PEK=1)
+```
+
+Listan (`lista.md`), talen (`resultat.json`) och en bild per fynd hamnar i `blender/cache/artefakter/hornkamera/<TAG>/`.
+
 ## Källor
 
 1. VGC: "Shinji Mikami says Resident Evil 4's camera wasn't meant to be groundbreaking" (2022). Sekundär, om Capcoms Biohazard-video. https://videogameschronicle.com/news/shinji-mikami-says-resident-evil-4s-camera-wasnt-meant-to-be-groundbreaking

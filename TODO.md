@@ -1,10 +1,11 @@
 # TODO
 
-## Läge 2026-12-14 (deploy 11)
+## Läge 2026-12-14 (deploy 12)
 
-**Deploy 11** (`06130e4`) på https://dinostaden.vercel.app på Kims "kör på med dessa tre": Munkbroleden, de fyra flygödlorna vid färjan, bilen tvärs över en smal gata, motorcykelns hjul mot djur, sidouppdragens trianglar utanför bild. Mot produktionen: smoke 16 av 16 utan konsolfel och utan 404, flygödlorna 28 av 28, motorcykeln 35 av 35, bilen 39 av 39, inga sidfel.
-**Pågår, inte ihopslaget:** grenarna `vind` (vind i håret på färjan, och skärmbilden Kim bad om) och `cykeldino` (cykeln mot djur som motorcykeln). Kim har bett att de deployas när de är ihopslagna och dömda.
-**Overifierat:** ingen iPad och ingen Safari; skyddsnätets profil föll tre gånger av fem 2026-12-14 på batteri i lågenergiläge (omladdning över 30 s), inte på nätström.
+**Deploy 12** (`62b4199`) på https://dinostaden.vercel.app på Kims "kör på med dessa tre": vinden i håret på färjans däck och cykelns hjul mot djur, ovanpå deploy 11 (`06130e4`: Munkbroleden, de fyra flygödlorna, bilen tvärs över en smal gata, motorcykelns hjul mot djur, sidouppdragens trianglar utanför bild). Mot produktionen efter deploy 12: smoke 16 av 16 utan konsolfel och utan 404, cykeln 32 av 32, `farja_dack.mjs` 17 av 17, flygödlorna 28 av 28, inga sidfel. Efter deploy 11: motorcykeln 35 av 35, bilen 39 av 39.
+**Pågår:** ingenting. Allt på main är deployat.
+**Overifierat:** ingen iPad och ingen Safari; vinden i håret inte sedd i spelets kamera av Kim, killens hår rör sig knappt; vattnets prickiga mönster i 1920 x 1080 headless inte utrett; skyddsnätets profil föll tre gånger av fem på batteri i lågenergiläge, inte på nätström; cykelns fingerdomare faller enstaka gånger (testboten blir stående inne i ett hus).
+**Nästa steg:** Kim prövar på iPad; motorcykelns cirklar ut till däckens spetsar; nytt hårnät om håret ska röra sig finare.
 
 ## Läge 2026-12-14 (grenen `vind`: vind i håret på färjans däck; inte ihopslagen, inte deployad)
 

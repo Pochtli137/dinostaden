@@ -162,6 +162,10 @@ export async function boot() {
   showTitle();
   loadScreen.done();
   if (A.level.release) A.level.release();
+  // the people's and the dinosaurs' textures to the GPU one a frame while the title is up
+  // (city.js warmTextures): nobody stands in the title's picture, so they all went up in the
+  // frame the game starts
+  if (A.level.warmTextures) A.level.warmTextures([...(W.peopleAssets ? Object.values(W.peopleAssets.variants).map((v) => v.gltf.scene) : []), ...[raptor, trex, trike].filter(Boolean).map((g) => g.scene)]);
   // After the title, not beside the boot: the islands around Stadsholmen and
   // the closed bridges (backdrop.js, ?kuliss=0 leaves it out) were 7.8 of the
   // 43 MB before the title, and the missions' looping sounds 2.5 MB

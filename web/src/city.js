@@ -952,6 +952,17 @@ export class CityLevel extends Level {
     (t.ahead || (t.ahead = [])).push(o);
     (this._aheadTiles || (this._aheadTiles = new Set())).add(t);
   }
+  // Textures of things that are not tiles (the people's and the dinosaurs' atlases, shown first in
+  // the frame the game starts: 31 textures, 45 MB, scripts/ryck.mjs), in the same queue: one a frame.
+  warmTextures(roots) {
+    if (!AHEAD_ON) return;
+    const seen = this._texAhead || (this._texAhead = new WeakSet());
+    for (const root of roots) root.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        for (const k of AHEAD_MAPS) { const tx = m[k]; if (tx && tx.image && !seen.has(tx)) { seen.add(tx); this._uploads.push(tx); } }
+      }
+    });
+  }
   _aheadStep(fast = 1) {
     const set = this._aheadTiles;
     if (!set || !set.size || !this.renderer) return;

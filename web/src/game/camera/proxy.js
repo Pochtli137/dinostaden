@@ -29,8 +29,26 @@ function proxyRegion() {
   const n = Math.round((2 * PROXY_CITY.half) / cs);
   return { x0, z0, nx: n, nz: n, cx: c.x, cz: c.z, city: true };
 }
+// (by what the tile's meshes cover, not its 64 m square alone: a landmark built into one tile
+// reaches far outside it. The station on Munkbroleden is 150 m long and stands in the tile
+// t-4_2, 57 m beyond its square to the north: by its far end the proxy held nothing of it, no
+// push off its wall and pillars, and the lens stood inside them. Found 2026-12-14.)
+const _tb = new THREE.Box3();
+function tileBox(t) {
+  if (t._pxRoot !== t.root) {
+    t._pxRoot = t.root;
+    _tb.setFromObject(t.root);
+    t._pxBox = _tb.isEmpty() ? [t.x0, t.z0, t.x1, t.z1] : [Math.min(t.x0, _tb.min.x), Math.min(t.z0, _tb.min.z), Math.max(t.x1, _tb.max.x), Math.max(t.z1, _tb.max.z)];
+  }
+  return t._pxBox;
+}
 export function proxyTiles(rg) {
-  return A.level.tiles.filter((t) => t.root && t.state === 'shown' && t.x1 >= rg.x0 - 2 && t.x0 <= rg.x0 + rg.nx * PROXY.cs + 2 && t.z1 >= rg.z0 - 2 && t.z0 <= rg.z0 + rg.nz * PROXY.cs + 2);
+  const x1 = rg.x0 + rg.nx * PROXY.cs + 2, z1 = rg.z0 + rg.nz * PROXY.cs + 2;
+  return A.level.tiles.filter((t) => {
+    if (!t.root || t.state !== 'shown') return false;
+    const b = tileBox(t);
+    return b[2] >= rg.x0 - 2 && b[0] <= x1 && b[3] >= rg.z0 - 2 && b[1] <= z1;
+  });
 }
 
 function proxyMeshes(rg) {
@@ -180,6 +198,40 @@ export function proxyNear(p, fn, withCut = false) {
       }
     }
   }
+}
+
+// Does a thing in the street (obstacles.js: a box {x, z, hw, hd, c, s, R}) stand at the height y?
+// The proxy's voxels inside the box, grown by 0.1 m, in the layers at y and next to it: a pillar
+// or a tree does, a bench or a pot under the lens does not. Kept on the box per proxy build
+// (not while a house is cut away: its voxels come and go).
+export function boxReaches(b, y) {
+  const P = PROXY;
+  if (!P.occ) return false;
+  const cs = P.cs, l = Math.floor(y / cs);
+  if (l < 0 || l >= P.ny) return false;
+  const cut = A.level && A.level._cut && A.level._cutWant !== 0 && cutUniforms.uCutOn.value >= 0.5 && typeof A.level.isCutAway === 'function';
+  if (!cut) {
+    if (b._pxGen !== P.builds || b._pxAt !== P.x0 * 4096 + P.z0) { b._pxGen = P.builds; b._pxAt = P.x0 * 4096 + P.z0; b._px = {}; }
+    if (b._px[l] !== undefined) return b._px[l];
+  }
+  const layer = P.nx * P.nz, g = 0.1, R = b.R + g;
+  const j0 = Math.max(0, Math.floor((b.x - R - P.x0) / cs)), j1 = Math.min(P.nx - 1, Math.floor((b.x + R - P.x0) / cs));
+  const i0 = Math.max(0, Math.floor((b.z - R - P.z0) / cs)), i1 = Math.min(P.nz - 1, Math.floor((b.z + R - P.z0) / cs));
+  let hit = false;
+  for (let q = Math.max(0, l - 1); q <= Math.min(P.ny - 1, l + 1) && !hit; q++) {
+    for (let i = i0; i <= i1 && !hit; i++) {
+      for (let j = j0; j <= j1; j++) {
+        if (!P.occ[q * layer + i * P.nx + j]) continue;
+        const x = P.x0 + (j + 0.5) * cs, z = P.z0 + (i + 0.5) * cs;
+        const dx = x - b.x, dz = z - b.z;
+        if (Math.abs(dx * b.c - dz * b.s) > b.hw + g || Math.abs(dx * b.s + dz * b.c) > b.hd + g) continue;
+        if (cut && A.level.isCutAway(x, (q + 0.5) * cs, z)) continue;
+        hit = true; break;
+      }
+    }
+  }
+  if (!cut) b._px[l] = hit;
+  return hit;
 }
 
 // Distance from p to the nearest occupied voxel centre, capped at the radius.

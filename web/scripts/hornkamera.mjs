@@ -8,6 +8,9 @@
 //   RUTA=x0,z0,x1,z1            only candidates in this rectangle;  O=skepps  the other area (shortcut)
 //   BILD=alla                   a picture of every place's worst view, not only of the findings
 //   PEK=1                       the look and the turn with a finger (touch events), iPad size
+//   LINS=0                      the camera as before the lens was kept out of the walls (?lins=0)
+//   VARV=1                      also the look turned all the way round her while she stands, the camera before her too
+//   DETALJ=1                    per view over the limit: the stages of the camera's frame that put the lens behind a surface
 // The measure: points over the lens's near plane (9 x 5, its corners among them) that no free
 // place reaches in a straight line without crossing a surface of the level's drawn geometry. The
 // free places are her head and the walkable cells nearest the lens at chest height. Such a point
@@ -45,7 +48,7 @@ const cdp = PEK ? await ctx.newCDPSession(page) : null;
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 const g = (fn, a) => page.evaluate(fn, a);
-const sc = process.env.O === 'skepps' ? '&shortcut=skeppsholmen' : '';
+const sc = (process.env.O === 'skepps' ? '&shortcut=skeppsholmen' : '') + (process.env.LINS === '0' ? '&lins=0' : '');
 await page.goto(`${BASE}/?seed=1&debug=1&hjalte=tjej&uppdrag=0${sc}`);
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
 await g(() => { const G = window.__dbg.G, zones = window.__dbg.level.data.spawn.dino_zones || []; zones.forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
@@ -60,6 +63,7 @@ async function settle(maxS = 40) {
 await settle();
 
 await installProbe(page);
+if (process.env.DETALJ === '1') await g(() => { window.__dbg.C.trace = true; });
 
 // ---------------------------------------------------------------- the candidates, out of the whole island's mask
 async function candidates() {
@@ -220,7 +224,26 @@ async function runSpot(s, idx) {
     for (const f of [8, 16, 24, 32, 48]) await take(`springer in, ${f} rutor`, f === 48 ? 16 : 8);
     await g(() => { window.__game.setInput(null); });
   }
-  return { ...s, bak: worst.bak, varst: worst, bild: pic, n: samples.length, hus: samples.filter((r) => r.hus).length, vagg: samples.filter((r) => r.vagg).length,  djup: Math.max(...samples.map((r) => r.djup)), over: samples.filter((r) => r.bak >= LIMIT).map((r) => [r.vad, r.bak, r.djup, r.yaw, r.look[1]]) };
+  // the look all the way round her while she stands (VARV=1; Kim 2026-12-14: a full turn round the
+  // character): her face to the corner and her back to it, the camera before her too
+  if (process.env.VARV === '1') {
+    for (const [name, h] of [['mot hörnet', s.into], ['ryggen mot hörnet', s.into + 180]]) {
+      await g(({ s, h }) => { window.__game.setInput(null); window.__game.teleport(s.x, s.z, h); window.__game.step(20, 1 / 60, false); }, { s, h });
+      for (let k = 1; k <= 12; k++) {
+        if (PEK) await drag(150, 0); else await g(() => { window.__game.look(30, 0); });
+        await take(`blick ${k * 30} ${name}, mitt i`, 4);
+        await take(`blick ${k * 30} ${name}`, 8);
+        if (k % 3 === 0) {
+          if (PEK) await drag(0, -260); else await g(() => { window.__game.look(0, 45); });
+          await take(`blick ${k * 30} ${name}, uppåt`, 8);
+          if (PEK) await drag(0, 460); else await g(() => { window.__game.look(0, -80); });
+          await take(`blick ${k * 30} ${name}, nedåt`, 8);
+          if (PEK) await drag(0, -200); else await g(() => { window.__game.look(0, 35); });
+        }
+      }
+    }
+  }
+  return { ...s, bak: worst.bak, varst: worst, bild: pic, n: samples.length, hus: samples.filter((r) => r.hus).length, vagg: samples.filter((r) => r.vagg).length,  djup: Math.max(...samples.map((r) => r.djup)), over: samples.filter((r) => r.bak >= LIMIT).map((r) => [r.vad, r.bak, r.djup, r.yaw, r.look[1], r.yta, r.steg ? Object.keys(r.steg).filter((k) => r.steg[k]).join('+') : undefined, r.fri, r.boom]), guards: samples[samples.length - 1].guards };
 }
 
 const t0 = Date.now();
@@ -236,8 +259,8 @@ const lines = [`# Kameran genom väggar: ${TAG}`, '', `${res.length} platser pr�
   '| Slag | Prövade | Fynd | Fynd med minst 20 % av bilden | Kameran i husruta | Navets vägg mellan henne och linsen |', '|---|---|---|---|---|---|'];
 for (const k of Object.keys(perKind)) lines.push(`| ${k} | ${tab(res.filter((r) => r.kind === k))} |`);
 lines.push(`| alla | ${tab(res)} |`);
-lines.push('', '| # | Slag | x | z | in mot | Andel av bilden | Djup m | Värst när | Kamerans riktning | Blick upp | Lägen över gränsen | Bild |', '|---|---|---|---|---|---|---|---|---|---|---|---|');
-finds.forEach((r, i) => lines.push(`| ${i + 1} | ${r.kind}${r.rum ? ' ' + r.rum : ''} | ${r.x} | ${r.z} | ${r.into} | ${(r.bak * 100).toFixed(0)} % | ${r.djup} | ${r.varst.vad} | ${r.varst.yaw} | ${r.varst.look[1]} | ${r.over.length} av ${r.n} | ${r.bild ? path.basename(r.bild) : ''} |`));
+lines.push('', '| # | Slag | x | z | in mot | Andel av bilden | Djup m | Värst när | Kamerans riktning | Blick upp | Lägen över gränsen | Ytan | Bild |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+finds.forEach((r, i) => lines.push(`| ${i + 1} | ${r.kind}${r.rum ? ' ' + r.rum : ''} | ${r.x} | ${r.z} | ${r.into} | ${(r.bak * 100).toFixed(0)} % | ${r.djup} | ${r.varst.vad} | ${r.varst.yaw} | ${r.varst.look[1]} | ${r.over.length} av ${r.n} | ${r.varst.yta || ''}${r.varst.steg ? ' (' + Object.keys(r.varst.steg).filter((k) => r.varst.steg[k]).join('+') + ')' : ''} | ${r.bild ? path.basename(r.bild) : ''} |`));
 fs.writeFileSync(path.join(OUT, 'lista.md'), lines.join('\n') + '\n');
 for (const k of Object.keys(perKind)) { const a = res.filter((r) => r.kind === k); console.log(`${k}: ${a.filter((r) => r.bak >= LIMIT).length} fynd av ${a.length} (${a.filter((r) => r.bak >= 0.2).length} med minst 20 % av bilden); kameran i husruta ${a.filter((r) => r.hus).length}, navets vägg mellan ${a.filter((r) => r.vagg).length}`); }
 for (const e of errors.slice(0, 5)) console.log('fel: ' + e);

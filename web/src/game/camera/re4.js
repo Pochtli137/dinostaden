@@ -5,8 +5,8 @@ import { DEG, clamp, damp, dampAngle, headingOf, wrap } from '../../util.js';
 import { A, AD_STRAFE, G, IN, W, log, tmpA, tmpB, tmpC } from '../state.js';
 import { camera } from '../render.js';
 import { cutUniforms } from '../../level.js';
-import { C, CAM, CUT, PROXY_R, boomLimit, boomLimitWide, cutSkip, heroFade, houseCell, inCutRoom, overCutCell, smooth01 } from './common.js';
-import { PROXY, camClearance, camPush, proxyNear } from './proxy.js';
+import { C, CAM, CUT, LENS_ON, PROXY_R, boomLimit, boomLimitWide, cutSkip, heroFade, houseCell, inCutRoom, lensNear, overCutCell, smooth01, standGap, wallWithin } from './common.js';
+import { PROXY, boxReaches, camClearance, camPush, proxyNear } from './proxy.js';
 import { updateInside } from './inside.js';
 
 // ---------------------------------------------------------------- camera: Resident Evil 4 (2026-10-29)
@@ -254,12 +254,97 @@ function qtEndYaw() { return R.qt ? wrap(R.qt.from + R.qt.dir * Math.PI + R.look
 // with a 0.14 cap; most likely the shake of a dinosaur woken by a spawn
 // zone, measured so at Klostervalvet, now left out by the judge)
 const FOLLOW = { cap: 0.13, need: 0.22 };
+// The lens stands only where she could stand herself (2026-12-14, Kim: "man clippar genom
+// väggar om man står i ett hörn"). A place is good for it when
+//   it is not in a house and no wall of the nav is between her and it (as before);
+//   no wall's line is within LENS.wall of it in plan: her own 0.35 m, less a hair (LENS.wallIn
+//   in the cut house, where the rooms are small and the camera is over the furniture);
+//   a cell she could stand on is within LENS.cell of it (LENS.cellIn in the cut house's rooms;
+//   not over the cut house's street facade, where the camera looks in from the street);
+//   it is not within LENS.thing of a thing in the street that reaches its height (obstacles.js:
+//   a pillar, a post, a tree; the nav has no wall for them, and a baked box is only the cells
+//   of hers the thing stands on, so the thing itself can reach a cell further).
+// camSafe gives -1 for a place that is not good, else its clearance from the proxy's voxels
+// (the follower's measure).
+// (Before: the house and the wall between only, and 0.25 m from a wall's line. What stands
+// against a wall stands in the 0.35 m she cannot enter: pilasters, posts, the proud face of
+// the station's wall, a portal's jambs. The lens at 0.25 m stood inside them; with her back in
+// a corner the rig's last 0.15 m, its shoulder and the steps after the walls' push put it 0.0
+// to 0.2 m from a wall's line; and the proxy's push, which knows surfaces and not which side of
+// them is the inside, pushed it into pillars as often as out of them.)
+const LENS = { wall: 0.33, wallIn: 0.2, cell: 0.3, cellIn: 0.45, thing: 0.27, step: 0.05, head: 1.55 };
 const _fc = new THREE.Vector3();
+function inThing(x, y, z) {
+  const T = A.level.nav.things, l = T && T.near(x, z);
+  if (!l) return false;
+  for (let q = 0; q < l.length; q++) {
+    const b = l[q], dx = x - b.x, dz = z - b.z, m = LENS.thing;
+    if (dx * dx + dz * dz > (b.R + m) * (b.R + m)) continue;
+    const lx = Math.abs(dx * b.c - dz * b.s) - b.hw, lz = Math.abs(dx * b.s + dz * b.c) - b.hd;
+    if (lx > m || lz > m || (lx > 0 && lz > 0 && lx * lx + lz * lz > m * m)) continue;
+    if (boxReaches(b, y)) return true;
+  }
+  return false;
+}
 function camSafe(px, pz, x, y, z, skip) {
   if (houseCell(x, z, true)) return -1;
   const l = Math.hypot(x - px, z - pz);
   if (l > 0.05 && A.level.nav.ray(px, pz, (x - px) / l, (z - pz) / l, l - 0.02, skip)) return -1;
+  if (LENS_ON) {
+    if (wallWithin(x, z, (CUT.over ? LENS.wallIn : LENS.wall) - 0.01, skip)) return -1;
+    const room = CUT.over && inCutRoom(x, z);
+    const band = !room && A.level._cut && cutUniforms.uCutOn.value >= 0.5 && typeof A.level.isCutAway === 'function' && A.level.isCutAway(x, 99, z);
+    if (!band && standGap(x, z) > (room ? LENS.cellIn : LENS.cell)) return -1;
+    if (inThing(x, y, z)) return -1;
+  }
   return camClearance(_fc.set(x, y, z));
+}
+// Where the rig puts the lens in or against a wall or in a thing (her back to a facade: the
+// boom's last 0.15 m ends 0.2 m from the wall's line; the shoulder's step into a corner; a
+// partition; a pillar beside her), it comes in toward her instead: level first, to over her
+// head, then down to her head, where she fades. The first good place on the way, or with none
+// the clearest. Returns null where the place is good as it is: nothing changes where no wall
+// or thing is that near.
+function lensPlace(px, pz, x, y, z, skip) {
+  const s0 = camSafe(px, pz, x, y, z, skip);
+  if (s0 >= 0) return null;
+  let best = { x, y, z, s: s0 };
+  const hx = W.hero.pos.x, hz = W.hero.pos.z;
+  const at = (ax, ay, az, bx, by, bz, k) => { const q = { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, z: az + (bz - az) * k }; q.s = camSafe(px, pz, q.x, q.y, q.z, skip); return q; };
+  const along = (ax, ay, az, bx, by, bz) => {
+    const L = Math.hypot(bx - ax, by - ay, bz - az);
+    if (L < 1e-4) return false;
+    let k0 = 0;
+    for (let d = LENS.step; d < L + LENS.step; d += LENS.step) {
+      const k = Math.min(1, d / L), q = at(ax, ay, az, bx, by, bz, k);
+      if (q.s > best.s) best = q;
+      if (q.s >= 0) {
+        // (the first good place to 3 mm, not to the 5 cm step: the place moves evenly as she does)
+        let lo = k0, hi = k;
+        best = q;
+        for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2, qm = at(ax, ay, az, bx, by, bz, m); if (qm.s >= 0) { hi = m; best = qm; } else lo = m; }
+        return true;
+      }
+      k0 = k;
+    }
+    return false;
+  };
+  if (!along(x, y, z, hx, y, hz) && y > LENS.head + 0.05) along(hx, y, hz, hx, LENS.head, hz);
+  return best;
+}
+// The highest the lens may rise from y toward top at (x, z): the proxy's voxels over it stop it.
+function riseTo(x, y, z, top) {
+  if (!PROXY.occ || top <= y) return top;
+  const q = _fc.set(x, y, z);
+  let ok = y;
+  for (let yy = y + 0.1; yy < top + 0.1 - 1e-6; yy += 0.1) {
+    q.y = Math.min(yy, top);
+    let blocked = false;
+    proxyNear(q, (vx, vy, vz) => { if (!blocked && vy > q.y - 0.05 && vy - q.y < 0.3 && Math.hypot(vx - q.x, vz - q.z) < 0.2) blocked = true; });
+    if (blocked) break;
+    ok = q.y;
+  }
+  return ok;
 }
 function followCam(px, pz, tx, ty, tz, o) {
   const L = R.lastCam;
@@ -584,7 +669,9 @@ export function updateCameraRE4(dt, snap) {
   C.push.copy(pushed).sub(want);
   const cam = { x: pushed.x, z: pushed.z };
   let cy = Math.max(0.35, pushed.y);
-  nav.collide(cam, CUT.over ? CAM.clearIn : RE.sphere, skip);
+  nav.collide(cam, CUT.over ? CAM.clearIn : LENS_ON ? LENS.wall : RE.sphere, skip);
+  // (C.trace, for scripts/hornkamera.mjs: where each stage put the lens this frame)
+  const tr = C.trace ? (dbg.st = { rig: [want.x, want.y, want.z], push: [pushed.x, pushed.y, pushed.z], wall: [cam.x, cy, cam.z] }) : null;
   // Inside the cut house the camera stays under its ceiling (0.3 m below
   // the cut): above it, it looked down on the cut wall tops.
   if (CUT.over && inCutRoom(cam.x, cam.z)) cy = Math.min(cy, cutUniforms.uCutY.value - 0.35);
@@ -619,9 +706,17 @@ export function updateCameraRE4(dt, snap) {
     const dh = Math.hypot(cam.x - W.hero.pos.x, cam.z - W.hero.pos.z);
     let need = 1.5 + Math.sqrt(Math.max(0, 0.95 * 0.95 - dh * dh));
     if (CUT.over && inCutRoom(cam.x, cam.z)) need = Math.min(need, cutUniforms.uCutY.value - 0.35);
-    if (cy < need) cy = need;
+    // (only into free air, as the lift above: under a ledge, a tree's crown or a ceiling it rose
+    // into them, 2026-12-14)
+    if (cy < need) cy = LENS_ON ? riseTo(cam.x, cy, cam.z, need) : need;
   }
+  if (tr) tr.rules = [cam.x, cy, cam.z];
+  // (the place the follower goes to is a good one: lensPlace above)
+  const place = LENS_ON ? lensPlace(px, pz, cam.x, cy, cam.z, skip) : null;
+  dbg.place = place ? +Math.hypot(place.x - cam.x, place.y - cy, place.z - cam.z).toFixed(3) : 0;
+  if (place) { cam.x = place.x; cy = place.y; cam.z = place.z; }
   const tgt = followCam(px, pz, cam.x, cy, cam.z, { snap, free: R.qt || (ak > 0.001 && ak < 0.999), fs, skip, dbg, view: { fx, fz, rx, rz }, lens: !R.looked && ak < 0.01 && !R.qt });
+  if (tr) { tr.place = place ? [place.x, place.y, place.z] : null; tr.follow = [tgt.x, tgt.y, tgt.z]; }
   cam.x = tgt.x; cy = tgt.y; cam.z = tgt.z;
   C.house = houseCell(cam.x, cam.z, true);
   if (C.house) {
@@ -632,9 +727,22 @@ export function updateCameraRE4(dt, snap) {
     C.snaps++;
     log({ type: 'game', name: 'cam_snap', house: true });
   }
+  // And where the follower's step still ended in or behind a wall (it had no safe step): the
+  // lens comes in toward her at once. Counted (C.guards), as the house above.
+  dbg.guard = 0;
+  if (LENS_ON && camSafe(px, pz, cam.x, cy, cam.z, skip) < 0) {
+    const g = lensPlace(px, pz, cam.x, cy, cam.z, skip);
+    if (g) {
+      dbg.guard = +Math.hypot(g.x - cam.x, g.y - cy, g.z - cam.z).toFixed(3);
+      cam.x = g.x; cy = g.y; cam.z = g.z;
+      C.guards = (C.guards || 0) + 1;
+    }
+  }
   camera.position.set(cam.x, cy, cam.z);
   R.lastCam = { x: cam.x, y: cy, z: cam.z, px: W.hero.pos.x, pz: W.hero.pos.z, yaw: C.yaw };
   C.clearance = camClearance(camera.position);
+  // the near plane comes in where the lens is close to a wall, a ceiling or a thing (common.js)
+  lensNear(CUT.over || C.clearance < PROXY_R - 1e-3 || wallWithin(cam.x, cam.z, 0.5, skip));
 
   // The lens looks along the view; lifted, it tilts down so her shoulder
   // stays in the picture.

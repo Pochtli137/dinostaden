@@ -8,12 +8,12 @@ export async function installProbe(page) {
   await page.evaluate(() => {
   const { camera, THREE } = window.__dbg;
   const GX = 9, GY = 5, SOUP_R = 7;
-  const soup = { tri: new Float32Array(0), n: 0, cx: 1e9, cz: 1e9, meshes: -1 };
+  const soup = { tri: new Float32Array(0), who: new Uint16Array(0), names: [], n: 0, cx: 1e9, cz: 1e9, meshes: -1 };
   const v = new THREE.Vector3(), m4 = new THREE.Matrix4();
   // The level's triangles within SOUP_R of her, in world metres (the ground left out, hidden
   // variants and rooms not drawn left out). The hills lift only y, and the camera with them.
   function build(cx, cz) {
-    const level = window.__dbg.level, out = [];
+    const level = window.__dbg.level, out = [], who = [], names = [];
     const x0 = cx - SOUP_R, x1 = cx + SOUP_R, z0 = cz - SOUP_R, z1 = cz + SOUP_R;
     const box = new THREE.Box3();
     let count = 0;
@@ -23,6 +23,12 @@ export async function installProbe(page) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       if (mats.every((m) => /^ground/i.test(m.name || ''))) return;
       count++;
+      // what it is, for the report: the tile or landmark it belongs to and its material
+      // (the node under the tile: t-4_2_lm_tunnelbanan is the landmark tunnelbanan, t-4_2_hi the houses)
+      let top = o, sub = o; while (top.parent && top.parent !== level.group) { sub = top; top = top.parent; }
+      const part = (sub.name || top.name || '').replace(/^t-?\d+_-?\d+_?/, '').replace(/_?t-?\d+_-?\d+$/, '') || 'nivå';
+      const label = `${part}/${o.userData.interior || /^int_/.test(o.name) ? 'rum:' : ''}${mats[0].name || o.name}`;
+      let ni = names.indexOf(label); if (ni < 0) { ni = names.length; names.push(label); }
       const gm = o.geometry, pos = gm.attributes.position, idx = gm.index;
       if (!pos) return;
       if (!gm.boundingBox) gm.computeBoundingBox();
@@ -39,21 +45,21 @@ export async function installProbe(page) {
           const a = (idx ? idx.getX(t) : t) * 3, b = (idx ? idx.getX(t + 1) : t + 1) * 3, c = (idx ? idx.getX(t + 2) : t + 2) * 3;
           if (Math.max(wp[a], wp[b], wp[c]) < x0 || Math.min(wp[a], wp[b], wp[c]) > x1 || Math.max(wp[a + 2], wp[b + 2], wp[c + 2]) < z0 || Math.min(wp[a + 2], wp[b + 2], wp[c + 2]) > z1) continue;
           if (Math.max(wp[a + 1], wp[b + 1], wp[c + 1]) < 0.3 || Math.min(wp[a + 1], wp[b + 1], wp[c + 1]) > 6) continue;
-          out.push(wp[a], wp[a + 1], wp[a + 2], wp[b], wp[b + 1], wp[b + 2], wp[c], wp[c + 1], wp[c + 2]);
+          out.push(wp[a], wp[a + 1], wp[a + 2], wp[b], wp[b + 1], wp[b + 2], wp[c], wp[c + 1], wp[c + 2]); who.push(ni);
         }
       }
     });
-    soup.tri = Float32Array.from(out); soup.n = out.length / 9; soup.cx = cx; soup.cz = cz; soup.meshes = count;
+    soup.tri = Float32Array.from(out); soup.who = Uint16Array.from(who); soup.names = names; soup.n = out.length / 9; soup.cx = cx; soup.cz = cz; soup.meshes = count;
   }
   window.__soup = soup;
   // The first surface on the segment a to b (not in the last 5 mm), as the share of the way; 2 if none.
   // Surfaces the house's cutaway discards are not there.
-  let near = new Float32Array(0), nearN = 0;
+  let near = new Float32Array(0), nearWho = new Uint16Array(0), nearN = 0, lastHit = -1;
   function seg(ax, ay, az, bx, by, bz) {
     const level = window.__dbg.level;
     const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz);
     if (len < 1e-4) return 2;
-    let best = 2;
+    let best = 2; lastHit = -1;
     const T = near;
     for (let i = 0; i < nearN; i++) {
       const o = i * 9;
@@ -70,7 +76,7 @@ export async function installProbe(page) {
       const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
       if (t <= 1e-4 || t >= 1 - 0.005 / len || t >= best) continue;
       if (level._cut && level.isCutAway && level.isCutAway(ax + dx * t, ay + dy * t, az + dz * t)) continue;
-      best = t;
+      best = t; lastHit = nearWho[i];
     }
     return best;
   }
@@ -83,13 +89,13 @@ export async function installProbe(page) {
     if (Math.hypot(hx - soup.cx, hz - soup.cz) > 2.5) build(hx, hz);
     // the triangles near the lens and her
     const bx0 = Math.min(p.x, hx) - 2, bx1 = Math.max(p.x, hx) + 2, bz0 = Math.min(p.z, hz) - 2, bz1 = Math.max(p.z, hz) + 2;
-    if (near.length < soup.tri.length) near = new Float32Array(soup.tri.length);
+    if (near.length < soup.tri.length) { near = new Float32Array(soup.tri.length); nearWho = new Uint16Array(soup.n); }
     nearN = 0;
     const S = soup.tri;
     for (let i = 0; i < soup.n; i++) {
       const o = i * 9;
       if (Math.max(S[o], S[o + 3], S[o + 6]) < bx0 || Math.min(S[o], S[o + 3], S[o + 6]) > bx1 || Math.max(S[o + 2], S[o + 5], S[o + 8]) < bz0 || Math.min(S[o + 2], S[o + 5], S[o + 8]) > bz1) continue;
-      near.set(S.subarray(o, o + 9), nearN * 9); nearN++;
+      near.set(S.subarray(o, o + 9), nearN * 9); nearWho[nearN] = soup.who[i]; nearN++;
     }
     const refs = [[hx, 1.5, hz]];
     {
@@ -109,19 +115,34 @@ export async function installProbe(page) {
     camera.updateMatrixWorld();
     const hit = [];
     let n = 0, deep = 0, head = 0;
+    const what = {};
     for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) {
       v.set(-1 + 2 * gx / (GX - 1), -1 + 2 * gy / (GY - 1), -1).unproject(camera);
-      let free = false, d0 = 0;
+      let free = false, d0 = 0, w0 = -1;
       for (let r = 0; r < refs.length && !free; r++) {
         const R = refs[r], t = seg(R[0], R[1], R[2], v.x, v.y, v.z);
         if (t > 1) free = true;
-        else if (r === 0) { d0 = (1 - t) * Math.hypot(v.x - R[0], v.y - R[1], v.z - R[2]); head++; }
+        else if (r === 0) { d0 = (1 - t) * Math.hypot(v.x - R[0], v.y - R[1], v.z - R[2]); head++; w0 = lastHit; }
       }
-      if (!free) { n++; deep = Math.max(deep, d0); hit.push([gx, gy]); }
+      if (!free) { n++; deep = Math.max(deep, d0); hit.push([gx, gy]); if (w0 >= 0) what[soup.names[w0]] = (what[soup.names[w0]] || 0) + 1; }
+    }
+    // (with C.trace: which stage of the camera's frame first put the lens's place behind a surface)
+    let stages = null;
+    const st = window.__dbg.C.dbg && window.__dbg.C.dbg.st;
+    if (st) {
+      stages = {};
+      for (const k of Object.keys(st)) {
+        const q = st[k];
+        if (!q) { stages[k] = null; continue; }
+        let free = false;
+        for (let r = 0; r < refs.length && !free; r++) if (seg(refs[r][0], refs[r][1], refs[r][2], q[0], q[1], q[2]) > 1) free = true;
+        stages[k] = free ? 0 : 1;
+      }
     }
     const past = (x, z) => { const l = Math.hypot(x - hx, z - hz); return l > 0.05 && !!nav.ray(hx, hz, (x - hx) / l, (z - hz) / l, l); };
     const out = {
-      bak: +(n / (GX * GY)).toFixed(3), djup: +deep.toFixed(2), skymd: +(head / (GX * GY)).toFixed(2),
+      bak: +(n / (GX * GY)).toFixed(3), djup: +deep.toFixed(2), yta: Object.entries(what).sort((a, b) => b[1] - a[1]).map((e) => e[0])[0] || null, skymd: +(head / (GX * GY)).toFixed(2),
+      steg: stages || undefined, guards: ci.guards, near: ci.near,
       hus: !!ci.house, vagg: past(p.x, p.z), fri: ci.clearance == null ? null : +ci.clearance.toFixed(2), tri: nearN,
       cam: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], hon: [+hx.toFixed(2), +hz.toFixed(2)], yaw: +ci.yaw.toFixed(0), body: +ci.re4.body.toFixed(0),
       look: [+ci.re4.lookYaw.toFixed(0), +ci.re4.lookPitch.toFixed(0)], boom: +ci.boom.toFixed(2), lift: +ci.lift.toFixed(2), fade: +ci.re4.fade.toFixed(2), inne: ci.overCut, snaps: ci.snaps,

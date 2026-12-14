@@ -32,7 +32,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 const g = (fn, a) => page.evaluate(fn, a);
-await page.goto(`${BASE}/?seed=1&debug=1&hjalte=${HERO}&uppdrag=0`);
+await page.goto(`${BASE}/?seed=1&debug=1&hjalte=${HERO}&uppdrag=0${process.env.LINS === '0' ? '&lins=0' : ''}`);
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
 await g(() => { const G = window.__dbg.G, zones = window.__dbg.level.data.spawn.dino_zones || []; zones.forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
 await installProbe(page);

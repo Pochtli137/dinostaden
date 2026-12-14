@@ -75,6 +75,8 @@ cd web && npx vite --config src/tests/vite.test.config.mjs --port 5195  # testse
 
 URL-växlarna (`?stad=prov`, `?uppdrag=0`, `?farja=fri` och resten) står i `docs/struktur.md`.
 
+Genvägar för att ta sig runt fort (Kim 2026-12-14, `web/src/game/shortcut.js`): `?shortcut=<namn>` ställer henne direkt på en plats när spelet startar, med profilerna av och berättelsens början överhoppad. Platser: `stortorget`, `vasterlanggatan`, `jarntorget`, `skeppsbron`, `munkbroleden`, `slussen`, `storkyrkan`, `kyrkan`, `motorcykeln`, `bilen`, `cykeln`, `farjan` och `flygodlorna` (ombord och iväg), `skeppsholmen`, `garden`, `bron`, `kastellholmen`, `kastellet`, `vraket`; uppdrag: `uppdrag1` till `uppdrag5` och `gard1` till `gard7`. `?shortcut=lista` skriver namnen i konsolen, och `&hjalte=tjej` hoppar över titeln.
+
 ## Skyddsnätet
 
 Före och efter varje ändring i koden, mot testservern:

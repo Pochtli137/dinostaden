@@ -1,0 +1,49 @@
+// ?shortcut=<name>: straight to a place when the game starts (Kim 2026-12-14, to get round the game fast).
+// Not for players: no menu shows it. With a shortcut the profiles are off (state.js), so nothing of a
+// real game is overwritten; the story's opening is skipped, and the guard on the bridge is not asked.
+//   ?shortcut=kastellholmen           ?shortcut=gard3 (the farm's third mission)     ?shortcut=uppdrag4
+//   ?shortcut=lista                   writes the names in the console
+// Add ?hjalte=tjej or ?hjalte=kille to skip the title as well.
+import { params } from './state.js';
+
+// [area, x, z, heading in degrees] in world metres (the places the measuring scripts stand at, scripts/fart.mjs)
+const G = 'gamla_stan', S = 'skeppsholmen';
+export const SHORTCUTS = {
+  // Gamla stan
+  stortorget: [G, -12.0, -3.2, 252],
+  vasterlanggatan: [G, -75, 13, 155],
+  jarntorget: [G, 128, 255, 300],
+  skeppsbron: [G, 295, -60, 80],
+  munkbroleden: [G, -196, 150, 170],
+  slussen: [G, 160, 378, 200],
+  storkyrkan: [G, -57.8, -71.8, 75],          // on Trångsund outside the door
+  kyrkan: [G, -37.1, -81.8, 75],              // in the centre aisle
+  motorcykeln: [G, -103.0, -216.5, 62],       // Mynttorget, beside it (vehicles.js MOTO.HOME)
+  bilen: [G, 144.0, 343.0, 111],              // Slussplan, beside it (vehicles.js CAR.HOME)
+  cykeln: [G, -125.2, 134.2, 231],            // Lilla Nygatan, facing Gamla Stans Cykel (bike.js BIKE.SHOP)
+  // the ferry: on board at Skeppsbron and off at once (the four pterosaurs come on the way)
+  farjan: [G, null, null, null, { ferry: true }],
+  flygodlorna: [G, null, null, null, { ferry: true }],
+  // Skeppsholmen and Kastellholmen
+  skeppsholmen: [S, null, null, null],        // the pier, where the ferry lands
+  garden: [S, 992, -22, 270],
+  bron: [S, 949.5, 124.1, 153],               // Kastellholmsbron, the Skeppsholmen end, the guard ahead
+  kastellholmen: [S, 1088, 272, 50],          // the terrace below Kastellet, past the guard
+  kastellet: [S, 1088, 272, 50],
+  vraket: [S, 966, 228, 270],
+};
+// uppdrag1..5 (Gamla stan's missions) and gard1..7 (the farm's): the mission started where it starts
+for (let i = 1; i <= 5; i++) SHORTCUTS['uppdrag' + i] = [G, null, null, null, { mission: i - 1 }];
+for (let i = 1; i <= 7; i++) SHORTCUTS['gard' + i] = [S, null, null, null, { mission: i - 1 }];
+
+// The shortcut asked for: { name, region, x, z, heading, ferry, mission } or null.
+export function shortcut() {
+  const name = (params.get('shortcut') || params.get('genvag') || '').toLowerCase().trim();
+  if (!name) return null;
+  const s = SHORTCUTS[name];
+  if (!s) {
+    console.warn(`?shortcut=${name} finns inte. De som finns: ${Object.keys(SHORTCUTS).join(', ')}`);
+    return null;
+  }
+  return { name, region: s[0], x: s[1], z: s[2], heading: s[3], ...(s[4] || {}) };
+}

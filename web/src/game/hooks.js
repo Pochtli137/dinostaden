@@ -12,7 +12,7 @@ import { PROXY, PROXY_CITY, camClearance, proxyNear, proxyTiles } from './camera
 import { FAST, PERF, update } from './update.js';
 import { setAcoustics, setMusic, setPaused, toggleFacade } from './input.js';
 import { setTouch, touchState } from './touch.js';
-import { damageHero, highlight, start } from './round.js';
+import { damageHero, highlight, jumpTo, start } from './round.js';
 import { R, RE, re4Reset, startQuickTurn } from './camera/re4.js';
 import { laser } from './combat.js';
 import { removeDino, spawnDino } from './animals.js';
@@ -105,17 +105,7 @@ window.__game = {
   dressing() { return A.dressing ? A.dressing.stats() : null; },
   lookInfo() { return { sky: !!W.sky, post: !!(post && post.on), dressing: !!A.dressing }; },
   start(kind = 'tjej') { highlight(kind); start(kind); },
-  teleport(x, z, heading) {
-    if (!W.hero) return;
-    // on the island the nav window and the streaming go with her
-    if (A.level.setFocus) { A.level.setFocus(x, z); A.level.nav.recentre(x, z, true); }
-    W.hero.pos.set(x, 0, z);
-    if (heading !== undefined) { W.hero.heading = heading * DEG; G.camHeading = G.ctrlHeading = heading * DEG; G.camYaw = G.camHeading; re4Reset(heading * DEG); }
-    G.follow.copy(W.hero.pos);
-    G.boom = null;
-    G.camSnap = true;
-    W.hero._place();
-  },
+  teleport(x, z, heading) { jumpTo(x, z, heading); },
   // Camera test hooks: a manual turn (counts as the player turning, so the
   // auto-follow waits a second), pitch and zoom; camInfo() unrounded.
   // With the Resident Evil 4 camera a turn turns her (at up to 720 deg/s,

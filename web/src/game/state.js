@@ -15,7 +15,8 @@ export const seed = parseInt(params.get('seed') || '', 10) || ((Date.now() % 100
 // Profiles and saving (save.js, the title's titlemenu.js): off with
 // ?profil=0, and off under automation (the tests) unless ?profil=1;
 // ?moln=0 keeps the profiles on this device.
-const PROFIL_ON = params.get('profil') === '1' || (params.get('profil') !== '0' && !navigator.webdriver);
+// (off with ?shortcut= too, so a jump round the game never writes over a real game: shortcut.js)
+const PROFIL_ON = params.get('profil') === '1' || (params.get('profil') !== '0' && !navigator.webdriver && !params.get('shortcut') && !params.get('genvag'));
 export const saves = new Saves({ enabled: PROFIL_ON, cloud: params.get('moln') !== '0' });
 saves.load();
 export const rng = mulberry32(seed);

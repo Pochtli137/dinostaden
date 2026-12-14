@@ -1,5 +1,12 @@
 # TODO
 
+## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
+
+**Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.
+**Sett:** tretton genvägar öppnade i headless Chrome mot testservern, alla på rätt plats och i rätt område utan sidfel, en bild per plats tittad på; ett okänt namn ger en varning med listan i konsolen och vanlig start.
+**Inte deployat.** Fungerar lokalt (`npm run dev`); på https://dinostaden.vercel.app först efter nästa deploy.
+**Overifierat:** `kyrkan`, `farjan`, `stortorget`, `vasterlanggatan`, `jarntorget`, `skeppsbron`, `munkbroleden`, `kastellet` och uppdragen utom `uppdrag4` och `gard3` är inte öppnade; iPad.
+
 ## Läge 2026-12-14 (deploy 12)
 
 **Deploy 12** (`62b4199`) på https://dinostaden.vercel.app på Kims "kör på med dessa tre": vinden i håret på färjans däck och cykelns hjul mot djur, ovanpå deploy 11 (`06130e4`: Munkbroleden, de fyra flygödlorna, bilen tvärs över en smal gata, motorcykelns hjul mot djur, sidouppdragens trianglar utanför bild). Mot produktionen efter deploy 12: smoke 16 av 16 utan konsolfel och utan 404, cykeln 32 av 32, `farja_dack.mjs` 17 av 17, flygödlorna 28 av 28, inga sidfel. Efter deploy 11: motorcykeln 35 av 35, bilen 39 av 39.

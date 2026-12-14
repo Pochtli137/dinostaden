@@ -11,7 +11,8 @@ import { loadScreen } from '../loadscreen.js';
 import { Dino, freshDinoId } from '../dinos.js';
 import { resetBreaks } from '../breakin.js';
 import { $, A, G, ROUND, W, dinoPool, goalEl, heard, heroes, kinds, lockPointer, log, rng, saves, setGoalLine } from './state.js';
-import { boardFromBoat, placeFerry } from './ferryflow.js';
+import { boardFromBoat, crossTo, placeFerry } from './ferryflow.js';
+import { shortcut } from './shortcut.js';
 import { camera, envTex, scene } from './render.js';
 import { enterRegion, freeArea } from './area.js';
 import { re4Reset } from './camera/re4.js';
@@ -202,8 +203,10 @@ export function start(kind) {
   $('title').hidden = true;
   log({ type: 'game', name: 'start', hero: kind });
   // Fortsätt in another area (the profile's region, save.js): there first, then the round
-  const away = awayRegion();
-  if (away) { startAway(away, from); return; }
+  // ?shortcut=<name> (shortcut.js): straight to a place, the story's opening skipped
+  const sc = shortcut();
+  const away = sc ? (sc.region !== A.region.id ? sc.region : null) : awayRegion();
+  if (away) { startAway(away, from, sc); return; }
   if (!W.ambLoop) W.ambLoop = W.sound.loop('amb_day', null, { gain: 1 });
   if (!W.heartLoop) W.heartLoop = W.sound.loop('hero_heartbeat_low', null, { gain: 0 });
   placeStar();
@@ -216,10 +219,35 @@ export function start(kind) {
   resetRound();
   A.director.reset('new');
   // a new game: first the afternoon on Stortorget and the message from Mormor (story.js), then Nödblosset
-  if (A.missions && from === 0 && W.story && W.story.intro(() => A.missions.reset())) { lockPointer(); return; }
+  if (!sc && A.missions && from === 0 && W.story && W.story.intro(() => A.missions.reset())) { lockPointer(); return; }
   if (A.missions) A.missions.reset();
   if (A.missions && from > 0) A.missions.start(from, 'jump');
+  if (sc) takeShortcut(sc);
   lockPointer();
+}
+
+// She is put where a shortcut says (shortcut.js), once the round is on.
+export function jumpTo(x, z, heading) {
+  if (!W.hero) return;
+  // on the island the nav window and the streaming go with her
+  if (A.level.setFocus) { A.level.setFocus(x, z); A.level.nav.recentre(x, z, true); }
+  W.hero.pos.set(x, 0, z);
+  if (heading !== undefined && heading !== null) { W.hero.heading = heading * DEG; G.camHeading = G.ctrlHeading = heading * DEG; G.camYaw = G.camHeading; re4Reset(heading * DEG); }
+  G.follow.copy(W.hero.pos);
+  G.boom = null;
+  G.camSnap = true;
+  W.hero._place();
+}
+function takeShortcut(sc) {
+  if (sc.mission != null && A.missions && A.missions.list[sc.mission]) A.missions.start(sc.mission, 'jump');
+  if (sc.x != null) jumpTo(sc.x, sc.z, sc.heading);
+  if (sc.ferry && W.ferry) {
+    // on board at the gangway and off at once
+    W.ferry.place(A.region.id, true);
+    const g = W.ferry.gangway();
+    jumpTo(g.x - g.p.nx * 1.2, g.z - g.p.nz * 1.2, ((Math.atan2(g.p.nx, -g.p.nz) / DEG) + 360) % 360);
+    crossTo(W.ferry.other(A.region.id));
+  }
 }
 
 // The area the profile continues in, when it is not this one and is open.
@@ -228,7 +256,7 @@ function awayRegion() {
   const id = p && p.region;
   return id && id !== A.region.id && REGIONS[id] && p.areas && p.areas[id] ? id : null;
 }
-function startAway(id, from) {
+function startAway(id, from, sc = null) {
   G.phase = 'loading';
   loadScreen.show('Till ' + REGIONS[id].name + ' …');
   lockPointer();
@@ -246,6 +274,7 @@ function startAway(id, from) {
     const at = A.missions && A.missions.list.region ? checkpointIn(saves.current, id).index : from;
     if (A.missions) { A.missions.reset(); if (at > 0) A.missions.start(at, 'jump'); }
     placeFerry();
+    if (sc) takeShortcut(sc);
   }).catch((e) => { console.error(e); loadScreen.fail(e.message); });
 }
 

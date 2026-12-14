@@ -48,7 +48,8 @@ function extract(t, base, liftLo, liftHi, force = null, clip = null, only = null
     const role = force ? (keepAlways(o) ? 'skip' : force) : meshRole(o);
     roles.push(role);
     if (role === 'skip') return;
-    const g = o.geometry, p = g.attributes.position;
+    // userData.pvsGeometry: what stands in for a mesh too thin for the bake's pixels (gronalund.js: boxes round the rides)
+    const g = o.userData.pvsGeometry || o.geometry, p = g.attributes.position;
     if (!p) return;
     const dst = out[role];
     const off = dst.nv;

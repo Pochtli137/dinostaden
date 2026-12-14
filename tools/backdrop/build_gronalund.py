@@ -44,6 +44,7 @@ OUTD = os.path.join(ROOT, 'web', 'public', 'assets', 'backdrop')
 WORK = os.path.join(ROOT, 'blender', 'cache', 'gronalund')
 ORIGIN = (1440.0, 0.0, 200.0)
 COLOR_SCALE = 2.0     # vertex colour = radiance / COLOR_SCALE, as the far layer (backdrop.json color_scale)
+SIGN = True             # the park's name on the quay, facing the water (ours: Park.quay)
 BOX = (1300, 40, 1580, 330)   # the park and a little round it, game metres
 
 # The rides that are built here: their OSM "buildings" are left out of the near layer (build_near.py), and so are the
@@ -360,10 +361,10 @@ class Light:
 C = {k: lin(v) for k, v in dict(
     white=(0.93, 0.93, 0.91), offwhite=(0.82, 0.83, 0.84), cream=(0.90, 0.86, 0.74), silverw=(0.84, 0.85, 0.86), steel=(0.60, 0.61, 0.63),
     grey=(0.52, 0.53, 0.54), concrete=(0.58, 0.57, 0.55), dark=(0.16, 0.16, 0.18), black=(0.07, 0.07, 0.08), anthracite=(0.17, 0.19, 0.24),
-    gold=(0.84, 0.64, 0.18), bronze=(0.50, 0.44, 0.30), yellow=(0.93, 0.76, 0.12), purple=(0.44, 0.33, 0.70), red=(0.60, 0.10, 0.09),
+    gold=(0.84, 0.64, 0.18), bronze=(0.50, 0.44, 0.30), yellow=(0.93, 0.76, 0.12), purple=(0.33, 0.27, 0.66), red=(0.60, 0.10, 0.09),
     wood=(0.45, 0.33, 0.22), pile=(0.20, 0.17, 0.14), deck=(0.42, 0.36, 0.29), green=(0.20, 0.52, 0.42), blue=(0.20, 0.36, 0.70),
     orange=(0.90, 0.45, 0.10), canopy_y=(0.93, 0.82, 0.38), canopy_g=(0.55, 0.70, 0.45), flag_b=(0.10, 0.32, 0.62), flag_y=(0.96, 0.80, 0.10),
-    flag_g=(0.10, 0.42, 0.22), seat_r=(0.75, 0.12, 0.10), seat_b=(0.12, 0.28, 0.66), tile=(0.66, 0.30, 0.20)).items()}
+    flag_g=(0.10, 0.42, 0.22), board=(0.07, 0.26, 0.17), seat_r=(0.75, 0.12, 0.10), seat_b=(0.12, 0.28, 0.66), tile=(0.66, 0.30, 0.20)).items()}
 
 # the night's light on a surface (linear radiance, before the exposure; backdrop.js WINDOW_E is 0.55 * (1, 0.7, 0.4))
 GLOW = [
@@ -889,8 +890,8 @@ class Park:
                 m.beam(Q(u, v, -HW), Q(u, v, HW), 0.75, C['purple'], glow=GI['purple'])
         for s in (-1, 1):
             m.beam(Q(0.8, TOP - 0.5, s * HW), Q(L - 0.8, TOP - 0.5, s * HW), 0.75, C['purple'], glow=GI['purple'])
-            for u in (L * 0.33, L * 0.67):
-                m.beam(Q(u, 0, s * 10.5), Q(u, TOP - 0.5, s * HW), 0.8, C['purple'], glow=GI['purple'], up=(1, 0, 0))
+            for u in (L * 0.33, L * 0.67):                                 # the stays to the sides
+                m.beam(Q(u, 0, s * 7.5), Q(u, TOP - 0.5, s * HW), 0.8, C['purple'], glow=GI['purple'], up=(1, 0, 0))
         # the rail: up the lift at the west end, then five runs back and forth, each 6.2 m under the last
         R = 3.1
         path = [(2.2, 3.0), (2.2, TOP - 2.0 - R)]
@@ -989,8 +990,8 @@ class Park:
         """Along the water: the two white turrets with green tops (on the pale blue house behind the chair swing; their
         places and their 21 m are measured in the photo from Kastellholmen), the globe lamps on white posts with light
         strings between them, green flags, and the park's name in plain block letters of our own on the quay south of
-        the chair swing. The photos show no sign with the park's name towards the water (its sign is at the entrance
-        on the land side): the sign here is ours, so that the place is named where the player sees it."""
+        the chair swing. The photos show no sign with the park's name towards the water: the sign here is ours, so
+        that the place is named where the player sees it (SIGN = False leaves it out)."""
         m = self.m
         self.still()
         for x, z in ((1393.0, 172.2), (1394.6, 179.6)):
@@ -1002,11 +1003,21 @@ class Park:
             m.frustum((x, z), g + 17.2, g + 21.5, 1.15, 0.0, 8, C['green'])
             self.bulb((x, g + 17.4, z), 'warm')
             self.prox(x - 4, g, z - 4, x + 4, g + 22, z + 4)
-        # the sign, facing the water, over the quay's pavilions (OSM's pier, way 656252708)
-        x, z0, px = 1357.6, 214.0, 0.43
+        if SIGN:
+            self.sign()
+        self.lamps()
+
+    def sign(self):
+        """The park's name over the quay's pavilions (OSM's pier, way 656252708), facing the water: cream block
+        letters of our own on a dark green board. Ours (see quay): no such sign stands there."""
+        m = self.m
+        x, z0, px = 1357.6, 212.5, 0.52
         text = 'GRÖNA LUND'
         g = max(self.ground(x + 4, 235), 1.2)
-        ytop = g + 10.2
+        ytop = g + 11.2
+        zend = z0 + (6 * len(text) - 1) * px
+        m.quad((x + 0.12, ytop - 8 * px - 0.7, z0 - 1.0), (x + 0.12, ytop - 8 * px - 0.7, zend + 1.0), (x + 0.12, ytop + 0.7, zend + 1.0), (x + 0.12, ytop + 0.7, z0 - 1.0),
+               C['board'], two=True)
         zl = z0
         for ch in text:
             rows = FONT[ch]
@@ -1020,7 +1031,7 @@ class Park:
                     while c1 < len(row) and row[c1] == '#':
                         c1 += 1
                     za, zb, y1 = zl + c * px, zl + c1 * px, ytop - r * px
-                    m.quad((x, y1 - px, za), (x, y1 - px, zb), (x, y1, zb), (x, y1, za), C['white'], glow=GI['sign'], two=True)
+                    m.quad((x, y1 - px, za), (x, y1 - px, zb), (x, y1, zb), (x, y1, za), C['cream'], glow=GI['sign'], two=True)
                     c = c1
             zl += 6 * px
         z1 = zl - px
@@ -1032,7 +1043,11 @@ class Park:
             self.bulb((x - 0.1, yb - 0.5, zz), 'warm')
         self.prox(x - 2, g, z0 - 2, x + 2, ytop + 2, z1 + 2)
         self.report['Skylten'] = dict(text=text, x=x, z=[round(z0, 1), round(z1, 1)], letter_m=round(7 * px, 1), top=round(ytop - g, 1))
-        # the lamps, the light strings and the flags along the water's edge
+
+    def lamps(self):
+        """The lamps, the light strings and the flags along the water's edge (the photo from Kastellholmen: clusters of
+        white globes on white posts, dark green flags; the strings between the posts are ours)."""
+        m = self.m
         ring = np.asarray(self.data['park']['ring'], np.float64)
         west = ring[(ring[:, 0] < 1372) & (ring[:, 1] > 95) & (ring[:, 1] < 300)]
         prev = None

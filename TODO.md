@@ -1,5 +1,21 @@
 # TODO
 
+## Läge 2026-12-14 (grenen `ryck`: ryckigheterna; pågår, inte ihopslagen, inte deployad)
+
+**Kim 2026-12-14:** "allmänna ryckigheter uppstår. finns det något sätt du kan leta igenom spelet sånt?" Grenen `ryck` från main `3050d82`. Arbetet pågår: det här är läget vid en mellancommit (datorn gick på batteri), inte slutrapporten.
+
+**Sökningen:** `web/scripts/ryck.mjs` spelar nio rutter i realtid (start, till fots, in i hus, cykel, motorcykel, bil, strid, färjan och gården, Kastellholmen), mäter varje bildrutas tid, märker dem över 33 och 50 ms och lägger en orsak på var och en ur Chromes spår (anropsstackar, skräpsamling, GPU-processens tråd) och ur vad sidan räknat (delar in, uppladdningar, nya shaderprogram med vad i programnyckeln som skiljer). Den mäter också hopp i rörelse (hon, kameran mot henne, folk, djur). `zsh scripts/slot.sh node scripts/ryck.mjs` från `web/`, växlar överst i filen.
+
+**Fynd, första svepet ostrypt (850 s, 50 696 bildrutor, på nätström):** 62 bildrutor över 33 ms. Med orsak i spelets kod: kulissens avspärrningar 933 ms på titeln (strålar mot hela kulissen), 267 ms i bildrutan spelet startar (12 shaderprogram byggda om för att stjärnans ljus tändes, 106 MB till GPU:n), navets områden 217 ms mitt i överfarten, 233 ms vid ankomsten till Skeppsholmen, kamerans voxelkopia 33 ms tolv gånger (var 24:e meter), backarnas delning 50 ms, ocklusionens lådor 67 ms. 37 bildrutor hade ledig huvudtråd (skurar på en sekund, stillastående, utan händelse i spelet): orsaken är inte funnen, troligen maskinen (andra agenters webbläsare).
+
+**Rättat (`52e8a3f`, `0415993`), utan att bilden ska ändras:** voxelkopian byggs 3 ms efter varje ritad bildruta; backarnas delning görs i steg innan delen visas; navets områden räknas i steg när en ö laddas under spel; kulissens avspärrningar slår upp marken i ett svep i steg, och kulissens texturer och program värms före den visas; ett näts buffertar och texturer laddas upp i förväg, 1,5 MB per bildruta, för delarna inom 110 m (`?forladda=0` stänger av); folkets och dinosauriernas texturer under titeln; stjärnans ljus ligger alltid i scenen (antalet ljus är en del av varje program). `?ryck=1` skriver långa bildrutor på enheten, `?ryck=visa` visar loggen som text (för iPad), `?ryck=rensa` tömmer.
+
+**Sett hittills (provkörningar, inte ensam på maskinen, delvis på batteri: bär ingen slutsats):** titelns 933 ms borta, startbildrutan 283 till 167 ms, överfartens 217 ms borta, promenadens första 45 s utan lång bildruta (förut 2 till 3). Skyddsnätet mot fryst kod (träd `c31596a8dd20`): "6 av 6 kontroller gick igenom på 153 s".
+
+**Kvar:** mätningen före och efter på samma rutter, minst två gånger var, ostrypt och strypt fyra gånger, ensam och på nätström; domarna `fordon_spel.mjs` med bilen och `farja_dack.mjs`; bildjämförelsen före och efter på sju platser och avspärrningarnas lägen som tal; bildrutor av kamerans värsta ryck (kamerans lutning hoppar upp till 7,8 grader per bildruta vid väggar, mätt, inte rättat: kameran är en annan grens arbete); avsnittet i `docs/kod.md`. Mätfiler och verktyg: `blender/cache/artefakter/ryck/` (gitignorerad).
+
+**Overifierat:** ingen iPad och ingen Safari; strypningen fyra gånger är inte mätt än; GPU-minnet med uppladdning i förväg är inte mätt.
+
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 
 **Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.

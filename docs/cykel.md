@@ -21,7 +21,7 @@ Märkning: **mätt** (min körning, headless Chrome på M3 Max), **sett** (bilde
 | En ny cykel | Hennes cykel är alltid en och samma. Står den inte vid affären och hon går dit, tar E "en ny": cykeln flyttas till sin plats i raden i nästa färg | Hon kan aldrig bli utan, och det finns aldrig två att hålla reda på |
 | Följe (Pharmarium, barnet i gränden, Källaren) | Cykeln går inte att ta medan någon följer henne, och börjar ett följe gå med henne kliver hon av | Uppdragen handlar om att hålla ihop följet; det går 5 m/s och hade tappats direkt |
 | Folk på gatan | Den som står i vägen (inom 7 m framför och cykelns bredd) får en ringning och kliver åt sidan med 1,5 m/s, och cykeln bromsar till 2 m/s förbi | Det snälla: ingen körs igenom och ingen skräms |
-| Dinosaurier | Jagar som vanligt. Ett bett: hon sitter kvar och tappar halva farten (`BITE_OFF: true` tar henne av i stället) | Få och lätt gäller. Först tog ett bett henne av cykeln: i tre minuters fri lek runt slingan hände det 15 gånger, varje gång bredvid djuret som bet (`scripts/cykel_regi.mjs`). Alla djur springer långsammare än hennes jogg (`docs/regi.md`), så cykeln gör det lättare att komma undan |
+| Dinosaurier | Jagar som vanligt. Ett bett: hon sitter kvar och tappar halva farten (`BITE_OFF: true` tar henne av i stället). Ett djur hålls utanför hjulen, inte bara utanför henne (2026-12-14, se nedan) | Få och lätt gäller. Först tog ett bett henne av cykeln: i tre minuters fri lek runt slingan hände det 15 gånger, varje gång bredvid djuret som bet (`scripts/cykel_regi.mjs`). Alla djur springer långsammare än hennes jogg (`docs/regi.md`), så cykeln gör det lättare att komma undan |
 | Dörrar och hus | Rakt mot en öppen dörr bromsar cykeln, och hon kliver av utanför. Cykeln kommer aldrig in i ett hus | |
 | Färjan | Inom 5 m från landgången kliver hon av; cykeln stannar på kajen | Cykeln hör till Gamla stan i den här leveransen |
 | Samtal, minispel, berättelsens stunder | Hon är av cykeln i samma bildruta som scenen tar över | |
@@ -40,7 +40,7 @@ Allt som känns står överst i `web/src/bike.js`, i `BIKE`, med en rad svenska 
 
 - **Modellen** (`blender/cykel.py`, ut `web/public/assets/cykel.glb`, 218 kB, 7 900 trianglar): en svensk stadscykel med låg ram, hela skärmar, kedjeskydd, pakethållare, flätad korg, ringklocka och ljusa däcksidor. Letat först 2026-12-01: Poly Pizza har ett tiotal cyklar, de flesta Poly by Googles (CC BY, inte CC0), och alla är en enda mesh. Spelet behöver hjulen, veven, pedalerna, styret och sadeln som egna delar och punkterna där händer, fötter och säte ska vara, så den är byggd från grunden som svanödlan. Jag laddade inte ner och granskade varje träff; att ingen CC0-modell med lösa delar finns är alltså **inte prövat** fullt ut. Färgerna är vertexfärger på tre material (lack, mjukt, metall); lacken är vit i filen och färgas i spelet.
 - **Hennes pose.** Det finns inget cykelklipp. Hennes stående klipp (`stand`) är grunden, och varje bildruta läggs posen på i `bike.js` `_pose`: sadeln skjuts längs sadelröret efter hennes benlängd (benet 93 % sträckt i pedalens bottenläge), höfterna sätts på sadeln, bålen lutar fram (17 grader, 11 till i högsta fart, och mer när styret är vridet så långt att armen inte räcker), fötterna följer pedalerna och händerna håller handtagen med tvåbens-IK (som telefonen i `story.js`), fingrarna kröks runt greppet. Benen går alltså runt exakt med veven, 2,6 hjulvarv per trampvarv. Båda hjältarna, utan egna värden. Benen som posen rört läggs tillbaka före nästa mixning (`restore`).
-- **Fysiken** (`ride`): fart längs cykelns riktning, girhastighet högst `GRIP / fart`, lutning `atan(fart · gir / g)`. Kollision som hennes egen (navets cirkel och rutor) plus en cirkel vid varje hjul mot väggarna; en vägg som knuffar ett hjul åt sidan vrider cykeln längs väggen.
+- **Fysiken** (`ride`): fart längs cykelns riktning, girhastighet högst `GRIP / fart`, lutning `atan(fart · gir / g)`. Kollision som hennes egen (navets cirkel och rutor) plus en cirkel vid varje hjul mot väggarna; en vägg som knuffar ett hjul åt sidan vrider cykeln längs väggen. Mot djur dessutom sex cirklar längs hjulen (`GEO.WHEELS`, 2026-12-14).
 - **Styrningen** (`before`, `controls`): kamerans kontroller (`camera/re4.js`) får bara blicken medan hon cyklar. Tangenterna och spaken styr cykeln i `bike.js`, och det testbotarna vrider henne (`__game.auto`) blir cykelns önskan som den följer i sin egen båge.
 - **Inkopplingen:** `game/update.js` (styrningen, `ride` i stället för `hero.update`, `guard` först i bildrutan), `game/boot.js` (laddningen, ljudens manifest), `game/touch.js` och `index.html` (knappen), `people.js` (steget åt sidan, tre rader), `game/hooks.js` (`__game.bike()`, `bikeAct()`, `cykeln()`).
 - **Ljuden** (`tools/audio/sfx/cykel_sfx.py`, `manifest_cykel.json`): ringklocka (tre varianter), däck mot kullersten (loop, nivån följer farten), frihjulets tickande när hon rullar, en duns mot vägg. Allt egen syntes. Kenneys paket har ingen ringklocka och Freesound kräver inloggning. Ingen har lyssnat på dem: **inte prövat**.
@@ -51,7 +51,7 @@ Allt som känns står överst i `web/src/bike.js`, i `BIKE`, med en rad svenska 
 
 `web/scripts/cykel_regi.mjs` jämför regissören med henne till fots och på cykel: tre minuters fri lek runt slingan, boten styr.
 
-**Mätt** (testservern 5262, sista koden): med tangenter 31 av 31 kontroller för tjejen och 31 av 31 för killen, med fingrar 31 av 31. Ur tangentkörningen:
+**Mätt** (testservern 5262, koden 2026-12-01; sedan 2026-12-14 är kontrollerna 32, se "Cykeln och en dinosaurie i vägen"): med tangenter 31 av 31 kontroller för tjejen och 31 av 31 för killen, med fingrar 31 av 31. Ur tangentkörningen:
 
 | | |
 |---|---|
@@ -75,6 +75,52 @@ Regissören (**mätt**, `cykel_regi.mjs`, tre minuters fri lek runt slingan, bot
 Bilderna ligger i `blender/cache/cykel/<tangent|pek>[_kille]/`; `python3 -I tools/figures/cykel_blad.py` gör blad av dem (påstigning, ett trampvarv, en sväng och avstigning från sidan och bakifrån, och spelets egen kamera var halv sekund längs slingan).
 
 **Sett** i bladen: hon sitter på sadeln med händerna på handtagen och fötterna på pedalerna, benen går runt med veven, hjulen snurrar, cykeln och hon lutar inåt i svängen, vid stopp står vänsterfoten i marken, påstigningen och avstigningen glider utan hopp. Kameran ligger bakom henne genom gränderna. Efter påstigningen ligger kameran bakom henne längs gatan från första bilden.
+
+## Cykeln och en dinosaurie i vägen (2026-12-14, grenen `cykeldino` från main `06130e4`)
+
+Kim 2026-12-14: cykeln ska få samma rättning mot djur som motorcykeln fick (`docs/fordon.md`, Rättat 2026-12-14).
+
+**Felet fanns** (**mätt**). Cykeln hade bara hennes cirkel på 0,33 m vid mitten mot kroppar. Däcken slutar 0,895 m framför cykelns mitt och 0,875 m bakom (lästa ur modellen i spelet: naven 0,56 m fram och 0,54 m bak, däckets radie 0,335 m; samma tal som `blender/cykel.py` `AX_F`, `AX_R`, `WHEEL_R`). En raptor som mötte henne nos mot nos stod med huvudet över korgen och framhjulet.
+
+**Måttet:** avståndet mellan hjulens linje, från framdäckets spets till bakdäckets, och djurets kropp (kapseln längs ryggraden som spelet håller saker ur, `dinos.js` `bodyPush`, 0,5 m bred). 0 eller mindre är ett hjul i djuret. Motorcykelns domare mäter sin linje mellan naven (`MOTO_GEO.FRONT` 0,74 och `REAR` 0,70 är navens lägen i `blender/fordon.py`, `M_AXF` och `M_AXR`, inte däckens spetsar som `docs/fordon.md` skriver); cykelns mäts till däckens spetsar, och provet skriver också måttet från nav till nav så att de två går att jämföra.
+
+**Ändringen** (`ff04421`): `bike.js` `GEO.WHEELS`, sex cirklar på 0,25 m längs hjulen (0,75, 0,52 och 0,30 m fram, 0,30, 0,52 och 0,73 m bak), så att de yttersta når 0,1 m förbi däckens spetsar. De går genom motorcykelns kod: `ride` flyttar cykeln ur ett djur som rör dem och `shell` låter djuret backa ur dem (`dinos.js` `_move`). Bara djur. Folket, väggarna, gränderna, av- och påstigningen och alla farter i `BIKE` är orörda. Bilen ärver `GEO` men har `PUSH`, och `WHEELS` läses aldrig för den.
+
+**Eget prov** (`FORDON=bike` i `web/scripts/moto_dino_prov.mjs`, samma 40 lägen som motorcykelns prov: de tio första raptorn 30 m rakt fram på Stora Nygatan, de trettio andra 22 till 38 m fram och upp till 1,5 m åt sidan; folket inom 45 m borttaget; trampar för fullt utan att styra tills djuret är 3 m bakom). En körning per sida:
+
+| | Före (`e3d336f`, spelet som main `06130e4`) | Efter (`ff04421`) |
+|---|---|---|
+| Förbi inom 13,3 s | 40 av 40 | 40 av 40 |
+| Hjulens linje i djurets kropp (0 m eller mindre) | 35 | 0 |
+| Hjulens linje till djurets kropp, minst | -0,24 m (-0,24 till 0,03) | 0,10 m (0,10 till 0,26) |
+| Från nav till nav i djurets kropp | 33 (-0,21 till 0,22 m) | 0 (0,23 till 0,26 m) |
+| Längst tid med ett hjul i djuret | 3,1 s | 0 s |
+| Tid förbi, median (värst) | 6,5 s (9,7 s) | 6,2 s (7,6 s) |
+| Under 2 m/s framför djuret, median (värst) | 1,6 s (3,9 s) | 1,2 s (1,8 s) |
+| Över 3 s under 2 m/s | 1 | 0 |
+| Lägsta fart inom 5 m, median | 0,7 m/s | 0,0 m/s |
+| Biten (hälsan lägre vid slutet) | 27 | 25 |
+| Djuret tröttnade (tre bett) | 0 | 0 |
+
+Skillnaden i känslan (**mätt**, inte bedömt i spelets kamera): före kröp cykeln i 0,7 till 1,4 m/s med djurets huvud över framhjulet; efter står den stilla (0 m/s) nos mot nos i ungefär en sekund medan djuret går runt framhjulet, och rullar sedan. Hon står alltså kortare tid framför djuret än förut (median 1,2 mot 1,6 s) och kortare än motorcykeln (1,6 s). Skillnaden 27 mot 25 bitna är inom vad en körning om 40 kan skilja; samma försök ger olika förlopp från körning till körning.
+
+**Sett** (bilder uppifrån var 0,1 s av provets första läge, `SPAR=0 BILDER=`; bladen i `blender/cache/cykel/cykeldino/`, gitignorerat): före (`fore_nos_mot_nos.jpg`) ligger raptorns huvud över korgen och framhjulet i fem rutor i rad (3,63 till 4,03 s), och glider sedan ut åt hennes högra sida. Efter (`efter_nos_mot_nos.jpg`) stannar nosen vid framdäckets spets (3,53 till 3,93 s), djuret går runt hjulet till höger om henne och står med nosen intill korgens sida när hon rullar förbi. Inget hopp. Nosen rör korgens kant och hennes högra hand i de sista rutorna (4,53 till 4,73 s): korgen är bredare än hjulens linje, och djurets huvud når längre fram än kapseln (som slutar vid 0,8 av räckvidden).
+
+**Domaren:** `cykel_spel.mjs` har kontrollen "en dinosaurie i vägen: hjulen går aldrig in i djuret, och hon kommer förbi" (32 kontroller i stället för 31): raptorn 30 m fram på Stora Nygatan som i motorcykelns domare, folket kvar på gatan, gräns 0,05 m.
+
+**Domare mot fryst kod** (`domare.sh`, träd `45750253bd95`, commit `ff04421`), slutraderna ordagrant:
+
+- Cykeln med tangenter, tre gånger: "32 av 32 kontroller, 103 s", "32 av 32 kontroller, 119 s", "32 av 32 kontroller, 179 s". Kontrollen: "ok   en dinosaurie i vägen: hjulen går aldrig in i djuret, och hon kommer förbi  närmast 0.13 m mellan hjulens linje (0.892 m fram, 0.875 m bak) och djurets kropp, mitt till mitt 1.29 m, förbi efter 6.4 s, farten 9.7 ner till 0.0 m/s förbi, under 2 m/s framför djuret 1.1 s, hälsan orörd"; i de två andra 0.11 och 0.15 m, förbi efter 6.5 och 5.8 s, under 2 m/s 1.2 och 0.3 s, hälsan orörd och minus 6.
+- Cykeln med fingrar (`PEK=1`): "32 av 32 kontroller, 211 s", kontrollen "närmast 0.11 m", "förbi efter 6.5 s", "under 2 m/s framför djuret 1.3 s, hälsan orörd".
+- Samma domare på spelet före ändringen (`e3d336f`, träd `902b938d188e`), en gång: "31 av 32 kontroller, 135 s", med "FEL  en dinosaurie i vägen: hjulen går aldrig in i djuret, och hon kommer förbi  närmast -0.11 m mellan hjulens linje (0.892 m fram, 0.875 m bak) och djurets kropp, i djuret 0.6 s, mitt till mitt 1.29 m, förbi efter 6.3 s, farten 9.6 ner till 0.8 m/s förbi, under 2 m/s framför djuret 1.1 s, hälsan orörd".
+- Motorcykeln: "35 av 35 kontroller, 157 s" ("närmast 0.11 m mellan hjulens linje och djurets kropp"). Bilen: "39 av 39 kontroller, 201 s". Skyddsnätet: "6 av 6 kontroller gick igenom på 185 s".
+
+**Inte prövat, och kvar:**
+- Mötet nos mot nos håller fortfarande cykeln stilla en dryg sekund (median 1,2 s under 2 m/s, värst 1,8 s i 40 försök), och hon blir biten i 25 av 40. Ingen regel flyttar cykeln i sidled förbi ett djur (bilens `SIDESTEP`); ingen är tillagd.
+- Ett djur som står stilla tvärs över gatan (`STILLA=90`), triceratops och T. rex, två djur, ett djur mellan cykeln och en vägg eller i en gränd på 2,4 m (djuret backar ur cirklarna; vad som händer när det inte kan backa), ett djur bakifrån eller från sidan: inte körda för cykeln.
+- Korgen och styret är bredare än hjulens linje, och nosen når dem (sett ovan). Inte mätt, inte ändrat.
+- Motorcykelns cirklar når 0,85 m fram och 0,83 m bak, och dess däck slutar 1,05 m fram och 1,01 m bak (naven plus däckets radie 0,31 m): de yttersta 0,2 m av dess däck är utanför cirklarna. Inte mätt i prov, inte sett i bild, inte ändrat.
+- En körning om 40 per sida. Spelets egen kamera, en riktig iPad och ett barn som styr själv är inte prövade.
 
 ## Bildtid och strömning
 

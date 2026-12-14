@@ -86,6 +86,12 @@ export const GEO = {
   PALM: 0.078, PALM_T: 0.032, FINGER_DOWN: 28 * DEG,
   CURL: [58, 72, 46],     // degrees at the fingers' three joints round the grip
   SIDE: 0.62,             // where she stands after stepping off, beside the bicycle
+  // the circles along the wheels that an animal is kept out of, beside her own at the middle: [along, radius]
+  // (ride and shell). The model's axles are 0.56 m ahead of its middle and 0.54 m behind (blender/cykel.py AX_F, AX_R)
+  // and the tyre is WHEEL_R: the tyres end 0.895 m ahead and 0.875 m behind, and the outermost circles reach 0.1 m
+  // past them. With her circle alone a raptor that met her nose to nose stood with its head over the basket and the
+  // front wheel. A motorcycle has its own (vehicles.js MOTO_GEO); a car has PUSH, and WHEELS is not read for it.
+  WHEELS: [[0.75, 0.25], [0.52, 0.25], [0.3, 0.25], [-0.3, 0.25], [-0.52, 0.25], [-0.73, 0.25]],
 };
 const LN2 = Math.LN2;
 const V = () => new THREE.Vector3();
@@ -335,7 +341,8 @@ export class Bike {
   // The circles a dinosaur does not walk into while she rides (a car: G.PUSH; dinos.js _move), or null. The car is
   // her body then, as her own circle is on foot: an animal that ran at her came into the car, and the car's own way
   // out of it (ride) moved the car, 3 m sideways in a second and against a wall, where the animal held it and bit.
-  // (the motorcycle: the circles over its wheels, G.WHEELS; her own circle at its middle the animal keeps out of already)
+  // (the bicycle and the motorcycle: the circles over the wheels, G.WHEELS; her own circle at the middle the animal
+  // keeps out of already)
   shell() {
     const C = this.G.PUSH || this.G.WHEELS;
     if (!this.riding || !C) return null;
@@ -641,7 +648,8 @@ export class Bike {
         const q = d.bodyPush(d.pos.x, d.pos.z, p.x, p.z, 0.33);
         if (q) { p.x += q.x; p.z += q.z; }
         // (an animal, d.type and d.radius, is kept off the wheels too: with the middle alone the front wheel went 0.4 m
-        // into a raptor that stood nose to nose with her, and through its flank when it turned. Not the people: they
+        // into a raptor that stood nose to nose with her, and through its flank when it turned (the motorcycle; the
+        // bicycle's went in as far, moto_dino_prov.mjs FORDON=bike). Not the people: they
         // make way for her circle by themselves, people.js _separate, and that is not changed)
         if (this.G.WHEELS && d.type && d.radius) for (const [f, r] of this.G.WHEELS) {
           const k = d.bodyPush(d.pos.x, d.pos.z, p.x + fx * f, p.z + fz * f, r);

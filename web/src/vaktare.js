@@ -154,7 +154,10 @@ export function layout(S = VAKT.SCALE) {
   for (const face of [-1, 1]) for (const [f, l] of FIG.LIE.slice(0, FIG.NEAR_TO + 1)) body.push([V.POST_T + S * face * (c * f + k * s * l), S * face * (k * s * f - c * l)]);
   for (const f of [FIG.NOSE, 2, 0, FIG.LIE[FIG.NEAR_TO][0]]) body.push([L.sideT - f * S, L.sideN]);
   const R = V.NEAR * S + V.BOX_CLEAR;
-  const free = (t, n) => body.every((b) => Math.hypot(b[0] - t, b[1] - n) >= R);
+  // (and clear of where its tail sweeps as it turns round aside, or it would wait for her to leave the box before it
+  // could do what she just wrote)
+  const sweep = (FIG.TAIL + V.WAIT) * S + V.BOX_CLEAR;
+  const free = (t, n) => body.every((b) => Math.hypot(b[0] - t, b[1] - n) >= R) && [L.sideT, L.napT].every((tt) => Math.hypot(tt - t, L.sideN - n) >= sweep);
   // a box at tb along, on the side n0, looking along (nt, nn): is she clear of "nära" everywhere in front of it within reach
   const clear = (tb, n0, nt, nn) => {
     if (!free(tb, n0)) return false;

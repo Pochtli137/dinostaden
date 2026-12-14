@@ -1,12 +1,24 @@
-# Väktaren på Kastellholmsbron och programmen man skriver om (2026-12-11)
+# Väktaren på Kastellholmsbron och programmen man skriver om (2026-12-11, röd med fenor 2026-12-14)
 
 Kim 2026-12-11: "en stor väktardinosaur vid ingången till Kastellholmen. Man kan inte komma in där om man inte
 programmerar om den, något man ska göra in game. Dvs spelet ska tillåta att man programmerar om spelet."
 
+Kim 2026-12-14: "stordinosen står vänd åt fel håll och jag vill ha en röd med fenor på ryggen och hur ska man engaga
+med den?" och samma dag om storleken: "den röda ödlan ska vara 50% större än t-rex".
+
 ## Vad som finns
 
-En tyrannosaurie i en och en halv gånger Gamla stans storlek (13,8 m lång, 6,5 m hög) ligger tvärs över
-Kastellholmsbron. Den jagar ingen och skadar ingen, och inget skadar den. Den gör det dess program säger.
+En röd ödla med fenor längs ryggen ligger på Kastellholmsbron, längs bron, med huvudet mot den som kommer: mot
+Skeppsholmen när hon kommer därifrån, mot Kastellholmen när hon står där. Den lyfter huvudet och ser på henne. Den
+jagar ingen och skadar ingen, och inget skadar den. Den gör det dess program säger.
+
+Storleken är en enda ratt, `VAKT.SCALE` i `web/src/vaktare.js`: 2,25 gånger Gamla stans tyrannosaurie, 20,7 m från nos
+till svansspets och 9,75 m hög när den står. Kims ord lästes som hälften större än väktaren som låg där (som var en
+tyrannosaurie i en och en halv gånger storleken, 13,8 m). Den andra läsningen, hälften större än Gamla stans
+tyrannosaurie, är 1,5 och den storlek väktaren hade förut; `?vaktskala=1.5` visar den. Allt annat räknas ur ratten i
+`layout()`: hur snett den ligger, var den ställer sig, avstånden nedan, var lådorna står och hur fort den går. Vid 1,5
+räcker kroppen inte till för att stänga bron på längden (bron är 6,9 m bred att gå på, kroppen 3,8 m över höften), så då
+lägger den sig nästan tvärs över igen, 75 grader från brons linje.
 
 Programmet är några rader som spelet kör på riktigt, tre gånger i sekunden: den översta raden vars villkor stämmer
 bestämmer vad väktaren gör. Stämmer ingen rad fortsätter den med det den gjorde.
@@ -24,27 +36,66 @@ kommer programmet upp till vänster i bild, och väktaren syns bredvid. En ruta 
 och väktaren gör genast som det nya programmet säger. Raden som bestämmer just nu är tänd. Rader kan flyttas upp och
 ner (ordningen avgör), läggas till (högst fem) och tas bort, och "Som från början" ger det första programmet.
 
+### Hur man hittar programmet (2026-12-14)
+
+Kim hittade inte styrlådan. Inget nytt ropar på henne; det som fanns har gjorts läsbart:
+
+- Lådan står vid vägkanten till vänster om henne där hon går mot bron, 3 m från vägens mitt, med skärmen mot henne:
+  på Skeppsholmen 23,5 m före brons mitt, på Kastellholmen 34 m efter den. Förut stod lådan på Skeppsholmen vid sidan
+  av brofästet med skärmen åt ett annat håll.
+- Skärmen är tänd och 1,8 m bred. Hela programmet står på den, och raden som bestämmer just nu står stort (läsbar från
+  vägen ett tjugotal meter bort) och blinkar i takt med vad djuret gör: fort när den ryter, långsamt när den sover.
+- En kabel går från varje låda längs vägkanten till djurets fot, och ett ljus löper i den mot djuret, fortare när den
+  ryter. Kabeln följer med när djuret går.
+- Lådorna står så långt från djuret att hon inte är "nära" där hon öppnar dem, och utanför det svansen sveper över när
+  den vänder vid sidan av bron (annars fick den vänta på att hon gick från lådan innan den kunde göra det hon skrev).
+- Första gången hon stoppas säger en rad text var programmet står (fanns förut).
+
 | Kan känna | Betyder |
 |---|---|
-| någon står nära mig | hon är inom 7,5 m från dess kropp |
-| någon kommer till bron | hon är inom 24 m från brons mitt |
+| någon står nära mig | hon är inom 11,25 m från dess kropp, räknat från nosen till svansroten (5 m gånger storleken) |
+| någon kommer till bron | hon är inom 36 m från brons mitt (16 m gånger storleken) |
 | någon springer | hon rör sig fortare än 4,6 m/s |
 | ingen är här | varken nära eller vid bron |
 | alltid, aldrig | |
 
 | Kan göra | Vad som händer |
 |---|---|
-| ställ dig i vägen | går till brons mitt och ställer sig tvärs över: ingen kommer förbi |
-| kliv åt sidan | går till gräset vid brofästet på Skeppsholmen: bron är fri |
-| ryt, dansa, stå still | där den står |
-| lägg dig och sov | där den står; sover den på bron ligger den kvar i vägen |
+| ställ dig i vägen | går till brons mitt och lägger sig längs bron med huvudet mot henne: ingen kommer förbi |
+| kliv åt sidan | reser sig, backar av bron och ställer sig på kajen på Kastellholmen, mellan vägen och vattnet: bron är fri |
+| ryt, dansa, stå still | där den är; på bron gör den det liggande (huvudet kastas upp när den ryter, kroppen gungar när den dansar), vid sidan stående |
+| lägg dig och sov | där den är; sover den på bron ligger den kvar i vägen, vid sidan går den några meter in på kajen och lägger sig under trädet |
 
 Det finns alltså flera program som öppnar ön, och flera ändringar som ser rätt ut men inte gör det (att byta villkoret
 på rad 2 till "aldrig" låter den ligga kvar på bron och sova). Det enda som öppnar är en rad som faktiskt säger "kliv åt
 sidan" och som får bestämma. Programmet sparas i profilen (`kod.vaktare`), så väktaren är kvar som hon programmerade den.
 Lådan på Kastellholmens sida finns för att hon inte ska kunna stänga in sig där.
 
-Väktaren går inte och vänder sig inte medan hon står intill dess kropp (3,4 m), så den kliver aldrig på henne.
+Väktaren går inte, vänder sig inte, reser sig inte och lägger sig inte medan hon står intill dess kropp (5,1 m från
+ryggens linje, 2,27 m gånger storleken), så den kliver aldrig på henne och vrider aldrig kroppen genom henne.
+
+### Hur den stänger bron (2026-12-14)
+
+Förut låg den tvärs över bron med sidan mot den som kom. Nu ligger den längs bron, 11 grader snett, och det som stoppar
+henne är kroppen där den faktiskt är: ett fast stycke mellan varje två ben i ryggen som ligger så lågt att de är i
+vägen, så brett som kroppen är just där (mätt i Blender, vänster och höger var för sig), och ett under varje fot när
+den står. Liggande fyller bål, höfter, ben och svans bron från kant till kant (högst 0,2 m lämnas, hon är 0,7 m bred).
+Det finns ingen vägg utöver kroppen. På bron ligger den vad programmet än säger; bara "kliv åt sidan" får den därifrån.
+
+När den kliver åt sidan reser den sig, backar av bron med huvudet kvar mot henne, vänder på kajen och ställer sig på
+remsan mellan vägen och vattnet på Kastellholmen, till vänster om vägen sett från Skeppsholmen, med huvudet tillbaka
+mot Skeppsholmen högt över vattnet bredvid bron och svansen böjd undan trädet. Bron och vägen är fria från hela djuret.
+Tillbaka vänder den där och backar ut på bron, så att den lägger sig med huvudet mot henne.
+
+### Figuren (2026-12-14)
+
+En egen figur, `web/public/assets/vaktare.glb` (1 416 232 byte, 24 258 trianglar; Gamla stans tyrannosaurie
+`trex.glb` är 1 325 664 byte och 24 376 trianglar och är orörd). Den byggs av `blender/dinos.py` (`-- vaktare`) ur
+Quaternius tyrannosaurie (CC0), samma källa som Gamla stans: röd hud med mörkare rygg och ljus buk, eget arbete; fenor
+längs ryggen från nacke till svans, eget arbete, bundna till ryggens ben så att de följer med i alla klipp; och ett eget
+klipp `sleep` där den lägger sig på magen med benen vikta under sig och armarna framåt. Samma klipp spelas baklänges när
+den reser sig. Den packas av `tools/figures/pack_figures.py`. Rytandet är tyrannosauriens ljud, spelat långsammare ju
+större djuret är. Rytandet skakar inte kameran.
 
 ## Var det ligger
 
@@ -52,10 +103,12 @@ Väktaren går inte och vänder sig inte medan hon står intill dess kropp (3,4 
 |---|---|
 | `web/src/kod/program.js` | regelmotorn: ett program är ren data, `decide()` väljer rad, `edit()`, `move()`, `add()`, `remove()` |
 | `web/src/kod/editor.js` | skärmen: ett programs rader som rutor man trycker på, för vilken sak som helst som har ett ordförråd |
-| `web/src/vaktare.js` | väktaren, styrlådorna, ordförrådet (`VOCAB`) och allt som går att ändra (`VAKT`) |
-| `web/scripts/vaktare_spel.mjs` | domaren: stoppad, öppnar programmet, ändrar, går över, programmerar tillbaka, stoppad igen |
+| `web/src/vaktare.js` | väktaren, styrlådorna, ordförrådet (`VOCAB`), allt som går att ändra (`VAKT`), figurens mått (`FIG`) och `layout()` |
+| `web/public/assets/vaktare.glb`, `blender/dinos.py` | figuren och hur den byggs |
+| `web/scripts/vaktare_spel.mjs` | domaren: stoppad av kroppen från båda hållen (mitten, kanterna, sicksack), öppnar programmet, ändrar, går över, programmerar tillbaka, stoppad igen |
+| `web/scripts/vaktare_fart.mjs` | bildtiden vid bron på tre platser |
 
-`?vaktare=0` tar bort den. Testkrokar: `window.__game.vaktare()` (läget) och `window.__game.vaktaren()` (saken själv,
+`?vaktare=0` tar bort den, `?vaktskala=1.5` ger en annan storlek. Testkrokar: `window.__game.vaktare()` (läget) och `window.__game.vaktaren()` (saken själv,
 `setProgram()`, `open()`, `close()`).
 
 ## Fler saker som går att programmera
@@ -73,6 +126,11 @@ jagar ingen, så regeln "inga jagande dinosaurier på Skeppsholmen" står kvar.
 
 - Ingen röst och ingen person förklarar väktaren; en rad text första gången hon stoppas säger var programmet står.
 - Sixten och Mormors tips till Vraket säger "gå över bron" utan att nämna väktaren.
-- Väktarens gång är modellens gångklipp i fast takt; fötterna kan glida mot marken.
+- Väktarens gång är modellens gångklipp; takten följer farten, men när den vänder på stället går benen utan att den
+  flyttar sig.
+- När den följer henne med blicken från sidan av bron kommer huvudet in över brons kant, högt över henne.
+- Etiketten "ställ dig i vägen" står kvar fast den lägger sig i vägen.
+- Sover den vid sidan och hon står vid lådan på Kastellholmen ligger lådan utanför "nära"; går hon mot bron längs vägen
+  kommer hon inom 11,25 m från den sovande och raden om "nära" stämmer.
 
 `web/scripts/vaktare_profil.mjs` prövar att programmet följer profilen: en ny profil, raden ändrad på skärmen, sidan omladdad och Fortsätt. Programmet är detsamma och bron är öppen (10 av 10, 2026-12-11).

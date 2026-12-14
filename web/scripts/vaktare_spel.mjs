@@ -245,7 +245,8 @@ check('inte förbi längs kanterna eller i sicksack från Kastellholmen', tries.
 await view('stoppad_soder');
 
 // ---------------------------------------------------------------- it does not move while she is by its body
-// (she stands where she was stopped, beside its head; the program now says step aside)
+// (she walks up to where she is stopped, beside its head; the program now says step aside)
+await walk(30, -1, 6);
 v = await vakt();
 const by = v.heroDist, was = { x: v.x, z: v.z, h: v.heading };
 await program([{ if: 'alltid', do: 'flytta' }]);

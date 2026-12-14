@@ -5,6 +5,7 @@
 //   scripts/slot.sh node scripts/hornkamera_rutor.mjs            (from web/, against the test server)
 //   URL=http://127.0.0.1:5195  TAG=fore  PLATS="x,z,into"  (a corner out of hornkamera.mjs's list; into: the heading into it)
 //   FALL=horn (default) | gata (a straight run down an open street with a turn: the feel in the open)
+//        | varv (the look turned a whole turn round her: standing, walking, and let go while she backs)
 //   HJALTE=kille   PEK=1 (iPad size)   BILDER=0 (numbers only)
 // Out: blender/cache/artefakter/hornkamera/rutor_<TAG>_<FALL>.png and .json
 import { createRequire } from 'module';
@@ -24,7 +25,7 @@ fs.mkdirSync(TMP, { recursive: true });
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const PEK = process.env.PEK === '1', PICS = process.env.BILDER !== '0';
 const HERO = process.env.HJALTE === 'kille' ? 'kille' : 'tjej';
-const [PX, PZ, INTO] = (process.env.PLATS || (FALL === 'gata' ? '-80.5,3,154' : '-75.375,18.375,261')).split(',').map(Number);
+const [PX, PZ, INTO] = (process.env.PLATS || (FALL === 'gata' ? '-80.5,3,154' : FALL === 'varv' ? '-12,-3.2,72' : '-75.375,18.375,261')).split(',').map(Number);
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 const ctx = await browser.newContext({ viewport: PEK ? { width: 1180, height: 820 } : { width: 1280, height: 720 }, ...(PEK ? { hasTouch: true, deviceScaleFactor: 1 } : {}) });
@@ -40,8 +41,21 @@ await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(2);
 for (let i = 0; i < 160; i++) { if (await g(() => window.__game.ready(40))) break; await page.waitForTimeout(200); await g(() => { window.__game.step(1); }); }
 await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(30); }, [PX, PZ, (INTO + 180) % 360]);
 
-// the acts: [name, seconds, input, what to do at its start]
-const ACTS = FALL === 'gata' ? [
+// the acts: [name, seconds, input, what to do at its start, degrees of look a frame]
+const ACTS = FALL === 'varv' ? [
+  ['står', 0.5, null],
+  ['blicken ett varv åt höger, hon står', 2.0, null, null, 3],
+  ['står, kameran kvar', 0.5, null],
+  ['går (W)', 1.5, { forward: true }],
+  ['blicken ett varv medan hon går', 3.0, { forward: true }, null, 2],
+  ['står', 0.4, null],
+  ['blicken ett halvt varv åt vänster, hon står', 1.0, null, null, -3],
+  ['backar (S), blicken släppt', 2.0, { back: true }],
+  ['står', 0.5, null],
+  ['blicken ett halvt varv åt höger, hon står', 1.0, null, null, 3],
+  ['siktar (E)', 0.8, { aim: true }],
+  ['står', 0.4, null],
+] : FALL === 'gata' ? [
   ['står', 0.5, null],
   ['går', 2.0, { forward: true }],
   ['springer', 2.0, { forward: true, sprint: true }],
@@ -60,22 +74,23 @@ const ACTS = FALL === 'gata' ? [
 ];
 const rows = [], files = [];
 let k = 0;
-for (const [name, secs, input, at] of ACTS) {
+for (const [name, secs, input, at, look] of ACTS) {
   await g(({ input, at }) => { window.__game.setInput(input); if (at === 'q') window.__game.quickTurn(); }, { input, at });
   for (let f = 0; f < Math.round(secs * 10); f++) {
     // six frames, the camera's largest step relative to her among them
-    const r = await g(() => {
+    const r = await g((look) => {
       const G = window.__game, cam = window.__dbg.camera, hero = window.__dbg.hero;
       let step = 0, quick = false;
       for (let i = 0; i < 6; i++) {
         const b = [cam.position.x - hero.pos.x, cam.position.y, cam.position.z - hero.pos.z];
+        if (look) G.look(look, 0);
         G.step(1, 1 / 60, i === 5);
         step = Math.max(step, Math.hypot(cam.position.x - hero.pos.x - b[0], cam.position.y - b[1], cam.position.z - hero.pos.z - b[2]));
         quick = quick || G.camInfo().re4.quick;
       }
       const p = window.__probe();
       return { ...p, steg: +step.toFixed(3), quick };
-    });
+    }, look || 0);
     r.akt = name; r.t = +(k / 10).toFixed(1);
     rows.push(r);
     if (PICS) { const file = path.join(TMP, String(k).padStart(3, '0') + '.png'); await page.screenshot({ path: file }); files.push(file); }

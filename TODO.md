@@ -1,5 +1,13 @@
 # TODO
 
+## Läge 2026-12-14 (grenen `dyk`: dyket vid vraket; pågår, inte ihopslagen, inte deployad)
+
+**Kim 2026-12-14 om Vraket utan namn:** "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk thalassofobia."
+**Byggt hittills på `dyk` (från main `3050d82`):** minispelet `dyk` (`web/src/minigames/dyk.js`, `web/src/dyk/`) ersätter lyktan över vraket: hon simmar själv ner i en egen scen under ytan, lyser på Majas fem flaggor och simmar upp vid stegen. I vattnet: tre raptorer som paddlar i ytan och en havsödla på 13,5 m (`blender/havsodla.py`). Lyktans variant `vrak` är borttagen, genvägen `dyket` finns, ljuden är egen syntes (`tools/audio/sfx/dyk_sfx.py`).
+**Sett:** stillbilder och bildrutor på testsidan (`tests/minispel.html?spel=dyk`); testbotten klarar dyket där på 61 s.
+**Overifierat:** allt i det riktiga spelet (plumset från kajen, Majas repliker efter ett dyk, ljuden), domarna, bildtiden, rösterna för de sju nya replikerna, iPad.
+**Nästa steg:** köra `kastell_spel.mjs` mot grenen, mäta bildtiden, bygga rösterna, skriva dokumenten.
+
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 
 **Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.

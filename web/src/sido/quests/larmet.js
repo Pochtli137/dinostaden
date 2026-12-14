@@ -29,7 +29,7 @@ export const LARMET = {
   KANONJAR: { at: [1101.4, 288.2], heading: 200 },       // below the terrace and its guns
   KVALL: 0.5,                                            // how dark it is while the alarm lasts (0 day .. 1 night)
   // the swimmers in the spyglass (minigames/lykta.js)
-  KIKARE: { variant: 'utkik', seconds: 60, radius: 4.2, n: 5, swim: 0.7 },
+  KIKARE: { seconds: 60, radius: 4.2, n: 5, swim: 0.7 },
   // the bell (minigames/takt.js)
   KLOCKA: { variant: 'klocka', beats: 14, bpm0: 56, bpm1: 64 },
   // the salute (minigames/ordna.js): a round is the cards IN THE RIGHT ORDER; a shot for each round turns one raptor back

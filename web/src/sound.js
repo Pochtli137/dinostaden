@@ -10,7 +10,7 @@ class SilentEngine {
   unlock() {}
   setListener() {}
   play() {}
-  loop() { return { setPos() {}, setGain() {}, stop() {} }; }
+  loop() { return { setPos() {}, setGain() {}, setRate() {}, stop() {} }; }
   setThreat() {}
   event() {}
   update() {}
@@ -109,10 +109,24 @@ export class Sound {
     const h = this._try('loop', () => this.e.loop(name, v3(pos), opts || {}), null);
     const safe = (f) => (...a) => { try { if (h && h[f]) h[f](...a); } catch (e) { /* engine handle gone */ } };
     return {
-      setPos: (p) => safe('setPos')(v3(p)), setGain: safe('setGain'), stop: safe('stop'),
+      setPos: (p) => safe('setPos')(v3(p)), setGain: safe('setGain'), setRate: safe('setRate'), stop: safe('stop'),
       // The engine hands out a dead dummy before unlock(); the game re-asks then.
       get dead() { return !h || !!h.dead; },
     };
+  }
+  // The world's own sound away and back: its music, its air, its streets and their echo. What plays
+  // straight to the ears (her heart, a talk, the interface) stays. The dive at the wreck (minigames/dyk.js):
+  // under the surface nothing of the island is heard.
+  hush(on, tau = 0.25) {
+    this._try('hush', () => {
+      const e = this.e, t = e.ctx && e.ctx.currentTime;
+      if (t == null) return;
+      if (on && !this._hushed) this._hushed = ['musicBus', 'ambBus', 'directBus', 'earlyBus', 'revOut', 'flOut'].filter((k) => e[k] && e[k].gain).map((k) => [e[k], e[k].gain.value]);
+      if (!this._hushed) return;
+      for (const [bus, was] of this._hushed) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(on ? 0 : was, t, tau); }
+      if (!on) this._hushed = null;
+    });
+    this.log({ type: 'audio_event', name: on ? 'hush' : 'unhush' });
   }
   setThreat(t) { this._try('setThreat', () => this.e.setThreat(t)); }
   event(name) { this.log({ type: 'audio_event', name }); this._try('event', () => this.e.event(name)); }

@@ -77,11 +77,13 @@ Kim: "du måste fixa junotäppan och hela storkyrkoskoleområdet, det ser helt f
 ```
 python3 -I tools/slice/junotappan.py                 # blender/cache/junotappan.json: gården, nivåerna, murarna, grindarna, trapporna, träden, lekplatsen
 python3 -I tools/terrain/build_terrain.py            # lekplatsen (10,8 m) och terrassen (12,5 m) var för sig, steget vid muren en ruta brett
+python3 -I tools/terrain/house_levels.py             # terrain_houses.json: husens nivåer var för sig, efter varje build_terrain.py (docs/skyltar-figurer.md)
 python3 -I tools/slice/junotappan_nav.py             # blender/cache/junotappan_nav.json, en sond i mesh_nav-formatet
 python3 -I tools/slice/apply_mesh_nav.py blender/cache/junotappan_nav.json web/public/assets/city --add
 python3 -I tools/phototex/city_tiles.py t1_2,t0_2,t1_3,t1_1 --assets blender/cache/juno_stage --cache blender/cache/juno_city
 python3 -I tools/slice/swap_tiles.py blender/cache/juno_stage t1_2,t0_2,t1_3,t1_1
 python3 -I tools/dressing/build_dressing.py          # efter att de nya råa delarna kopierats till blender/cache/city/<del>/
+python3 -I tools/dressing/pipes_off_signs.py         # stuprör tvärs över en skyltplåt tas bort; efter build_dressing.py och efter build_signs.py
 ```
 
 - **Landmärken** i `blender/landmarks/junotappan.py`: `junotappan` (murar, räcken, grindstolpar, stödmuren och trapporna, rabatten, klätterställning, gungor, sandlåda, bord), `junotappan-trad` (tolv träd, bakas hela med full ljuskarta) och `storkyrkoskolan` (ersätter OSM way 442728133: vita delen med loggia och kolonner, gula delen med entrén och urtornet).

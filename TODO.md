@@ -1,5 +1,11 @@
 # TODO
 
+## Läge 2026-12-14 (deploy 11)
+
+**Deploy 11** (`06130e4`) på https://dinostaden.vercel.app på Kims "kör på med dessa tre": Munkbroleden, de fyra flygödlorna vid färjan, bilen tvärs över en smal gata, motorcykelns hjul mot djur, sidouppdragens trianglar utanför bild. Mot produktionen: smoke 16 av 16 utan konsolfel och utan 404, flygödlorna 28 av 28, motorcykeln 35 av 35, bilen 39 av 39, inga sidfel.
+**Pågår, inte ihopslaget:** grenarna `vind` (vind i håret på färjan, och skärmbilden Kim bad om) och `cykeldino` (cykeln mot djur som motorcykeln). Kim har bett att de deployas när de är ihopslagna och dömda.
+**Overifierat:** ingen iPad och ingen Safari; skyddsnätets profil föll tre gånger av fem 2026-12-14 på batteri i lågenergiläge (omladdning över 30 s), inte på nätström.
+
 ## Läge 2026-12-14 (grenen `motodino`: motorcykeln och en dinosaurie i vägen utrett och rättat; inte ihopslagen, inte deployad)
 
 **Frågan:** motorcykelns kontroll "en dinosaurie i vägen" föll 2 gånger av 18 med "närmast 0.10 m", annars 0,78 till 0,79 m. Slump, eller en följd av `tvars`?

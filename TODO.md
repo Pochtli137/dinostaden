@@ -1,6 +1,6 @@
 # TODO
 
-## Läge 2026-12-14 (grenen `skyltar`: skeva skyltar, fasader och ansikten sökta och rättade; inte ihopslagen, inte deployad)
+## Läge 2026-12-14 (grenen `skyltar`: skeva skyltar, fasader och ansikten sökta och rättade; ihopslagen i main `301b095`, inte deployad)
 
 **Kim 2026-12-14:** "ibland blir ansikten och vägskyltar distortade", med bilden av hörnet Skomakargatan och Stortorget. Allt står i `docs/skyltar-figurer.md`.
 **Grundorsaken (mätt):** backarna lyfter varje hörn av det som står under det. Husens nivå lästes ur rutor på 1 m, så inom en dryg meter från en brandvägg blandades två hus nivåer: i exemplet 12,86 och 11,26 m, 1,5 m lyft över skyltens 1,08 m. Figurer lyftes av trottoarkanten under varje hörn, ett steg på 12 cm som gick rakt genom ansiktet på den som stod tvärs över kanten (12,4 cm över hjältens huvud).
@@ -11,7 +11,8 @@
 **Sett i bild (`blender/cache/artefakter/skyltar/` i grenens worktree):** exemplet före och efter (`exempel_fore_*.png`, `exempel_efter_*.png`), åtta gatuskyltar före och efter (`skylt_fore_*.png`, `skylt_efter_*.png`), ansiktet på trottoarkanten före och efter (`ansikte_kant_*.png`).
 **Kvar, kräver beslut eller ombygge (rangordnat i dokumentet):** 146 hus nedsänkta i gatan eller utdragna och 159 skyltar på fel höjd, för att ett hus har en enda nivå (värst mellan Baggensgatan och Österlånggatan, 8,81 m); figurer dras snett på brant mark (3,8 % av den gångbara marken över 5 cm på ett huvud, värst vid Slussen); 4 298 m² tak och fasad kvar; 219 butiker skyltade två gånger; två par plåtar i varandra ("Nail Houze" och "Jordnära").
 **Overifierat:** ingen iPad och ingen Safari; kostnaden för `houseFix` vid laddning är mätt i Node (7,5 ms per del), inte i spelet på en långsam enhet; `skyltar_sok.mjs --scen` gav 56 `luft`, 63 `vagg` och 13 `hal`, men tre av tre sedda `luft` var falska, så den delen är inte pålitlig; taken vid brandväggar är sedda i en bild efter, utan bild före; Skeppsholmen har ingen `terrain_houses.json`; flygödlans och svanödlans nät är inte mätta.
-**Nästa steg:** Kim ser bilderna; beslut om husens nivåer (en nivå per fasad eller absoluta höjder) och om figurer ska rida som en bit ovanför knäna; ihopslagning med hela kedjan.
+**Nästa steg:** samma agent fortsätter på grenen `skyltar` med fynden som stod för beslut: figurer rider som en bit ovanför knäna, husens nivåer (de 22 över 4 m först), plåtarna i varandra, scen-delen pålitlig eller borttagen, `houseFix` mätt i webbläsaren strypt 4x. Slås ihop igen när den är klar.
+**Ihopslaget i main (`301b095`, träd `0c84efa63591`), domare på det ihopslagna:** skyddsnätet "6 av 6 kontroller gick igenom på 304 s"; `skyltar_sok.mjs` "ok  skeva som spelet ritar nu: 0, formfel: 3"; `fasader_sok.mjs` "ok  skeva trianglar nu: 28072 av 11632980"; `figurer_sok.mjs` "ok  figurer_sok"; sidouppdragen 115 av 115 utan sidfel; motorcykeln 35 av 35; cykeln 32 av 32. Exemplet och ansiktet på kanten sedda före och efter sida vid sida: skylten rak, fönsterbågen rak, ansiktet helt. Sju andra agenter gick samtidigt och datorn stod på batteri utan lågenergiläge.
 
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 

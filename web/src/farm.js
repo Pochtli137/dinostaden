@@ -545,9 +545,11 @@ export class Farm {
     this.log({ type: 'farm', name: 'follow', kind: a.kind, n: group.length });
   }
   _herdTick() {
-    // the dog is always with her in the evening
-    const dog = this.animals.find((a) => a.kind === 'hund');
-    if (dog && dog.herd === 'wait' && this.hero) this.call(dog, true);
+    // the dog is always with her in the evening; not from further off than a follower is lost (LOST_R):
+    // while she was away from the farm in the evening (on Kastellholmen in an adventure, which she can
+    // take in the middle of Skymningen since 2026-12-14) it was called and lost again every frame
+    const dog = this.animals.find((a) => a.kind === 'hund'), h = this.hero;
+    if (dog && dog.herd === 'wait' && h && dist2(dog.pos.x, dog.pos.z, h.pos.x, h.pos.z) <= FARM.LOST_R) this.call(dog, true);
   }
   // A field towards her per bit, renewed every FOLLOW_FIELD s: as far out as
   // the furthest of her followers. Until 2026-12-01 it stopped at 60 m of

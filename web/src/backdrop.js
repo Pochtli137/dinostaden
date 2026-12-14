@@ -41,6 +41,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AIR } from './look.js';
+import { afterFrame } from './util.js';
 
 const BASE = '/assets/backdrop/';
 
@@ -579,7 +580,61 @@ function armyTruck(K) {
   return g;
 }
 
-function buildBarricades(list, K, islands) {
+// The backdrop's triangles near each barricade, as meshes of their own for the rays below: the
+// same vertices (as doubles), matrix and material as the mesh they are taken from, so a ray hits
+// what it hit before. Each ray tried every triangle of every backdrop mesh under it, 0.7 s on
+// the main thread with the title up (scripts/ryck.mjs); this is one pass over the meshes, in
+// steps (pause) so the title's frames go on. Anything that is not a plain mesh stands as it is.
+async function barricadeGround(list, roots, pause) {
+  const regs = list.map((b) => { const r = Math.hypot(18, b.width / 2 + 2.5); return { x0: b.foot[0] - r, x1: b.foot[0] + r, z0: b.foot[1] - r, z1: b.foot[1] + r, cand: [] }; });
+  const meshes = [];
+  for (const root of roots) root.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints || o.isSprite) meshes.push(o); });
+  const v = new THREE.Vector3(), box = new THREE.Box3();
+  for (const o of meshes) {
+    const g = o.geometry, pos = g && g.attributes && g.attributes.position;
+    const plain = o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && pos && !Array.isArray(o.material) && !g.groups.length
+      && g.drawRange.start === 0 && g.drawRange.count === Infinity && !g.morphAttributes.position;
+    if (!plain) { for (const r of regs) r.cand.push(o); continue; }
+    if (!g.boundingBox) g.computeBoundingBox();
+    box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+    const near = regs.filter((r) => box.max.x >= r.x0 && box.min.x <= r.x1 && box.max.z >= r.z0 && box.min.z <= r.z1);
+    if (!near.length) continue;
+    const e = o.matrixWorld.elements, n = pos.count;
+    const loc = new Float64Array(n * 3), wx = new Float64Array(n), wz = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(pos, i);
+      loc[3 * i] = v.x; loc[3 * i + 1] = v.y; loc[3 * i + 2] = v.z;
+      wx[i] = e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12];
+      wz[i] = e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14];
+      if (pause && (i & 4095) === 4095) await pause();
+    }
+    const idx = g.index, nt = (idx ? idx.count : n) / 3 | 0;
+    const out = near.map(() => []);
+    for (let t = 0; t < nt; t++) {
+      const a = idx ? idx.getX(3 * t) : 3 * t, b = idx ? idx.getX(3 * t + 1) : 3 * t + 1, c = idx ? idx.getX(3 * t + 2) : 3 * t + 2;
+      const xa = Math.min(wx[a], wx[b], wx[c]), xb = Math.max(wx[a], wx[b], wx[c]), za = Math.min(wz[a], wz[b], wz[c]), zb = Math.max(wz[a], wz[b], wz[c]);
+      for (let q = 0; q < near.length; q++) {
+        const r = near[q];
+        if (xb < r.x0 || xa > r.x1 || zb < r.z0 || za > r.z1) continue;
+        out[q].push(loc[3 * a], loc[3 * a + 1], loc[3 * a + 2], loc[3 * b], loc[3 * b + 1], loc[3 * b + 2], loc[3 * c], loc[3 * c + 1], loc[3 * c + 2]);
+      }
+      if (pause && (t & 4095) === 4095) await pause();
+    }
+    for (let q = 0; q < near.length; q++) {
+      if (!out[q].length) continue;
+      const tg = new THREE.BufferGeometry();
+      tg.setAttribute('position', new THREE.BufferAttribute(new Float64Array(out[q]), 3));
+      const m = new THREE.Mesh(tg, o.material);
+      m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
+      m.matrixWorld.copy(o.matrixWorld);
+      m.layers.mask = o.layers.mask;
+      near[q].cand.push(m);
+    }
+  }
+  return regs;
+}
+
+async function buildBarricades(list, K, islands, pause = null) {
   // stand on the bridge deck as built (the deck runs between its ends' heights,
   // not the ground's): a ray down onto the backdrop, the highest hit near the
   // foot's own height
@@ -587,13 +642,15 @@ function buildBarricades(list, K, islands) {
   const down = new THREE.Vector3(0, -1, 0);
   const roots = (Array.isArray(islands) ? islands : [islands]).filter(Boolean);
   roots.forEach((r) => r.updateMatrixWorld(true));
+  const ground = await barricadeGround(list, roots, pause);
+  let cand = roots;
   // the deck nearest the foot's own height (backdrop.json: the deck as built,
   // shore.py), not the highest: Centralbron runs under Riddarholmsbron
   const deckY = (x, z, y0) => {
     if (!roots.length) return y0;
     ray.set(new THREE.Vector3(x, y0 + 12, z), down);
     ray.far = 24;
-    const hits = ray.intersectObjects(roots, true).filter((h) => h.face && Math.abs(h.face.normal.y) > 0.5 && Math.abs(h.point.y - y0) < 2.5);
+    const hits = ray.intersectObjects(cand, false).filter((h) => h.face && Math.abs(h.face.normal.y) > 0.5 && Math.abs(h.point.y - y0) < 2.5);
     if (!hits.length) return y0;
     hits.sort((a, b) => Math.abs(a.point.y - y0) - Math.abs(b.point.y - y0));
     return hits[0].point.y;
@@ -603,7 +660,10 @@ function buildBarricades(list, K, islands) {
   const fences = [], blocks = [];
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (const b of list) {
+  for (let bi = 0; bi < list.length; bi++) {
+    const b = list[bi];
+    cand = ground[bi].cand;
+    if (pause) await pause();
     const [fx, fz] = b.foot, [dx, dz] = b.dir;
     const sx = -dz, sz = dx;               // across the bridge
     const yaw = Math.atan2(-sz, sx);       // a panel's x along (sx, sz)
@@ -649,12 +709,33 @@ function buildBarricades(list, K, islands) {
     root.add(bi);
   }
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.cameraIgnore = true; } });
+  for (const r of ground) for (const m of r.cand) if (!m.parent && m.geometry) m.geometry.dispose();
   return root;
+}
+
+// The backdrop's textures to the GPU one a frame and its programs built off the frame, before it
+// is put in the scene: all at once at its first draw they were 52 MB of textures (135 ms) and
+// eight programs (50 ms) in one of the title's frames (scripts/ryck.mjs).
+async function warmUp(renderer, group, camera, scene) {
+  try {
+    if (renderer.compileAsync) await renderer.compileAsync(group, camera, scene);
+    const texs = new Set();
+    const take = (x) => { if (x && x.isTexture && x.image) texs.add(x); else if (Array.isArray(x)) for (const y of x) if (y && y.isTexture && y.image) texs.add(y); };
+    group.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        for (const k in m) take(m[k]);
+        // (the uniforms as compiled, onBeforeCompile's own among them)
+        const U = renderer.properties.get(m).uniforms || m.uniforms;
+        if (U) for (const k in U) take(U[k] && U[k].value);
+      }
+    });
+    for (const t of texs) { renderer.initTexture(t); await afterFrame(); }
+  } catch (e) { console.warn('kulissen: uppvärmningen', e); }
 }
 
 // ------------------------------------------------------------------ load
 export class Backdrop {
-  static async load({ scene, camera, level = null, params = new URLSearchParams(location.search) }) {
+  static async load({ scene, camera, level = null, renderer = null, params = new URLSearchParams(location.search) }) {
     if (params.get('kuliss') === '0') return null;
     if (level && level.data && !level.data.city) return null;   // the island only (not ?stad=prov)
     const meta = await fetch(BASE + 'backdrop.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -675,9 +756,13 @@ export class Backdrop {
       if (tex) { bd.ring = horizonRing(meta, tex, bd.mat); bd.group.add(bd.ring); }
     }
     if (params.get('avspärrning') !== '0' && params.get('avsparrning') !== '0' && meta.barricades) {
-      bd.barricades = buildBarricades(meta.barricades, makeKit(), bd.near ? [bd.islands, bd.near] : [bd.islands]);
+      // (4 ms of it after each drawn frame)
+      let ts = performance.now();
+      const pause = async () => { if (performance.now() - ts > 4) { await afterFrame(); ts = performance.now(); } };
+      bd.barricades = await buildBarricades(meta.barricades, makeKit(), bd.near ? [bd.islands, bd.near] : [bd.islands], pause);
       bd.group.add(bd.barricades);
     }
+    if (renderer) await warmUp(renderer, bd.group, camera, scene);
     bd.attach(scene, camera, level);
     return bd;
   }

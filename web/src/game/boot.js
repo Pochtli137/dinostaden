@@ -167,7 +167,7 @@ export async function boot() {
   // 43 MB before the title, and the missions' looping sounds 2.5 MB
   // (src/tests/ladda.mjs, 2026-11-22); seen from the streets the backdrop is
   // behind the houses, and the loops are for later missions.
-  Backdrop.load({ scene, camera, level: A.level, params }).then((b) => { window.__backdrop = W.backdrop = b; applyBackdrop(); }).catch((e) => console.warn('kuliss', e));
+  Backdrop.load({ scene, camera, level: A.level, renderer, params }).then((b) => { window.__backdrop = W.backdrop = b; applyBackdrop(); }).catch((e) => console.warn('kuliss', e));
   G.soundRest = Promise.all([W.sound.loadRest(), ...MISSION_SFX.map((f) => (f ? loadMissionSfx(W.sound, undefined, f) : null))]);
   if (params.get('hjalte')) start(params.get('hjalte') === 'kille' ? 'kille' : 'tjej');
 }

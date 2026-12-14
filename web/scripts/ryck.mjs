@@ -19,8 +19,10 @@
 //      shown, the nav window moved, a new shader program in renderer.info.programs);
 //   2. Chrome's trace (CDP Tracing with the V8 sampling profiler, GC and task events) gives what the
 //      main thread ran between the frame before and the late one: the heaviest call stacks are matched
-//      against CAUSES below, GC is its own cause, and a gap with the main thread idle is 'GPU eller
-//      kompositorn' with the uploads of the frames before it beside it.
+//      against CAUSES below, GC is its own cause, and a gap with the main thread idle is laid on the
+//      GPU process if its main thread was at work for most of the gap, else on nothing the trace
+//      shows ('huvudtråden ledig, GPU-processen ledig': the GPU itself, the compositor or another
+//      program on the machine), with the uploads of the frames before it beside it.
 import { createRequire } from 'module';
 import path from 'path';
 import fs from 'fs';
@@ -107,7 +109,7 @@ const INIT = () => {
 // area is switched: the level is a new object).
 const HOOK = () => {
   const R = window.__ryck, D = window.__dbg, G = D.G;
-  const st = { level: null, prog: 0, progKeys: new Set(), tex: 0, geo: 0, refl: 0, gen: 0, phase: null, region: null };
+  const st = { level: null, prog: 0, progKeys: new Set(), progOld: new Set(), tex: 0, geo: 0, refl: 0, gen: 0, phase: null, region: null };
   const patch = (L) => {
     st.level = L;
     if (!L || L.__ryck) return;
@@ -137,10 +139,27 @@ const HOOK = () => {
     const progs = info.programs || [];
     if (progs.length !== st.prog) {
       const fresh = [];
-      for (const p of progs) if (!st.progKeys.has(p.id)) { st.progKeys.add(p.id); fresh.push(p.name || p.type || '?'); }
-      if (st.prog && fresh.length) R.mark('program', { n: fresh.length, names: fresh.slice(0, 6) });
+      // (and how its cache key differs from the nearest program of the same material that was there
+      // already: 'field from the start: old>new', which says why the warm-up did not cover it)
+      const diffs = [];
+      for (const p of progs) if (!st.progKeys.has(p.id)) {
+        st.progKeys.add(p.id); fresh.push(p.name || p.type || '?');
+        const k = String(p.cacheKey || '').split(',');
+        let best = null;
+        for (const q of progs) {
+          if (q === p || q.name !== p.name || !st.progOld.has(q.id)) continue;
+          const kq = String(q.cacheKey || '').split(',');
+          if (kq.length !== k.length) continue;
+          const d = []; for (let i = 0; i < k.length; i++) if (k[i] !== kq[i]) d.push(i + ':' + kq[i].slice(0, 24) + '>' + k[i].slice(0, 24));
+          if (!best || d.length < best.length) best = d;
+        }
+        if (diffs.length < 8) diffs.push((p.name || p.type) + ' [' + k.length + '] ' + (best ? best.slice(0, 6).join(' ') : 'ingen lik fanns'));
+      }
+      for (const p of progs) st.progOld.add(p.id);
+      if (st.prog && fresh.length) R.mark('program', { n: fresh.length, names: fresh.slice(0, 6), diffs });
       st.prog = progs.length;
     }
+    { const pr = rend.getPixelRatio(); if (pr !== st.pr) { if (st.pr) R.mark('resolution', { from: st.pr, to: pr }); st.pr = pr; } }
     if (info.memory.textures !== st.tex) { if (st.tex) R.mark('textures', { d: info.memory.textures - st.tex }); st.tex = info.memory.textures; }
     if (info.memory.geometries !== st.geo) { if (st.geo && Math.abs(info.memory.geometries - st.geo) > 20) R.mark('geometries', { d: info.memory.geometries - st.geo }); st.geo = info.memory.geometries; }
     const wt = window.__water; const refl = wt && wt.uniforms && wt.uniforms.uReflOn ? wt.uniforms.uReflOn.value : 0;
@@ -330,14 +349,14 @@ const ROUTES = {
 };
 
 // ---------------------------------------------------------------- the trace
-const CATS = ['-*', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8', 'v8.execute', 'blink.user_timing', 'disabled-by-default-v8.cpu_profiler'];
+const CATS = ['-*', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8', 'v8.execute', 'blink.user_timing', 'disabled-by-default-v8.cpu_profiler', 'toplevel', '__metadata'];
 // What a call stack is, in the order tried (first match wins). Each: [cause, test of 'fn file' frames joined by ' < ' leaf first].
 const CAUSES = [
   ['skräpsamling', /^\(garbage collector\)/],
   ['shaderprogram kompileras', /(getProgram|acquireProgram|WebGLProgram|onFirstUse|getProgramInfoLog|fetchAttributeLocations|getUniformList|WebGLShader|compileAsync|linkStatus) /],
   ['textur laddas upp', /(uploadTexture|initTexture|setTexture2D|setTextureCube|texImage2D|generateMipmap|texStorage2D|setTextureParams|updateRenderTargetMipmap) /],
   ['geometri laddas upp', /(createBuffer|bufferData|WebGLAttributes|WebGLBindingStates|setupVertexAttributes|WebGLGeometries|WebGLObjects) /],
-  ['del: backarnas delning', /(subdivideLong|liftBounds|_onHills) /],
+  ['del: backarnas delning', /(subdivideLong|subdivideSteps|liftBounds|_onHills|_hillsAhead) /],
   ['del: glTF tolkas', /GLTFLoader|meshopt_decoder|BufferGeometryUtils/],
   ['del: material och nät förbereds', /(_prepareMesh|_convertMat|addDitherHole|_loadTile|_applyFacade|_lightmap|buildCeilings|plasterMap|_shown|_dispose|_drop) /],
   ['kamerans voxelkopia byggs', /proxy\.js/],
@@ -375,7 +394,17 @@ function parseTrace(buf) {
   const main = [...raf.entries()].sort((a, b) => b[1] - a[1])[0];
   if (!main) return null;
   const [pid, tid] = main[0].split(':').map(Number);
-  const T = { pid, tid, tasks: [], gc: [], top: [], sync: [], samples: [], nodes: new Map() };
+  const T = { pid, tid, tasks: [], gc: [], top: [], sync: [], samples: [], nodes: new Map(), gpu: [], comp: [] };
+  // the other threads a frame waits for: the GPU process's main thread and the page's compositor
+  const tname = new Map();
+  for (const e of ev) if (e.ph === 'M' && e.name === 'thread_name' && e.args) tname.set(e.pid + ':' + e.tid, e.args.name);
+  for (const e of ev) {
+    if (e.ph !== 'X' || !(e.dur > 0) || !/RunTask|ThreadControllerImpl::RunTask|SequenceManager::RunTask/.test(e.name)) continue;
+    const n = tname.get(e.pid + ':' + e.tid);
+    if (n === 'CrGpuMain') T.gpu.push([e.ts, e.dur]);
+    else if (e.pid === pid && n === 'Compositor') T.comp.push([e.ts, e.dur]);
+  }
+  T.gpu.sort((a, b) => a[0] - b[0]); T.comp.sort((a, b) => a[0] - b[0]);
   const profOf = new Map();   // profile id -> its thread
   for (const e of ev) if (e.name === 'Profile' && e.pid === pid) profOf.set(e.id, { tid: e.tid, t: e.args.data.startTime });
   const chunks = [];
@@ -425,6 +454,9 @@ function windowOf(T, a, b) {
   let busy = 0, gc = 0;
   for (let i = Math.max(0, lower(T.tasks, a) - 50); i < T.tasks.length && T.tasks[i][0] < b; i++) { const [ts, d] = T.tasks[i]; busy += Math.max(0, Math.min(b, ts + d) - Math.max(a, ts)); }
   for (const [ts, d] of T.gc) gc += Math.max(0, Math.min(b, ts + d) - Math.max(a, ts));
+  // (tasks can nest on a thread: the union of their spans, not the sum)
+  const span = (arr) => { let sum = 0, end = a; for (let i = Math.max(0, lower(arr, a) - 200); i < arr.length && arr[i][0] < b; i++) { const s0 = Math.max(end, arr[i][0]), e0 = Math.min(b, arr[i][0] + arr[i][1]); if (e0 > s0) { sum += e0 - s0; end = e0; } } return sum / 1000; };
+  const gpu = T.gpu.length ? span(T.gpu) : null, comp = T.comp.length ? span(T.comp) : null;
   const by = new Map(), stacks = new Map();
   for (let i = lower(T.samples, a); i < T.samples.length && T.samples[i][0] <= b; i++) {
     const [, id, d] = T.samples[i];
@@ -435,11 +467,11 @@ function windowOf(T, a, b) {
   }
   const top = [];
   for (const [ts, d, n] of T.top) if (ts < b && ts + d > a) top.push([n, +((Math.min(b, ts + d) - Math.max(a, ts)) / 1000).toFixed(1)]);
-  return { busy: busy / 1000, gc: gc / 1000, by: [...by.entries()].map(([k, v]) => [k, +(v / 1000).toFixed(1)]).sort((x, y) => y[1] - x[1]), top, stacks: [...stacks.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => [+(v / 1000).toFixed(1), k]) };
+  return { gpu, comp, busy: busy / 1000, gc: gc / 1000, by: [...by.entries()].map(([k, v]) => [k, +(v / 1000).toFixed(1)]).sort((x, y) => y[1] - x[1]), top, stacks: [...stacks.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => [+(v / 1000).toFixed(1), k]) };
 }
 
 // ---------------------------------------------------------------- one route
-const EVNAME = { tile_fetch: 'del hämtas', tile_ready: 'del klar', tile_shown: 'del visas', tile_drop: 'del släpps', hills: 'backarnas delning', nav_recentre: 'navfönstret flyttas', nav_labels: 'navets områden kopieras', init_texture: 'ljuskarta laddas upp', compile: 'compile()', compileAsync: 'compileAsync()', program: 'nytt shaderprogram', textures: 'texturer', geometries: 'geometrier', mirror_on: 'spegelbilden tänds', mirror_off: 'spegelbilden släcks', phase: 'fas', region: 'område', dinos: 'djur' };
+const EVNAME = { tile_fetch: 'del hämtas', tile_ready: 'del klar', tile_shown: 'del visas', tile_drop: 'del släpps', hills: 'backarnas delning', nav_recentre: 'navfönstret flyttas', nav_labels: 'navets områden kopieras', init_texture: 'ljuskarta laddas upp', compile: 'compile()', compileAsync: 'compileAsync()', program: 'nytt shaderprogram', resolution: 'upplösningen byts', textures: 'texturer', geometries: 'geometrier', mirror_on: 'spegelbilden tänds', mirror_off: 'spegelbilden släcks', phase: 'fas', region: 'område', dinos: 'djur' };
 async function runRoute(browser, name) {
   const R = ROUTES[name];
   const sek = SEK || R.sek;
@@ -486,7 +518,7 @@ async function runRoute(browser, name) {
     const L = { i, t: +((all[i].now - sync0) / 1000).toFixed(2), gap: +gap.toFixed(1), x: s ? s.a[1] : null, z: s ? s.a[2] : null, cb: cbs, ev: evs.map((e) => { const { t, type, ...d } = e; return [type, d]; }), gl: Object.fromEntries(Object.entries(glSum).map(([k, v]) => [k, { n: v.n, ms: +v.ms.toFixed(1), MB: +v.MB.toFixed(1) }])) };
     if (T && off != null) {
       const w = windowOf(T, a * 1000 + off, b * 1000 + off);
-      L.busy = +w.busy.toFixed(1); L.gc = +w.gc.toFixed(1); L.by = w.by.slice(0, 5); L.top = w.top; if (process.env.DUMP) L.stacks = w.stacks;
+      L.busy = +w.busy.toFixed(1); L.gc = +w.gc.toFixed(1); L.gpu = w.gpu == null ? null : +w.gpu.toFixed(1); L.comp = w.comp == null ? null : +w.comp.toFixed(1); L.by = w.by.slice(0, 5); L.top = w.top; if (process.env.DUMP) L.stacks = w.stacks;
     }
     L.cause = causeOf(L, gap);
     longs.push(L);
@@ -523,7 +555,13 @@ function causeOf(L, gap) {
     return 'utanför bildrutans kod' + tail;
   }
   if (L.gc > gap * 0.4) return 'skräpsamling' + tail;
-  if (L.busy < gap * 0.5) return 'GPU eller kompositorn (huvudtråden ledig)' + tail;
+  // the main thread was free: the GPU process's own thread, if it was at work for most of the gap, else
+  // nothing the trace shows (the GPU itself, the compositor, or another program on the machine)
+  if (L.busy < gap * 0.5) {
+    if (evs.has('resolution')) note.push('upplösningen byttes');
+    const tail2 = note.length ? ' (' + note.join(', ') + ')' : '';
+    return (L.gpu != null && L.gpu > gap * 0.5 ? 'GPU-processen upptagen (huvudtråden ledig)' : 'huvudtråden ledig, GPU-processen ledig') + tail2;
+  }
   const by = L.by.filter(([k]) => k !== 'mätningen själv');
   if (!by.length) return 'huvudtråden upptagen, inget prov' + tail;
   // the ordinary frame's own work (drawing, people, animation) is there in every frame: a cause is what stands out
@@ -614,7 +652,7 @@ for (const n of names) {
   results.push(r);
   console.log(`\n== ${n} (x${THROTTLE}): ${r.frames} bildrutor på ${r.sek} s, ${r.metres} m, slut i ${r.region}; mellanrum p50 ${r.gap.p50} p95 ${r.gap.p95} p99 ${r.gap.p99} max ${r.gap.max} ms; över 33 ms: ${r.over33}, över 50 ms: ${r.over50}${r.info.fail ? '; RUTTEN FÖLL: ' + r.info.fail : ''}${r.info.riding === false ? '; HON RED INTE' : ''}${r.res && r.res.length ? '; upplösningen ändrad ' + r.res.length + ' ggr' : ''}`);
   for (const L of r.longs) {
-    const extra = L.busy != null ? ` upptagen ${L.busy} ms, GC ${L.gc} ms; ${L.by.slice(0, 3).map(([k, v]) => `${k} ${v}`).join(', ')}` : ` ${L.cb.map(([k, v]) => `${k} ${v}`).join(', ')}`;
+    const extra = L.busy != null ? ` upptagen ${L.busy} ms, GC ${L.gc} ms${L.gpu != null ? `, GPU-processen ${L.gpu} ms` : ''}; ${L.by.slice(0, 3).map(([k, v]) => `${k} ${v}`).join(', ')}` : ` ${L.cb.map(([k, v]) => `${k} ${v}`).join(', ')}`;
     const evs = L.ev.length ? ' | ' + [...new Set(L.ev.map(([t]) => EVNAME[t] || t))].join(', ') : '';
     console.log(`  ${String(L.t).padStart(7)} s  (${L.x == null ? '?' : Math.round(L.x)}, ${L.z == null ? '?' : Math.round(L.z)})  ${String(L.gap).padStart(6)} ms  ${L.cause}  [${extra.trim()}${evs}]`);
     if (L.stacks) for (const [ms, k] of L.stacks) console.log(`             ${ms} ms  ${k}`);

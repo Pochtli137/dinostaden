@@ -4,6 +4,7 @@
 // (dropRegion) and builds the next, boot.js builds the first through the same
 // functions.
 
+import { note } from '../ryck.js';
 import * as THREE from 'three';
 import { Dressing } from '../dressing.js';
 import { Crowd } from '../people.js';
@@ -173,6 +174,7 @@ function dropRegion() {
 // Tear down the area she is in and build `id` (region.js). at: [x, z] where
 // she comes in (the ferry's stop). Resolves with the ms it took.
 export async function enterRegion(id, { at = null } = {}) {
+  note('områdesbyte');
   const next = regionOf(id);
   const t0 = performance.now();
   const kNow = A.dusk ? A.dusk.k : 0, lanNow = A.dusk ? A.dusk.lanOn : 0;
@@ -187,7 +189,7 @@ export async function enterRegion(id, { at = null } = {}) {
   await breathe();
   const { CityLevel } = await import('../city.js');
   const pier = next.pier;
-  A.level = await new CityLevel(next.base).load(renderer, outdoorEnv, { at: at || (pier ? [pier.x - pier.nx * 3, pier.z - pier.nz * 3] : null) });
+  A.level = await new CityLevel(next.base).load(renderer, outdoorEnv, { live: true, at: at || (pier ? [pier.x - pier.nx * 3, pier.z - pier.nz * 3] : null) });
   await breathe();
   await attachLevel();
   // its tiles darken with the evening from their first frame (the area before's evening until regionDrama())

@@ -3,17 +3,25 @@
 
 import * as THREE from 'three';
 import { A, G, W, log } from '../state.js';
-import { dist2 } from '../../util.js';
+import { dist2, afterFrame } from '../../util.js';
 import { cutUniforms } from '../../level.js';
 import { PROXY_R } from './common.js';
+import { RYCK, note } from '../../ryck.js';
 
 // ---------------------------------------------------------------- camera proxy
 // Voxels of 0.25 m over the nav grid, 0 to 11 m up, set where any level
 // mesh surface passes (both facade variants, the ground left out), only in
 // columns within 1.25 m of a walkable cell: the camera never goes further.
-// Built in 12 ms slices after loading and rebuilt when the level's mesh
-// count changes (interiors added later). Nodes with userData.cameraIgnore
-// (on them or a parent) are left out.
+// Built in slices after loading and rebuilt when the level's mesh count
+// changes (interiors added later). Nodes with userData.cameraIgnore (on
+// them or a parent) are left out.
+// The slices: while the game runs in real time, one of PROXY_SLICE.play ms
+// after each drawn frame, so a rebuild (every 24 m she moves, every tile
+// shown) never takes a frame's time. Slices of 12 ms back to back, as they
+// were, held the main thread through the next frame's start: one frame in
+// about two hundred was 33 ms for it (scripts/ryck.mjs). Stepped by hand
+// (the tests' fast mode, which waits for the proxy) the slices stay 12 ms
+// back to back.
 export const PROXY = { occ: null, nx: 0, nz: 0, ny: 0, x0: 0, z0: 0, cs: 0.25, state: 'none', meshes: -1, ms: 0, building: false, checkT: 0 };
 const PROXY_TOP = 11;
 
@@ -47,6 +55,10 @@ function proxyMeshes(rg) {
   return out;
 }
 
+export const PROXY_SLICE = { play: 3, stepped: 12 };
+const sliceMs = () => (G.manual ? PROXY_SLICE.stepped : PROXY_SLICE.play);
+const pause = () => { if (RYCK.on) note('kamerans voxelkopia'); return G.manual ? new Promise((r) => setTimeout(r, 0)) : afterFrame(); };
+
 export async function buildCamProxy() {
   if (PROXY.building && PROXY.buildLevel === A.level) return;
   PROXY.building = true;
@@ -58,6 +70,9 @@ export async function buildCamProxy() {
   const nx = rg.nx, nz = rg.nz, ny = Math.ceil(PROXY_TOP / cs), x0 = rg.x0, z0 = rg.z0;
   // Columns the camera can reach: walkable cells dilated by 1.25 m.
   const R = Math.ceil(1.25 / cs);
+  let slice = performance.now();
+  const stale = () => (PROXY.gen || 0) !== gen || myLevel !== A.level;   // the area was swapped meanwhile
+  // (the nav window can move during a pause: the mask is read in one go, the rest works on the copy)
   let walk = nav.mask;
   if (rg.city) {
     walk = new Uint8Array(nx * nz);
@@ -66,6 +81,7 @@ export async function buildCamProxy() {
       walk[i * nx + j] = k >= 0 ? nav.mask[k] : 0;
     }
   }
+  if (performance.now() - slice > sliceMs()) { await pause(); slice = performance.now(); if (stale()) return; }
   const rowD = new Uint8Array(nx * nz), near = new Uint8Array(nx * nz);
   for (let i = 0; i < nz; i++) {
     let lastOn = -1e9;
@@ -79,14 +95,17 @@ export async function buildCamProxy() {
     lastOn = 1e9;
     for (let i = nz - 1; i >= 0; i--) { if (rowD[i * nx + j]) lastOn = i; if (lastOn - i <= R) near[i * nx + j] = 1; }
   }
+  if (performance.now() - slice > sliceMs()) { await pause(); slice = performance.now(); if (stale()) return; }
   const occ = new Uint8Array(nx * nz * ny);
+  // the meshes and the tiles' signature from the same moment (no pause between them)
   const meshes = proxyMeshes(rg);
   const sig = rg.city ? proxyTiles(rg).map((t) => t.id).sort().join(',') : null;
   const xMin = x0, xMax = x0 + nx * cs, zMin = z0, zMax = z0 + nz * cs, h = cs * 0.5;
   const v = new THREE.Vector3();
   const box = new THREE.Box3();
-  let slice = performance.now();
   for (const m of meshes) {
+    if (performance.now() - slice > sliceMs()) { await pause(); slice = performance.now(); if (stale()) return; }
+    if (!m.geometry || !m.parent) continue;   // its tile was dropped during a pause
     const g = m.geometry, pos = g.attributes.position, idx = g.index;
     if (!pos) continue;
     m.updateWorldMatrix(true, false);
@@ -96,7 +115,10 @@ export async function buildCamProxy() {
       if (box.max.x < xMin || box.min.x > xMax || box.max.z < zMin || box.min.z > zMax || box.max.y < 0.35 || box.min.y > PROXY_TOP) continue;
     }
     const wp = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); wp[i * 3] = v.x; wp[i * 3 + 1] = v.y; wp[i * 3 + 2] = v.z; }
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); wp[i * 3] = v.x; wp[i * 3 + 1] = v.y; wp[i * 3 + 2] = v.z;
+      if ((i & 4095) === 4095 && performance.now() - slice > sliceMs()) { await pause(); slice = performance.now(); if (stale()) return; }
+    }
     const n = idx ? idx.count : pos.count;
     for (let t = 0; t + 2 < n; t += 3) {
       let i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
@@ -126,10 +148,10 @@ export async function buildCamProxy() {
           if (near[k]) occ[Math.floor(y / cs) * nx * nz + k] = 1;
         }
       }
-      if ((t & 511) === 0 && performance.now() - slice > 12) {
-        await new Promise((r) => setTimeout(r, 0));
+      if ((t & 127) === 0 && performance.now() - slice > sliceMs()) {
+        await pause();
         slice = performance.now();
-        if ((PROXY.gen || 0) !== gen || myLevel !== A.level) return;   // the area was swapped meanwhile
+        if (stale()) return;
       }
     }
   }

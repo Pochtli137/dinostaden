@@ -89,9 +89,7 @@ export function buildStar(gltf) {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.25), new THREE.MeshStandardMaterial({ color: 0xffc830, metalness: 1, roughness: 0.2, envMap: envTex }));
     g.add(m);
   }
-  const glow = new THREE.PointLight(0xffd070, 1.2, 3.5, 2);
-  glow.position.y = 0.1;
-  g.add(glow);
+  // (its glow is render.js starGlow: a light of its own in the scene, lit while the star is shown)
   W.starObj = g;
   W.starObj.visible = false;
   scene.add(W.starObj);

@@ -37,7 +37,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, liftBounds, setFlatZone } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone } from './terrain.js';
+import { afterFrame } from './util.js';
+import { RYCK, note } from './ryck.js';
 
 export { THREE };   // for test pages that must share this three.js instance (web/tests/level.html)
 
@@ -62,6 +64,12 @@ const LEAD_REVEAL = 3;        // times as many meshes and lightmaps a frame whil
 const FADE_S = 0.6;
 const FADE_NEAR = 80;
 const HILLS_MS = 4;   // ms of the hills' splitting per frame before the next mesh waits (terrain.js subdivideLong)
+// A shown mesh's vertex buffers go to the GPU ahead of its first draw (_aheadStep) for the tiles
+// within AHEAD_R of her, AHEAD_BYTES a frame; ?forladda=0 leaves them to their first draw as before.
+const AHEAD_R = 110, AHEAD_BYTES = 1.5e6;
+const AHEAD_MAPS = ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
+const LABEL_LIVE_MS = 3;      // ms per frame of the island's area labels when an island is loaded during play (labelIslandLive)
+const HILLS_AHEAD_MS = 2.5;   // ms per frame of a streamed tile's splitting, done before the tile is revealed (_hillsAhead)
 const FIELD_MAX_STEPS = 520;   // BFS limit in nav.field: 130 m of straight steps (diagonals count one step)
 
 async function getJson(url) {
@@ -74,6 +82,7 @@ async function getJson(url) {
 const bitmapLoader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 const WEATHER_KIND = { plaster: 0, rustic: 0, plinth: 2, stone: 2, trim: 2 };
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+const AHEAD_ON = params.get('forladda') !== '0';
 // The tiles' detail, ground and photo textures, uri -> Promise<Texture>: one
 // map per level (CityLevel.shared), so an area's dispose() frees its own.
 function sharedTexture(shared, url) {
@@ -186,6 +195,24 @@ class CityNav extends Nav {
     for (const b of Object.values(BITS)) this.flab[b] = this._label(this.full, this.fw, this.fh, b, true);
     this.labelMs = Math.round(performance.now() - t0);
   }
+  // The same while a game is running (the next island is built during the
+  // ferry's crossing): LABEL_LIVE_MS of work after each drawn frame. In one
+  // go it held the crossing still for 0.2 s on an M3 Max (scripts/ryck.mjs).
+  async labelIslandLive() {
+    const t0 = performance.now();
+    const flab = {};
+    let ts = performance.now();
+    for (const b of Object.values(BITS)) {
+      const it = this._labelSteps(this.full, this.fw, this.fh, b, true);
+      for (;;) {
+        const r = it.next();
+        if (r.done) { flab[b] = r.value; break; }
+        if (performance.now() - ts > LABEL_LIVE_MS) { if (RYCK.on) note('navets områden räknas', performance.now() - ts); await afterFrame(); ts = performance.now(); }
+      }
+    }
+    this.flab = flab;
+    this.labelMs = Math.round(performance.now() - t0);
+  }
 
   // Again for one bit after the island's mask lost cells (Spela igen mends
   // the broken doors: resetBreaks), then the window's copies.
@@ -219,6 +246,11 @@ class CityNav extends Nav {
   // Connected areas (4-neighbours) of one walker bit on a grid: two passes
   // with union-find (19 ms for the hero bit on the 1 280 x 1 280 window).
   _label(m, W, H, bit, compact16) {
+    const it = this._labelSteps(m, W, H, bit, compact16);
+    for (;;) { const r = it.next(); if (r.done) return r.value; }
+  }
+  // (in steps: yields every 64 rows and every quarter million cells of the passes after)
+  *_labelSteps(m, W, H, bit, compact16) {
     const N = W * H;
     const lab = new Int32Array(N);
     let par = this._par && this._par.length >= 1 << 16 ? this._par : new Int32Array(1 << 16);
@@ -237,6 +269,7 @@ class CityNav extends Nav {
           lab[k] = a < b ? a : b;
         } else lab[k] = up >= 0 ? up : left;
       }
+      if ((i & 63) === 63) yield;
     }
     this._par = par;
     // compact roots to 0..count-1
@@ -245,10 +278,10 @@ class CityNav extends Nav {
     for (let a = 0; a < n; a++) { const r = find(a); if (root[r] < 0) root[r] = c++; root[a] = root[r]; }
     if (compact16 && c < 0xffff) {
       const out = new Uint16Array(N);
-      for (let k = 0; k < N; k++) out[k] = lab[k] >= 0 ? root[lab[k]] : 0xffff;
+      for (let k = 0; k < N; k++) { out[k] = lab[k] >= 0 ? root[lab[k]] : 0xffff; if ((k & 262143) === 262143) yield; }
       return out;
     }
-    for (let k = 0; k < N; k++) if (lab[k] >= 0) lab[k] = root[lab[k]];
+    for (let k = 0; k < N; k++) { if (lab[k] >= 0) lab[k] = root[lab[k]]; if ((k & 262143) === 262143) yield; }
     return lab;
   }
 
@@ -509,7 +542,7 @@ export class CityLevel extends Level {
     const nv = this.data.nav;
     const full = await loadFullMask(BASE + (nv.png || 'nav.png'), nv.w, nv.h);
     this.nav = new CityNav(this.data, full);
-    this.nav.labelIsland();
+    if (opts.live) await this.nav.labelIslandLive(); else this.nav.labelIsland();
     const sp = opts.at || this.data.spawn.hero.pos;
     this.nav.recentre(sp[0], sp[1], true);
     this.wallGroups = this.data.wall_groups || {};
@@ -705,13 +738,20 @@ export class CityLevel extends Level {
     const f = this.focus || this.camFocus;
     if (!f) return;
     if (this.catcher) this.catcher.position.set(Math.round(f.x / 8) * 8, 0.012, Math.round(f.z / 8) * 8);
-    this.nav.recentre(f.x, f.z);
+    const tn = RYCK.on ? performance.now() : 0;
+    if (this.nav.recentre(f.x, f.z) && RYCK.on) note('navfönstret flyttas', performance.now() - tn);
     this._fadeStep(Math.min(dt, 0.1));
     // reveal one mesh and upload one lightmap per frame
     const t0 = performance.now();
     const fast = this.lead ? LEAD_REVEAL : 1;
     let up = null;
-    for (let k = 0; k < fast && this._uploads.length; k++) { up = this._uploads.shift(); if (this.renderer) this.renderer.initTexture(up); }
+    for (let k = 0; k < fast && this._uploads.length; k++) {
+      up = this._uploads.shift();
+      // (a texture queued by _aheadAdd whose tile was dropped meanwhile may be freed: left to its first draw)
+      const of = up.userData && up.userData.aheadOf;
+      if (of) { up.userData.aheadOf = null; if (!of.root) { up = null; continue; } }
+      if (this.renderer) this.renderer.initTexture(up);
+    }
     let rv = null;
     for (let k = 0; k < REVEAL_PER_FRAME * fast && this._reveal.length; k++) {
       // the hills' splitting has a budget per frame: the rest waits for the next
@@ -719,8 +759,10 @@ export class CityLevel extends Level {
       rv = this._reveal.shift();
       if (this.terrain) this._onHills(rv.obj);
       rv.obj.visible = rv.vis();
+      if (rv.obj.visible) this._aheadAdd(rv.tile, rv.obj);
       if (rv.last) this._shown(rv.tile);
     }
+    this._aheadStep(fast);
     // rooms are seen only through their doors: drawn when the camera is near the tile
     const cf = this.camFocus || f;
     for (const t of this.tiles) {
@@ -729,6 +771,7 @@ export class CityLevel extends Level {
       if (near !== t.intOn) { t.intOn = near; for (const o of t.intNodes) o.visible = near; }
     }
     if (rv || up) this.stats.revealMs.push(performance.now() - t0);
+    if (RYCK.on && (rv || up)) { if (up) note('ljuskarta laddas upp'); if (rv) note('nät visas', performance.now() - t0); }
     if (this.stats.revealMs.length > 600) this.stats.revealMs.splice(0, 300);
     if (this._t < 0.25) return;
     this._t = 0;
@@ -759,6 +802,7 @@ export class CityLevel extends Level {
     try {
       const fb = now && this._firstBytes;
       const gltf = await this.loader.loadAsync(this.base + t.glb, fb ? (e) => fb(t, e.loaded) : undefined);
+      const tp = RYCK.on ? performance.now() : 0;
       const root = gltf.scene;
       root.name = 'tile_' + t.id;
       t.variantNodes = [];
@@ -793,12 +837,17 @@ export class CityLevel extends Level {
           ceil.traverse((o) => { if (o.isMesh) meshes.push(o); });
         }
       }
-      // the hills: the tiles before the title at once, the rest one mesh a frame as revealed
+      // the hills: the tiles before the title at once, the rest in steps after the frames, below
       if (this.terrain && now) for (const o of meshes) this._onHills(o);
       t.root = root;
+      if (RYCK.on) note('del tolkad och förberedd', performance.now() - tp);
       if (t.state !== 'loading') return;   // dropped meanwhile
       // F during the decode: the newest facade is applied again until it holds
       for (let k = 0; k < 4 && !(await this._applyFacade(t)) && t.root; k++);
+      if (this.terrain && !now) {
+        await this._hillsAhead(t, root, meshes);
+        if (t.root !== root) return;   // dropped meanwhile (and perhaps asked for again: that load has the tile)
+      }
       // compile the programs off the frame where the driver allows it
       if (this.renderer && this.camera && this.scene && this.renderer.compileAsync && !now) {
         root.visible = true;
@@ -820,7 +869,7 @@ export class CityLevel extends Level {
       this.stats.bytes += (t.glb_bytes || 0) + (t.lm_bytes || 0);
       this.stats.loadMs.push(Math.round(performance.now() - t0));
       if (now) {
-        for (const o of meshes) o.visible = this._visibleFor(o);
+        for (const o of meshes) { o.visible = this._visibleFor(o); if (o.visible) this._aheadAdd(t, o); }
         this._shown(t);
       } else {
         // the meshes one per frame (first draw uploads the buffers), the silhouette until the last
@@ -857,6 +906,82 @@ export class CityLevel extends Level {
     this.stats.splitMax = Math.max(this.stats.splitMax || 0, ms);
   }
 
+  // A streamed tile's meshes on the hills before it is revealed, HILLS_AHEAD_MS
+  // of work after each drawn frame. (Done at the reveal, as it was, one large
+  // mesh took a whole frame and more: 40 ms for a street mesh, a 50 ms frame,
+  // scripts/ryck.mjs. What is left when the tile is revealed, _tick does.)
+  async _hillsAhead(t, root, meshes) {
+    let t0 = performance.now(), ms = 0;
+    for (const o of meshes) {
+      if (o.userData.onHills) continue;
+      const it = subdivideSteps(o);
+      for (;;) {
+        const r = it.next();
+        if (r.done) { if (r.value) this.stats.split = (this.stats.split || 0) + 1; break; }
+        if (performance.now() - t0 > HILLS_AHEAD_MS) {
+          ms += performance.now() - t0;
+          if (RYCK.on) note('backarnas delning', performance.now() - t0);
+          await afterFrame();
+          if (this.disposed || t.root !== root || t.state !== 'loading') return;
+          t0 = performance.now();
+        }
+      }
+      liftBounds(o);
+      o.userData.onHills = true;
+    }
+    this.stats.splitMs = (this.stats.splitMs || 0) + ms + performance.now() - t0;
+  }
+
+  // A shown mesh's vertex buffers to the GPU before its first draw. three uploads a geometry
+  // the first time its mesh is in view: a tile revealed behind her, or behind the houses, went
+  // up whole in the frame she turned or came round the corner (544 geometries and 36 MB in one
+  // frame on Västerlånggatan, 106 MB in the frame the game starts: scripts/ryck.mjs). Here the
+  // buffers of the tiles near her go up AHEAD_BYTES a frame, nearest tile first, through a scene
+  // of stand-ins that share the geometries and draw nothing (their material is not visible:
+  // three updates a mesh's buffers before it looks at the material). The index buffers still go
+  // up at the first draw, and the other facade's meshes when it is chosen.
+  _aheadAdd(t, o) {
+    if (!AHEAD_ON) return;
+    // its textures too, one a frame with the lightmaps (_tick): the 31 textures of the streets
+    // round her went up in the frame the game starts, 45 MB (the title's camera looks elsewhere)
+    const seen = this._texAhead || (this._texAhead = new WeakSet());
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m) continue;
+      for (const k of AHEAD_MAPS) { const tx = m[k]; if (tx && tx.image && !seen.has(tx)) { seen.add(tx); tx.userData.aheadOf = t; this._uploads.push(tx); } }
+    }
+    (t.ahead || (t.ahead = [])).push(o);
+    (this._aheadTiles || (this._aheadTiles = new Set())).add(t);
+  }
+  _aheadStep(fast = 1) {
+    const set = this._aheadTiles;
+    if (!set || !set.size || !this.renderer) return;
+    let t = null;
+    for (const q of set) {
+      if (!q.root || !q.ahead || !q.ahead.length) { set.delete(q); q.ahead = null; continue; }
+      if (q.dist < AHEAD_R && (!t || q.dist < t.dist)) t = q;
+    }
+    if (!t) return;
+    const W = this._warm || (this._warm = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(), mat: new THREE.MeshBasicMaterial({ visible: false }), none: new THREE.BufferGeometry(), pool: [] });
+    let bytes = 0, n = 0;
+    while (t.ahead.length && (n === 0 || bytes < AHEAD_BYTES * fast)) {
+      const o = t.ahead.shift(), g = o.geometry;
+      if (!g || !o.visible) continue;
+      for (const k in g.attributes) { const a = g.attributes[k]; bytes += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; }
+      let m = W.pool[n];
+      if (!m) { m = W.pool[n] = new THREE.Mesh(g, W.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; W.scene.add(m); }
+      m.geometry = g; m.visible = true;
+      n++;
+    }
+    if (!n) return;
+    const r = this.renderer, info = r.info, ar = info.autoReset, ac = r.autoClear;
+    // (nothing is drawn or cleared, and the frame's counts in renderer.info stay the game's)
+    info.autoReset = false; r.autoClear = false;
+    try { r.render(W.scene, W.cam); } finally { info.autoReset = ar; r.autoClear = ac; }
+    for (let i = 0; i < n; i++) { W.pool[i].visible = false; W.pool[i].geometry = W.none; }
+    this.stats.aheadMB = (this.stats.aheadMB || 0) + bytes / 1048576;
+    if (RYCK.on) note('nät laddas upp i förväg', 0, n);
+  }
+
   _visibleFor(o) {
     const v = o.userData && o.userData.variant;
     return !(v === 'puts' || v === 'foto') || v === this.facade;
@@ -864,6 +989,7 @@ export class CityLevel extends Level {
 
   _shown(t) {
     t.state = 'shown';
+    if (RYCK.on) note('del visas');
     if (t.fadeU && t.fadeU.value < 1 && t.sil && this.silMat) this._fade(t, 1);
     else {
       if (t.fadeU) t.fadeU.value = 1;
@@ -1061,6 +1187,7 @@ export class CityLevel extends Level {
 
   _dispose(t) {
     this._unfade(t);
+    t.ahead = null;
     if (t.root) {
       this.group.remove(t.root);
       const seen = new Set();

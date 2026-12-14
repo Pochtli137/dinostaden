@@ -9,7 +9,8 @@ import { holeUniforms } from '../level.js';
 import { $, A, AD_STRAFE, G, IN, W, goalEl, goneQueue, healthEl, heard, heroes, keysEl, log, rng, tmpA } from './state.js';
 import { R, re4Controls } from './camera/re4.js';
 import { damageHero, layoutLabels } from './round.js';
-import { adaptResolution, camera, render } from './render.js';
+import { adaptResolution, camera, render, renderer } from './render.js';
+import { RYCK, frameTick, note } from '../ryck.js';
 import { crossTo, placeFerry, updateFerry } from './ferryflow.js';
 import { currentInput } from './input.js';
 import { findTarget, shoot, updateLaser } from './combat.js';
@@ -393,10 +394,21 @@ export function update(dt) {
 export const PERF = { gap: [], cpu: [], upd: [], max: 4000 };
 // the bots' fast mode (hooks.js run): while they hold the clock nothing is drawn here
 export const FAST = { on: false };
+// ?ryck=1 (ryck.js): what the renderer made new since the frame before, and where she is
+const RY = { prog: 0, tex: 0, geo: 0, upd: 0, draw: 0 };
+function ryckTick(gap) {
+  const I = renderer.info, pn = I.programs ? I.programs.length : 0, tn = I.memory.textures, gn = I.memory.geometries;
+  if (pn > RY.prog) note('nya shaderprogram', 0, pn - RY.prog);
+  if (tn > RY.tex) note('nya texturer', 0, tn - RY.tex);
+  if (gn > RY.geo) note('nya nät', 0, gn - RY.geo);
+  RY.prog = pn; RY.tex = tn; RY.geo = gn;
+  frameTick(gap, RY.upd, RY.draw, () => [A.region ? A.region.id : '', G.phase || '', W.hero ? Math.round(W.hero.pos.x) : '', W.hero ? Math.round(W.hero.pos.z) : '']);
+}
 export function frame(now) {
   const dt = Math.min(0.05, (now - W.lastFrame) / 1000);
   const gap = now - W.lastFrame;
   W.lastFrame = now;
+  if (RYCK.on && !G.manual) ryckTick(gap);
   const c0 = performance.now();
   // an error in a frame is logged and the loop goes on: before 2026-11-22 one TypeError on the
   // farm (farm.js, the dog during a minigame) stopped the loop and the game stood still for good
@@ -408,6 +420,7 @@ export function frame(now) {
     const cpu = performance.now() - c0;
     if (!G.paused) adaptResolution(gap, cpu, now);
     PERF.gap.push(gap); PERF.cpu.push(cpu); PERF.upd.push(c1 - c0);
+    RY.upd = c1 - c0; RY.draw = cpu - (c1 - c0);
     if (PERF.gap.length > PERF.max) { PERF.gap.shift(); PERF.cpu.shift(); PERF.upd.shift(); }
   }
   requestAnimationFrame(frame);

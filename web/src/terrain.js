@@ -392,6 +392,15 @@ export function unlift() {
 // a vertex at the 3.5 m where the blend ends). Edges are cut at their
 // midpoints only, so two triangles sharing an edge cut it at the same points.
 export function subdivideLong(mesh, max = 2.0) {
+  const it = subdivideSteps(mesh, max);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+// The same in steps: a generator that yields every few thousand elements of
+// work and returns what subdivideLong returns, so the caller can spread one
+// mesh over several frames (a large street mesh took 40 ms in one go:
+// city.js _hillsAhead, scripts/ryck.mjs). The mesh's geometry is replaced
+// only at the very end.
+export function* subdivideSteps(mesh, max = 2.0) {
   const g = mesh.geometry, pos = g.attributes.position;
   // (the city's meshes carry one material each, one per glTF primitive)
   if (g.groups.length > 1 || g.morphAttributes.position) return false;
@@ -403,23 +412,25 @@ export function subdivideLong(mesh, max = 2.0) {
   // positions in metres, as floats (the tiles are quantised)
   const n0 = pos.count;
   let P = new Float32Array(n0 * 3);
-  for (let i = 0; i < n0; i++) { P[3 * i] = pos.getX(i) * sx; P[3 * i + 1] = pos.getY(i) * sy; P[3 * i + 2] = pos.getZ(i) * sz; }
+  for (let i = 0; i < n0; i++) { P[3 * i] = pos.getX(i) * sx; P[3 * i + 1] = pos.getY(i) * sy; P[3 * i + 2] = pos.getZ(i) * sz; if ((i & 2047) === 2047) yield; }
   const d2 = (a, b) => { const x = P[3 * a] - P[3 * b], y = P[3 * a + 1] - P[3 * b + 1], z = P[3 * a + 2] - P[3 * b + 2]; return x * x + y * y + z * z; };
   let any = false;
   for (let t = 0; t < nt && !any; t++) {
     const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2;
     if (d2(a, b) > m2 || d2(b, c) > m2 || d2(c, a) > m2) any = true;
+    if ((t & 4095) === 4095) yield;
   }
   if (!any) return false;
   // every attribute as plain floats in growable typed arrays
   const names = Object.keys(g.attributes);
   const comps = names.map((n) => g.attributes[n].itemSize);
   let cap = n0 * 2 + 64;
-  let cols = names.map((n, q) => {
-    const a = g.attributes[n], k = comps[q], out = new Float32Array(cap * k);
-    for (let i = 0; i < n0; i++) for (let j = 0; j < k; j++) out[i * k + j] = a.getComponent(i, j);
-    return out;
-  });
+  let cols = [];
+  for (let q = 0; q < names.length; q++) {
+    const a = g.attributes[names[q]], k = comps[q], out = new Float32Array(cap * k);
+    for (let i = 0; i < n0; i++) { for (let j = 0; j < k; j++) out[i * k + j] = a.getComponent(i, j); if ((i & 1023) === 1023) yield; }
+    cols.push(out);
+  }
   { const np = new Float32Array(cap * 3); np.set(P); P = np; }
   const grow = () => {
     cap *= 2;
@@ -450,11 +461,14 @@ export function subdivideLong(mesh, max = 2.0) {
     else if (L === bc) { const d = midpoint(b, c); split(a, b, d, depth + 1); split(a, d, c, depth + 1); }
     else { const d = midpoint(c, a); split(a, b, d, depth + 1); split(d, b, c, depth + 1); }
   };
-  for (let t = 0; t < nt; t++) split(idx ? idx[3 * t] : 3 * t, idx ? idx[3 * t + 1] : 3 * t + 1, idx ? idx[3 * t + 2] : 3 * t + 2, 0);
+  for (let t = 0; t < nt; t++) { split(idx ? idx[3 * t] : 3 * t, idx ? idx[3 * t + 1] : 3 * t + 1, idx ? idx[3 * t + 2] : 3 * t + 2, 0); if ((t & 255) === 255) yield; }
+  yield;
   const ng = new THREE.BufferGeometry();
   names.forEach((n, q) => ng.setAttribute(n, new THREE.BufferAttribute(cols[q].slice(0, count * comps[q]), comps[q])));
   ng.setIndex(new THREE.BufferAttribute(count > 65535 ? out.slice(0, on) : Uint16Array.from(out.subarray(0, on)), 1));
   ng.userData = g.userData;
+  // the split adds midpoints only: the box is the same (the sphere is made again in liftBounds)
+  if (g.boundingBox) ng.boundingBox = g.boundingBox.clone();
   mesh.geometry = ng;
   g.dispose();
   return true;

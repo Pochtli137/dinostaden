@@ -94,6 +94,13 @@ scene.add(roomLamp);
 export const beaconLight = new THREE.PointLight(0xff3020, 0, 22, 2);
 export const beaconSpot = new THREE.SpotLight(0xe8f0ff, 0, 90, 0.35, 0.5, 1.5);
 scene.add(beaconLight, beaconSpot, beaconSpot.target);
+// The star's glow, in the scene from the start with intensity 0 for the same reason. It hung
+// under the star (round.js makeStar), which is hidden on the title and on Skeppsholmen: the
+// point lights went 3, 4, 3, and every lit program was built once more in the frame the game
+// starts (12 programs, 100 ms on an M3 Max) and again on the other island (scripts/ryck.mjs).
+// 0.1 m over the star's middle, as it hung; followed in renderFrame().
+export const starGlow = new THREE.PointLight(0xffd070, 0, 3.5, 2);
+scene.add(starGlow);
 
 // Tiles behind nearer houses left out of the scene's draw (occlusion.js, ?ockludering=0: all drawn)
 export const occlusion = new TileOcclusion(renderer, { on: params.get('ockludering') !== '0' });
@@ -135,6 +142,9 @@ export function render() {
   if (gq) { gl.endQuery(GPU.ext.TIME_ELAPSED_EXT); GPU.q.push(gq); }
 }
 function renderFrame() {
+  const so = W.starObj;
+  if (so && so.visible) { starGlow.intensity = 1.2; starGlow.position.set(so.position.x, so.position.y + 0.1 * so.scale.y, so.position.z); }
+  else starGlow.intensity = 0;
   // a fixed view for pictures (hooks.js pinCam): world position and target,
   // the hills' lift taken off again so the camera stands where it was asked
   if (G.camPin) {

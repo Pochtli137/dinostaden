@@ -82,3 +82,16 @@ export function pointInFlat(r, x, z) {
   }
   return inside;
 }
+
+// Resolves right after the next drawn frame's callbacks (so work that is
+// spread over frames runs in the frame's spare time and not across the
+// next one's start); by a timer when the page draws no frames (hidden).
+export function afterFrame(max = 250) {
+  return new Promise((r) => {
+    if (typeof requestAnimationFrame !== 'function' || (typeof document !== 'undefined' && document.hidden)) { setTimeout(r, 0); return; }
+    let done = false;
+    const go = () => { if (!done) { done = true; r(); } };
+    requestAnimationFrame(() => setTimeout(go, 0));
+    setTimeout(go, max);
+  });
+}

@@ -12,10 +12,14 @@ import { updateInside } from './inside.js';
 // ---------------------------------------------------------------- camera: Resident Evil 4 (2026-10-29)
 // Kim: "resident evil 4 över kamera vinkel så att man alltid är bakom".
 // The original's model (docs/re4-kamera.md): the keys turn her and the
-// camera sits behind her right shoulder; the mouse, the trackpad and the
-// arrows only look round, within limits, and the look springs back behind
-// her once she moves. Holding W while looking aside turns her toward the
-// look (the remake's feel for the mouse). Aiming (E or the right button)
+// camera sits behind her right shoulder; the mouse, the trackpad, the
+// arrows and a finger look round, and the look springs back behind her
+// once she moves. Since 2026-12-14 the look goes the whole turn round her
+// (Kim: "jag vill att man ska kunna göra en 360 kring karaktären, just nu
+// är det bara 180"): standing still she stays as she is and the camera
+// goes round to her face. Holding W while looking aside turns her toward
+// the look (the remake's feel for the mouse): she walks where the camera
+// points. Aiming (E or the right button)
 // brings the camera in to the shoulder. Q, or S + Shift, turns her round.
 // The rig: a pivot at her neck (1.40 m), a shoulder point to her right,
 // and the boom back from it along the view; the walls shorten the shoulder
@@ -26,7 +30,10 @@ export const RE = {
   inBoom: 1.8, inFov: 60, inDown: 10 * DEG,
   aimIn: 0.18, aimOut: 0.25,
   turn: 180 * DEG, turnRamp: 0.1, bodyHalf: 0.06, hookTurn: 720 * DEG,
-  lookYaw: 75 * DEG, lookUp: 45 * DEG, lookDown: 35 * DEG, lookDelay: 0.6, lookHalf: 0.25, steer: 360 * DEG, aimFold: 0.03,
+  // (lookYaw: no longer the look's limit, 2026-12-14. It is how far off the camera the stick
+  // turns her, and how far aside she can shoot without turning: past it a shot turns her.
+  // lookBack: the fastest the look springs back behind her, the rate it had from 75 deg.)
+  lookYaw: 75 * DEG, lookUp: 45 * DEG, lookDown: 35 * DEG, lookDelay: 0.6, lookHalf: 0.25, lookBack: 240 * DEG, steer: 360 * DEG, aimFold: 0.03,
   arrowYaw: 150 * DEG, arrowYawAim: 90 * DEG, arrowPitch: 90 * DEG, arrowRamp: 0.15,
   quick: 0.30,
   // the touch stick (touch.js): she turns toward the stick's direction off
@@ -64,7 +71,6 @@ export function re4Reset(heading) {
 export function re4Controls(dt, input, playing) {
   const alive = playing && !W.hero.dead;
   let lx = alive ? IN.lookDX : 0, ly = alive ? IN.lookDY : 0;
-  const finger = IN.lookTouch;
   IN.lookDX = IN.lookDY = 0; IN.lookTouch = false;
   // The arrows ease in over 0.15 s: a tap nudges, a hold sweeps.
   const ax = alive ? (input.lookRight ? 1 : 0) - (input.lookLeft ? 1 : 0) : 0;
@@ -98,7 +104,7 @@ export function re4Controls(dt, input, playing) {
     q.t += dt;
     const k = easeInOutSine(Math.min(1, q.t / RE.quick));
     R.body = wrap(q.from + q.dir * Math.PI * k);
-    R.lookYaw = q.look0 * (1 - k);
+    R.lookYaw = wrap(q.look0 * (1 - k));
     R.lookPitch = q.pitch0 * (1 - k);
     R.turnV = 0;
     if (q.t >= RE.quick) { R.qt = null; R.qtEndT = G.t; }
@@ -121,11 +127,19 @@ export function re4Controls(dt, input, playing) {
       R.body = wrap(R.body + lx + f); R.lookYaw -= f;
       R.bodyCam = wrap(R.bodyCam + lx + f);
     } else {
-      const want = R.lookYaw + lx;
-      R.lookYaw = clamp(want, -RE.lookYaw, RE.lookYaw);
-      // A finger dragged past the look's limit turns her with it, so the
-      // camera goes all the way round (the mouse keeps the limit).
-      if (finger && want !== R.lookYaw) { const over = want - R.lookYaw; R.body = wrap(R.body + over); R.bodyCam = wrap(R.bodyCam + over); }
+      // The look goes the whole turn round her, for the mouse, the arrows
+      // and a finger alike, and she stays as she is.
+      // (Before 2026-12-14 it stopped 75 deg to each side, and a finger
+      // dragged past that turned her with it: the camera went all the way
+      // round, but never to her face.)
+      R.lookYaw = wrap(R.lookYaw + lx);
+      // A shot without aiming flies where the camera looks: past what her
+      // upper body can twist she turns toward it, as when she aims.
+      if (alive && input.fire && Math.abs(R.lookYaw) > RE.lookYaw) {
+        const over = R.lookYaw - clamp(R.lookYaw, -RE.lookYaw, RE.lookYaw);
+        const f = over * (1 - Math.exp(-dt * LN2 / RE.aimFold));
+        R.body = wrap(R.body + f); R.lookYaw -= f; R.bodyCam = wrap(R.bodyCam + f);
+      }
       // W held: she turns toward where the camera looks, at 360 deg/s.
       if (alive && input.forward && !input.back && st) {
         // the stick: toward its direction off the camera, the camera stays
@@ -146,7 +160,9 @@ export function re4Controls(dt, input, playing) {
     const moving = W.hero.speed > 0.5 || Math.abs(R.turnV) > 0.1;
     if (moving && !R.aim && G.t - R.lastLook > RE.lookDelay) {
       const k = 1 - Math.exp(-dt * LN2 / (st ? RE.stickHalf : RE.lookHalf));
-      R.lookYaw -= R.lookYaw * k; R.lookPitch -= R.lookPitch * k;
+      // (from in front of her the camera comes round at lookBack, 180 deg
+      // in under a second, not in a whip)
+      R.lookYaw -= clamp(R.lookYaw * k, -RE.lookBack * dt, RE.lookBack * dt); R.lookPitch -= R.lookPitch * k;
     }
   }
   // The camera follows her heading with a 0.06 s half-life (nearly fixed,
@@ -174,9 +190,19 @@ export function startQuickTurn() {
   // all wall).
   // (the same end yaw as qtEndYaw, the look included, and a fresh search:
   // the held R.swingT belongs to the yaw now, not the end; judge 2026-10-31)
-  const swEnd = R.aim ? 0 : swingTarget(px, pz, wrap(R.body + Math.PI + R.lookYaw + R.threatYaw), Math.cos(C.pitch || 0), true);
+  // (the look as far as it reached before 2026-12-14: with the camera in front of her the turn
+  // ends with the camera where it is, behind her new back)
+  const swEnd = R.aim ? 0 : swingTarget(px, pz, wrap(R.body + Math.PI + clamp(R.lookYaw, -RE.lookYaw, RE.lookYaw) + R.threatYaw), Math.cos(C.pitch || 0), true);
   const dir = swEnd ? -Math.sign(swEnd) : room(1) > room(-1) + 0.05 ? 1 : -1;
-  R.qt = { t: 0, from: R.body, dir, look0: R.lookYaw, pitch0: R.lookPitch };
+  // The look folds away through the turn. From more than a quarter turn aside it folds the way
+  // that moves the camera least: with the camera in front of her she turns her back to it and
+  // the camera stays (folded the other way it went a whole turn round her in 0.3 s).
+  let look0 = R.lookYaw;
+  if (Math.abs(look0) > Math.PI / 2) {
+    const alt = look0 - Math.sign(look0) * 2 * Math.PI;
+    if (Math.abs(dir * Math.PI - alt) < Math.abs(dir * Math.PI - look0)) look0 = alt;
+  }
+  R.qt = { t: 0, from: R.body, dir, look0, pitch0: R.lookPitch };
   R.quickTurns++;
   log({ type: 'game', name: 'quick_turn', dir });
 }
@@ -235,7 +261,7 @@ function swingTarget(px, pz, yaw, cp0, fresh = false) {
   return 0;
 }
 // Where a quick turn ends (the camera behind her new heading).
-function qtEndYaw() { return R.qt ? wrap(R.qt.from + R.qt.dir * Math.PI + R.lookYaw + R.threatYaw) : C.yaw; }
+function qtEndYaw() { return R.qt ? wrap(R.qt.from + R.qt.dir * Math.PI + clamp(R.lookYaw, -RE.lookYaw, RE.lookYaw) + R.threatYaw) : C.yaw; }
 
 // The camera's follower (2026-10-30). The target is where the rig, the
 // props push and the walls put the camera this frame; it can jump (a push

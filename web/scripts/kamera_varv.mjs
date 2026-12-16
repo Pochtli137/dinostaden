@@ -245,9 +245,12 @@ for (const [kind, name] of [['bike', 'cykeln'], ['moto', 'motorcykeln'], ['car',
 }
 if (want('farja')) {
   await P.ctx.close();
-  P = await open('&shortcut=farjan');
-  await g(() => { window.__game.step(120, 1 / 60, false); });
-  const on = await g(() => { const f = window.__dbg.ferry; return !!(f && f.carrying); });
+  // aboard as scripts/farja_dack.mjs gets there: the ferry called, the clock stepped until it sails
+  P = await open('&profil=0&farja=1&farjetid=70');
+  await g(() => window.__game.ferry('skeppsholmen'));
+  const sailing = () => g(() => { const r = window.__game.region(); return !!(r && r.phase === 'ferry' && r.ferry && r.ferry.phase === 'sailing' && r.ferry.deck); });
+  let on = false;
+  for (let i = 0; i < 240 && !on; i++) { await g(() => { window.__game.step(15, 1 / 60, false); }); await P.page.waitForTimeout(30); on = await sailing(); }
   if (!on) { console.log('mätt på färjan: inte ombord'); check('på färjans däck: ombord', false); }
   else {
     const r = await sweep(1);

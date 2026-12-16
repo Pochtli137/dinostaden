@@ -21,7 +21,8 @@ Läget och nästa steg står i `TODO.md`. Läs dess första avsnitt, inte hela f
 - Inga jagande dinosaurier på Skeppsholmen (2026-12-06; förut inga alls, 2026-11-30): Skymningen är bara djuren in i ladan. Tre brontosaurier betar fridfullt ur träden på ön, jagar ingen och kan inte skadas (`docs/skeppsholmen.md`).
 - Dinosaurier per ö (2026-12-06; förut 2026-12-01): på Skeppsholmen bara de betande brontosaurierna, inte på gården bland djuren; över färjan fyra flygödlor som bara flyger förbi i en lös flock, en av dem sätter sig på relingen en stund (Kim 2026-12-13; förut en); på Kastellholmen dessutom medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande. Ingen blaster på Skeppsholmen.
 - En väktardinosaurie ligger tvärs över Kastellholmsbron (2026-12-11): ingen kommer över till Kastellholmen förrän spelaren programmerat om den i spelet. Spelet tillåter att man programmerar om spelet: väktarens beteende är ett program som spelet kör och som ändras i en styrlåda vid bron (`docs/vaktare.md`). Den jagar ingen.
-- Kastellholmens tre äventyr låses upp i ordningen A, C, B efter gårdens dag (2026-12-01, `docs/kastellholmen.md`); svanödlan vid färjan (`docs/skargarden.md`).
+- Allt är spelbart utan att mormors uppdrag är klara (2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors"): Kastellholmens tre äventyr finns från början, alla tre på en gång och i vilken ordning som helst, och ett sidouppdrag på Skeppsholmen kan tas i varje steg av gårdens dag, som då står stilla och fortsätter efteråt (`docs/las.md`, `docs/kastellholmen.md`; förut låstes äventyren upp i ordningen A, C, B efter gårdens dag, 2026-12-01). Väktaren på bron, ordningen inom gårdens sju och Gamla stans fem uppdrag står kvar.
+- Svanödlan vid färjan (`docs/skargarden.md`).
 - Radion i Gamla stan får kräva att man skjuter (2026-11-30: "det är okej om man skjuter inne i gamla stan").
 
 ## Var saker ligger

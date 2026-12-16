@@ -2,7 +2,9 @@
 
 Ön är redan byggd som del av området Skeppsholmen (`docs/skeppsholmen.md`). Här står vad som finns, vad som är sant om
 platserna, vad som saknades och de tre förslagen. Kim beställde 2026-12-01 alla tre i ordningen A, C, B; vad som är
-byggt står i avsnittet Byggt nedan, underlaget står kvar som det skrevs.
+byggt står i avsnittet Byggt nedan, underlaget står kvar som det skrevs. Sedan 2026-12-14 finns alla tre från början
+och spelas i vilken ordning som helst (avsnittet När äventyren finns); det underlaget säger om upplåsning efter
+gårdens gryning gäller inte längre.
 
 ## Byggt 2026-12-01
 
@@ -29,16 +31,45 @@ landmärke från färjan). Sju ritanrop. Bilder från fasta vyer: `web/scripts/k
 till det område dess `region` säger (Gamla stan när det saknas). Folket på Skeppsholmen har det ramverket kräver:
 samma tolv figurer (`W.peopleAssets`, `A.crowd.assets`), och uppdragens personer blir fasta kroppar för henne där
 också. Prövat med `kastell_planer/ramverk.mjs`. Albumet med vykort (V och knappen på pausskärmen) fungerar därmed
-också på Skeppsholmen. Ett sidouppdrag kan tas när gårdens dag står i sitt första steg (morgonen före Mormor,
-`SIDE.OPEN` `gard_agg`), när gårdens uppdrag är klara eller av.
+också på Skeppsholmen. Ett sidouppdrag kan tas i varje steg av gårdens dag (2026-12-14, nästa avsnitt; förut bara
+i dagens första steg, morgonen före Mormor, eller när gårdens uppdrag var klara eller av).
+
+### När äventyren finns (2026-12-14)
+
+Kim 2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors." Alla tre äventyren finns
+från första stunden på ön, vart och ett med sin person och sin guldtriangel: Sixten vid brons södra ände, Folke på
+bänken och flaggkonstapeln vid Kastellets port. Ingen kedja och inget villkor på gårdens dag: `when` är borta ur de
+tre filerna, och `farmDayDone`, `questDone` och `ALL_OPEN` ur `sido/kastell.js`. Förut fanns Vraket först när gårdens
+dag var spelad, Flaggkuppen när Vraket var klart och Larmet när Flaggkuppen var klar. Alla lås i spelet, före och
+efter, står i `docs/las.md`.
+
+- **Ett i taget.** Ramverket håller det (`sido/index.js`): `open()` är falsk medan ett uppdrag pågår eller ett
+  minispel går, `accept()` gör ingenting om ett redan pågår, och `interact()` svarar under ett pågående uppdrag bara
+  för dess egna personer. De två andra som ger äventyr står kvar utan triangel tills det är klart eller lämnat.
+- **Flaggan** (`A.kastell.setFlag`) vajar när inget äventyr pågår. Flaggkuppen och Larmet halar den när de börjar
+  (`setup`) och hissar den i sitt slut, och deras `cleanup`, som körs både när äventyret blir klart och när det
+  avbryts, hissar den igen. Vraket rör den inte. Eftersom bara ett pågår åt gången och vart och ett lämnar flaggan
+  uppe spelar ordningen ingen roll. Sett i domaren (`oppet_spel.mjs`), i tre ordningar: uppe före varje äventyr,
+  nere när Flaggkuppen och Larmet börjar, kvar nere när ett av deras minispel lämnas med Escape (äventyret står då
+  kvar på samtalet före), uppe igen när äventyret avbryts av färjan till Gamla stan eller av en omladdning, och uppe
+  när det är klart.
+- **Larmets kväll** tar ljuset till minst 0,5 medan larmet pågår och lämnar tillbaka det dit det var på väg
+  (`dusk.goal`), inte dit det råkade stå i ögonblicket: gårdens uppdrag mörknar dagen över en minut och Skymningen
+  över två och en halv, och den kvällen ska vara gårdens igen efteråt. Raptorerna är figurer i Larmets två minispel,
+  aldrig bland spelets dinosaurier, och gårdens djur märker dem inte.
+- **Gårdens dag står stilla** medan ett äventyr pågår och fortsätter efteråt: `docs/gard.md`, Sidouppdrag mitt i
+  dagen.
+- **Väktaren** på bron står kvar. Den är en gåta på plats och har inget med mormor att göra (`docs/vaktare.md`).
+
+Växeln som öppnade alla tre för prov behövs inte längre; den tas emot utan verkan (`docs/las.md`).
 
 ### A. Vraket utan namn (steg 2)
 
 `web/src/sido/quests/vraket.js`, ett sidouppdrag med `region: 'skeppsholmen'` och `order: 11`. Inga dinosaurier.
-Finns när gårdens dag är spelad en gång (profilens `regions.skeppsholmen.done`), eller när området saknar uppdrag
-(`?uppdrag=0`); `?kastell=alla` öppnar alla tre äventyren på en gång för att prova. Efter gårdens gryning står
-Mormors tips på slutskärmen ("Det ligger ett gammalt skepp under vattnet vid Kastellholmen. Gå över bron och fråga
-Sixten!") tills äventyret är klart, och guldtriangeln står över Sixten vid bron.
+Finns från början (2026-12-14; förut först när gårdens dag var spelad en gång), med guldtriangeln över Sixten vid
+bron. Efter gårdens gryning står Mormors tips på slutskärmen ("Det ligger ett gammalt skepp under vattnet vid
+Kastellholmen. Gå över bron och fråga Sixten!") tills äventyret är klart; förut var det beskedet att äventyret
+öppnats, nu är det en påminnelse.
 
 | Vem | Var | Vad |
 |---|---|---|
@@ -69,7 +100,7 @@ kontroller båda vägarna, inga sidfel. Minispelens botar på testsidan (`tests/
 
 ### C. Flaggkuppen 1990 (steg 4)
 
-`web/src/sido/quests/flaggkuppen.js`, `order: 12`, finns när Vraket utan namn är klart. Inga dinosaurier.
+`web/src/sido/quests/flaggkuppen.js`, `order: 12`, finns från början (2026-12-14; förut när Vraket utan namn var klart). Inga dinosaurier.
 
 | Vem | Var | Vad |
 |---|---|---|
@@ -108,7 +139,7 @@ Därför berättas det i spelet som en berättelse: Folke säger "det sägs" och
 
 ### B. Larmet på Kastellet (steg 5)
 
-`web/src/sido/quests/larmet.js`, `order: 13`, finns när Flaggkuppen är klar. Det enda av de tre med dinosaurier.
+`web/src/sido/quests/larmet.js`, `order: 13`, finns från början (2026-12-14; förut när Flaggkuppen var klar). Det enda av de tre med dinosaurier.
 
 **Regeln per ö (Kim 2026-12-01 valde dinosaurier här; 2026-12-06 kom de betande brontosaurierna på Skeppsholmen, `docs/skeppsholmen.md`):** gården och resten av Skeppsholmen är utan jagande dinosaurier som förut. På Kastellholmen finns de bara medan Larmet pågår, och bara i dess två scener: simmarna i kikaren och de tre som kommer upp ur vattnet nedanför terrassen. De är spelets egen raptor som figur i minispelens scener (`kit.js` `loadDino`), inte jagande djur: ingen jagas, ingen kan förlora, och när äventyret är klart eller avbryts finns ingen kvar (`kastell_spel.mjs` kontrollerar att `dinos` är tom före och efter). Blastern finns inte på Skeppsholmen; larmet löses med vakt, klocka, salut och flagga.
 

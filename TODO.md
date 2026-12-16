@@ -1,5 +1,30 @@
 # TODO
 
+## Läge 2026-12-16 (pausat till fredag 18 december kl. 19, då kvoten nollställs)
+
+**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
+
+**Först:** `main` ligger före `origin/main` med ihopslagningen av `oppet` (`0b4fbd9`), som inte är pushad. På det ihopslagna är skyddsnätet kört: "6 av 6 kontroller gick igenom på 137 s". Kvar före push: `oppet_spel.mjs`, `vaktare_spel.mjs` och `kastell_spel.mjs` med `PEK=1` (stoppade, inte fallna).
+
+**Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
+
+| Ordning | Gren | Läge | Kvar |
+|---|---|---|---|
+| 1 | `spark` | byggd, egna domare klara (38 av 38, 38 av 38, 37 av 37) | cykeln, motorcykeln, bilen, gården, väktaren, skyddsnätet |
+| 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
+| 3 | `dyk` | byggt med röster och genvägen `?shortcut=dyket` | domarna efter rättningarna, bildtiden, tre rader i `CLAUDE.md` (dinosaurier per ö, genvägen, filtabellen), vrakets släta trä |
+| 4 | `gronalund` | byggt, rörelse och kvällsljus | kontrollera att PVS-bakningen blev klar (`5bf220c` är filerna som den lämnade dem), bilder före och efter, bildtid på nätström, domare |
+| 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
+| 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
+| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
+| 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
+
+**Kim får säga ja eller nej till:** mörkret under vattnet i dyket. Det är ett avsteg från bokstaven i "ingen dimma, någonstans" och finns bara i dykets egen scen. Frågan är ställd, inte besvarad.
+
+**Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
+
+**Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
+
 ## Läge 2026-12-14 (grenen `skyltar`: skeva skyltar, fasader och ansikten sökta och rättade; ihopslagen i main `301b095`, inte deployad)
 
 **Kim 2026-12-14:** "ibland blir ansikten och vägskyltar distortade", med bilden av hörnet Skomakargatan och Stortorget. Allt står i `docs/skyltar-figurer.md`.
@@ -14,7 +39,7 @@
 **Nästa steg:** samma agent fortsätter på grenen `skyltar` med fynden som stod för beslut: figurer rider som en bit ovanför knäna, husens nivåer (de 22 över 4 m först), plåtarna i varandra, scen-delen pålitlig eller borttagen, `houseFix` mätt i webbläsaren strypt 4x. Slås ihop igen när den är klar.
 **Ihopslaget i main (`301b095`, träd `0c84efa63591`), domare på det ihopslagna:** skyddsnätet "6 av 6 kontroller gick igenom på 304 s"; `skyltar_sok.mjs` "ok  skeva som spelet ritar nu: 0, formfel: 3"; `fasader_sok.mjs` "ok  skeva trianglar nu: 28072 av 11632980"; `figurer_sok.mjs` "ok  figurer_sok"; sidouppdragen 115 av 115 utan sidfel; motorcykeln 35 av 35; cykeln 32 av 32. Exemplet och ansiktet på kanten sedda före och efter sida vid sida: skylten rak, fönsterbågen rak, ansiktet helt. Sju andra agenter gick samtidigt och datorn stod på batteri utan lågenergiläge.
 
-## Läge 2026-12-14 (grenen `oppet`: allt spelbart utan mormors uppdrag; inte ihopslagen, inte deployad)
+## Läge 2026-12-14 (grenen `oppet`: allt spelbart utan mormors uppdrag; ihopslagen i main `0b4fbd9`, inte pushad, inte deployad)
 
 **Kim 2026-12-14:** "jag vill att alla saker ska vara spelbara innan man klarat alla mormors."
 **Gjort på `oppet` (från main `3050d82`, kod i `da22b94`, domare och dokument i `3a6b0d3`):** Kastellholmens tre äventyr finns från början, alla tre på en gång och i vilken ordning som helst (`when` borta ur `sido/quests/vraket.js`, `flaggkuppen.js`, `larmet.js`; `farmDayDone`, `questDone` och `ALL_OPEN` borta ur `sido/kastell.js`, så `?kastell=alla` tas emot utan verkan). Ett sidouppdrag kan tas i varje steg av gårdens dag: de sju uppdragen har `sideOpen: true`, som `open()` i `sido/index.js` läser. Gårdens uppdrag står stilla under tiden som Gamla stans gör, och Mormor väntar utan triangel, E och självstart (`farm_talk.js` `held`). Larmets kväll lämnar tillbaka ljuset dit gårdens uppdrag hade det på väg (`dusk.goal`). Alla lås i spelet, före och efter, står i `docs/las.md`; gårdens steg ett för ett i `docs/gard.md` (Sidouppdrag mitt i dagen); flaggan och kvällen i `docs/kastellholmen.md` (När äventyren finns).

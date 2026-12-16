@@ -55,17 +55,17 @@ async function view(name) {
   await g(() => { window.__game.pinCam(null); window.__game.step(3); window.__game.draw(); });
 }
 // She runs for s seconds from t metres along the bridge and n across it, towards dir (1 Kastellholmen, -1 home).
-// how: 'mid' straight, 'edge' pressed against the edge on the side she starts, 'zig' from side to side.
+// how: 'mid' straight, 'edge' along the line n0 (3.1 m out she is against the bridge's edge all the way, so she finds
+// a gap between its body and the edge if there is one), 'zig' from side to side.
 // Returns the furthest she came along the bridge.
 async function walk(fromT, dir, s, n0 = 0, how = 'mid') {
   const hd = dir > 0 ? DEG_U : DEG_U + 180, [x, z] = AT(fromT, n0);
   // (a heading across the bridge towards n > 0 is the bridge's own plus 90)
-  const out = (dir > 0 ? 1 : -1) * Math.sign(n0 || 1);
   await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.setInput({ forward: true, sprint: true, yaw: h }); }, [x, z, hd]);
   let far = fromT;
   for (let i = 0; i < s * 4; i++) {
     if (how === 'zig') await g((h) => window.__game.setInput({ forward: true, sprint: true, yaw: h }), hd + (Math.floor(i / 3) % 2 ? 50 : -50));
-    if (how === 'edge') await g((h) => window.__game.setInput({ forward: true, sprint: true, yaw: h }), hd + out * (i % 6 < 4 ? 35 : -8));
+    if (how === 'edge') { const q = (await tn())[1]; await g((h) => window.__game.setInput({ forward: true, sprint: true, yaw: h }), DEG_U + Math.atan2(n0 - q, dir * 1.5) * 180 / Math.PI); }
     await step(15);
     const a = await along();
     far = dir > 0 ? Math.max(far, a) : Math.min(far, a);

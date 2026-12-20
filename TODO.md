@@ -1,6 +1,6 @@
 # TODO
 
-## Läge 2026-12-20 (grenen `dyk`: dyket vid vraket; klar att slå ihop, inte ihopslagen, inte pushad, inte deployad)
+## Läge 2026-12-20 (grenen `dyk`: dyket vid vraket; ihopslagen i main `591a346` och pushad, inte deployad)
 
 **Kim 2026-12-14 om Vraket utan namn:** "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk thalassofobia."
 **Vad dyket är:** minispelet `dyk` (`web/src/minigames/dyk.js`, `web/src/dyk/`) i Majas steg: hon går i vid västra kajen och simmar själv ner i en egen scen under ytan, lyser på Majas fem gula flaggor längs vraket och simmar upp vid stegen. Tre raptorer paddlar i ytan och en havsödla på 13,5 m (`blender/havsodla.py`) passerar, går över henne och kommer ur mörkret; lampan vänder den. Når något henne blir bilden svart och hon står hos Maja igen med flaggorna kvar. Genvägen `?shortcut=dyket`. Allt i `docs/kastellholmen.md`, avsnittet Dyket.

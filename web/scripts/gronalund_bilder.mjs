@@ -3,13 +3,16 @@
 // test: pictures for an agent to look at, before and after (docs/kulissen.md).
 //   scripts/slot.sh node scripts/gronalund_bilder.mjs          (from web/, a test server up)
 //   URL=http://127.0.0.1:5231  TAG=fore  W=1280 H=720  K=0.85  VY=farjan,kastell_terrass  EXTRA='&nara=0'
+//   FRYS=1   the sky's and the water's clock held (G.t = 600 for the picture), for before and after pixel by pixel;
+//            with EXTRA='&farja=0' no ferry either (it goes by its timetable, and the clock differs from run to run)
 //   T=12.5   the park's clock held at this many seconds (gronalund.js: the rides stand where they are then)
 //   TIDER=0,3,6,9   the motion in frames: each view once more per time, by day, <TAG>_<view>_t<s>.png
 //   VY=nara   close to the park from over the water (only when named: not one of the fixed eleven)
 //   VY=stortorget,vasterlanggatan,osterlanggatan   in the alleys, the camera turned towards the park: is it drawn?
 // Per view one line: was the park drawn in twenty frames (gronalund.js counts its draws), and what the baked
 // visibility (pvs.js) left out of the backdrop.
-// Out: blender/cache/gronalund/<TAG>_<view>_<dag|kvall>.png and <TAG>_vyer.json (the cameras used)
+// Out: blender/cache/gronalund/<TAG>_<view>_<dag|kvall>.png and <TAG>_vyer.json (the cameras used, with
+// each camera's projection times view matrix for tools/backdrop/gronalund_diff.py)
 // The camera is pinned (__game.pinCam). A view with 'stand' puts the camera 2.4 m
 // over the ground where she stands there (the height read from the game).
 import { createRequire } from 'module';
@@ -32,6 +35,7 @@ const ONLY = process.env.VY ? process.env.VY.split(',') : null;
 const NAMED = ['nara', 'stortorget', 'vasterlanggatan', 'osterlanggatan'];
 const want = (n) => (ONLY ? ONLY.includes(n) : !NAMED.includes(n));
 const TIDER = process.env.TIDER ? process.env.TIDER.split(',').map(Number) : [];
+const FRYS = process.env.FRYS ? (+process.env.FRYS > 1 ? +process.env.FRYS : 600) : 0;   // G.t for the picture
 const PARK = [1440, 45, 205];   // the middle of the park's towers, 45 m up
 
 // [name, camera [x, y, z] or {stand: [x, z]}, target [x, y, z]]: metres, x east, z south
@@ -100,14 +104,21 @@ async function shoot([name, p, t]) {
     const y = await g(([x, z]) => window.__game.ground(x, z), [x, z]);
     p = [x, +(y + 2.4).toFixed(2), z];
   }
-  used[name] = [p, t];
+  used[name] = { cam: p, target: t };
   await g(([p, t]) => { window.__game.pinCam(p, t); }, [p, t]);
   for (const [kind, k] of [['dag', 0], ['kvall', K]]) {
     await g((k) => window.__dbg.dusk.reset(k), k);
     await step(2);
     await g(() => window.__game.step(1, 0));
+    // FRYS=1: the sky's and the water's clock (both read the game's G.t) the same in every run, drawn once more
+    if (FRYS) await g((t) => { const G = window.__dbg.G, was = G.t; G.t = t; window.__game.draw(); G.t = was; }, FRYS);
     await page.screenshot({ path: path.join(OUT, `${TAG}_${name}_${kind}.png`) });
   }
+  // the camera as drawn (projection times view, column-major): where the park falls in the picture
+  used[name].viewProj = await g(() => { const c = window.__dbg.camera; c.updateMatrixWorld(); return c.projectionMatrix.clone().multiply(c.matrixWorldInverse).elements.map((v) => +v.toFixed(7)); });
+  // and how the park's own frame (gronalund.json: metres from its origin) and the island stand in the scene
+  used[name].park = await g(() => { const P = window.__backdrop && window.__backdrop.park; return P ? P.mesh.matrixWorld.elements.map((v) => +v.toFixed(5)) : null; });
+  used[name].terrLift = await g(() => window.__dbg.G.terrLift || 0);
   await g(() => window.__dbg.dusk.reset(0));
   for (const t of TIDER) {
     const had = await g((t) => { const P = window.__backdrop && window.__backdrop.park; if (!P) return false; P.hold = t; return true; }, t);
@@ -141,7 +152,13 @@ try {
     await hush().catch(() => {});
     for (const v of SKEPPS) await shoot(v);
   }
-  const st = await g(() => { const s = window.__game.state(); const b = window.__backdrop; return { calls: window.__dbg.G.sceneDrawn ?? window.__dbg.G.sceneCalls, tris: s.renderer.triangles, park: b && b.park ? b.park.stats() : null }; });
+  // (parkIndex: the park's place among the backdrop's meshes as pvs.js tileMeshes lists them, the bit in backdrop.bin)
+  const st = await g(() => {
+    const s = window.__game.state(); const b = window.__backdrop;
+    const list = []; const walk = (o) => { if (o.name === 'gamla_stan_far') return; if (o.isMesh) list.push(o); for (const c of o.children) walk(c); };
+    if (b) walk(b.group);
+    return { calls: window.__dbg.G.sceneDrawn ?? window.__dbg.G.sceneCalls, tris: s.renderer.triangles, park: b && b.park ? b.park.stats() : null, parkIndex: b && b.park ? list.indexOf(b.park.mesh) : null, backdropMeshes: list.length };
+  });
   console.log('sista vyn', JSON.stringify(st));
 } catch (e) { console.log('fel i körningen', e.stack || e); }
 const vf = path.join(OUT, `${TAG}_vyer.json`);

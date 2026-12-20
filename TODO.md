@@ -1,17 +1,22 @@
 # TODO
 
-## Läge 2026-12-14 (grenen `hornkamera`: kameran genom väggar i hörn, och ett helt varv runt henne; inte ihopslagen, inte deployad)
+## Läge 2026-12-20 (grenen `hornkamera`: kameran genom väggar i hörn, och ett helt varv runt henne; inte ihopslagen, inte deployad)
 
 **Kim 2026-12-14:** "man clippar genom väggar om man står i ett hörn", och sedan "jag vill att man ska kunna göra en 360 kring karaktären, just nu är det bara 180".
-**Gjort på `hornkamera` (från main `3050d82`):**
-- Sökningen `web/scripts/hornkamera.mjs` (`15e322a`, `5618ab4`, `c6b6ee5`): platser ur navets mask (inåtgående hörn, mot en vägg, gränder, rum, dörrar), hon ställs där, vrids i steg, tittar upp och ner och åt sidorna, siktar, snabbvänder, backar och springer in. Måttet (`hornkamera_sond.mjs`): strålar från hennes huvud till närplanets nio punkter mot nivåns trianglar; andelen av bilden som ligger bakom en yta. Bildrutor var 0,1 s in i och ut ur ett hörn: `hornkamera_rutor.mjs`.
-- Före (kameran som den var, `?lins=0`): 130 fynd av 2 316 platser (110 med minst 20 % av bilden). Per slag (prövade, fynd): mot vägg 419, 12; hörn 243, 43; gränd 207, 9; rum 1 144, 65; dörr 303, 1. Listor och bilder i `blender/cache/artefakter/hornkamera/fore_1/` och `fore_2/`.
-- Rättat i `c6b6ee5` (`web/src/game/camera/re4.js`, `common.js`, `proxy.js`): linsen står bara där hon själv kunde stå (ingen vägglinje inom 0,33 m, en ruta hon kunde stå på inom 0,3 m, ingen sak ur `obstacles.js` inom 0,27 m), annars går den in mot henne; närplanet 0,04 m nära väggar; snabbvändningens lyft stannar under det som hänger över; proxyn väljer delar efter vad geometrin täcker (stationen på Munkbroleden saknades i proxyn vid sin bortre ände). `?lins=0` ger kameran som den var. Allt i `docs/re4-kamera.md` "Linsen i väggen".
-- De 68 fyndplatserna i sökningens första halva: 63 fynd före, 3 efter (`detalj_fore`, `detalj_efter3`).
-**Kvar som ingen kameraregel löser (plats och bild):** två pilastrar vid stationens vägg på Munkbroleden (-256,4, 166,6 och -251,9, 181,4): hennes mitt står 0,10 m från pilasterns yta, för pilasterns bakade låda i `things.json` är 0,3 m för kort; och trädet som lutar över gången i Junotäppan (59,4, 144,1). Bilder i `blender/cache/artefakter/hornkamera/detalj_efter3/`.
-**Inte gjort än när detta skrevs (datorn gick på batteri):** hela sökningen efter rättningen (`DEL=1/2 TAG=efter_1`, `DEL=2/2 TAG=efter_2`); bildrutorna före och efter på fem platser (`rutor_fore_*`, `rutor_efter_*`); domarna mot fryst kod (skyddsnätet, `src/tests/kamera.mjs`, `FORDON=bil fordon_spel.mjs`); närplanet 0,04 m mot flimmer på långt håll; fingrar (`PEK=1`); Skeppsholmen (`O=skepps`).
-**Varvet runt henne (koden skriven, inte körd i spelet):** ändringen i `re4.js` och `src/tests/kamera.mjs` ligger som en commit på sidogrenen `hornkamera-varv-wip` (`f87c1e8`, ovanpå `hornkamera`), för att hörnarbetets domare ska gå mot fryst kod; den förs över till `hornkamera` när den är prövad. `web/scripts/kamera_varv.mjs` (`13c5b3f`) mäter hur långt kameran går åt varje håll, skrivet men inte kört. I dag stannar blicken vid 75 grader åt varje håll (`RE.lookYaw` i `re4.js`), och med finger vrids hon själv förbi gränsen. Planen: blicken går hela varvet när hon står, W och spaken vrider henne mot kamerans håll, blicken fjädrar tillbaka bakom henne när hon rör sig som i dag, siktet viker in blicken i hennes kropp som i dag.
-**Nästa steg:** kör det som står under "Inte gjort än", sedan varvet som egna commits.
+
+**Gjort på `hornkamera` (från main `3050d82`, `main` 4ab7cb5 ihopslagen i `a1b47dd`):**
+- Hörnen (`c6b6ee5`, `d910a66`; `docs/re4-kamera.md` "Linsen i väggen"): linsen står bara där hon själv kunde stå, och inte inne i något solitt i proxyn (`proxyInside`). `ddec7a3` hade låtit följaren ta steg som bröt reglerna, och linsen stod i stationens gesims i 16 rutor; nu tar följaren bara bra steg och går vägen in och runt där inget bra steg kommer närmare målet.
+- Hela sökningen efter (`d910a66`, båda halvorna): 17 fynd av 2 317 platser mot 130 av 2 316 före (14 mot 110 med minst 20 % av bilden). Per slag före och efter: mot vägg 12 och 2, hörn 43 och 4, gränd 9 och 2, rum 65 och 8, dörr 1 och 1. 11 av de 130 finns kvar, 6 är nya (tre i Storkyrkan, orsaken inte fastställd). `blender/cache/hornkamera/efter_1/`, `efter_2/`.
+- Bildrutor var 0,1 s på fem platser, `main` mot grenen (rutor bakom en yta av 93): stationens hörn 8 och 0, passagen vid Slussen 24 och 0, rummet 8 och 0, bröstvärnet vid Slottet 15 och 7, dörren till Skeppsbar 0 och 0. `blender/cache/hornkamera/rutor_fore_*`, `rutor_efter_*`.
+- Varvet (`600a6a7`; utkastet `f87c1e8` på `hornkamera-varv-wip` är samma ändring och ersatt, grenen ligger kvar lokalt): blicken går hela varvet med musen, piltangenterna, två fingrar på styrplattan och ett finger på skärmen. `kamera_varv.mjs`: 32 av 32 med tangenter; med fingrar 29 av 30, där färjans föll på skriptets kalibrering (rättad i `01f578b`) och stående och färjan sedan gav 8 av 8. Bildrutor av ett varv åt varje håll på Stortorget, i ett hörn, i en gränd, på färjans däck och på cykeln: inga rutor bakom en yta (`rutor_varv_*`). Bild till Kim: `blender/cache/hornkamera/kim_framfor_stortorget.png`.
+- Med kameran framför henne vrider W henne mot kamerans riktning, bort från kameran och in i bilden, och kameran står kvar och hamnar bakom henne (spec 5.2 punkt 3, RE4 2023:s "mouse turning").
+
+**Kvar:**
+- Kamerans domare (`kamera.mjs`) på `01f578b`: fyra fall föll som går igenom på `main` (`vägg` med klaring 0,167 m, `ö Skeppsbron`, dörrarna till Sol Art och Le Mirage med steg på 0,52 m när ikappsökningen tar i). Följaren står still när inget bra steg kommer närmare målet; rättas.
+- Bildtiden före och efter (`fart.mjs`, Stortorget, `VY=grand` och däcket, `SLOT_EXCLUSIVE=1 THROTTLE=4`): inte mätt, datorn gick på batteri hela passet.
+- Tre ställen där geometrin går in över rutor hon får stå på: pilastrarna vid stationen på Munkbroleden (22 % i ett läge), trädet i Junotäppan, bröstvärnet vid Slottets västra sida. Rättas i bakningen eller navet, inte i kameran.
+- I ett trångt hörn (stationen, Slottet) är hon utanför bilden i upp till 0,8 s när kameran ska runt henne, och ikappsökningen tar sedan ett steg på 0,78 m.
+- Kim avgör om W med kameran framför henne ska gå mot kameran i stället.
 
 ## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
@@ -33,7 +38,7 @@
 | 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
+| 5 | `hornkamera` | hörnen rättade (130 fynd före, 17 efter i hela sökningen), varvet runt henne kört; kamerans domare föll i fyra fall, rättas | bildtiden på nätström; Kims ja eller nej till vart W leder med kameran framför henne |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |

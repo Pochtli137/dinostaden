@@ -106,7 +106,7 @@ Kontrollräkning för utforska: hjälten ligger atan(0,55/2,6) = 12° till väns
 ### 5.2 Styrning: "alltid bakom" som grund
 
 1. **Tangentbordet vrider hjälten (2005).** A och D vrider henne med 180°/s (mjuk start över 0,1 s), W går, S backar i 60 % fart. Kamerans yaw är hjältens yaw. Det här läget fungerar utan mus och utan styrplatta.
-2. **Musen och styrplattan tittar (fjädrar tillbaka).** Titten är en förskjutning `lookYaw`, `lookPitch` ovanpå hjältens riktning, begränsad till ±75° i sidled och −35° till +45° i höjdled. När ingen titt kommit på 0,6 s och hjälten rör sig går förskjutningen tillbaka till noll med halveringstid 0,25 s. Står hon still ligger titten kvar (nyversionens beteende vid stopp).
+2. **Musen och styrplattan tittar (fjädrar tillbaka).** Titten är en förskjutning `lookYaw`, `lookPitch` ovanpå hjältens riktning, −35° till +45° i höjdled. I sidled går den sedan 2026-12-14 hela varvet runt henne, med musen, piltangenterna, två fingrar på styrplattan och ett finger på pekskärmen, och hon står kvar som hon står (Kim: "jag vill att man ska kunna göra en 360 kring karaktären, just nu är det bara 180"; förut ±75°, och ett finger förbi gränsen vred henne med sig så att kameran aldrig kom till hennes ansikte). När ingen titt kommit på 0,6 s och hjälten rör sig går förskjutningen tillbaka till noll med halveringstid 0,25 s, men högst 240°/s (`RE.lookBack`), så att kameran framför henne kommer runt på under en sekund i stället för i ett piskslag. Står hon still ligger titten kvar (nyversionens beteende vid stopp). Med kameran framför henne vrider W henne mot kamerans riktning, alltså bort från kameran och in i bilden, och kameran står kvar och hamnar bakom henne (punkt 3; spaken dragen bakåt gör snabbvändningen och leder också in i bilden). Snabbvändningen med kameran framför henne viker in titten åt det håll som flyttar kameran minst: hon vänder ryggen mot kameran och kameran står kvar. Ett skott utan sikte förbi 75° vrider henne mot blicken som när hon siktar. Kontrollen är `web/scripts/kamera_varv.mjs`.
 3. **Men musen får vrida hjälten när hon går (2023).** Om spelaren tittar i sidled medan W hålls, vrids hjälten mot kamerans riktning med 360°/s, så att musspelaren får nyversionens känsla utan att tangentbordsspelaren förlorar "bakom". Det motsvarar re4_tweaks "Mouse turning". [evidens för att valet finns, källa 2; värdet är skattning]
 4. **Sikte (höger musknapp, eller hålla E).** Hjälten vänds mot kamerans riktning på 0,12 s. Hon kan gå i 40 % fart framåt, bakåt och i sidled (nyversionen) med gånganimationer för de fyra riktningarna. A och D går i sidled i stället för att vrida. Titten slutar fjädra tillbaka medan hon siktar.
 
@@ -368,26 +368,66 @@ Kim: "man clippar genom väggar om man står i ett hörn".
 - den inte ligger i ett hus och ingen av navets väggar står mellan henne och platsen (som förut),
 - ingen vägglinje är inom 0,33 m i plan (`LENS.wall`; 0,2 m i det bortskurna huset, `LENS.wallIn`),
 - en ruta hon kunde stå på finns inom 0,3 m (`LENS.cell`; 0,45 m i det bortskurna husets rum),
-- ingen sak ur `obstacles.js` som når linsens höjd är inom 0,27 m (`LENS.thing`).
+- ingen sak ur `obstacles.js` som når linsens höjd är inom 0,27 m (`LENS.thing`),
+- den inte ligger inne i något solitt i proxyn (`proxyInside`, 2026-12-20, nedan).
 
-Där riggen hamnar på en plats som inte är bra går linsen in mot henne: först vågrätt till över hennes huvud, sedan ner mot huvudet, där hon tonas bort (`lensPlace`, första bra plats, på 3 mm när). Samma sak efter följarens steg om det slutade fel (`C.guards` räknar). Där ingen vägg eller sak är så nära ändras ingenting. Närplanet är 0,04 m när linsen är nära en vägg, ett tak eller en sak och 0,1 m annars (`lensNear`; `render.js` ställer tillbaka 0,1 för kameror som inte är spelets). Väggarnas knuff håller 0,33 m utomhus i stället för 0,25.
+Där riggen hamnar på en plats som inte är bra går linsen in mot henne: först vågrätt till över hennes huvud, sedan ner mot huvudet, där hon tonas bort (`lensPlace`, första bra plats, på 3 mm när). Följaren på väg dit tar bara bra steg (2026-12-20, nedan). Där ingen vägg eller sak är så nära ändras ingenting. Närplanet är 0,04 m när linsen är nära en vägg, ett tak eller en sak och 0,1 m annars (`lensNear`; `render.js` ställer tillbaka 0,1 för kameror som inte är spelets). Väggarnas knuff håller 0,33 m utomhus i stället för 0,25.
 
 `?lins=0` ger kameran som den var, för jämförelse.
 
 **Efter, på de 68 fyndplatserna i sökningens första halva:** 63 fynd före, 3 efter.
 
-**Det ingen kameraregel löser.**
-- Två pilastrar vid stationens vägg på Munkbroleden (-256,4, 166,6 och -251,9, 181,4): hon står med mitten 0,10 m från pilasterns yta, för pilasterns bakade låda i `things.json` är 0,3 m kortare än pilastern. Hennes kropp står i betongen, och i en snabbvändning går linsen över hennes huvud. Rättas i bakningen (`scripts/kollision_baka.mjs`), inte i kameran.
-- Trädet i Junotäppan (59,4, 144,1) lutar över gången: stammen är 2,4 m över hennes huvud, och linsen på 2,8 m står i den när hon tittar ner. Trädets låda täcker bara foten.
+**Följaren (2026-12-20).** `ddec7a3` (14/12, okörd när den committades) lät följaren ta steg som bröt linsens regler: ett sådant steg räknades bara som ett halvt steg längre från målet, och vakten efter följaren togs bort. Följden syntes i den första halvan av en ny sökning: vid stationens vägg på Munkbroleden stod linsen i gesimsen i 16 rutor efter en ikappsökning, hela bilden betong, fast riggens plats var bra. Nu (`followCam`):
+- följaren tar bara bra steg, det närmaste målet;
+- där inget bra steg kommer närmare målet (målet ligger bakom en pilaster, en omfattning, en gesims) går den vägen in, som `lensPlace`: vågrätt till över henne och ner mot hennes huvud, och därifrån ut mot målet, tills den raka vägen är bra igen eller högst 1 s (`FOLLOW.round`);
+- bara där den inte står på något bra steg alls tar den vägen in även om den bryter en regel, sedan det närmaste steget som bryter en regel, sist det klaraste.
+
+**Det solida (2026-12-20).** Proxyn håller ytor, inte volymer. Inne i en gesims som är 0,7 m tjock står linsen 0,25 m från närmaste ytvoxel, och klaringen kallar platsen fri. En plats är därför inte bra om den ligger inne i något solitt i proxyn: en upptagen voxel inom 1,25 m åt båda hållen längs två av de tre axlarna (`proxy.js` `proxyInside`: upp och ner i en gesims, fyra sidor i en pilaster). En vägg bredvid linsen, en takfot över den eller en smal gränd ger högst en axel. På de sexton svåraste platserna gav regeln 5 fynd mot 9 utan den. En regel om att siktlinjen från hennes huvud till linsen ska vara fri de sista 0,6 m prövades och togs bort: den gav 7 fynd, för den gjorde så många platser dåliga att följaren fick ta sin sista utväg.
+
+**Efter, hela sökningen** (`d910a66`, båda halvorna, samma 2 316 platser; före är `?lins=0` på grenens kod före ihopslagningen med `main`, som i sökningen ovan): 17 fynd mot 130, 14 med minst 20 % av bilden mot 110. Av de 130 fynden före finns 11 kvar; 6 är nya.
+
+| Slag | Prövade | Fynd före | Fynd efter | Minst 20 % före | Minst 20 % efter |
+|---|---|---|---|---|---|
+| Mot en vägg | 419 | 12 | 2 | 8 | 2 |
+| Inåtgående hörn | 243 (244 efter) | 43 | 4 | 42 | 4 |
+| Gränd | 207 | 9 | 2 | 8 | 1 |
+| Rum | 1 144 | 65 | 8 | 51 | 6 |
+| Dörr | 303 | 1 | 1 | 1 | 1 |
+
+De nya: tre i Storkyrkan (linsen i ett tegelstycke av inredningen, `kyrka_int_props/brick`, 11 till 62 % i ett läge av 96; riggen eller proxyns knuff ställer den där redan före linsens regler, och `main` har ändrat marken och sakerna sedan grenens början, så orsaken är inte fastställd), ett rum (72,6, 266,9) sett ovanifrån genom snittet där bilden ser riktig ut (måttet räknar sannolikt det bortskurna), och två gränder med 22 och 2 %. Listor och bilder i `blender/cache/hornkamera/efter_1/` och `efter_2/`.
+
+**Det ingen kameraregel löser.** Alla tre är geometri som går in över rutor navet låter henne stå på:
+- Två pilastrar vid stationens vägg på Munkbroleden (-256,4, 166,6 och -251,9, 181,4): hon står med mitten 0,10 m från pilasterns yta, för pilasterns bakade låda i `things.json` är 0,3 m kortare än pilastern. Hennes kropp står i betongen. Efter regeln om det solida 22 % av bilden i ett läge av 96 vid var och en (förut 100 %). Rättas i bakningen (`scripts/kollision_baka.mjs`), inte i kameran.
+- Trädet i Junotäppan (59,4, 144,1) lutar över gången: stammen är 2,4 m över hennes huvud, och linsen på 2,8 m står i den när hon tittar ner. Trädets låda täcker bara foten, och stammen är för smal för proxyns voxlar på 0,25 m att se som solid.
+- Bröstvärnet vid Slottets västra sida (-68,4, -214,9 och -56,6, -222,1): täckstenen kragar ut över gången, och dess undersida är 1,75 till 2 m över marken där hon står. Linsen över täckstenen ser ner på stenen och hon står under den. Rättas där navets kant följer täckstenen och inte sockeln.
+
+**Bildrutor före och efter** (`hornkamera_rutor.mjs FALL=horn`, var 0,1 s, `main` 4ab7cb5 mot `d910a66`; rutor bakom en yta av 93, steg över 0,15 m utanför snabbvändningen inom parentes):
+
+| Plats | Före | Efter |
+|---|---|---|
+| Stationens hörn, Munkbroleden (-212,4, 160,1) | 8 (1) | 0 (2) |
+| Passagen vid Slussen (177,9, 386,1) | 24 (1) | 0 (0) |
+| Rum (140,4, 233,4) | 8 (0) | 0 (0) |
+| Bröstvärnet vid Slottet (-68,4, -214,9) | 15 (1) | 7 (0) |
+| Dörren till Skeppsbar (186,5, 302,6) | 0 (0) | 0 (1) |
+
+Före stod linsen inne i stationens pilaster, i passagens pelare och i bröstvärnets sten. Efter står den utanför, och i passagen vid Slussen går den in i hennes huvud där hon tonas bort. Kvar: i stationens hörn tittar kameran ner på marken i 0,8 s medan hon vrider sig, och ikappsökningen flyttar den sedan 0,78 m på en ruta (`0,13 × 6`); samma steg vid Skeppsbars dörr. Vid bröstvärnet står linsen ovanpå täckstenen i 7 rutor (ovan).
+
+**Varvet i bildrutor** (`FALL=varv`, `d910a66`): ett varv åt höger och ett åt vänster på 2 s vardera, ett halvt varv, sedan W. Inga rutor bakom en yta på någon av de fem platserna.
+- Stortorget och på cykeln: kameran går runt, hennes ansikte syns framför henne, inget steg över 0,15 m. Med W går hon in i bilden och kameran hamnar bakom henne.
+- Ett hörn vid Slottets bröstvärn (-45,4, -229,1): kameran kan inte gå runt genom stenen. Den går in i hennes huvud där hon tonas bort, och i några rutor står den över bröstvärnet och hon syns inte.
+- Gränden vid Kåkbrinken (-63,8, 41,5): framför henne kommer kameran nära, över hennes huvud; steg upp till 0,58 m i ikappsökningen.
+- Färjans däck: färjans egen kamera (`ferry.js`), som gick hela varvet redan förut. Salongen skymmer henne i några rutor, och kameran tar steg upp till 2,1 m när den dras in förbi salongen; inget av det har ändrats på grenen.
 
 **Köra** (från `web/`, mot testservern):
 
 ```
 URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera.mjs          # sökningen (DEL=1/2, TAG, PLATSER="x,z,in;...", MATT=1, DETALJ=1, LINS=0, PEK=1, O=skepps, VARV=1)
-URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera_rutor.mjs    # bildrutor var 0,1 s in i och ut ur ett hörn (FALL=horn|gata, PLATS, TAG, LINS=0, HJALTE, PEK=1)
+URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera_rutor.mjs    # bildrutor var 0,1 s (FALL=horn|gata|varv|varvgang, PLATS, TAG, LINS=0, HJALTE, PEK=1, FORDON=cykel|motorcykel|bil, FARJA=1)
+URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/kamera_varv.mjs         # varvet runt henne, 32 kontroller (PEK=1 med fingrar, FALL=star,farja,..., BILD=1, MAT=1)
 ```
 
-Listan (`lista.md`), talen (`resultat.json`) och en bild per fynd hamnar i `blender/cache/artefakter/hornkamera/<TAG>/`.
+Listan (`lista.md`), talen (`resultat.json`) och en bild per fynd hamnar i `blender/cache/hornkamera/<TAG>/` (sökningarna före 2026-12-20 i `blender/cache/artefakter/hornkamera/`), bildrutorna i `blender/cache/hornkamera/rutor_<TAG>_<FALL>/` med ett ark och en json bredvid. `FALL=varv` vrider blicken ett varv åt höger och ett åt vänster på 2 s vardera, sedan ett halvt varv så att kameran står framför henne, och sist W.
 
 ## Källor
 

@@ -62,10 +62,14 @@ await island();
 const first = (await vakt()).text;
 check('programmet från början i en ny profil', /ställ dig i vägen/.test(first), first.replace(/\n/g, ' | '));
 let far = await walk(-30, 12);
-check('hon kommer inte över bron', far < 14.5, `som längst ${far.toFixed(1)} m av 15 till brons mitt`);
+// (it lies over the bridge's middle and closes the way as far as postT + narrow: beyond that she would be past it)
+const lim = await vakt();
+check('hon kommer inte över bron', far < lim.postT + lim.narrow, `som längst ${far.toFixed(1)} m; vägen är stängd fram till ${(lim.postT + lim.narrow).toFixed(1)} m`);
 
 // 2. the program changed on the screen, and saved with the profile
-await g(() => { const b = window.__game.vaktare().boxes[0], G = window.__game; G.teleport(b.x - 0.4472 * 1.6, b.z - 0.8944 * 1.6, ((Math.atan2(0.4472, -0.8944) * 180 / Math.PI) + 360) % 360); });
+// (in front of the control box's screen on Skeppsholmen's side)
+const atBox = () => g(() => { const b = window.__game.vaktare().boxes[0].her; window.__game.teleport(b.x, b.z, ((b.h * 180 / Math.PI) + 360) % 360); });
+await atBox();
 await step(20);
 await page.keyboard.press('KeyE');
 await step(6);
@@ -87,8 +91,8 @@ await island();
 const again = (await vakt()).text;
 check('samma program efter omladdning', again === changed && again !== first, again.replace(/\n/g, ' | '));
 let n = 0;
-// (she stands where the bridge begins: 'någon kommer till bron' is true within 24 m of its place)
-await g(() => window.__game.teleport(954.0 - 0.4472 * 5, 133.0 - 0.8944 * 5, 153));
+// (she stands by the control box: "någon kommer till bron" is true there and "någon står nära mig" is not)
+await atBox();
 for (; n < 240; n++) { await step(15); if ((await vakt()).passable) break; }
 check('väktaren kliver åt sidan utan att hon rört programmet igen', (await vakt()).passable === true, `efter ${(n * 0.25).toFixed(0)} s`);
 far = await walk(-6, 14);

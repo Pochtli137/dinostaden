@@ -346,36 +346,47 @@ C.lensCheck = (x, y, z) => ({ safe: camSafe(W.hero.pos.x, W.hero.pos.z, x, y, z,
 // Where the rig puts the lens in or against a wall or in a thing (her back to a facade: the
 // boom's last 0.15 m ends 0.2 m from the wall's line; the shoulder's step into a corner; a
 // partition; a pillar beside her), it comes in toward her instead: level first, to over her
-// head, then down to her head, where she fades. The first good place on the way, or with none
-// the clearest. (Good here also keeps the follower's clearance, LENS.clear, 2026-12-20: with her
-// back to a wall the first place by the rules was 0.167 m from the eaves, kamera.mjs 'vägg'.) Returns null where the place is good as it is: nothing changes where no wall
-// or thing is that near.
+// head, then down to her head, where she fades. Which place on the way: below. Returns null where
+// the place is good as it is: nothing changes where no wall or thing is that near.
 function lensPlace(px, pz, x, y, z, skip) {
   const s0 = lensSafe(px, pz, x, y, z, skip);
   if (s0 >= 0) return null;
-  let best = { x, y, z, s: s0 };
+  let best = { x, y, z, s: s0 }, ok = null, clear = null;
   const hx = W.hero.pos.x, hz = W.hero.pos.z;
   const at = (ax, ay, az, bx, by, bz, k) => { const q = { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, z: az + (bz - az) * k }; q.s = lensSafe(px, pz, q.x, q.y, q.z, skip); return q; };
+  // the first place on the way over a limit, to 3 mm and not to the 5 cm step: the place moves
+  // evenly as she does
+  const first = (ax, ay, az, bx, by, bz, k0, k, lim) => {
+    let lo = k0, hi = k, q = at(ax, ay, az, bx, by, bz, k);
+    for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2, qm = at(ax, ay, az, bx, by, bz, m); if (qm.s >= lim) { hi = m; q = qm; } else lo = m; }
+    return q;
+  };
   const along = (ax, ay, az, bx, by, bz) => {
     const L = Math.hypot(bx - ax, by - ay, bz - az);
-    if (L < 1e-4) return false;
+    if (L < 1e-4) return;
     let k0 = 0;
     for (let d = LENS.step; d < L + LENS.step; d += LENS.step) {
       const k = Math.min(1, d / L), q = at(ax, ay, az, bx, by, bz, k);
       if (q.s > best.s) best = q;
-      if (q.s >= LENS.clear) {
-        // (the first good place to 3 mm, not to the 5 cm step: the place moves evenly as she does)
-        let lo = k0, hi = k;
-        best = q;
-        for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2, qm = at(ax, ay, az, bx, by, bz, m); if (qm.s >= LENS.clear) { hi = m; best = qm; } else lo = m; }
-        return true;
-      }
+      if (!ok && q.s >= 0) ok = first(ax, ay, az, bx, by, bz, k0, k, 0);
+      if (q.s >= LENS.clear) { clear = first(ax, ay, az, bx, by, bz, k0, k, LENS.clear); return; }
       k0 = k;
     }
-    return false;
   };
-  if (!along(x, y, z, hx, y, hz) && y > LENS.head + 0.05) along(hx, y, hz, hx, LENS.head, hz);
-  return best;
+  along(x, y, z, hx, y, hz);
+  if (!clear && y > LENS.head + 0.05) along(hx, y, hz, hx, LENS.head, hz);
+  // The first good place that also keeps the follower's clearance (LENS.clear, 2026-12-20: with her
+  // back to a wall the first place by the rules was 0.167 m from the eaves, kamera.mjs 'vägg'),
+  // unless it lies where she fades and a place by the rules lies farther out (in Pane Fresco the
+  // clear one was by her head, faded to 0.8); then that one; with neither the clearest.
+  const head = (q) => Math.hypot(q.x - hx, q.y - 1.5, q.z - hz);
+  const pick = clear && (!ok || head(clear) >= RE.fadeFar || head(ok) < RE.fadeFar) ? clear : ok || best;
+  // In a cut room a place over a counter or a shelf (no cell to stand on near: the only rule it
+  // breaks, with the clearance kept) stays where the rig put it, rather than come in to where she
+  // fades (Pane Fresco: 1.2 m in, faded to 0.79, kamera.mjs 'inne pane-fresco').
+  if (head(pick) < RE.fadeFar && head({ x, y, z }) >= RE.fadeFar && CUT.over && inCutRoom(x, z)
+    && camSafe(px, pz, x, y, z, skip) >= LENS.clear && !wallWithin(x, z, LENS.wallIn - 0.01, skip) && !lensHard(x, y, z)) return null;
+  return pick;
 }
 // The highest the lens may rise from y toward top at (x, z): the proxy's voxels over it stop it.
 function riseTo(x, y, z, top) {

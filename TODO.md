@@ -5,12 +5,13 @@
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
 
 **`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
+**`spark` ihopslagen och pushad (`851128c`), domarna på det ihopslagna (träd `1bed8ea4e209`):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `spark_spel.mjs` "37 av 37 kontroller, 75 s" med tangenter (en höna hade ingen fri väg, inte prövad) och "38 av 38 kontroller, 103 s" med fingrar; `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `oppet_spel.mjs` "452 av 452 kontroller, 703 s"; `cykel_spel.mjs` "32 av 32"; motorcykeln "35 av 35"; bilen "39 av 39"; `vaktare_spel.mjs` "25 av 25"; inga sidfel i någon.
 
 **Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
 
 | Ordning | Gren | Läge | Kvar |
 |---|---|---|---|
-| 1 | `spark` | byggd, egna domare klara (38 av 38, 38 av 38, 37 av 37) | cykeln, motorcykeln, bilen, gården, väktaren, skyddsnätet |
+| 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
 | 3 | `dyk` | byggt med röster och genvägen `?shortcut=dyket` | domarna efter rättningarna, bildtiden, tre rader i `CLAUDE.md` (dinosaurier per ö, genvägen, filtabellen), vrakets släta trä |
 | 4 | `gronalund` | byggt, rörelse och kvällsljus | kontrollera att PVS-bakningen blev klar (`5bf220c` är filerna som den lämnade dem), bilder före och efter, bildtid på nätström, domare |
@@ -52,7 +53,7 @@
 **Overifierat:** ingen iPad och ingen Safari; ingen människa har spelat det; natten och gryningen med ett sidouppdrag (dit når bara ett skript).
 **Nästa steg:** Kim prövar att gå över bron direkt och ta ett äventyr före mormor; slå ihop efter `dyk`, `spark` och `vaktrod`.
 
-## Läge 2026-12-14 (grenen `spark`: sparkcykeln vid mormors hus; inte ihopslagen, inte deployad)
+## Läge 2026-12-14 (grenen `spark`: sparkcykeln vid mormors hus; ihopslagen i main `851128c` och pushad, inte deployad)
 
 **Kim 2026-12-14:** "det ska också finnas en spark på skeppsholmen vid mormors hus, den ska gå lika snabbt som cykeln. det är en mekanisk spark, inte en elspark."
 **Gjort på `spark` (från main `3050d82`, koden i `e979b2b`):** `web/src/spark.js` (klassen `Spark` på cykelns klass, rattarna i `SPARK`), `blender/spark.py` och `spark.glb` (3 140 trianglar, 95 kB), genvägen `?shortcut=sparken`, domaren `web/scripts/spark_spel.mjs`. Den står mot boningshusets vägg intill köksdörren (1001,57, -30,83), finns bara på Skeppsholmen och Kastellholmen (`Bike.on` läser `C.REGION`), tas med E som cykeln och har cykelns tal för fart och sväng (`SPARK` sprider `BIKE`). Hon står på plattan och sparkar med höger ben, tätt när farten ökar och glest i fart. Ljud: cykelns rullande, hennes fotsteg per spark, cykelns klocka; ingen motor. Gårdens djur får en plingning och kliver undan, och hålls sparkcykeln utanför ett djur som inte kan kliva undan (`farm.js`). Allt i `docs/fordon.md` under Sparkcykeln.

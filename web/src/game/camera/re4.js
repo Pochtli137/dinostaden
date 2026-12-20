@@ -306,7 +306,7 @@ const FOLLOW = { cap: 0.13, need: 0.22, round: 1.0 };
 // a corner the rig's last 0.15 m, its shoulder and the steps after the walls' push put it 0.0
 // to 0.2 m from a wall's line; and the proxy's push, which knows surfaces and not which side of
 // them is the inside, pushed it into pillars as often as out of them.)
-const LENS = { wall: 0.33, wallIn: 0.2, cell: 0.3, cellIn: 0.45, thing: 0.27, step: 0.05, head: 1.55 };
+const LENS = { wall: 0.33, wallIn: 0.2, cell: 0.3, cellIn: 0.45, thing: 0.27, step: 0.05, head: 1.55, clear: 0.22 };
 const _fc = new THREE.Vector3();
 function inThing(x, y, z) {
   const T = A.level.nav.things, l = T && T.near(x, z);
@@ -333,8 +333,10 @@ function lensBad(x, y, z, skip) {
   const room = CUT.over && inCutRoom(x, z);
   const band = !room && A.level._cut && cutUniforms.uCutOn.value >= 0.5 && typeof A.level.isCutAway === 'function' && A.level.isCutAway(x, 99, z);
   if (!band && standGap(x, z) > (room ? LENS.cellIn : LENS.cell)) return true;
-  return inThing(x, y, z) || proxyInside(x, y, z);
+  return lensHard(x, y, z);
 }
+// the two that put the lens inside something (a thing, the solid of a cornice or a pilaster), not beside it
+function lensHard(x, y, z) { return inThing(x, y, z) || proxyInside(x, y, z); }
 function lensSafe(px, pz, x, y, z, skip) {
   const s = camSafe(px, pz, x, y, z, skip);
   return s >= 0 && lensBad(x, y, z, skip) ? -1 : s;
@@ -345,7 +347,8 @@ C.lensCheck = (x, y, z) => ({ safe: camSafe(W.hero.pos.x, W.hero.pos.z, x, y, z,
 // boom's last 0.15 m ends 0.2 m from the wall's line; the shoulder's step into a corner; a
 // partition; a pillar beside her), it comes in toward her instead: level first, to over her
 // head, then down to her head, where she fades. The first good place on the way, or with none
-// the clearest. Returns null where the place is good as it is: nothing changes where no wall
+// the clearest. (Good here also keeps the follower's clearance, LENS.clear, 2026-12-20: with her
+// back to a wall the first place by the rules was 0.167 m from the eaves, kamera.mjs 'vägg'.) Returns null where the place is good as it is: nothing changes where no wall
 // or thing is that near.
 function lensPlace(px, pz, x, y, z, skip) {
   const s0 = lensSafe(px, pz, x, y, z, skip);
@@ -360,11 +363,11 @@ function lensPlace(px, pz, x, y, z, skip) {
     for (let d = LENS.step; d < L + LENS.step; d += LENS.step) {
       const k = Math.min(1, d / L), q = at(ax, ay, az, bx, by, bz, k);
       if (q.s > best.s) best = q;
-      if (q.s >= 0) {
+      if (q.s >= LENS.clear) {
         // (the first good place to 3 mm, not to the 5 cm step: the place moves evenly as she does)
         let lo = k0, hi = k;
         best = q;
-        for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2, qm = at(ax, ay, az, bx, by, bz, m); if (qm.s >= 0) { hi = m; best = qm; } else lo = m; }
+        for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2, qm = at(ax, ay, az, bx, by, bz, m); if (qm.s >= LENS.clear) { hi = m; best = qm; } else lo = m; }
         return true;
       }
       k0 = k;
@@ -475,12 +478,20 @@ function followCam(px, pz, tx, ty, tz, o) {
     if (!bad) {
       if (c.way && (!inGood || c.way < inGood.way)) inGood = c;
       if (d < bestD) { bestD = d; best = c; }
-    } else if (c.s >= need - 1e-4) { if (d < softD) { softD = d; soft = c; } }
+    } else if (c.s >= need - 1e-4 && !lensHard(c.x, c.y, c.z)) { if (d < softD) { softD = d; soft = c; } }
     else if (!clear || c.s > clear.s) clear = c;
   }
-  // Stuck (no good step gets on toward the target, which lies past a place that is not good): the
-  // way round begins. On it, the good step in is taken.
-  if (!R.round && best && dl > cap && bestD > dl - 0.25 * cap && inGood && inGood !== best) R.round = G.t;
+  // Stuck (no good step gets on toward the target). Where the way on only passes beside a wall
+  // line or over a cell she cannot stand on (a low wall on the quay, a shop's counter) and keeps the
+  // clearance, the follower goes on past it: it may not rest there (lensPlace), but it may pass.
+  // Without it the camera stood still while the target went round her, until she left the picture
+  // and the catch-up jumped 0.52 m (kamera.mjs 2026-12-20: Skeppsbron, the doors of Sol Art and
+  // Le Mirage), and in a shop the way round took it in to her head and kept it there (7-Eleven,
+  // Poizen, Storkyrkoskolan: faded to 0.25). Where the way on is inside something (a pilaster, a
+  // cornice, a thing) or too near a surface, the way round begins, and on it the good step in.
+  const stall = !best || (dl > cap && bestD > dl - 0.25 * cap);
+  if (stall && soft && softD < Math.min(bestD, dl) - 0.25 * cap) { R.round = 0; o.dbg.follow = 'past'; return soft; }
+  if (!R.round && best && stall && inGood && inGood !== best) R.round = G.t;
   if (R.round && inGood) best = inGood;
   // No good step at all (it stands where it should not): out of it the way in, toward her, where she
   // stands; only then the nearest step to the target that breaks a rule, else the clearest.

@@ -4,7 +4,7 @@
 //   URL=http://127.0.0.1:5196  THROTTLE=4 (CPU slowed 4x while measuring, a stand-in for an iPad)
 //   SEK=8 (s per place)  VY=stortorget,farja  DPR=1  W=1280 H=720  TAG=fore  GPUTID=0 (no GPU timer)
 //   kastell_gl: Kastellholmen's plateau, the camera pinned on Gröna Lund (the backdrop's park, gronalund.js)
-//   VY names: stortorget vasterlanggatan jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard kastellet vraket dyket kastell_gl (missions off) samtal kaj (a second page,
+//   VY names: stortorget vasterlanggatan grand (Mårten Trotzigs gränd) jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard kastellet vraket dyket kastell_gl (missions off) samtal kaj (a second page,
 //   missions on: the talk with Bashqim at Munkbron, sido/talk.js; the quiet at the quay in Båten, harbour.js,
 //   with the story's phone; both skipped where the code has neither)
 //   lillanygatan: standing by the bicycles outside Gamla Stans Cykel; lopslinga and cykelslinga: the bot runs,
@@ -56,6 +56,7 @@ const GAMLA = [
   ['slussen', 160, 378, 200],            // på Vattentorget nedanför trapporna, bassängen och Slussbron i bild (2026-12-05)
   ['trangsund', -57.8, -71.8, 75],       // on Trångsund outside Storkyrkan's door (2026-12-06, docs/storkyrkan.md)
   ['storkyrkan', -37.1, -81.8, 75],      // in the church's centre aisle, looking at the choir
+  ['grand', 107.05, 239.14, 17.7],       // the foot of Mårten Trotzigs gränd, looking up its steps (2026-12-20, kamera.mjs's start there)
 ];
 const GARD = ['gard', 992, -22, 270];
 // Kastellholmen (2026-12-01): the terrace south-west of Kastellet looking at it, the west quay looking at the wreck
@@ -150,7 +151,7 @@ const g = (fn, arg) => page.evaluate(fn, arg);
 
 if (process.env.HEAP) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 256 * 1024 }); }
 const t0 = Date.now();
-const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want);
+const FIRST = ['stortorget', 'vasterlanggatan', 'grand', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want);
 if (FIRST) {
   await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&uppdrag=0' + (process.env.EXTRA || ''));
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });

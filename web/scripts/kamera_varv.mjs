@@ -256,9 +256,13 @@ for (const [kind, name] of [['bike', 'cykeln'], ['moto', 'motorcykeln'], ['car',
   check(`på ${name}, i fart: kameran lägger sig bakom igen efter släppet`, Math.abs(wrap(e.az - (e.hon + 180))) < 25, `${Math.round(wrap(e.az - (e.hon + 180)))}°`);
 }
 if (want('farja')) {
+  // (the finger's degrees a pixel, measured on the first page, go along: the ferry's camera takes
+  // the same IN.lookDX; uncalibrated the finger turned it 270 degrees for 720)
+  const px = await g(() => window.__varvPx || null);
   await P.ctx.close();
   // aboard as scripts/farja_dack.mjs gets there: the ferry called, the clock stepped until it sails
   P = await open('&profil=0&farja=1&farjetid=70');
+  if (px) await g((v) => { window.__varvPx = v; }, px);
   await g(() => window.__game.ferry('skeppsholmen'));
   const sailing = () => g(() => { const r = window.__game.region(); return !!(r && r.phase === 'ferry' && r.ferry && r.ferry.phase === 'sailing' && r.ferry.deck); });
   let on = false;

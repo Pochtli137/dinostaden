@@ -25,9 +25,9 @@
 | 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
 
-**Kim får välja:** väktarens storlek, 1,5 gånger tyrannosaurien (13,8 m, som på main) eller 2,25 (20,7 m); bilderna `storlek_efter_ihop_3a07e7a_skala_*.png` i `vaktrod`-worktreets `blender/cache/artefakter/vaktrod/`.
+**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren blir 2,25 gånger tyrannosaurien (20,7 m), som `vaktrod` redan står på; den slås ihop när bildtiden är mätt på nätström. Dyket ska bli ljusare: grenen `dyk-ljus`.
 
-**Kim får säga ja eller nej till:** mörkret under vattnet i dyket. Det är ett avsteg från bokstaven i "ingen dimma, någonstans" och finns bara i dykets egen scen. Frågan är ställd, inte besvarad.
+**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack").
 
 **Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
 

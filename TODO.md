@@ -1,12 +1,16 @@
 # TODO
 
-## Läge 2026-12-20 kväll (grenen `vaktrod`: main intagen, fungerar i 2,25 och 1,5; dömd på `3a07e7a`, bildtiden inte mätt, inte ihopslagen i main, inte deployad)
+## Läge 2026-12-20 kväll (grenen `vaktrod`: Kim valde 2,25; dömd på `3a07e7a` och bildtiden mätt, inte dyrare än gränsen; klar att slås ihop, inte ihopslagen i main, inte deployad)
+
+**Kim 2026-12-20:** "2.25 gånger större" (väktaren 2,25 gånger Gamla stans tyrannosaurie, 20,7 m lång; 2026-12-14 "den röda ödlan ska vara 50% större än t-rex"). Står i CLAUDE.md; `?vaktskala=1.5` ger den förra storleken.
+**Bildtiden i 2,25 (nätström, `SLOT_EXCLUSIVE=1`, strypt fyra gånger, main `4ab7cb5` mot grenen `3a07e7a`, växelvis):** grenen minus main i CPU p50, medel av paren: bron `langt` +0,25, `vaken` −0,05, `nara` +0,20 ms (fyra körningar per kod, två varv var); `kastellet` −0,45, `vraket` +0,05, `kastell_gl` −0,70 ms (två körningar per kod). Två körningar av samma kod skiljer 0,6 till 1,2 ms vid bron och 0,0 till 0,9 ms på Kastellholmen. Ingen plats dyrare än gränsen 0,3 ms; alla körningar i `docs/vaktare.md`.
+**Domarna:** webbträdet är fortfarande `242b7355cfa2` (bara dokument ändrade efter `3a07e7a`), så domarna nedan gäller. Main har inte ändrat något under `web/` sedan `4ab7cb5`.
 
 **Gjort (`569d959`, `16e5926`, `3a07e7a`):** main (`4ab7cb5`, med `ad5ea08`) intagen i grenen med båda sidornas text kvar; de gitignorerade tillgångarna under `web/public` är desamma som huvudkatalogens. Marschen i Flaggkuppen räknas ur väktarens kropp när den börjar (`footprint()` i `vaktare.js`, `MARSCH_VAG` i `flaggkuppen.js`): vid 2,25 börjar den 12,9 m före bron och slutar framför huvudet, vid 1,5 börjar den 5,7 m före och slutar framför sidan; hon står efteråt 26 till 28 m ut, förbi kroppen. Vid 1,5 låg svansspetsen 3,3 m ute över vattnet och nere i det, något main inte har (där står den gröna väktaren och är 2,5 m upp där den sticker ut); svansens två sista leder böjs nu in, så att den ligger kvar på däcket. Vid 2,25 ändras inget.
 **Dömt på `3a07e7a` (träd `242b7355cfa2`), alla slutkod 0:** skyddsnätet "6 av 6 kontroller gick igenom på 162 s" (sido 115 av 115); `vaktare_spel.mjs` "40 av 40 kontroller" med tangenter, med fingrar och med killen; `vaktare_profil.mjs` "10 av 10 kontroller, 11 s"; `kastell_spel.mjs` "55 av 55" med tangenter och "57 av 57" med fingrar, både i 2,25 och med `EXTRA='&vaktskala=1.5'`; `oppet_spel.mjs` "452 av 452 kontroller, 718 s"; `farja_dack.mjs` "17 av 17"; inga sidfel.
 **Bilder (`blender/cache/artefakter/vaktrod/`, inte i git):** `storlek_efter_ihop_3a07e7a_skala_1.5.png` och `..._2.25.png` i 1920x1080 från samma kamera som storleksbilderna; `svans_ovan_3a07e7a_skala_1.5.png` (svansen på däcket ovanifrån); `flaggkuppen/marsch_16e5926_skala_1.5.jpg` och `..._2.25.jpg` (start, takt 3, 70 % och slut).
-**Inte gjort:** bildtiden. Datorn gick på batteri vid varje kontroll (18.20 till 19.20, från 81 till 25 %). Marschen med väktaren vid sidan är räknad men inte sedd i bild; reser sig väktaren under marschen följer marschen inte med.
-**Nästa steg:** Kim väljer 1,5 eller 2,25; mät bildtiden på nätström (`SLOT_EXCLUSIVE=1`, `THROTTLE=4`, minst två körningar var, växelvis main `4ab7cb5`, grenen i 2,25 och grenen i 1,5: `vaktare_fart.mjs` vid bron, `fart.mjs` med `VY=kastellet,vraket,kastell_gl` på Kastellholmen); slå ihop i main.
+**Inte gjort:** bildtiden i 1,5 (Kim valde 2,25). Marschen med väktaren vid sidan är räknad men inte sedd i bild; reser sig väktaren under marschen följer marschen inte med.
+**Nästa steg:** slå ihop `vaktrod` i main och kör hela kedjan där.
 
 ### Tidigare läge 2026-12-20 eftermiddag (före main intagen)
 
@@ -40,7 +44,7 @@
 | Ordning | Gren | Läge | Kvar |
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 2 | `vaktrod` | röd, fenor, 2,25 eller 1,5 gånger tyrannosaurien; main intagen (`569d959`), dömd på `3a07e7a` med båda storlekarna; jämförelsebilderna och lådan på Kastellholmen tagna | Kims val av storlek, bildtiden vid bron och på Kastellholmen på nätström, ihopslagningen |
+| 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20); main intagen (`569d959`), dömd på `3a07e7a`, bildtiden mätt och inte dyrare än gränsen | ihopslagningen |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |

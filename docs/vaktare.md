@@ -15,7 +15,7 @@ jagar ingen och skadar ingen, och inget skadar den. Den gör det dess program s�
 Storleken är en enda ratt, `VAKT.SCALE` i `web/src/vaktare.js`: 2,25 gånger Gamla stans tyrannosaurie, 20,7 m från nos
 till svansspets och 9,75 m hög när den står. Kims ord lästes som hälften större än väktaren som låg där (som var en
 tyrannosaurie i en och en halv gånger storleken, 13,8 m). Den andra läsningen, hälften större än Gamla stans
-tyrannosaurie, är 1,5 och den storlek väktaren hade förut; `?vaktskala=1.5` visar den. Allt annat räknas ur ratten i
+tyrannosaurie, är 1,5 och den storlek väktaren hade förut; `?vaktskala=1.5` visar den. Kim valde 2,25 den 20 december ("2.25 gånger större"); växeln står kvar för jämförelse. Allt annat räknas ur ratten i
 `layout()`: hur snett den ligger, var den ställer sig, avstånden nedan, var lådorna står och hur fort den går. Vid 1,5
 räcker kroppen inte till för att stänga bron på längden (bron är 6,9 m bred att gå på, kroppen 3,8 m över höften), så då
 lägger den sig nästan tvärs över igen, 75 grader från brons linje.
@@ -122,7 +122,7 @@ Vakten i Flaggkuppen stod 9 m ut på bron, där väktarens hals ligger sedan den
 
 ### Båda storlekarna, marschen och svansen (2026-12-20)
 
-Kim väljer mellan 1,5 och 2,25 (`?vaktskala=1.5` mot `VAKT.SCALE`). Grenen ska fungera med båda.
+Kim valde mellan 1,5 och 2,25 (`?vaktskala=1.5` mot `VAKT.SCALE`) och tog 2,25 samma kväll. Grenen fungerar med båda.
 
 Marschen i Flaggkuppen räknas ur väktarens kropp som den är när marschen börjar (`footprint()` i `vaktare.js`: en
 kapsel runt varje bit av ryggens linje från nosen till svansspetsen, så bred som kroppen är där, också en lyft hals,
@@ -146,6 +146,30 @@ bron, och det av den som når ut över vattnet, 2,2 m på var sida, är som läg
 däcket (18,1 m längs bron, 2,1 m från linjen, förut 16,1 och 7,6), och av svansens yta är 0,08 m ute över kanten,
 0,26 m upp, under däckets ovansida (0,74 m). Vid 2,25 ligger svansen längs däcket och böjs inte. Mätt med
 modellens alla hörn, böjda av skelettet, mot däckets kanter.
+
+### Bildtiden i 2,25 (2026-12-20)
+
+Mätt på nätström (`pmset -g batt` före varje körning), `SLOT_EXCLUSIVE=1`, processorn strypt fyra gånger, main
+`4ab7cb5` mot grenen `3a07e7a` (webbträd `242b7355cfa2`), växelvis, med en uppvärmning per server först. Bron med
+`vaktare_fart.mjs`: fyra körningar per kod, två med main först och två med grenen först, varje körning två varv
+över de tre platserna. Kastellholmen med `fart.mjs` (`VY=kastellet,vraket,kastell_gl`): två körningar per kod, main
+först. CPU p50 i ms (update plus render per bildruta); bildrutorna låg på 16,7 ms överallt.
+
+| Plats | main | grenen | grenen minus main, medel av paren |
+|---|---|---|---|
+| bron, `langt` | 12,6 14,4; 13,5 15,0; 12,5 13,8; 13,0 14,4 | 13,1 15,0; 13,0 15,0; 12,6 14,1; 13,5 14,9 | +0,25 |
+| bron, `vaken` | 12,7 13,9; 13,0 15,0; 13,8 13,8; 12,7 14,4 | 13,2 14,8; 12,7 14,4; 12,3 13,9; 13,1 14,5 | −0,05 |
+| bron, `nara` | 13,1 14,2; 13,6 15,0; 12,9 13,9; 13,4 14,5 | 13,7 15,1; 13,3 14,5; 13,1 14,1; 13,7 14,7 | +0,20 |
+| `kastellet` | 11,6; 11,0 | 11,3; 10,4 | −0,45 |
+| `vraket` | 16,3; 15,8 | 16,1; 16,1 | +0,05 |
+| `kastell_gl` | 12,2; 11,6 | 11,5; 10,9 | −0,70 |
+
+Två körningar av samma kod skiljer 0,6 till 1,2 ms vid bron (samma varv) och 0,0 till 0,9 ms på Kastellholmen,
+alltså mer än gränsen på 0,3 ms. Ingen plats är dyrare än gränsen i medel. Det andra varvet vid bron är 1 till 1,5 ms
+dyrare än det första i båda koderna och har fler anrop (260 mot 276 vid `langt` på main). Väktarens egen logik syns i
+`update` p50: +0,04 till +0,08 ms vid bron. Grenen har upp till 7 fler anrop vid bron (väktaren är fler delar).
+GPU-tiden räknas inte: main gav 4,73 och 16,17 ms vid vraket i två körningar av samma kod. Råvärdena ligger i
+`blender/cache/vaktare/fart_vf_*.json` och `blender/cache/fart/kf_*.json` (inte i git).
 
 ## Var det ligger
 
@@ -181,11 +205,7 @@ jagar ingen, så regeln "inga jagande dinosaurier på Skeppsholmen" står kvar.
   5,2 m från stammen, kronan har radien 4,4). Det är inte gjort.
 - Marschen räknas ur kroppen när den börjar. Reser sig väktaren och går medan marschen pågår, följer marschen inte med.
   Marschen med väktaren vid sidan är räknad men inte sedd i bild.
-- Bildtiden vid bron och på Kastellholmen är inte mätt med väktaren i 2,25 eller 1,5: datorn gick på batteri vid varje
-  kontroll 2026-12-20 (`pmset -g batt` 18.20, 18.45, 18.58, 19.08 och 19.20). Bron mäts med `vaktare_fart.mjs`
-  (`langt`, `vaken`, `nara`) och Kastellholmen med `fart.mjs` (`VY=kastellet,vraket,kastell_gl`); båda tar skalan som
-  `EXTRA='&vaktskala=1.5'`, och grenens skript kan köras mot en server med main, eftersom de bara går genom
-  genvägarna och testkrokarna.
+- Bildtiden i 1,5 är inte mätt (Kim valde 2,25).
 - Etiketten "ställ dig i vägen" står kvar fast den lägger sig i vägen.
 - Sover den vid sidan och hon står vid lådan på Kastellholmen ligger lådan utanför "nära"; går hon mot bron längs vägen
   kommer hon inom 11,25 m från den sovande och raden om "nära" stämmer.

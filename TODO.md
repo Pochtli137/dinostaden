@@ -1,6 +1,41 @@
 # TODO
 
-## Läge 2026-12-20 kväll (grenen `vaktrod`: Kim valde 2,25; dömd på `3a07e7a` och bildtiden mätt, inte dyrare än gränsen; klar att slås ihop, inte ihopslagen i main, inte deployad)
+## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
+
+**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
+
+**`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
+
+**`spark` ihopslagen och pushad (`851128c`), domarna på det ihopslagna (träd `1bed8ea4e209`):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `spark_spel.mjs` "37 av 37 kontroller, 75 s" med tangenter (en höna hade ingen fri väg, inte prövad) och "38 av 38 kontroller, 103 s" med fingrar; `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `oppet_spel.mjs` "452 av 452 kontroller, 703 s"; `cykel_spel.mjs` "32 av 32"; motorcykeln "35 av 35"; bilen "39 av 39"; `vaktare_spel.mjs` "25 av 25"; inga sidfel i någon.
+
+**`dyk` ihopslagen och pushad (`591a346`, samma webbträd `e5bd9cc8a5c6` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter, "36 av 36" med fingrar, "34 av 34" med killen; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden (strypt fyra gånger, nätström, tre körningar var): dyket 2,5 ms CPU p50 mot gårdens 13,4 till 13,8. Vrakets trä har Poly Havens Weathered Planks; skillnaden syns bara i lampans ljus. Mörkret (`DYK.MURK`) står kvar i väntan på Kims ja eller nej.
+
+**`gronalund` ihopslagen och pushad (`ad5ea08`, samma webbträd `bc5093752038` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `farja_dack.mjs` "17 av 17"; `flygodlor_spel.mjs` "28 av 28"; `kastell_spel.mjs` alla tre äventyren "55 av 55"; `sido_bilder.mjs` "115 av 115"; inga sidfel. PVS bakad om och rättad (parkens lådor skymde husen bakom parken). Utanför parken 0 bildpunkter skillnad i åtta av elva vyer, resten inom vad två körningar av `main` skiljer. Bildtiden inte dyrare i någon vy (färjan −0,87 ms, däcket −0,02, Kastellholmen −0,25 CPU p50, strypt fyra gånger); nedladdningen +7,5 kB med brotli. Kims två bilder sedda, bladet bredvid fotona sett.
+
+**`vaktrod` ihopslagen och pushad (`a6befa7`, samma webbträd `242b7355cfa2` som grenens domare gick på; loggarnas slutrader lästa):** skyddsnätet "6 av 6 kontroller gick igenom på 162 s"; `vaktare_spel.mjs` "40 av 40 kontroller" med tangenter, fingrar och killen; `vaktare_profil` "10 av 10 kontroller"; `kastell_spel.mjs` "55 av 55" med tangenter och "57 av 57" med fingrar, vid både 2,25 och 1,5; `oppet_spel.mjs` "452 av 452 kontroller, 718 s"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden vid 2,25 på nätström (CPU p50, strypt fyra gånger, grenen minus main): bron +0,25, −0,05 och +0,20 ms, Kastellholmen −0,45, +0,05 och −0,70; två körningar av samma kod skiljer 0,6 till 1,2 ms, så mätningen skiljer inte 0,25 från noll. Marschen i Flaggkuppen sedd i bild vid 2,25: den slutar framför väktaren.
+
+**Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
+
+| Ordning | Gren | Läge | Kvar |
+|---|---|---|---|
+| 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
+| 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | ljusare under vattnet på grenen `dyk-ljus` (Kim: "inte så mörkt tack"), domarna går; Kim ser bladet före och efter innan den slås ihop |
+| 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
+| 5 | `hornkamera` | main `4ab7cb5` intagen; hela sökningen på `d910a66`: 130 fynd före, 17 efter av 2 316 platser; varvet gör hela varvet (`kamera_varv.mjs` 32 av 32 tangenter); kamerans domare föll 7 av 121 på `01f578b`, följaren rättad i `810e535` (sista `6ff9697`), inte dömd; avbruten logg i `blender/cache/domare/335cb1052339/avbruten_kamera_batteri.txt` | på nätström: alla nio domare och hela sökningen (`DEL=1/2`, `DEL=2/2`) på `810e535` eller senare, bildtiden; fyndet vid Slussens gula räcke och tre i Storkyrkan outredda |
+| 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
+| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
+| 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
+
+**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket blir ljusare på grenen `dyk-ljus`.
+
+**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack").
+
+**Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
+
+**Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
+
+## Läge 2026-12-20 kväll (grenen `vaktrod`: Kim valde 2,25; dömd på `3a07e7a`, bildtiden mätt; ihopslagen i main `a6befa7` och pushad, inte deployad)
 
 **Kim 2026-12-20:** "2.25 gånger större" (väktaren 2,25 gånger Gamla stans tyrannosaurie, 20,7 m lång; 2026-12-14 "den röda ödlan ska vara 50% större än t-rex"). Står i CLAUDE.md; `?vaktskala=1.5` ger den förra storleken.
 **Bildtiden i 2,25 (nätström, `SLOT_EXCLUSIVE=1`, strypt fyra gånger, main `4ab7cb5` mot grenen `3a07e7a`, växelvis):** grenen minus main i CPU p50, medel av paren: bron `langt` +0,25, `vaken` −0,05, `nara` +0,20 ms (fyra körningar per kod, två varv var); `kastellet` −0,45, `vraket` +0,05, `kastell_gl` −0,70 ms (två körningar per kod). Två körningar av samma kod skiljer 0,6 till 1,2 ms vid bron och 0,0 till 0,9 ms på Kastellholmen. Ingen plats dyrare än gränsen 0,3 ms; alla körningar i `docs/vaktare.md`.
@@ -26,39 +61,6 @@
 **Gjort på `vaktrod` (från main `3050d82`, kod i `769f3d9` och `d341fcd`):** egen figur `web/public/assets/vaktare.glb` ur Quaternius tyrannosaurie (röd hud, fenor längs ryggen, eget klipp där den lägger sig på magen); `VAKT.SCALE` 2,25 (20,7 m lång, 9,75 m hög) och allt annat räknat ur den i `layout()`; den ligger längs bron med huvudet mot den som kommer och kroppen är det som stänger vägen; den kliver åt sidan till kajen på Kastellholmen; styrlådorna står till vänster där hon går, med stor tänd skärm, raden som bestämmer stor och blinkande, och kabel till djuret. Allt står i `docs/vaktare.md`.
 **Sett i bildrutor (`blender/cache/artefakter/vaktrod/`, inte i git):** den ligger längs bron och fyller bredden, lyfter huvudet och ser på henne från båda hållen; reser sig genom klippet, backar av bron, vänder på kajen och ställer sig mellan vägen och vattnet; sover vid sidan under trädet med kroppen på kajen; röd i dag, skymning och natt; programmet uppe med djuret synligt bredvid från lådan på Skeppsholmen. Såg inte bra ut (rättat 2026-12-20, ovan): benen gick på stället när den vände; huvudet kom in över brons kant när den följde henne med blicken från sidan.
 **Overifierat:** ingen iPad och ingen Safari; ingen riktig pekskärm.
-
-## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
-
-**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
-
-**`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
-
-**`spark` ihopslagen och pushad (`851128c`), domarna på det ihopslagna (träd `1bed8ea4e209`):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `spark_spel.mjs` "37 av 37 kontroller, 75 s" med tangenter (en höna hade ingen fri väg, inte prövad) och "38 av 38 kontroller, 103 s" med fingrar; `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `oppet_spel.mjs` "452 av 452 kontroller, 703 s"; `cykel_spel.mjs` "32 av 32"; motorcykeln "35 av 35"; bilen "39 av 39"; `vaktare_spel.mjs` "25 av 25"; inga sidfel i någon.
-
-**`dyk` ihopslagen och pushad (`591a346`, samma webbträd `e5bd9cc8a5c6` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter, "36 av 36" med fingrar, "34 av 34" med killen; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden (strypt fyra gånger, nätström, tre körningar var): dyket 2,5 ms CPU p50 mot gårdens 13,4 till 13,8. Vrakets trä har Poly Havens Weathered Planks; skillnaden syns bara i lampans ljus. Mörkret (`DYK.MURK`) står kvar i väntan på Kims ja eller nej.
-
-**`gronalund` ihopslagen och pushad (`ad5ea08`, samma webbträd `bc5093752038` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `farja_dack.mjs` "17 av 17"; `flygodlor_spel.mjs` "28 av 28"; `kastell_spel.mjs` alla tre äventyren "55 av 55"; `sido_bilder.mjs` "115 av 115"; inga sidfel. PVS bakad om och rättad (parkens lådor skymde husen bakom parken). Utanför parken 0 bildpunkter skillnad i åtta av elva vyer, resten inom vad två körningar av `main` skiljer. Bildtiden inte dyrare i någon vy (färjan −0,87 ms, däcket −0,02, Kastellholmen −0,25 CPU p50, strypt fyra gånger); nedladdningen +7,5 kB med brotli. Kims två bilder sedda, bladet bredvid fotona sett.
-
-**Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
-
-| Ordning | Gren | Läge | Kvar |
-|---|---|---|---|
-| 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
-| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
-| 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 5 | `hornkamera` | main `4ab7cb5` intagen; hela sökningen på `d910a66`: 130 fynd före, 17 efter av 2 316 platser; varvet gör hela varvet (`kamera_varv.mjs` 32 av 32 tangenter); kamerans domare föll 7 av 121 på `01f578b`, följaren rättad i `810e535` (sista `6ff9697`), inte dömd; avbruten logg i `blender/cache/domare/335cb1052339/avbruten_kamera_batteri.txt` | på nätström: alla nio domare och hela sökningen (`DEL=1/2`, `DEL=2/2`) på `810e535` eller senare, bildtiden; fyndet vid Slussens gula räcke och tre i Storkyrkan outredda |
-| 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
-| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
-| 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
-
-**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren blir 2,25 gånger tyrannosaurien (20,7 m), som `vaktrod` redan står på; den slås ihop när bildtiden är mätt på nätström. Dyket ska bli ljusare: grenen `dyk-ljus`.
-
-**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack").
-
-**Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
-
-**Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
 
 ## Läge 2026-12-20 (grenen `gronalund`: Gröna Lund ombyggt i kulissen, kontrollerat; ihopslagen i main `ad5ea08` och pushad, inte deployad)
 

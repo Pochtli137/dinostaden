@@ -152,14 +152,40 @@ stället för världen medan hon är under ytan (`minigames/base.js` `stage()`, 
 meter bort behåller exp(-(0,105 d)²) av sig självt (hälften på 8 m, en femtedel på 12 m) och går mot vattnets färg
 i den riktningen, ljusare uppåt och svart nedåt. Det är inte `scene.fog`, och figurerna som hämtas ur spelets filer
 får egna kopior av sina material i dykets scen, så ingenting av det kan synas i världen. Lampan är en strålkastare
-(20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten; säger Kim nej går `MURK` i
-`DYK` att sätta till 0, och då syns botten och djuren på hela avståndet.
+(20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten, och Kim har inte svarat på om
+det får vara kvar (frågan ställd 2026-12-14).
+
+**Så stängs mörkret av.** Det är en enda ratt: `MURK: 0.105` i `DYK` överst i `web/src/dyk/scen.js`. Den läses på två
+ställen i samma fil och ingen annanstans: vattnets dämpning i varje material (`makeWater`) och partiklarna som
+driver i vattnet (`buildSnow`). Sätt `MURK: 0` så behåller allt sin egen färg på alla avstånd: botten, vraket och
+djuren syns lika tydligt 30 m bort som 3 m bort. Vattnets färger (`WATER`), lampan (`LAMP`) och ljuset uppifrån står
+kvar, så scenen blir ljus och klar men fortfarande grön; ett mellanläge är ett mindre tal (0,05 ger hälften kvar på
+17 m i stället för 8 m).
 
 **Ner och upp.** Hon syns inte kliva i (figuren är dold medan ett minispel pågår): spelets kamera flyger från där
 den stod ut över vattnet strax utanför vrakets för och ner genom ytan på en sekund, med plums och bubblor, och sedan
 är dykets scen bilden. Upp: vid stegen stiger hon mot ytan i 1,5 s medan bilden går mot ljus; sedan står spelets
 kamera strax över vattnet vid fören, vänd mot kajen, medan stjärnorna visas, och efteråt står hon hos Maja. Punkten
 över vattnet är platsens `water` i `vraket.js`.
+
+**Vrakets trä** (2026-12-20; förut släta mörka klossar i en enda färg). Kölsvinet, spanten, bordgångarna, stävarna,
+rodret och de nedfallna däcksbalkarna har Poly Havens skanning `weathered_planks` (CC0), samma fil som gårdens
+minispel redan laddar (`assets/minigames/tex/`, färgen och reliefen, inte grovheten), så inget nytt laddas ner. Den
+ligger i meter på varje virke, 2,4 m till ett varv av skanningen, med ådringen längs virket: ett kort bord och det
+33 m långa kölsvinet har samma ådring, och ändarna har skanningen tvärs över. Var i skanningen varje virke börjar
+kommer ur dess nummer och inte ur scenens slump, så vraket ligger som förut. Det som vänder sig uppåt har ett lager
+ljusare slam (hörnens färg, ingen ny ritning). Samma ritanrop och trianglar som förut (32 anrop och 113 383
+trianglar i provbilden), två texturer till. Dyket börjar inte förrän skanningen är laddad. Rattarna i `WOOD` i
+`DYK`: skanningen, metrarna per varv, färgen gånger skanningen, reliefens djup och slammet. Före och efter i samma
+fem vyer på testsidan: `blender/cache/dyk/tra_fore_*.png`, `tra_efter_*.png` och båda sida vid sida i
+`tra_fore_efter.png`, i grenens arbetsträd (gitignorerat).
+
+**Runt stävarna.** Stäven och akterstäven står upp lika högt som hon simmar och når över hennes tak. Förut simmade
+hon rakt igenom dem, och den som simmade rakt ut från stegen mötte stäven: ögat bakom henne stod först bakom stäven
+med henne skymd i ett par sekunder och sedan inne i den, så bilden blev mörkgrön (sett i killens bildrutor
+2026-12-20). Nu glider hon runt dem på den sida hon är, 0,45 m från virket, och möts hon rakt framifrån förs hon åt
+sidan med 0,8 m/s (`DIVE.POST`), och ögat hålls 0,3 m ute ur dem (`set.clear` i `dyk/scen.js`). Spanten simmar hon
+fortfarande igenom; de är smala och står vid sidorna.
 
 **Simtagen.** Hjältarna har inget simklipp. `Swimmer` i `figurer.js` ställer benen och den fria armen i kod på
 figurens ben, för både tjejen och killen: bröstsim med en arm (den andra håller lampan mot blicken), grodspark
@@ -172,8 +198,16 @@ ljud tystas medan hon är under (`sound.js` `hush`). Manifestet är `manifest_dy
 `krediter.html`.
 
 **Rattarna.** `DIVE` överst i `minigames/dyk.js` (farter, kameran, hur länge lampan ska hållas), `DYK` i
-`dyk/scen.js` (platsen, vattnets dämpning och färger, lampan), `REGI` i `dyk/regi.js` (allt om djuren), `SWIM` och
+`dyk/scen.js` (platsen, vattnets dämpning `MURK` och färger, lampan, vrakets trä i `WOOD`), `REGI` i `dyk/regi.js` (allt om djuren), `SWIM` och
 `HAV` i `dyk/figurer.js`. Genvägen `?shortcut=dyket` ställer henne hos Maja med dyket som nästa steg.
+
+**Bildtiden** (2026-12-20, `fart.mjs` med `VY=gard` och `VY=dyket` om vartannat, tre gånger var, CPU strypt fyra
+gånger, ensam på datorn på nätström, med vrakets trä). Dyket är billigare än gården: CPU-tid per bildruta 2,5, 2,5
+och 2,6 ms i mitten (3,3 till 3,6 ms vid 95 %) mot gårdens 13,4, 13,8 och 13,8 ms (16,9 till 17,2 ms); GPU-tid 2,9 ms
+mot 4,7 till 7,5 ms; avståndet mellan bildrutor 16,7 ms i båda och ingen bildruta över 33 ms i dyket (gården en
+eller ingen per körning). Världen ritas inte medan hon är under ytan. Ritanropen som `fart.mjs` skriver för dyket
+är världens sista räknare och säger inget om dyket; en bild av dykets egen scen över vraket var 32 ritanrop på
+testsidan.
 
 ### C. Flaggkuppen 1990 (steg 4)
 

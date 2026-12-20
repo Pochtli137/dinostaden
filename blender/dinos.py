@@ -1,6 +1,6 @@
 """Dinostaden: build the three game dinosaurs from the Quaternius sources.
 
-Run:  blender -b -P blender/dinos.py -- [raptor trex trike star] [--stage geo|full]
+Run:  blender -b -P blender/dinos.py -- [raptor trex trike bronto vaktare star] [--stage geo|full|fins]
 
 Pipeline per dinosaur
   1. import source GLB, drop helper objects, bake rotation+scale into armature and mesh
@@ -46,8 +46,22 @@ CFG = {
     'bronto': dict(src='apatosaurus_src.glb', fit=('length', 21.0), tex=2048, ao_dist=1.4, max_tris=16000,
                    regions={'Brown': 'skin', 'Material': 'belly'}, small_patch_region='claw',
                    eyes=[[485, 486, 487, 490, 491, 492], [699, 700, 702, 704, 705, 706]]),
+    # the guardian on Kastellholmsbron (web/src/vaktare.js): the tyrannosaur again, as a figure of its own, red and
+    # with a row of fins along the spine from the nape to the root of the tail (the owner 2026-12-14: "en röd med
+    # fenor på ryggen"). The fins are our own geometry, added after the smoothing (add_fins); the body is decimated
+    # a little harder so that the whole figure has as many triangles as the tyrannosaur.
+    'vaktare': dict(src='trex_src.glb', fit=('length', 9.0), tex=2048, ao_dist=0.8, max_tris=23650, eye_scale=0.3,
+                    regions={'Black': 'claw', 'LightYellow': 'tooth', 'Red': 'mouth',
+                             'LightGreen': 'belly', 'Green': 'skin'},
+                    eyes=[[651, 652, 654, 657, 658, 659], [406, 407, 410, 412, 413, 414]],
+                    fins=dict(height=1.05, spacing=0.44, chord=1.38, sweep=0.36, thick=0.12, sink=0.2, cols=4, rows=4,
+                              # height along the row (0 nape, 1 tail): low at the nape, tallest over the shoulders and hips
+                              profile=[(0.0, 0.34), (0.12, 0.6), (0.34, 1.0), (0.58, 0.96), (0.8, 0.62), (1.0, 0.26)],
+                              head_max=0.12, end_bone='Tail3'),
+                    sleep=True),
 }
-REGION_ID = {'skin': 0, 'claw': 1, 'tooth': 2, 'mouth': 3, 'horn': 4, 'beak': 5}
+REGION_ID = {'skin': 0, 'claw': 1, 'tooth': 2, 'mouth': 3, 'horn': 4, 'beak': 5, 'fin': 6}
+SPINE = ('Head', 'Neck', 'Shoulders', 'Torso', 'Body', 'Hips', 'Back', 'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5')
 
 
 # --------------------------------------------------------------------------- helpers
@@ -447,6 +461,348 @@ def smooth_geometry(name, mesh, levels=2):
             raise RuntimeError(f'attribute {a} lost in subdivision')
 
 
+# --------------------------------------------------------------------------- stage 2b: fins along the spine
+def _skin_matrix(arm, mesh, weights):
+    """The matrix linear-blend skinning applies to a point with these weights, in the current pose."""
+    M = Matrix(((0,) * 4,) * 4)
+    tot = sum(w for _, w in weights)
+    for gname, w in weights:
+        M = M + (arm.pose.bones[gname].matrix @ arm.data.bones[gname].matrix_local.inverted()) * (w / tot)
+    A = arm.matrix_world
+    return A @ M @ A.inverted()
+
+
+def dorsal_line(arm, mesh, step=0.08):
+    """The ridge of the back in the current pose: (point, weights of the vertex there) from snout to tail."""
+    co = evaluated_coords(mesh)
+    names = [g.name for g in mesh.vertex_groups]
+    dom = dominant_groups(mesh)
+    sl = {}
+    for i, (c, b) in enumerate(zip(co, dom)):
+        if b in SPINE:
+            sl.setdefault(int(math.floor(c.y / step)), []).append(i)
+    line = []
+    for key in sorted(sl):
+        idx = sl[key]
+        ztop = max(co[i].z for i in idx)
+        top = [i for i in idx if co[i].z > ztop - 0.05]
+        x = sum(co[i].x for i in top) / len(top)
+        best = min(top, key=lambda i: (co[i].x - x) ** 2 - co[i].z * 1e-3)
+        w = [(names[g.group], g.weight) for g in mesh.data.vertices[best].groups if g.weight > 1e-3]
+        line.append((Vector((x, (key + 0.5) * step, ztop)), w))
+    return line
+
+
+def add_fins(name, arm, mesh):
+    """A row of fins along the spine. Each fin is a thin, pointed, swept blade standing on the ridge of the back in
+    the idle stance, sunk a little into the body, and every vertex of a fin carries the weights of the skin under
+    its middle: the fin rides on that patch of the back as one piece in every clip."""
+    fc = CFG[name]['fins']
+    sc = bpy.context.scene
+    set_action(arm, bpy.data.actions['idle'])
+    sc.frame_set(0)
+    bpy.context.view_layer.update()
+    line = dorsal_line(arm, mesh)
+    # from where the skull lets go to the middle of the tail
+    wof = lambda w, b: sum(x for n, x in w if n == b) / max(1e-9, sum(x for _, x in w))
+    i0 = next(i for i, (p, w) in enumerate(line) if wof(w, 'Head') < fc['head_max'] and any(n != 'Head' for n, _ in w)
+              and p.y > line[0][0].y + 0.5)
+    i1 = next(i for i, (p, w) in enumerate(line) if i > i0 and wof(w, fc['end_bone']) > 0.5)
+    pts = [p for p, _ in line[i0:i1 + 1]]
+    # a smoothed ridge, and its arc length
+    for _ in range(3):
+        pts = [pts[0]] + [(pts[i - 1] + pts[i] * 2 + pts[i + 1]) / 4 for i in range(1, len(pts) - 1)] + [pts[-1]]
+    arc = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        arc.append(arc[-1] + (b - a).length)
+    total = arc[-1]
+    n = max(2, int(round(total / fc['spacing'])))
+
+    def at(s):
+        for i in range(len(arc) - 1):
+            if arc[i + 1] >= s:
+                f = (s - arc[i]) / max(1e-9, arc[i + 1] - arc[i])
+                return pts[i].lerp(pts[i + 1], f), (pts[i + 1] - pts[i]).normalized()
+        return pts[-1], (pts[-1] - pts[-2]).normalized()
+
+    def prof(a):
+        pr = fc['profile']
+        for (a0, h0), (a1, h1) in zip(pr, pr[1:]):
+            if a <= a1:
+                return h0 + (h1 - h0) * (a - a0) / (a1 - a0)
+        return pr[-1][1]
+
+    posed = evaluated_coords(mesh)
+    names = [g.name for g in mesh.vertex_groups]
+    me = mesh.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    dl = bm.verts.layers.deform.verify()
+    reg = bm.faces.layers.float['region']
+    lt = bm.verts.layers.float.new('fint')
+    lu = bm.verts.layers.float.new('finu')
+    gi = {g.name: g.index for g in mesh.vertex_groups}
+    new_faces = []
+    cols, rows = fc['cols'], fc['rows']
+    for k in range(n):
+        a = (k + 0.5) / n
+        O, T = at(a * total)
+        X = Vector((1, 0, 0))
+        Up = T.cross(X)
+        if Up.z < 0:
+            Up = -Up
+        Up = (Up + T * 0.0).normalized()
+        H = fc['height'] * prof(a)
+        L = fc['spacing'] * fc['chord'] * (0.75 + 0.25 * prof(a))
+        apex = fc['sweep'] * L
+        # the skin under its middle
+        anchor = min(range(len(posed)), key=lambda i: (posed[i] - O).length_squared)
+        w = [(names[g.group], g.weight) for g in me.vertices[anchor].groups if g.weight > 1e-3]
+        Minv = _skin_matrix(arm, mesh, w).inverted()
+
+        def vert(s, h, x):
+            v = bm.verts.new(Minv @ (O + T * s + Up * h + X * x))
+            for gname, gw in w:
+                v[dl][gi[gname]] = gw
+            v[lt] = max(0.0, h) / H
+            v[lu] = s / L
+            return v
+
+        grid = []          # rows of [lead, side+ ..., trail, side- ...]
+        for j in range(rows):
+            v_ = j / rows
+            h = -fc['sink'] + v_ * (H + fc['sink'])
+            lead = -L / 2 + (apex + L / 2) * v_ ** 1.7
+            trail = L / 2 + (apex - L / 2) * v_ ** 0.75
+            th = fc['thick'] * 0.5 * (1 - v_) ** 0.6
+            plus, minus = [], []
+            for i in range(cols + 1):
+                s = lead + (trail - lead) * i / cols
+                if i in (0, cols):
+                    e = vert(s, h, 0.0)
+                    plus.append(e)
+                    minus.append(e)
+                else:
+                    off = th * math.sin(math.pi * i / cols)
+                    plus.append(vert(s, h, off))
+                    minus.append(vert(s, h, -off))
+            grid.append((plus, minus))
+        tip = vert(apex, H, 0.0)
+        for side in (0, 1):
+            for j in range(rows - 1):
+                r0, r1 = grid[j][side], grid[j + 1][side]
+                for i in range(cols):
+                    new_faces.append(bm.faces.new((r0[i], r0[i + 1], r1[i + 1], r1[i])))
+            r = grid[rows - 1][side]
+            for i in range(cols):
+                new_faces.append(bm.faces.new((r[i], r[i + 1], tip)))
+    bmesh.ops.recalc_face_normals(bm, faces=new_faces)
+    for f in new_faces:
+        f[reg] = float(REGION_ID['fin'])
+        f.smooth = True
+    bmesh.ops.triangulate(bm, faces=new_faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.calc_loop_triangles()
+    log(name, f'fins: {n} along {total:.2f} m of the back, {len(me.loop_triangles)} tris in all')
+    return n
+
+
+def make_sleep(name, arm, mesh):
+    """A clip 'sleep' for a figure that lies down where it stands: the source's death clip (it falls on its side),
+    with the root bone holding the whole figure upright all the way down, so that it sinks onto its belly with the
+    back and the fins up, the chin on the ground and the legs under it, centred where it stood, and with the tail
+    (which the source curls along the ground beside it) laid out straight behind."""
+    from mathutils import Quaternion
+    sc = bpy.context.scene
+    act = bpy.data.actions['death'].copy()
+    act.name = 'sleep'
+    act.use_fake_user = True
+    set_action(arm, act)
+    f0, f1 = [int(round(x)) for x in act.frame_range]
+    root = arm.pose.bones['root']
+    root.rotation_mode = 'QUATERNION'
+    A = arm.matrix_world
+    Ai = A.inverted()
+    bone = lambda n: A @ arm.pose.bones[n].head
+    dom = dominant_groups(mesh)
+    fint = get_attr(mesh.data, 'fint')
+    reg = get_attr(mesh.data, 'region')
+    finv = sorted({v for p in mesh.data.polygons if int(round(reg[p.index])) == REGION_ID['fin'] for v in p.vertices})
+    tipv = [v for v in finv if fint[v] > 0.8]
+    rootv = [v for v in finv if fint[v] <= 0.0]
+    trunkv = [i for i, b in enumerate(dom) if b in SPINE and not (b or '').startswith('Tail')]
+
+    def frame_of(co):
+        """The body's own frame: forward from the tail's root to the shoulders, up along the fins."""
+        up = sum((co[v] for v in tipv), Vector()) / len(tipv) - sum((co[v] for v in rootv), Vector()) / len(rootv)
+        fwd = (bone('Shoulders') - bone('Tail2')).normalized()
+        up = (up - fwd * up.dot(fwd)).normalized()
+        return Matrix((fwd, up, fwd.cross(up))).transposed().to_quaternion()
+
+    # first the source, frame by frame
+    src = {}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        co = evaluated_coords(mesh)
+        src[f] = dict(root=root.matrix.copy(), q=frame_of(co), trunk=[co[i] for i in trunkv], hip=bone('Hips'))
+    tf, tu = Vector((0, -1, 0)), Vector((0, 0, 1))
+    flat = Matrix((tf, tu, tf.cross(tu))).transposed().to_quaternion()
+    q0, hip0 = src[f0]['q'], src[f0]['hip']
+    for f in range(f0, f1 + 1):
+        d = src[f]
+        u = min(1.0, (f - f0) / ((f1 - f0) * 0.85))
+        w = u * u * (3 - 2 * u)
+        R = (q0.slerp(flat, w) @ d['q'].inverted()).to_matrix().to_4x4()
+        trunk = [R @ c for c in d['trunk']]
+        hip = R @ d['hip']
+        rest = -min(c.z for c in trunk) - 0.03                    # the belly on the ground
+        dz = rest if (w >= 1 or rest > 0) else rest * w               # lifted at once if it would sink in, lowered in the clip's pace
+        T = Matrix.Translation((hip0.x - hip.x, hip0.y - hip.y, dz)) @ R
+        sc.frame_set(f)
+        root.matrix = (Ai @ T @ A) @ d['root']
+        root.keyframe_insert('location', frame=f)
+        root.keyframe_insert('rotation_quaternion', frame=f)
+    # the tail: its own bends eased out, and the whole of it turned at its root to run back along the ground
+    tail = [arm.pose.bones[n] for n in ('Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5')]
+    for f in range(f0, f1 + 1):
+        u = min(1.0, (f - f0) / ((f1 - f0) * 0.85))
+        w = u * u * (3 - 2 * u)
+        sc.frame_set(f)
+        for pb in tail[1:]:
+            pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = pb.rotation_quaternion.slerp(Quaternion(), w)
+        bpy.context.view_layer.update()
+        h1, h5 = bone('Tail1'), bone('Tail5')
+        cur = (h5 - h1)
+        ln = cur.length
+        drop = min(0.9, max(-0.9, (h1.z - 0.3) / ln))
+        want = Vector((0, math.sqrt(1 - drop * drop), -drop))
+        q = Quaternion().slerp(cur.normalized().rotation_difference(want), w)
+        M = Matrix.Translation(h1) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h1)
+        tail[0].matrix = (Ai @ M @ A) @ tail[0].matrix
+        for pb in tail:
+            pb.keyframe_insert('rotation_quaternion', frame=f)
+    # the legs: the source lets them trail away under the ground as it falls. Folded instead, as a bird sits: the ankle
+    # joint on the ground behind the hip and the foot flat under it. Each leg is two bones from the hip to the foot,
+    # and the foot a bone of its own under the root, so the two are aimed again at the foot in every frame.
+    def knee(H, F, l1, l2, pole):
+        d = F - H
+        dist = max(abs(l1 - l2) + 1e-4, min(d.length, l1 + l2 - 1e-4))
+        u = d.normalized()
+        a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist)
+        p = pole - u * pole.dot(u)
+        p = p.normalized() if p.length > 1e-6 else Vector((0, 0, 1))
+        return H + u * a + p * math.sqrt(max(0.0, l1 * l1 - a * a))
+
+    def about(P, q):
+        return Ai @ Matrix.Translation(P) @ q.to_matrix().to_4x4() @ Matrix.Translation(-P) @ A
+
+    legs = []
+    for sfx in ('.R', '.L'):
+        ul, ll, ft = (arm.pose.bones[n + sfx] for n in ('BackUpLeg', 'BackLowLeg', 'BackFoot'))
+        for pb in (ul, ll, ft):
+            pb.rotation_mode = 'QUATERNION'
+        legs.append(dict(up=ul, low=ll, foot=ft,
+                         l1=(A @ ll.bone.head_local - A @ ul.bone.head_local).length,
+                         l2=(A @ ft.bone.head_local - A @ ll.bone.head_local).length,
+                         tip=ll.bone.matrix_local.inverted() @ ft.bone.head_local,      # the ankle in the lower leg's frame
+                         flat=(A @ ft.bone.matrix_local).to_quaternion(), z=(A @ ft.bone.head_local).z))
+    # and its arms, which would hang down through the ground under its chest: laid forward along it, as a sphinx
+    arms = [(arm.pose.bones['FrontUpLeg' + sfx], arm.pose.bones['FrontFoot' + sfx], sx) for sfx, sx in (('.R', -1.0), ('.L', 1.0))]
+    for ua, _, _ in arms:
+        ua.rotation_mode = 'QUATERNION'
+    prev = {}
+
+    def key_rot(pb, f):
+        q = pb.rotation_quaternion.copy()
+        if pb.name in prev and q.dot(prev[pb.name]) < 0:              # the same sign as the frame before
+            q.negate()
+            pb.rotation_quaternion = q
+        prev[pb.name] = q
+        pb.keyframe_insert('rotation_quaternion', frame=f)
+
+    for f in range(f0, f1 + 1):
+        u = min(1.0, (f - f0) / ((f1 - f0) * 0.85))
+        w = u * u * (3 - 2 * u)
+        sc.frame_set(f)
+        for ua, hand, sx in arms:
+            S0, Hd = A @ ua.head, A @ hand.head
+            dz = max(-0.9, min(0.9, (0.22 - S0.z) / max(1e-6, (Hd - S0).length)))     # the hand just over the ground
+            want = Vector((sx * 0.3, -1, 0)).normalized() * math.sqrt(1 - dz * dz) + Vector((0, 0, dz))
+            ua.matrix = about(S0, Quaternion().slerp((Hd - S0).rotation_difference(want), w)) @ ua.matrix
+            bpy.context.view_layer.update()
+            key_rot(ua, f)
+        for g in legs:
+            ul, ll, ft = g['up'], g['low'], g['foot']
+            H, K0, F0 = A @ ul.head, A @ ll.head, A @ ft.head
+            # the joint bends as the source has it at first, and backwards at last
+            pole = (K0 - H).lerp(Vector((0, 1, 0.1)), w)
+            for back in (0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7):
+                F = F0.lerp(Vector((H.x, H.y + back, g['z'])), w)
+                K = knee(H, F, g['l1'], g['l2'], pole)
+                if K.z >= 0.42:
+                    break
+            q0 = (A @ ft.matrix).to_quaternion()
+            ft.matrix = (Ai @ Matrix.Translation(F - F0) @ A) @ about(F0, q0.slerp(g['flat'], w) @ q0.inverted()) @ ft.matrix
+            ul.matrix = about(H, (K0 - H).rotation_difference(K - H)) @ ul.matrix
+            bpy.context.view_layer.update()
+            K1 = A @ ll.head
+            ll.matrix = about(K1, (A @ (ll.matrix @ g['tip']) - K1).rotation_difference(F - K1)) @ ll.matrix
+            bpy.context.view_layer.update()
+            for pb in (ul, ll, ft):
+                key_rot(pb, f)
+            ft.keyframe_insert('location', frame=f)
+    sc.frame_set(f1)
+    co = evaluated_coords(mesh)
+    up = [c for c in co if c.z > -0.01]
+    log(name, f'sleep: lies {max(c.z for c in co):.2f} m tall, {max(c.x for c in up) - min(c.x for c in up):.2f} m wide, '
+        f'from y {min(c.y for c in up):.2f} to {max(c.y for c in up):.2f}, lowest {min(c.z for c in co):.2f}, '
+        f'feet {[tuple(round(x, 2) for x in A @ g["foot"].head) for g in legs]}, hips {[tuple(round(x, 2) for x in A @ g["up"].head) for g in legs]}')
+    low_by = Counter(b for c, b in zip(co, dom) if c.z < -0.05)
+    if low_by:
+        log(name, f'sleep: under the ground at the end: {dict(low_by)}')
+    set_action(arm, bpy.data.actions['idle'])
+
+
+def check_fins(name, arm, mesh, clips=('idle', 'walk', 'attack', 'jump', 'death', 'sleep')):
+    """Per clip: fin vertices above the root that are inside the body (a fin through the skin), and root vertices
+    that are outside it (a fin standing free of the back), over every frame."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene
+    me = mesh.data
+    reg = get_attr(me, 'region')
+    fint = get_attr(me, 'fint')
+    me.calc_loop_triangles()
+    body = [tuple(t.vertices) for t in me.loop_triangles if int(round(reg[t.polygon_index])) != REGION_ID['fin']]
+    finv = sorted({v for t in me.loop_triangles if int(round(reg[t.polygon_index])) == REGION_ID['fin'] for v in t.vertices})
+    hi = [v for v in finv if fint[v] > 0.3]
+    root = [v for v in finv if fint[v] <= 0.0]
+    res = {}
+    for clip in clips:
+        if clip not in bpy.data.actions:
+            continue
+        act = bpy.data.actions[clip]
+        set_action(arm, act)
+        f0, f1 = [int(round(x)) for x in act.frame_range]
+        worst_in, worst_out, ground = 0, 0, 0.0
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f)
+            co = evaluated_coords(mesh)
+            tree = BVHTree.FromPolygons([tuple(c) for c in co], body)
+
+            def inside(v):
+                loc, nor, _, _ = tree.find_nearest(co[v])
+                return (co[v] - loc).dot(nor) < -0.01
+            worst_in = max(worst_in, sum(1 for v in hi if inside(v)))
+            worst_out = max(worst_out, sum(1 for v in root if not inside(v)))
+            ground = min(ground, min(co[v].z for v in finv))
+        res[clip] = dict(fin_in_body=worst_in, root_free=worst_out, of=(len(hi), len(root)), lowest_fin_z=round(ground, 3))
+        log(name, 'fins', clip, json.dumps(res[clip]))
+    return res
+
+
 def apply_first(obj, mtype, **props):
     mod = obj.modifiers.new(mtype.title(), mtype)
     for k, v in props.items():
@@ -718,6 +1074,15 @@ LOOKS = {
         claw_base='#a99979', claw_tip='#ece2c9', tooth_base='#cdbf9c', tooth_tip='#f6f0de',
         mouth='#7d2f35', gum='#a8505a', iris_in='#ffcf3d', iris_out='#e46a10', rim='#3a1404',
         lid='#1d2112', rough=0.62),
+    # the guardian: the tyrannosaur's pattern in red; dark wine back, strong red flanks, pale ochre belly, and the
+    # fins from the back's colour at the root through orange to yellow at the tip, with dark rays
+    'vaktare': dict(
+        back='#5c1512', flank='#b5301c', belly='#e8c591', pattern='blotches', pat_col='#260807',
+        large=0.7, scale=0.032, plate=0.11, plate_amt=0.6, relief=0.0045, belly_normal=0.6, scute=0.14,
+        claw_base='#3b2f2a', claw_tip='#b7a892', tooth_base='#cdbf9c', tooth_tip='#f6f0de',
+        mouth='#6a2030', gum='#a8505a', iris_in='#fff27a', iris_out='#f0a012', rim='#2a0c04',
+        lid='#1f0b08', rough=0.6,
+        fin_root='#5c1512', fin_mid='#d9481a', fin_tip='#f6b638', fin_ray='#3a0c08'),
     'trike': dict(
         back='#3e4a40', flank='#5f6b5c', belly='#a8a68c', pattern='mottle', pat_col='#2d362e',
         large=1.0, scale=0.028, plate=0.1, plate_amt=0.7, relief=0.004, belly_normal=0.7, scute=0.12,
@@ -954,6 +1319,21 @@ def build_skin(nb, name, info):
         horn_col = nb.mixc(horn_col, nb.gray(nb.add(0.9, nb.mul(nb.noise(P, 40.0, 2.0), 0.2))), 1.0, 'MULTIPLY')
         col = nb.mixc(col, horn_col, m_horn)
 
+    # fins: a membrane between rays, the back's colour at the root and bright at the tip
+    m_fin, fin_h = 0.0, 0.0
+    if 'fin_root' in lk:
+        fint, finu = nb.attr('fint'), nb.attr('finu')
+        m_fin = nb.eq(region, 6)
+        fcol = nb.ramp(fint, [(0.0, lk['fin_root']), (0.16, lk['fin_root']), (0.5, lk['fin_mid']), (0.92, lk['fin_tip'])])
+        # rays fan from the root: lines of constant (chord position / height), wobbled a little
+        fan = nb.math('DIVIDE', nb.sub(finu, nb.mul(fint, 0.42)), nb.sub(1.25, fint))
+        ray = nb.math('SINE', nb.add(nb.mul(fan, 30.0), nb.mul(nb.noise(P, 3.0), 1.5)))
+        ray_m = nb.mul(nb.mapr(ray, 0.35, 0.75), nb.inv(nb.mapr(fint, 0.7, 0.98)))
+        fcol = nb.mixc(fcol, C(lk['fin_ray']), nb.mul(ray_m, 0.7))
+        fcol = nb.mixc(fcol, nb.gray(nb.add(0.84, nb.mul(n_mid, 0.3))), 1.0, 'MULTIPLY')
+        col = nb.mixc(col, fcol, m_fin)
+        fin_h = nb.mul(nb.mapr(ray, 0.2, 0.9), lk['relief'] * 2.0)
+
     # eyes (painted iris + slit pupil, domed in the normal map, glossy)
     eye_mask, eye_h, lid_mask, brow_mask = 0.0, 0.0, 0.0, 0.0
     eye_col = None
@@ -995,6 +1375,8 @@ def build_skin(nb, name, info):
     rough = nb.mixf(rough, 0.26, m_tooth)
     rough = nb.mixf(rough, 0.3, m_mouth)
     rough = nb.mixf(rough, 0.42, m_horn)
+    if 'fin_root' in lk:
+        rough = nb.mixf(rough, 0.5, m_fin)
     if 'beak' in extra_regions:
         rough = nb.mixf(rough, 0.45, extra_regions['beak'])
     rough = nb.mixf(rough, 0.06, eye_mask)
@@ -1010,6 +1392,8 @@ def build_skin(nb, name, info):
     hard = nb.mx(nb.mx(m_claw, m_tooth), m_horn)
     h = nb.mixf(h_skin, nb.mul(nb.noise(P, 60.0, 2.0), rel * 0.15), hard)
     h = nb.mixf(h, nb.mul(nb.noise(P, 25.0, 2.0), rel * 0.3), m_mouth)
+    if 'fin_root' in lk:
+        h = nb.mixf(h, fin_h, m_fin)
     h = nb.add(h, nb.mul(brow_mask, rel * 2.5))
     h = nb.mixf(h, eye_h, eye_mask)
     return col, rough, h
@@ -1149,7 +1533,7 @@ def apply_final_material(name, mesh, imgs):
     for p in me.polygons:
         p.material_index = 0
     for a in [a.name for a in me.attributes]:
-        if a in ('eye0', 'eye1', 'artbelly', 'region'):
+        if a in ('eye0', 'eye1', 'artbelly', 'region', 'fint', 'finu'):
             me.attributes.remove(me.attributes[a])
 
 
@@ -1469,6 +1853,14 @@ def main():
         recenter(name, arm, mesh)
         fix_feet_through_ground(name, arm, mesh)
         smooth_geometry(name, mesh)
+        fins = None
+        if CFG[name].get('fins'):
+            add_fins(name, arm, mesh)
+            if CFG[name].get('sleep'):
+                make_sleep(name, arm, mesh)
+            fins = check_fins(name, arm, mesh)
+        if stage == 'fins':
+            continue
         if stage == 'geo':
             clay_preview(name, arm, mesh)
             continue
@@ -1479,6 +1871,8 @@ def main():
         bpy.data.objects.remove(bake_obj, do_unlink=True)
         stats = analyze(name, arm, mesh)
         stats['scale_factor_from_source'] = k
+        if fins:
+            stats['fins'] = fins
         me = mesh.data
         me.calc_loop_triangles()
         stats['triangles'] = len(me.loop_triangles)

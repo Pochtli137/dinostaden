@@ -1,5 +1,32 @@
 # TODO
 
+## Läge 2026-12-20 kväll (grenen `vaktrod`: Kim valde 2,25; dömd på `3a07e7a` och bildtiden mätt, inte dyrare än gränsen; klar att slås ihop, inte ihopslagen i main, inte deployad)
+
+**Kim 2026-12-20:** "2.25 gånger större" (väktaren 2,25 gånger Gamla stans tyrannosaurie, 20,7 m lång; 2026-12-14 "den röda ödlan ska vara 50% större än t-rex"). Står i CLAUDE.md; `?vaktskala=1.5` ger den förra storleken.
+**Bildtiden i 2,25 (nätström, `SLOT_EXCLUSIVE=1`, strypt fyra gånger, main `4ab7cb5` mot grenen `3a07e7a`, växelvis):** grenen minus main i CPU p50, medel av paren: bron `langt` +0,25, `vaken` −0,05, `nara` +0,20 ms (fyra körningar per kod, två varv var); `kastellet` −0,45, `vraket` +0,05, `kastell_gl` −0,70 ms (två körningar per kod). Två körningar av samma kod skiljer 0,6 till 1,2 ms vid bron och 0,0 till 0,9 ms på Kastellholmen. Ingen plats dyrare än gränsen 0,3 ms; alla körningar i `docs/vaktare.md`.
+**Domarna:** webbträdet är fortfarande `242b7355cfa2` (bara dokument ändrade efter `3a07e7a`), så domarna nedan gäller. Main har inte ändrat något under `web/` sedan `4ab7cb5`.
+
+**Gjort (`569d959`, `16e5926`, `3a07e7a`):** main (`4ab7cb5`, med `ad5ea08`) intagen i grenen med båda sidornas text kvar; de gitignorerade tillgångarna under `web/public` är desamma som huvudkatalogens. Marschen i Flaggkuppen räknas ur väktarens kropp när den börjar (`footprint()` i `vaktare.js`, `MARSCH_VAG` i `flaggkuppen.js`): vid 2,25 börjar den 12,9 m före bron och slutar framför huvudet, vid 1,5 börjar den 5,7 m före och slutar framför sidan; hon står efteråt 26 till 28 m ut, förbi kroppen. Vid 1,5 låg svansspetsen 3,3 m ute över vattnet och nere i det, något main inte har (där står den gröna väktaren och är 2,5 m upp där den sticker ut); svansens två sista leder böjs nu in, så att den ligger kvar på däcket. Vid 2,25 ändras inget.
+**Dömt på `3a07e7a` (träd `242b7355cfa2`), alla slutkod 0:** skyddsnätet "6 av 6 kontroller gick igenom på 162 s" (sido 115 av 115); `vaktare_spel.mjs` "40 av 40 kontroller" med tangenter, med fingrar och med killen; `vaktare_profil.mjs` "10 av 10 kontroller, 11 s"; `kastell_spel.mjs` "55 av 55" med tangenter och "57 av 57" med fingrar, både i 2,25 och med `EXTRA='&vaktskala=1.5'`; `oppet_spel.mjs` "452 av 452 kontroller, 718 s"; `farja_dack.mjs` "17 av 17"; inga sidfel.
+**Bilder (`blender/cache/artefakter/vaktrod/`, inte i git):** `storlek_efter_ihop_3a07e7a_skala_1.5.png` och `..._2.25.png` i 1920x1080 från samma kamera som storleksbilderna; `svans_ovan_3a07e7a_skala_1.5.png` (svansen på däcket ovanifrån); `flaggkuppen/marsch_16e5926_skala_1.5.jpg` och `..._2.25.jpg` (start, takt 3, 70 % och slut).
+**Inte gjort:** bildtiden i 1,5 (Kim valde 2,25). Marschen med väktaren vid sidan är räknad men inte sedd i bild; reser sig väktaren under marschen följer marschen inte med.
+**Nästa steg:** slå ihop `vaktrod` i main och kör hela kedjan där.
+
+### Tidigare läge 2026-12-20 eftermiddag (före main intagen)
+
+**Gjort 2026-12-20 (`d85369f`, `97d351e`, `cd79d3e`):** den vänder på stället genom att kliva med en fot i taget och har den andra kvar i marken. En fot på marken flyttar sig som mest 0,13 m per 0,1 s under vändningen, mot 0,80 m förut. Vid sidan hålls huvudet utanför brodäcket när den följer henne med blicken: nosen som närmast 6,0 m från brons linje, mot 3,2 förut. Fotlådorna är lika stora som foten (två kontroller i `vaktare_spel.mjs` föll på dem redan i `3b5699b`). Vakten i Flaggkuppen står där bron börjar på Skeppsholmen, eftersom väktarens hals vid 2,25 låg där han stod (`kastell_spel.mjs` 33 av 41; samma kod med `vaktskala=1.5` gav 25 av 25). Allt står i `docs/vaktare.md`.
+**Dömt på `cd79d3e` (träd `1e1d631fa808`):** `vaktare_spel.mjs` 40 av 40 med tangenter, med fingrar och med killen; `vaktare_profil.mjs` 10 av 10; `kastell_spel.mjs` 44 av 44 med tangenter och med fingrar; skyddsnätet 6 av 6 (sido 115 av 115).
+**Bilder (`blender/cache/artefakter/vaktrod/`, inte i git):** `storlek_skala_1.5.png` och `storlek_skala_2.25.png` från samma kamera med henne bredvid, så att Kim kan välja storlek; `lada_kastellholmen.png`; vändningen och blicken före (`3b5699b`) och efter (`d85369f`); Flaggkuppen i `flaggkuppen/`. Main är `3050d82` i alla jämförelser, före gronalund (`f74b4b9`, `ad5ea08`).
+**Inte gjort då (marschen rättad i `16e5926`, se ovan):** bildtiden vid bron är inte mätt, eftersom datorn gick på batteri. Marschen i Flaggkuppen går mot väktaren när den ligger på bron, och slutbilden ligger över dess rygg (`flaggkuppen/efter_cd79d3e_marsch_slut.png`; på main slutade den förbi väktaren). Vid sidan ser den mest förbi henne. Att vrida den utåt ger mer plats åt huvudet men för svansen närmare trädet.
+**Nästa steg då:** Kim väljer storlek; mät bildtiden på nätström (`SLOT_EXCLUSIVE=1`, `THROTTLE=4`, main `3050d82` mot grenen, växelvis); bestäm vart marschen i Flaggkuppen ska gå.
+
+### Tidigare läge 2026-12-14
+
+**Kim 2026-12-14:** "stordinosen står vänd åt fel håll och jag vill ha en röd med fenor på ryggen och hur ska man engaga med den?" och om storleken: "den röda ödlan ska vara 50% större än t-rex".
+**Gjort på `vaktrod` (från main `3050d82`, kod i `769f3d9` och `d341fcd`):** egen figur `web/public/assets/vaktare.glb` ur Quaternius tyrannosaurie (röd hud, fenor längs ryggen, eget klipp där den lägger sig på magen); `VAKT.SCALE` 2,25 (20,7 m lång, 9,75 m hög) och allt annat räknat ur den i `layout()`; den ligger längs bron med huvudet mot den som kommer och kroppen är det som stänger vägen; den kliver åt sidan till kajen på Kastellholmen; styrlådorna står till vänster där hon går, med stor tänd skärm, raden som bestämmer stor och blinkande, och kabel till djuret. Allt står i `docs/vaktare.md`.
+**Sett i bildrutor (`blender/cache/artefakter/vaktrod/`, inte i git):** den ligger längs bron och fyller bredden, lyfter huvudet och ser på henne från båda hållen; reser sig genom klippet, backar av bron, vänder på kajen och ställer sig mellan vägen och vattnet; sover vid sidan under trädet med kroppen på kajen; röd i dag, skymning och natt; programmet uppe med djuret synligt bredvid från lådan på Skeppsholmen. Såg inte bra ut (rättat 2026-12-20, ovan): benen gick på stället när den vände; huvudet kom in över brons kant när den följde henne med blicken från sidan.
+**Overifierat:** ingen iPad och ingen Safari; ingen riktig pekskärm.
+
 ## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
@@ -17,7 +44,7 @@
 | Ordning | Gren | Läge | Kvar |
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 2 | `vaktrod` | rättad (vändningen, huvudet vid sidan, fotlådorna, vakten och marschen i Flaggkuppen, svansen vid 1,5), main `4ab7cb5` intagen; alla domare gröna på träd `242b7355cfa2` vid både 1,5 och 2,25 (`0b16541`) | Kims val av storlek, 1,5 eller 2,25; bildtiden på nätström (`vaktare_fart.mjs`, `fart.mjs VY=kastellet,vraket,kastell_gl`) |
+| 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 5 | `hornkamera` | main `4ab7cb5` intagen; hela sökningen på `d910a66`: 130 fynd före, 17 efter av 2 316 platser; varvet gör hela varvet (`kamera_varv.mjs` 32 av 32 tangenter); kamerans domare föll 7 av 121 på `01f578b`, följaren rättad i `810e535` (sista `6ff9697`), inte dömd; avbruten logg i `blender/cache/domare/335cb1052339/avbruten_kamera_batteri.txt` | på nätström: alla nio domare och hela sökningen (`DEL=1/2`, `DEL=2/2`) på `810e535` eller senare, bildtiden; fyndet vid Slussens gula räcke och tre i Storkyrkan outredda |

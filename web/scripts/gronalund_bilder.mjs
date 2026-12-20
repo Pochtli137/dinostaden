@@ -110,9 +110,12 @@ async function shoot([name, p, t]) {
     await g((k) => window.__dbg.dusk.reset(k), k);
     await step(2);
     await g(() => window.__game.step(1, 0));
-    // FRYS=1: the sky's and the water's clock (both read the game's G.t) the same in every run, drawn once more
-    if (FRYS) await g((t) => { const G = window.__dbg.G, was = G.t; G.t = t; window.__game.draw(); G.t = was; }, FRYS);
+    // FRYS=1: the sky's and the water's clock (both read the game's G.t) the same in every run. Held through
+    // the screenshot: stepped by hand the game does not move G.t, but its loop still draws every animation
+    // frame (update.js), so a clock set for one draw only is gone by the time the picture is taken
+    const was = FRYS ? await g((t) => { const G = window.__dbg.G, was = G.t; G.t = t; window.__game.draw(); return was; }, FRYS) : null;
     await page.screenshot({ path: path.join(OUT, `${TAG}_${name}_${kind}.png`) });
+    if (FRYS) await g((t) => { window.__dbg.G.t = t; }, was);
   }
   // the camera as drawn (projection times view, column-major): where the park falls in the picture
   used[name].viewProj = await g(() => { const c = window.__dbg.camera; c.updateMatrixWorld(); return c.projectionMatrix.clone().multiply(c.matrixWorldInverse).elements.map((v) => +v.toFixed(7)); });

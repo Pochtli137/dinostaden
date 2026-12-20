@@ -18,9 +18,12 @@
 // backdrop. A later pass is hidden by the earlier ones but never hides what
 // they found (conservative); within the backdrop's pass its blocks hide each
 // other as in play, with its triangles inside the area's own outline left
-// out (cut away in play). The photo facade's meshes are left out: the
-// visibility is for the plaster facade, and the game falls back on the
-// per-tile occlusion with the photo one.
+// out (cut away in play). A backdrop mesh baked from stand-ins
+// (userData.pvsGeometry: the boxes round Gröna Lund's lattice towers and
+// rails, which one sees through) is drawn after the rest of the backdrop:
+// seen where nothing stands in front of it, hiding nothing behind it. The
+// photo facade's meshes are left out: the visibility is for the plaster
+// facade, and the game falls back on the per-tile occlusion with the photo one.
 import { CityLevel, THREE } from '/src/city.js';
 import { terrainize, terrainData, groundAt } from '/src/terrain.js';
 import { REGIONS } from '/src/region.js';
@@ -116,7 +119,7 @@ export const bake = {
     const td = terrainData();
     let liftLo = 0, liftHi = 0;
     if (td) { for (const a of [td.base, td.top]) for (let i = 0; i < a.length; i++) { if (a[i] < liftLo) liftLo = a[i]; if (a[i] > liftHi) liftHi = a[i]; } }
-    const occScene = new THREE.Scene(), thinScene = new THREE.Scene(), bdScene = new THREE.Scene();
+    const occScene = new THREE.Scene(), thinScene = new THREE.Scene(), bdScene = new THREE.Scene(), bdSeeScene = new THREE.Scene();
     const matOcc = idMaterial(), matThin = matOcc;
     const tiles = [];
     let base = 0;
@@ -167,7 +170,8 @@ export const bake = {
         const geo = ex.geos.thin;
         if (!geo) return;
         tris += geo.index.count / 3;
-        const m = new THREE.Mesh(geo, matBd); bdScene.add(m); rec.meshes.push(m);
+        // (stand-ins for a lattice one sees through: last, so they hide none of the backdrop)
+        const m = new THREE.Mesh(geo, matBd); (o.userData.pvsGeometry ? bdSeeScene : bdScene).add(m); rec.meshes.push(m);
       });
       S.bdTris = tris;
       base += list.length;
@@ -203,7 +207,7 @@ void main() {
     const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const dirs = [[1, 0, 0, 0, -1, 0], [-1, 0, 0, 0, -1, 0], [0, 1, 0, 0, 0, 1], [0, -1, 0, 0, 0, -1], [0, 0, 1, 0, -1, 0], [0, 0, -1, 0, -1, 0]];
     const cams = dirs.map(() => new THREE.PerspectiveCamera(90, 1, 0.05, 3000));
-    Object.assign(S, { renderer, level, occScene, thinScene, bdScene, tiles, NIDS, ROWS, K, F, rt, acc, scatScene, scatMat, ortho, cams, dirs });
+    Object.assign(S, { renderer, level, occScene, thinScene, bdScene, bdSeeScene, tiles, NIDS, ROWS, K, F, rt, acc, scatScene, scatMat, ortho, cams, dirs });
     // the level's own nav and walls, for the places
     S.nav = { full: level.nav.full, w: level.nav.fw, h: level.nav.fh, x0: level.nav.fx0, z0: level.nav.fz0, cell: level.nav.cell };
     S.walls = level.data.walls || [];
@@ -300,7 +304,7 @@ void main() {
 
   // The places from..from+n: per place a bitset of the ids (bit id-1) seen from it
   run(from, n) {
-    const { renderer: r, occScene, thinScene, bdScene, tiles, NIDS, ROWS, K, rt, acc, scatScene, scatMat, ortho, cams, dirs, P } = S;
+    const { renderer: r, occScene, thinScene, bdScene, bdSeeScene, tiles, NIDS, ROWS, K, rt, acc, scatScene, scatMat, ortho, cams, dirs, P } = S;
     const NB = Math.ceil(NIDS / 8);
     const out = new Uint8Array(n * NB);
     const buf = new Uint8Array(AW * ROWS * K * 4);
@@ -332,7 +336,7 @@ void main() {
           r.render(occScene, cam);
           r.setRenderTarget(acc);
           r.render(scatScene, ortho);
-          for (const sc of thin ? [thinScene, bdScene] : [bdScene]) {
+          for (const sc of thin ? [thinScene, bdScene, bdSeeScene] : [bdScene, bdSeeScene]) {
             if (!sc.children.length) continue;
             r.setRenderTarget(rt);
             r.clear(true, false, false);

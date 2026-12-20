@@ -5,10 +5,11 @@ web/scripts/gronalund_bilder.mjs compared pixel by pixel outside the park.
 
 Every tag after the first is compared with the first, view by view, day and evening. The park is masked out: its
 ground (the park's ring in tools/backdrop/gronalund_data.json, up to the rides' top) and the same box mirrored in the
-water, projected with the camera the last tag's run recorded (<tag>_vyer.json viewProj) and widened by PAD pixels.
-A pixel differs when a channel differs by more than LIM (0..255). BAND=n counts only the n rows over the horizon:
-the shores, without the sky's clouds and the water's ripples, which follow the game's clock and the sun. Out: one line per view and picture, and a sheet per
-view, blender/cache/gronalund/diff_<a>_<b>_<view>.png (a, b, the differing pixels in red, the mask's edge in yellow).
+water, projected with the camera the last run that recorded it (<tag>_vyer.json viewProj) and widened by PAD pixels.
+A pixel differs when a channel differs by more than LIM (0..255). Take the pictures with FRYS=1 (the sky's and the
+water's clock held). BAND=n counts only the n rows over the horizon: the shores, without the sky, the water and what
+moves on it (the ferry at Slussen keeps its own clock, also with ?farja=0). Out: one line per view and picture, and
+a sheet per view, blender/cache/gronalund/diff_<a>_<b>_<view>.png (a, b, the differing pixels in red, the mask's edge in yellow).
 """
 import json
 import os
@@ -122,7 +123,13 @@ def horizon_row(view, w, h):
 
 def main(tags):
     a = tags[0]
-    views = json.load(open(os.path.join(DIR, f'{tags[-1]}_vyer.json')))
+    # the camera from the last run that recorded it (vyer.json without viewProj: runs before 2026-12-20)
+    views = {}
+    for t in tags:
+        f = os.path.join(DIR, f'{t}_vyer.json')
+        v = json.load(open(f)) if os.path.exists(f) else {}
+        if any('viewProj' in x for x in v.values()):
+            views = v
     rows = []
     for b in tags[1:]:
         for name, view in views.items():
@@ -140,7 +147,7 @@ def main(tags):
                 diff = np.abs(A - B).max(2) > LIM
                 outside = ~m
                 if BAND:
-                    # only the land: a band of BAND rows over the horizon (no sky's clouds, no water's ripples)
+                    # only the land: a band of BAND rows over the horizon (no sky, no water, no boats)
                     hz = horizon_row(view, w, h)
                     band = np.zeros_like(m)
                     if hz is not None:

@@ -99,7 +99,7 @@ Grisen springer undan, svänger tvärt när hon kommer nära och blir trött eft
 
 ### Lyktan (`lykta.js`, Kastellholmen)
 
-Ett runt ljus över något halvt dolt; det ljuset hittar räknas. Musen eller fingret där ljuset ska vara, eller pilarna. Varianten `vrak` (äventyret Vraket utan namn): vraket vid Kastellholmen uppifrån genom grumligt vatten, 14 par spant att hitta på 75 s, hittade spant lyser kvar och måttbandet växer längs kölen. Varianten `utkik` (Larmet på Kastellet): simmare i kvällsdiset från östra klippan. Inställningarna (`seconds`, `radius`, `speed`, `hold`, `meters`, `n`, `swim`) kommer från uppdragets `game` eller `DEFAULTS` i filen. Poäng: 0,2 för att spela, 0,5 gånger andelen hittade, 0,3 gånger andelen tid kvar när alla är hittade. Stjärnor vid 0,2, 0,5 och 0,8. Bra bot (närmaste i tur och ordning) 3 stjärnor (0,99, 7 s); bot som vandrar på måfå hittar alla först efter 56 s: 0,78, 2 stjärnor.
+Ett runt ljus över något halvt dolt; det ljuset hittar räknas. Musen eller fingret där ljuset ska vara, eller pilarna. I Larmet på Kastellet: simmare i kvällsdiset från östra klippan, sedda genom kikaren. Inställningarna (`seconds`, `radius`, `speed`, `hold`, `n`, `swim`) kommer från uppdragets `game` eller `DEFAULTS` i filen. Poäng: 0,2 för att spela, 0,5 gånger andelen hittade, 0,3 gånger andelen tid kvar när alla är hittade. Stjärnor vid 0,2, 0,5 och 0,8. Varianten `vrak` (vraket uppifrån genom grumligt vatten) togs bort 2026-12-14, när dyket ersatte den; botarnas siffror som stod här gällde den varianten, och kikarens egna är inte mätta på testsidan sedan dess.
 
 ### Ordna (`ordna.js`, Kastellholmen)
 
@@ -113,7 +113,19 @@ Svanödlan har kommit upp bredvid Djurgårdsfärjan (`docs/skargarden.md`, Svan�
 
 Vänster, höger, i takt: en ring sluter sig om den hand som står på tur, tryck när den når knappen (← →, de två knapparna, eller ett tryck på skärmens vänstra eller högra halva). Tre scener: `flagga` (örlogsflaggan på Kastellet hissas hand över hand, ett skepp glider förbi och skjuter två skott), `marsch` (i takt med vakten över bron, skorna uppifrån), `klocka` (paviljongens klocka). Antal slag och takt (`beats`, `bpm0`, `bpm1`) kommer från uppdragets `game`. Poäng per slag 1 inom 0,13 s, 0,6 inom 0,27 s; spelets poäng 0,15 + 0,85 gånger medel; stjärnor vid 0,25, 0,55 och 0,85. Bra bot 1,0; bot som trycker på måfå 0,39 till 0,55 (1 till 2 stjärnor).
 
-Testsidan tar varianten i adressen: `?spel=lykta&variant=vrak`, `?spel=ordna&variant=segel`.
+Testsidan tar varianten i adressen: `?spel=ordna&variant=segel`, `?spel=takt&variant=marsch`.
+
+### Dyket (`dyk.js` och `src/dyk/`, vraket vid Kastellholmen)
+
+Äventyret Vraket utan namn (`docs/kastellholmen.md`, avsnittet Dyket, där allt om känslan, djuren och mörkret står). Hon simmar själv ner till vraket i mörkt vatten med en lampa och lyser på Majas fem gula flaggor; i vattnet finns raptorer vid ytan och en havsödla som kommer närmare ju längre hon stannar och ju längre från vraket hon simmar. Lampan på dess huvud vänder den. Når något henne tas hon upp till kajen, flaggorna hon hittat är kvar, och hon kan dyka igen. W simmar dit hon tittar, S bakåt, A och D vrider, mellanslag och C upp och ner, musen tittar; med fingrar en spak under vänster tumme, höger tumme tittar, två knappar upp och ner. Ingen klocka och ingen luftmätare. Poäng: 1 med alla fem utan att något nått henne, 0,7 om det hänt en gång, 0,4 annars; stjärnor vid 0,25, 0,55 och 0,85.
+
+Tre saker skiljer det från de andra minispelen:
+
+- **Egen scen.** Spelet bygger en egen `THREE.Scene` med egen kamera och ger den till ramverket med `this.stage(scene, camera)` (`base.js`). Så länge den är satt ritar spelet den i stället för världen (`game/render.js`), genom samma efterbehandling. `stage(null)` ger världen tillbaka. På testsidan ritas den direkt.
+- **Lämnar sig självt.** Sätter spelet `this.out` (här: något har nått henne) lämnar runnern som om krysset tryckts (`index.js`), utan resultat och utan stjärnor.
+- **Minns mellan försöken.** Det hon hittat ligger i äventyrets `M.flags.dyk` (på testsidan i `ctx.spot`), inte i spelet.
+
+Hjälpfilerna ligger i `web/src/dyk/` och inte i `minigames/`, för att runnern laddar varje fil i `minigames/` som ett spel. Testsidan: `?spel=dyk` (`&hjalte=kille` för killen). Botarna: `bra` tar flaggorna i tur och ordning, lyser på havsödlan när den kommer och går upp vid stegen; `dalig` simmar rakt ut över djupet förbi aktern och blir tagen.
 
 ### Meta (`meta.js`, kajen vid Mälartorget)
 

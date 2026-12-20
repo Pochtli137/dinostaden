@@ -19,7 +19,7 @@
 
 import { talkTo, playGame } from '../index.js';
 import { KASTELL } from '../../kastellholmen.js';
-import { ART, P2, along, hdg, questDone, rotTo, walkable } from '../kastell.js';
+import { ART, P2, along, hdg, rotTo, walkable } from '../kastell.js';
 
 export const LARMET = {
   // where they stand: [x, z] in metres (x east, z south), and the way they face in degrees (0 = north, clockwise)
@@ -29,7 +29,7 @@ export const LARMET = {
   KANONJAR: { at: [1101.4, 288.2], heading: 200 },       // below the terrace and its guns
   KVALL: 0.5,                                            // how dark it is while the alarm lasts (0 day .. 1 night)
   // the swimmers in the spyglass (minigames/lykta.js)
-  KIKARE: { variant: 'utkik', seconds: 60, radius: 4.2, n: 5, swim: 0.7 },
+  KIKARE: { seconds: 60, radius: 4.2, n: 5, swim: 0.7 },
   // the bell (minigames/takt.js)
   KLOCKA: { variant: 'klocka', beats: 14, bpm0: 56, bpm1: 64 },
   // the salute (minigames/ordna.js): a round is the cards IN THE RIGHT ORDER; a shot for each round turns one raptor back
@@ -42,11 +42,15 @@ export const LARMET = {
 const L = LARMET;
 const kastell = (side) => side.c.kastell || null;
 const W = { dusk0: null };
-// the evening comes with the alarm and goes with it
+// The evening comes with the alarm and goes with it. What is kept and given back is where the
+// light was going (dusk.js goal), not where it was that moment: the alarm can be taken in the
+// middle of the farm's day (Kim 2026-12-14), whose missions darken the day over a minute and the
+// last one over two and a half, and the farm's evening must be the farm's again afterwards.
 function evening(side, on) {
   const d = side.c.dusk && side.c.dusk();
   if (!d || !d.set) return;
-  if (on) { if (W.dusk0 == null) W.dusk0 = d.k || 0; d.set(Math.max(d.k || 0, L.KVALL), 12); }
+  const goal = d.goal ?? d.k ?? 0;
+  if (on) { if (W.dusk0 == null) W.dusk0 = goal; d.set(Math.max(goal, L.KVALL), 12); }
   else if (W.dusk0 != null) { d.set(W.dusk0, 8); W.dusk0 = null; }
 }
 function clear(side) {
@@ -68,8 +72,6 @@ export default {
     title: 'Larmet på Kastellet', stamp: 'SALUT', art: ART.larmet, hello: 'Hälsningar från Kastellholmen!',
     text: 'Kastellet byggdes 1848, sedan det gamla flög i luften 1845 när krutet i det exploderade. Från terrassen skjuter fyra salutkanoner för örlogsfartyg på besök.',
   },
-  // after Flaggkuppen (Kim 2026-12-01: A, C, B)
-  when: (side) => questDone(side, 'flaggkuppen'),
   cleanup: (side) => clear(side),
 
   places(level) {

@@ -95,10 +95,10 @@ export const GEO = {
   WHEELS: [[0.75, 0.25], [0.52, 0.25], [0.3, 0.25], [-0.3, 0.25], [-0.52, 0.25], [-0.73, 0.25]],
 };
 const LN2 = Math.LN2;
-const V = () => new THREE.Vector3();
-const Q = () => new THREE.Quaternion();
+export const V = () => new THREE.Vector3();
+export const Q = () => new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+export const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rampTo = (v, goal, step) => v + clamp(goal - v, -step, step);
 
 // ---------------------------------------------------------------- bones
@@ -110,18 +110,18 @@ class Rig {
   restore() { if (!this.saved.size) return; for (const [b, q] of this.saved) b.quaternion.copy(q); this.saved.clear(); }
 }
 const _pq = Q();
-function setWorldQuat(rig, bone, qw) {
+export function setWorldQuat(rig, bone, qw) {
   rig.keep(bone);
   bone.parent.getWorldQuaternion(_pq);
   bone.quaternion.copy(_pq.invert().multiply(qw));
   bone.updateMatrixWorld(true);
 }
-function turnWorld(rig, bone, delta) {
+export function turnWorld(rig, bone, delta) {
   const w = bone.getWorldQuaternion(Q());
   setWorldQuat(rig, bone, w.premultiply(delta));
 }
 // Two bones (upper, lower) so the end's origin is at t, the joint between them towards pole.
-function ik2(rig, up, lo, end, t, pole) {
+export function ik2(rig, up, lo, end, t, pole) {
   const a = up.getWorldPosition(V()), b = lo.getWorldPosition(V()), c = end.getWorldPosition(V());
   const l1 = a.distanceTo(b), l2 = b.distanceTo(c);
   const d = Math.max(1e-3, Math.min((l1 + l2) * 0.999, a.distanceTo(t)));
@@ -150,7 +150,7 @@ function frameRot(L, P) {
 }
 
 // her bones and their measures, once per hero
-function riderOf(hero) {
+export function riderOf(hero) {
   if (hero._rider) return hero._rider;
   const M = hero.model, B = (n) => M.getObjectByName(n);
   const r = { pelvis: B('pelvis'), spine: [B('spine_01'), B('spine_02'), B('spine_03')], neck: B('neck_01'), head: B('Head'), legs: {}, arms: {} };
@@ -367,7 +367,8 @@ export class Bike {
   }
 
   // ---------------------------------------------------------------- where it may be
-  get on() { return this.ready && this.env.area().region.id === 'gamla_stan'; }
+  // (the area it belongs to: Gamla stan, or the vehicle's own, C.REGION: the kick scooter's Skeppsholmen, spark.js)
+  get on() { return this.ready && this.env.area().region.id === (this.C.REGION || 'gamla_stan'); }
 
   park(at, quiet = false) {
     this.pos.x = at.x; this.pos.z = at.z; this.heading = at.heading;
@@ -973,7 +974,17 @@ export class Bike {
       setWorldQuat(rig, L.foot, L.foot.getWorldQuaternion(Q()).slerp(footQ, k));
       if (L.ball && !(s === 'l' && this.down > 0.001)) eFoot = Math.max(eFoot, L.ball.getWorldPosition(V()).distanceTo(ball));
     }
-    // ---- the arms: the palms on the grips, the fingers round them
+    eHand = this._hands(r, k, up, left, fw, chest0);
+    M.updateMatrixWorld(true);
+    if (k >= 1) { this.fit.foot = eFoot; this.fit.hand = eHand; this.fit.maxFoot = Math.max(this.fit.maxFoot, eFoot); this.fit.maxHand = Math.max(this.fit.maxHand, eHand); }
+  }
+
+  // The arms: the palms on the grips, the fingers round them, the chest leaning to a grip the arm does not reach and
+  // the head up again (chest0: the chest before the torso was leaned). Returns how far a wrist ended from its place.
+  // (its own method: the kick scooter's pose, spark.js, holds its bar the same way)
+  _hands(r, k, up, left, fw, chest0) {
+    const rig = this.rig;
+    let eHand = 0;
     const grip = (s) => {
       const g = (s === 'l' ? this.pts.gripL : this.pts.gripR).getWorldPosition(V());
       const ax = (s === 'l' ? this.pts.gripxL : this.pts.gripxR).getWorldPosition(V()).sub(g).normalize();
@@ -1022,8 +1033,7 @@ export class Bike {
         if (Ar.thumb[1]) { rig.keep(Ar.thumb[1]); Ar.thumb[1].quaternion.premultiply(Q().setFromAxisAngle(axis.clone().applyQuaternion(Ar.thumb[0].quaternion.clone().invert()), 30 * DEG * k)); }
       }
     }
-    M.updateMatrixWorld(true);
-    if (k >= 1) { this.fit.foot = eFoot; this.fit.hand = eHand; this.fit.maxFoot = Math.max(this.fit.maxFoot, eFoot); this.fit.maxHand = Math.max(this.fit.maxHand, eHand); }
+    return eHand;
   }
 
   // ---------------------------------------------------------------- every frame

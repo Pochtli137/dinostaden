@@ -30,7 +30,7 @@ export const KASTELL = {
   FLAG_WIND: 1.0,               // how hard it blows (0 = hangs still)
   WRECK_STERN: [927.8, 221.2],  // the wreck's two ends: the stern out in the water ...
   WRECK_BOW: [955.6, 231.2],    // ... and the bow by the shore
-  WRECK_RIBS: 14,               // pairs of ribs (the wreck minigame counts them)
+  WRECK_RIBS: 14,               // pairs of ribs (the wreck under the surface has as many: dyk/scen.js)
   WRECK_TOP: 0.6,               // m the tallest ribs, by the shore, stand over the water
   WATER_Y: -1.35,               // the water's surface (ferry.js FERRY.WATER)
   TERRACE_MID: [1102.0, 268.0], // the middle of the round terrace
@@ -133,9 +133,7 @@ export function buildWreck(len, nRibs) {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(len, half * 2.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.set(len / 2, 0.035, 0); shade.renderOrder = 2;
-  shade.name = 'wreck_shade';
   g.add(shade);
-  g.userData.ribs = ribs;
   return g;
 }
 

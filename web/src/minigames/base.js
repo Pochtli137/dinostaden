@@ -10,6 +10,9 @@
 //   runs a frame, done is true once finish() was called, end() gives
 //   { stars, score, passed, detail } and takes the set away again.
 //
+//   A game may put her out itself by setting this.out (dyk.js: something reached her): the runner leaves
+//   it as the cross does (index.js leave()).
+//
 // ctx: { scene, camera, hud (kit Hud), sfx (kit Sfx), origin (Vector3), heading (rad),
 //        full (true: the game brings its own floor and walls, as on the test page), rng }
 
@@ -62,8 +65,14 @@ export class MiniGame {
     const r = this.result();
     if (this.group) { this.scene.remove(this.group); disposeTree(this.group); this.group = null; }
     if (this.dispose) this.dispose();
+    if (this.scene.userData.stage) this.scene.userData.stage = null;
     return r;
   }
+
+  // A game with a scene of its own (dyk.js: the water at the wreck): while it is set the host draws that
+  // scene with that camera instead of the world (game/render.js, tests/minispel.html). stage(null) gives the
+  // picture back; end() does too.
+  stage(scene, camera) { this.scene.userData.stage = scene ? { scene, camera } : null; }
 
   // set-local point -> world
   W(x, y, z) { return this.group.localToWorld(new THREE.Vector3(x, y, z)); }

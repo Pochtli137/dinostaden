@@ -30,6 +30,7 @@ import { Svan } from '../svanodla.js';
 import { Flyg } from '../flygodla.js';
 import { Bike } from '../bike.js';
 import { Car, Garage, Motorcycle } from '../vehicles.js';
+import { Spark } from '../spark.js';
 import { groundAt, liftAt } from '../terrain.js';
 import { berthAt, berthGangway } from '../ferry.js';
 import { REGIONS } from '../region.js';
@@ -151,8 +152,10 @@ export async function boot() {
   await W.bike.load(gltfLoader, envTex).catch((e) => { console.warn('cykel', e); });
   // the motorcycle at Mynttorget and the car at Slussen (vehicles.js), and the three as one for the frame
   const moto = new Motorcycle({ scene, sound: W.sound, log, env: rideEnv }), car = new Car({ scene, sound: W.sound, log, env: rideEnv });
-  await Promise.all([moto.load(gltfLoader, envTex).catch((e) => { console.warn('motorcykel', e); }), car.load(gltfLoader, envTex).catch((e) => { console.warn('bil', e); })]);
-  W.rides = new Garage([W.bike, moto, car]);
+  // the kick scooter by Mormor's house on Skeppsholmen (spark.js): the same class, its own area
+  const spark = new Spark({ scene, sound: W.sound, log, env: rideEnv });
+  await Promise.all([moto.load(gltfLoader, envTex).catch((e) => { console.warn('motorcykel', e); }), car.load(gltfLoader, envTex).catch((e) => { console.warn('bil', e); }), spark.load(gltfLoader, envTex).catch((e) => { console.warn('spark', e); })]);
+  W.rides = new Garage([W.bike, moto, car, spark]);
 
   writeCredits();
   buildCamProxy().catch((e) => { PROXY.building = false; console.warn('camera proxy', e); });

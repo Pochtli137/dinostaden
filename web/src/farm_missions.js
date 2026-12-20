@@ -245,9 +245,12 @@ function talkStep(id, line, at, opts = {}) {
 }
 
 // a day mission: meet Mormor (her talk), play, her thanks
+// sideOpen: a side quest may be taken at any step of it (sido/index.js open(); Kim 2026-12-14:
+// "jag vill att alla saker ska vara spelbara innan man klarat alla mormors"). The mission then
+// stands where it was, its clock too, and Mormor waits without her triangle (talkStep, farm_talk.js).
 function dayMission({ id, name, place, dusk, game, meetLine, playLine, thanks, inside = null, need = 1, first = false }) {
   return {
-    id, name, place, tension: 0, dusk, floor: 0, farm: true,
+    id, name, place, tension: 0, dusk, floor: 0, farm: true, sideOpen: true,
     checkpoint: (P) => {
       if (first) return { x: P.start.x, z: P.start.z, heading: P.start.heading };   // off the ferry
       const s = P.spots[game]; const m = s.meet; const back = P2(m.x + (s.exit.x - m.x) * 0.3, m.z + (s.exit.z - m.z) * 0.3); return { x: back.x, z: back.z, heading: hdg(back, m) }; },
@@ -300,8 +303,12 @@ const valla = dayMission({
 // The evening (backlog 16): the animals into the barn before it is dark,
 // the door shut for the night, and the morning comes. No raptors (Kim
 // 2026-11-30: "ta bort alla dinosaurier från skeppsholmen").
+// A side quest can be taken in the evening too (sideOpen): the count of the animals, the 240 s
+// before the last ones run in and the night's and the dawn's seconds are the mission's own time
+// (M.st), which stands still meanwhile; the animals already in stay in, and the ones that
+// followed her wait where she left them (farm.js LOST_R) until she is back.
 const skymning = {
-  id: 'gard_skymning', name: 'Skymningen', place: 'Gården', tension: 0, dusk: 0.55, floor: 0, farm: true,
+  id: 'gard_skymning', name: 'Skymningen', place: 'Gården', tension: 0, dusk: 0.55, floor: 0, farm: true, sideOpen: true,
   checkpoint: (P) => ({ x: P.barnOut.x, z: P.barnOut.z, heading: hdg(P.barnOut, P.yard) }),
   goal: (P) => P.barnOut,
   setup(M, how) {

@@ -97,6 +97,29 @@ klipp `sleep` där den lägger sig på magen med benen vikta under sig och armar
 den reser sig. Den packas av `tools/figures/pack_figures.py`. Rytandet är tyrannosauriens ljud, spelat långsammare ju
 större djuret är. Rytandet skakar inte kameran.
 
+### Vändningen, blicken och fotavtrycket (2026-12-20)
+
+När den vänder på stället spelas inte gångklippet längre. Den står i viloklippet och kliver: en fot i taget lyfts när
+den kommit 0,2 x skalan från där klippet vill ha den, är i luften 0,45 s och sätts ner där den ska stå när vändningen
+är klar. Den andra står kvar i marken under tiden, med knät böjt genom benets två leder (`VAKT.STEP`, `STEP_S`,
+`STEP_LIFT`, `SETTLE`). När den har vänt sätts en fot som står mer än 0,04 x skalan fel på plats innan den går eller
+lägger sig, och gången börjar där i klippet där fötterna står som i vilan. Mätt i bildrutor var 0,1 s i samma
+förflyttning: en fot på marken flyttade sig i snitt 0,41 m och som mest 0,80 m per 0,1 s under vändningarna förut, nu
+0,035 m och som mest 0,13 m. Förflyttningen tar ungefär 3 s längre.
+
+Står den vid sidan på kajen och följer henne med blicken hålls huvudet utanför brodäcket. Nosen ska vara minst
+0,25 x skalan och huvudets ben minst 0,45 x skalan utanför däckets kant (`VAKT.DECK` 5,4 m från brons linje, uppmätt
+till 5,25 till 5,5 m), annars vrider den huvudet mindre. Förut kom nosen in över däcket, 3,2 m från brons linje och 7,5 m upp, nu som
+närmast 6,0 m från linjen. Det betyder att blickens värde (`look` i `vaktare()`) vid sidan är som mest 0,19, mot 0,95
+förut: den vänder huvudet lite mot henne och ser mest förbi henne.
+
+Lådorna under fötterna, de som stoppar henne, är så stora som foten är nära marken när den står: 0,4 x 0,62 x skalan
+med mitten vid tårna (`FIG.PRINT`). Förut var de 1,7 gånger så breda som foten och stack ut över vägkanten och
+kajkanten där foten inte gör det. Två kontroller i `vaktare_spel.mjs` föll på det redan i `3b5699b`.
+
+Vakten i Flaggkuppen stod 9 m ut på bron, där väktarens hals ligger sedan den blev 2,25, och samtalet gick inte att
+öppna. Han står nu där bron börjar på Skeppsholmen (`sido/quests/flaggkuppen.js`, `docs/kastellholmen.md`).
+
 ## Var det ligger
 
 | Fil | Vad |
@@ -126,9 +149,12 @@ jagar ingen, så regeln "inga jagande dinosaurier på Skeppsholmen" står kvar.
 
 - Ingen röst och ingen person förklarar väktaren; en rad text första gången hon stoppas säger var programmet står.
 - Sixten och Mormors tips till Vraket säger "gå över bron" utan att nämna väktaren.
-- Väktarens gång är modellens gångklipp; takten följer farten, men när den vänder på stället går benen utan att den
-  flyttar sig.
-- När den följer henne med blicken från sidan av bron kommer huvudet in över brons kant, högt över henne.
+- Vid sidan ser den mest förbi henne, eftersom huvudet hålls utanför brodäcket. Står den vriden utåt ungefär
+  0,1 radianer (`L.sideH`) får huvudet mer utrymme, men svansen kommer då ungefär 1 m närmare vägen och trädet (uppskattat
+  5,2 m från stammen, kronan har radien 4,4). Det är inte gjort.
+- Marschen i Flaggkuppen ritas i världen och går mot väktaren när den ligger på bron. Slutbilden ligger över dess rygg.
+  På main stod den gröna väktaren 1,5 vid mitten, och där slutade marschen förbi den.
+- Bildtiden vid bron är inte mätt med väktaren i 2,25.
 - Etiketten "ställ dig i vägen" står kvar fast den lägger sig i vägen.
 - Sover den vid sidan och hon står vid lådan på Kastellholmen ligger lådan utanför "nära"; går hon mot bron längs vägen
   kommer hon inom 11,25 m från den sovande och raden om "nära" stämmer.

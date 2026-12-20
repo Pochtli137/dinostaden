@@ -1,13 +1,19 @@
 # TODO
 
-## Läge 2026-12-14 (grenen `vaktrod`: röd väktare med fenor, vänd mot den som kommer; pågår, inte dömd, inte ihopslagen, inte deployad)
+## Läge 2026-12-20 (grenen `vaktrod`: röd väktare med fenor, vänd mot den som kommer; dömd, bildtiden inte mätt, inte ihopslagen, inte deployad)
+
+**Gjort 2026-12-20 (`d85369f`, `97d351e`, `cd79d3e`):** den vänder på stället genom att kliva med en fot i taget och har den andra kvar i marken. En fot på marken flyttar sig som mest 0,13 m per 0,1 s under vändningen, mot 0,80 m förut. Vid sidan hålls huvudet utanför brodäcket när den följer henne med blicken: nosen som närmast 6,0 m från brons linje, mot 3,2 förut. Fotlådorna är lika stora som foten (två kontroller i `vaktare_spel.mjs` föll på dem redan i `3b5699b`). Vakten i Flaggkuppen står där bron börjar på Skeppsholmen, eftersom väktarens hals vid 2,25 låg där han stod (`kastell_spel.mjs` 33 av 41; samma kod med `vaktskala=1.5` gav 25 av 25). Allt står i `docs/vaktare.md`.
+**Dömt på `cd79d3e` (träd `1e1d631fa808`):** `vaktare_spel.mjs` 40 av 40 med tangenter, med fingrar och med killen; `vaktare_profil.mjs` 10 av 10; `kastell_spel.mjs` 44 av 44 med tangenter och med fingrar; skyddsnätet 6 av 6 (sido 115 av 115).
+**Bilder (`blender/cache/artefakter/vaktrod/`, inte i git):** `storlek_skala_1.5.png` och `storlek_skala_2.25.png` från samma kamera med henne bredvid, så att Kim kan välja storlek; `lada_kastellholmen.png`; vändningen och blicken före (`3b5699b`) och efter (`d85369f`); Flaggkuppen i `flaggkuppen/`. Main är `3050d82` i alla jämförelser, före gronalund (`f74b4b9`, `ad5ea08`).
+**Inte gjort:** bildtiden vid bron är inte mätt, eftersom datorn gick på batteri. Marschen i Flaggkuppen går mot väktaren när den ligger på bron, och slutbilden ligger över dess rygg (`flaggkuppen/efter_cd79d3e_marsch_slut.png`; på main slutade den förbi väktaren). Vid sidan ser den mest förbi henne. Att vrida den utåt ger mer plats åt huvudet men för svansen närmare trädet.
+**Nästa steg:** Kim väljer storlek; mät bildtiden på nätström (`SLOT_EXCLUSIVE=1`, `THROTTLE=4`, main `3050d82` mot grenen, växelvis); bestäm vart marschen i Flaggkuppen ska gå.
+
+### Tidigare läge 2026-12-14
 
 **Kim 2026-12-14:** "stordinosen står vänd åt fel håll och jag vill ha en röd med fenor på ryggen och hur ska man engaga med den?" och om storleken: "den röda ödlan ska vara 50% större än t-rex".
 **Gjort på `vaktrod` (från main `3050d82`, kod i `769f3d9` och `d341fcd`):** egen figur `web/public/assets/vaktare.glb` ur Quaternius tyrannosaurie (röd hud, fenor längs ryggen, eget klipp där den lägger sig på magen); `VAKT.SCALE` 2,25 (20,7 m lång, 9,75 m hög) och allt annat räknat ur den i `layout()`; den ligger längs bron med huvudet mot den som kommer och kroppen är det som stänger vägen; den kliver åt sidan till kajen på Kastellholmen; styrlådorna står till vänster där hon går, med stor tänd skärm, raden som bestämmer stor och blinkande, och kabel till djuret. Allt står i `docs/vaktare.md`.
-**Sett i bildrutor (`blender/cache/artefakter/vaktrod/`, inte i git):** den ligger längs bron och fyller bredden, lyfter huvudet och ser på henne från båda hållen; reser sig genom klippet, backar av bron, vänder på kajen och ställer sig mellan vägen och vattnet; sover vid sidan under trädet med kroppen på kajen; röd i dag, skymning och natt; programmet uppe med djuret synligt bredvid från lådan på Skeppsholmen. Ser inte bra ut: benen går på stället när den vänder; huvudet kommer in över brons kant när den följer henne med blicken från sidan.
-**Inte gjort än:** domarna (`vaktare_spel.mjs` med tangenter och fingrar, `vaktare_profil.mjs`, Kastellholmen, skyddsnätet) är inte körda mot den här koden; bildtiden vid bron är inte mätt (`web/scripts/vaktare_fart.mjs` finns); de två jämförelsebilderna i 1,5 och 2,25 är inte tagna; lådan på Kastellholmen på sin nya plats (34 m efter brons mitt) är inte sedd i bild.
+**Sett i bildrutor (`blender/cache/artefakter/vaktrod/`, inte i git):** den ligger längs bron och fyller bredden, lyfter huvudet och ser på henne från båda hållen; reser sig genom klippet, backar av bron, vänder på kajen och ställer sig mellan vägen och vattnet; sover vid sidan under trädet med kroppen på kajen; röd i dag, skymning och natt; programmet uppe med djuret synligt bredvid från lådan på Skeppsholmen. Såg inte bra ut (rättat 2026-12-20, ovan): benen gick på stället när den vände; huvudet kom in över brons kant när den följde henne med blicken från sidan.
 **Overifierat:** ingen iPad och ingen Safari; ingen riktig pekskärm.
-**Nästa steg:** kör domarna genom `scripts/domare.sh`, mät bildtiden före och efter, ta jämförelsebilderna så att Kim kan välja storlek.
 
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 

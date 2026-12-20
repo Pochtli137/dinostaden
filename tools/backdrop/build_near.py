@@ -6,6 +6,17 @@ baked in Cycles with the island's sun and sky.
     /opt/homebrew/bin/blender -b -P blender/backdrop_bake.py     # the lightmaps (Cycles, several minutes)
     python3 -I tools/backdrop/build_near.py pack     # WebP lightmaps, near.glb (meshopt) and backdrop.json's 'near'
 
+One shore rebuilt, the others left as they were (the bake is not repeatable to the bit: a new bake of the same geometry
+gives every chunk a little other noise in its lightmap and in the leaves' and cliffs' vertex light):
+
+    cp -R web/public/assets/backdrop <prev>                                    # the build before, before 'geom'
+    (cd web && node scripts/near_dump.mjs <prev>/near.glb <prev>/dump)         # its near.glb as plain arrays
+    KEEP=<prev> REBUILT=n4_0 python3 -I tools/backdrop/build_near.py pack     # every chunk but n4_0 keeps its light
+
+With KEEP the chunks not named in REBUILT must have the geometry they had (the pack stops otherwise); they get the
+lightmap files, the vertex light and the uv ranges of the build before, so their part of near.glb decodes to the same
+numbers as before; tools/backdrop/near_same.py compares two builds triangle by triangle.
+
 What is near: every OSM house within NEAR m of Stadsholmen (Riddarholmen, Helgeandsholmen, Slussen and Södermalm's
 cliff there, Blasieholmen's tip, Skeppsholmen's west shore, Norrmalm's quay), the ground and quays of that strip and
 the bridges that touch it. The far layer (build_backdrop.py) keeps its vertex colours for the rest.
@@ -54,6 +65,7 @@ import build_backdrop as B   # noqa: E402  OSM geometry, heights() and the heigh
 import shore                 # noqa: E402  OSM water and the bridges' decks
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 import build_terrain as BT   # noqa: E402
+import build_gronalund as GL   # noqa: E402  Gröna Lund: the rides' OSM ids (built there) and the park's houses
 
 SRC = os.path.join(ROOT, 'src_assets', 'backdrop')
 CITY = os.path.join(ROOT, 'web', 'public', 'assets', 'city')
@@ -750,11 +762,23 @@ def stage_geom():
     parts = [g for el, g, isp in items if isp]
     ptree = shapely.STRtree([p.representative_point() for p in parts]) if parts else None
     houses = []
+    park = GL.park_polygon()
+    npark, ride_gs = 0, []
     for el, g, isp in items:
         skip_ids.add(el['id'])
+        if el['id'] in GL.RIDE_IDS:
+            # Gröna Lund's rides, mapped as houses with a height: build_gronalund.py builds them (the far layer leaves
+            # them out too). Their footprints still keep trees and lamps away, as before: the trees draw from one
+            # random stream, and a tree more here would change every tree after it on all the shores.
+            ride_gs.append(g)
+            continue
         if not isp and ptree is not None and len(ptree.query(g, predicate='contains')):
             continue
+        if park.contains(g.representative_point()):
+            el = dict(el, tags=GL.park_tags(el['id'], el['tags'], g.area))   # the park's own houses: low, in its colours
+            npark += 1
         houses.append((el, g))
+    lap(f'Gröna Lund: {npark} hus i parken, {len(GL.RIDE_IDS)} attraktioner lämnade till build_gronalund.py')
     lap(f'{len(houses)} hus och delar nära')
     nwin = 0
     for el, g in houses:
@@ -1081,10 +1105,11 @@ def stage_geom():
 
     # ---- trees: crowns with their own light, baked per vertex (blender/backdrop_bake.py); the far layer leaves
     # out its own in the near land
-    crowns = trees(land, near_land, house_u, dem, ck_at)
+    house_t = unary_union([house_u] + ride_gs) if ride_gs else house_u
+    crowns = trees(land, near_land, house_t, dem, ck_at)
     lap(f'{sum(len(c["F"]) for c in crowns.values()) // 90} träd')
     # ---- the evening's street lamps
-    lamps = street_lamps(near_land, house_u, dem)
+    lamps = street_lamps(near_land, house_t, dem)
     lap(f'{len(lamps)} gatlyktor')
 
     # ---- occluders: Stadsholmen's houses near the shore as blocks
@@ -1316,7 +1341,7 @@ def stage_pack():
     geom = np.load(os.path.join(WORK, 'geom.npz'))
     ids = json.load(open(os.path.join(WORK, 'near_ids.json')))
     man = json.load(open(os.path.join(CITY, 'manifest.json')))
-    nodes, lms = [], {}
+    nodes, lms, keeps, kept_mats = [], {}, {}, {}
     keys = sorted({k.split('|')[0] for k in geom.files})
     # the leaves carry their light: albedo times the baked irradiance, over LEAF_K so it fits in 0..1
     # (the cliffs the same, with their own K: rock_k, put into the table's albedo scale against leaf_k)
@@ -1333,14 +1358,93 @@ def stage_pack():
         a = [geom[f'{n}|{m}|C'][:, :3] * f for (n, m), (f, _) in vlit.items() if m == mat]
         return float(np.ceil(max(float(np.percentile(np.concatenate(a), 99.9)), 1e-3) / 0.95 * 100) / 100) if a else 1.0
     leaf_k, rock_k = kof('leaves'), kof('rock')
+    # KEEP: the build before (a copy of web/public/assets/backdrop with dump/ from web/scripts/near_dump.mjs); the
+    # chunks not in REBUILT keep its light. The light's scales are then the old ones for every chunk.
+    keep = os.environ.get('KEEP')
+    rebuilt = set(filter(None, os.environ.get('REBUILT', '').split(',')))
+    prev = None
+    if keep:
+        prev = json.load(open(os.path.join(keep, 'backdrop.json')))['near']
+        dump = json.load(open(os.path.join(keep, 'dump', 'meta.json')))
+        unknown = rebuilt - set(keys)
+        if unknown or not rebuilt:
+            raise SystemExit(f'KEEP kräver REBUILT med delar som finns ({sorted(unknown)} finns inte)')
+        log(f'behåller {len(keys) - len(rebuilt)} delar ur {keep}, bygger om {sorted(rebuilt)}; leaf_k {leaf_k} -> {prev["leaf_k"]}, rock_k {rock_k} -> {prev["rock_k"]}')
+        leaf_k, rock_k = prev['leaf_k'], prev['rock_k']
+        # gltfpack's grid for the positions: the whole layer's box, its largest side in 14 bits
+        box_lo = np.min([geom[k].min(0) for k in geom.files if k.endswith('|P')], 0).astype(np.float32)
+        box_ext = np.float32((np.max([geom[k].max(0) for k in geom.files if k.endswith('|P')], 0).astype(np.float32) - box_lo).max())
+
+        def tri_keys(q):
+            """(n, 3, 3) quantized corners -> (n, 3) one number per corner, turned to the smallest of its three turns
+            (so that a triangle is the same whichever corner it starts at; winding kept), and the turn."""
+            code = (q[:, :, 0].astype(np.int64) << 32) + (q[:, :, 1].astype(np.int64) << 16) + q[:, :, 2].astype(np.int64)
+            rots = np.stack([np.roll(code, -k, axis=1) for k in range(3)], 1)
+            rows = np.arange(len(code))
+            m = np.zeros(len(code), np.int64)
+            for k in (1, 2):
+                a, b = rots[rows, m], rots[:, k]
+                less = (b[:, 0] < a[:, 0]) | ((b[:, 0] == a[:, 0]) & ((b[:, 1] < a[:, 1]) | ((b[:, 1] == a[:, 1]) & (b[:, 2] < a[:, 2]))))
+                m[less] = k
+            return rots[rows, m], m
+
+        def kept_chunk(name, mats):
+            """What the build before stored for a kept chunk's triangles, per material: {material: (found, uv, colour)}
+            per corner, as the stored integers (uv: u0, v0, u1, v1 in 16 bits; colour in 8). A triangle is found by its
+            material and its quantized corners (gltfpack's own rounding, -vp 14 over the whole layer's box); where
+            several lie on the same corners the one whose stored lightmap uv is nearest ours is taken, each once."""
+            q = np.fromfile(os.path.join(keep, 'dump', f'{name}.q.bin'), np.uint16).reshape(-1, 3, 3)
+            c = np.fromfile(os.path.join(keep, 'dump', f'{name}.c.bin'), np.uint8).reshape(-1, 3, 4)
+            u = np.fromfile(os.path.join(keep, 'dump', f'{name}.u.bin'), np.uint16).reshape(-1, 3, 4)
+            if len(q) != dump[name]['triangles']:
+                raise SystemExit(f'{name}: dumpen stämmer inte med sin meta')
+            ko, mo = tri_keys(q)
+            table = {}
+            for i, k in enumerate(zip(c[:, 0, 3].tolist(), ko[:, 0].tolist(), ko[:, 1].tolist(), ko[:, 2].tolist())):
+                table.setdefault((k[0] * 16 // 255,) + k[1:], []).append(i)      # the material's number, as the shader reads it
+            out, used = {}, 0
+            for mat, P, U1 in mats:
+                x = np.clip((P.astype(np.float32) - box_lo) * (np.float32(1) / box_ext), 0, 1)
+                kn, mn = tri_keys((x * np.float32(16383) + np.float32(0.5)).astype(np.int64).reshape(-1, 3, 3))
+                want = np.clip((U1.reshape(-1, 3, 2) - prev['uv'][4:6]) / prev['uv'][6:8], 0, 1) * 65535.0
+                mid = MAT_IDS[mat]
+                src = np.full(len(kn), -1, np.int64)
+                for j, k in enumerate(zip(kn[:, 0].tolist(), kn[:, 1].tolist(), kn[:, 2].tolist())):
+                    hits = table.get((mid,) + k)
+                    if not hits:
+                        continue
+                    if len(hits) == 1:
+                        src[j] = hits.pop()
+                        continue
+                    d = [float(np.abs(u[h, (np.arange(3) - mn[j] + mo[h]) % 3, 2:] - want[j]).sum()) for h in hits]
+                    src[j] = hits.pop(int(np.argmin(d)))
+                found = src >= 0
+                turn = (np.arange(3)[None, :] - mn[:, None] + mo[np.maximum(src, 0)][:, None]) % 3    # our corner r is the old one's (r - mn + mo)
+                rows = np.maximum(src, 0)[:, None]
+                out[mat] = (np.repeat(found, 3), u[rows, turn].reshape(-1, 4), c[rows, turn].reshape(-1, 4))
+                used += int(found.sum())
+            left = sum(len(v) for v in table.values())
+            if left or used != len(q):
+                raise SystemExit(f'{name}: {left} trianglar i bygget före finns inte i det nya; delen har ändrats och måste stå i REBUILT')
+            return out, used
     kk = dict(leaves=leaf_k, rock=rock_k)
     for name in keys:
-        npy = os.path.join(WORK, f'lm_{name}.npy')
-        if not os.path.exists(npy):
-            raise SystemExit(f'ingen ljuskarta {npy}: kör blender/backdrop_bake.py')
-        lms[name] = dict(file=f'near/lm_{name}.webp', **encode_lightmap(np.load(npy), os.path.join(OUTD, 'near', f'lm_{name}.webp')))
+        kept = prev is not None and name not in rebuilt
+        if kept:
+            tris = sum(len(geom[k]) for k in geom.files if k.startswith(name + '|') and k.endswith('|P')) // 3
+            if prev['chunks'][name]['triangles'] != tris or ids['chunks'][name] != prev['chunks'][name]:
+                raise SystemExit(f'{name} har ändrats ({prev["chunks"][name]} -> {ids["chunks"][name]}): lägg den i REBUILT')
+            import shutil
+            lms[name] = prev['lightmaps'][name]
+            if os.path.abspath(keep) != os.path.abspath(OUTD):
+                shutil.copyfile(os.path.join(keep, lms[name]['file']), os.path.join(OUTD, lms[name]['file']))
+        else:
+            npy = os.path.join(WORK, f'lm_{name}.npy')
+            if not os.path.exists(npy):
+                raise SystemExit(f'ingen ljuskarta {npy}: kör blender/backdrop_bake.py')
+            lms[name] = dict(file=f'near/lm_{name}.webp', **encode_lightmap(np.load(npy), os.path.join(OUTD, 'near', f'lm_{name}.webp')))
         # one primitive per chunk: the material's number in COLOR_0's alpha (MAT_IDS)
-        Ps, U0s, U1s, Cs = [], [], [], []
+        Ps, U0s, U1s, Cs, Ms = [], [], [], [], []
         for mat in sorted({k.split('|')[1] for k in geom.files if k.startswith(name + '|')}):
             g = lambda a: geom[f'{name}|{mat}|{a}']
             C = g('C').astype(np.float32).copy()
@@ -1358,8 +1462,12 @@ def stage_pack():
             U0 = g('UV0').astype(np.float64).reshape(-1, 3, 2)
             blk = MATS[mat]['tile'] * 32
             U0 = (U0 - np.floor(U0.min(1, keepdims=True) / blk) * blk).reshape(-1, 2).astype(np.float32)
-            Ps.append(g('P')); U0s.append(U0); U1s.append(g('UV1')); Cs.append(C)
+            Ps.append(g('P')); U0s.append(U0); U1s.append(g('UV1')); Cs.append(C); Ms.append(mat)
         nodes.append((name, [['near', np.concatenate(Ps), np.concatenate(U0s), np.concatenate(U1s), np.concatenate(Cs)]]))
+        if kept:
+            old, n = kept_chunk(name, [(m, P, U1) for m, P, U1 in zip(Ms, Ps, U1s)])
+            keeps[name], kept_mats[name] = [old[m] for m in Ms], list(Ms)
+            log(f'  {name}: {n} av {sum(len(P) for P in Ps) // 3} trianglar ur bygget före')
     # gltfpack quantizes the uvs to 16 bits and puts the way back in the material's textures (KHR_texture_transform);
     # the material has none, so they are made 0..1 here over all chunks (each axis its own) and backdrop.json says
     # how to go back (near.uv: min and size of TEXCOORD_0, then of TEXCOORD_1)
@@ -1368,9 +1476,51 @@ def stage_pack():
         lo = np.min([n[1][0][t].min(0) for n in nodes], 0).astype(np.float64)
         hi = np.max([n[1][0][t].max(0) for n in nodes], 0).astype(np.float64)
         size = np.maximum(hi - lo, 1e-6)
+        if prev is not None:
+            # The range of the build before, to the last bit, so that the kept chunks get the very numbers they had
+            # (gltfpack welds corners that are close, and which ones depends on the exact fractions). backdrop.json has
+            # the range to six decimals: where ours rounds to the same it is the same (the same corners span it); where
+            # it does not (the widest chunk was rebuilt) the old one is found among the float32 numbers that round to
+            # it, as the one that gives the kept chunks' corners the integers they are stored with.
+            raw_a = np.concatenate([n[1][0][t] for n in nodes if n[0] in keeps])
+            fnd = np.concatenate([k[0] for n in nodes if n[0] in keeps for k in keeps[n[0]]])
+            old = np.concatenate([k[1] for n in nodes if n[0] in keeps for k in keeps[n[0]]])[:, (t - 2) * 2:(t - 2) * 2 + 2]
+
+            def wrong(ax, lo_a, size_a):
+                v = ((raw_a[fnd, ax].astype(np.float64) - lo_a) / size_a).astype(np.float32)
+                return int(((v * np.float32(65535) + np.float32(0.5)).astype(np.int64) != old[fnd, ax]).sum())
+            for ax in (0, 1):
+                plo, psize = prev['uv'][(t - 2) * 4 + ax], prev['uv'][(t - 2) * 4 + 2 + ax]
+                if round(float(lo[ax]), 6) != plo or hi[ax] > plo + psize + 1e-6:
+                    raise SystemExit(f'uv{t - 2} axel {ax}: det nya bygget går utanför det gamla omfånget ({lo[ax]}..{hi[ax]} mot {plo}..{plo + psize})')
+                if round(float(size[ax]), 6) != psize:
+                    top = np.float32(lo[ax] + psize)
+                    cands = [top]
+                    for d in (-np.inf, np.inf):
+                        c = top
+                        for _ in range(40):
+                            c = np.nextafter(c, np.float32(d))
+                            cands.append(c)
+                    cands = [float(c) - lo[ax] for c in cands if round(float(c) - lo[ax], 6) == psize]
+                    score = sorted((wrong(ax, lo[ax], c), c) for c in cands)
+                    if len(score) < 2 or score[0][0] * 20 > score[1][0]:
+                        raise SystemExit(f'uv{t - 2} axel {ax}: det gamla omfånget {psize} går inte att bestämma ({score[:3]})')
+                    log(f'uv{t - 2} axel {ax}: omfånget i bygget före {score[0][1]!r} ({score[0][0]} hörn skiljer, näst bäst {score[1][0]}); det nya är {size[ax]:.6f}')
+                    size[ax] = score[0][1]
+                else:
+                    log(f'uv{t - 2} axel {ax}: samma omfång som förut')
         for n in nodes:
             n[1][0] = tuple(((a - lo) / size).astype(np.float32) if i == t else a for i, a in enumerate(n[1][0]))
         uvr += [round(float(v), 6) for v in (lo[0], lo[1], size[0], size[1])]
+    for n in nodes:
+        if n[0] in keeps:        # the kept chunks: the vertex light (leaves, cliffs) as the 8 bits it was stored in
+            C = n[1][0][4].copy()
+            at = 0
+            for (found, _, c), mat in zip(keeps[n[0]], kept_mats[n[0]]):
+                if (n[0], mat) in vlit:
+                    C[at:at + len(found)][found] = c[found].astype(np.float32) / np.float32(255)
+                at += len(found)
+            n[1][0] = n[1][0][:4] + (C,)
     raw = os.path.join(WORK, 'near_raw.glb')
     write_glb(raw, nodes)
     out = os.path.join(OUTD, 'near.glb')

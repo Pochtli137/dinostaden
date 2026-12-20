@@ -3,7 +3,8 @@
 //   scripts/slot.sh node scripts/fart.mjs                      (from web/, a server up)
 //   URL=http://127.0.0.1:5196  THROTTLE=4 (CPU slowed 4x while measuring, a stand-in for an iPad)
 //   SEK=8 (s per place)  VY=stortorget,farja  DPR=1  W=1280 H=720  TAG=fore  GPUTID=0 (no GPU timer)
-//   VY names: stortorget vasterlanggatan jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard kastellet vraket dyket (missions off) samtal kaj (a second page,
+//   kastell_gl: Kastellholmen's plateau, the camera pinned on Gröna Lund (the backdrop's park, gronalund.js)
+//   VY names: stortorget vasterlanggatan jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard kastellet vraket dyket kastell_gl (missions off) samtal kaj (a second page,
 //   missions on: the talk with Bashqim at Munkbron, sido/talk.js; the quiet at the quay in Båten, harbour.js,
 //   with the story's phone; both skipped where the code has neither)
 //   lillanygatan: standing by the bicycles outside Gamla Stans Cykel; lopslinga and cykelslinga: the bot runs,
@@ -61,6 +62,8 @@ const GARD = ['gard', 992, -22, 270];
 const KASTELL = [['kastellet', 1088, 272, 50], ['vraket', 966, 228, 270]];
 // [name, x, z, heading, camera, target]: the pier on Skeppsholmen, the camera pinned on Djurgården's west end
 const BRYGGA = ['brygga', 1040, 4, 90, [1058, 5, 8], [1500, 10, 220]];
+// Kastellholmen's plateau beside Kastellet, the camera pinned on Gröna Lund across the water (2026-12-14, docs/kulissen.md)
+const KASTELL_GL = ['kastell_gl', 1120, 255, 90, [1440, 45, 205]];
 const FARJA_CAM = [[760, 6, 372], [1500, 12, 520]];
 // GPUTID=0: no GPU timer query round the frames (in Chrome it holds back the occlusion's answers a frame)
 const GPUTID = process.env.GPUTID !== '0';
@@ -147,7 +150,7 @@ const g = (fn, arg) => page.evaluate(fn, arg);
 
 if (process.env.HEAP) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 256 * 1024 }); }
 const t0 = Date.now();
-const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket'].some(want);
+const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want);
 if (FIRST) {
   await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&uppdrag=0' + (process.env.EXTRA || ''));
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });
@@ -372,7 +375,7 @@ for (const name of ['lopslinga', 'cykelslinga']) {
 // after the walk round Gamla stan: the tiles within 150 m of three places streamed in
 if (FIRST) await mem('gamla_stan');
 
-if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket'].some(want)) {
+if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want)) {
   await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(2); }, [GAMLA[0][1], GAMLA[0][2], GAMLA[0][3]]);
   await settle();
   // MBIT=9 LATENCY=60: the crossing over a throttled network (Skeppsholmen loads while the ferry goes)
@@ -447,6 +450,17 @@ if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket'].some(wan
     await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
     await settle();
     const pin = await g(([c, t]) => (window.__game.pinCam ? window.__game.pinCam(c, t) : false), [cam, tgt]);
+    await g(() => window.__game.step(90));
+    await measure(name, { pan: !pin });
+    await ablate(name, !!process.env.ABL);
+    if (pin) await g(() => window.__game.pinCam(null));
+  }
+  if (want('kastell_gl')) {
+    const [name, x, z, h, tgt] = KASTELL_GL;
+    await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
+    await settle();
+    const y = await g(([x, z]) => window.__game.ground(x, z), [x, z]);
+    const pin = await g(([c, t]) => (window.__game.pinCam ? window.__game.pinCam(c, t) : false), [[x, y + 2.4, z], tgt]);
     await g(() => window.__game.step(90));
     await measure(name, { pan: !pin });
     await ablate(name, !!process.env.ABL);

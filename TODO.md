@@ -1,6 +1,37 @@
 # TODO
 
-## Läge 2026-12-20 (grenen `gronalund`: Gröna Lund ombyggt i kulissen, kontrollerat; inte ihopslagen, inte deployad)
+## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
+
+**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
+
+**`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
+
+**`spark` ihopslagen och pushad (`851128c`), domarna på det ihopslagna (träd `1bed8ea4e209`):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `spark_spel.mjs` "37 av 37 kontroller, 75 s" med tangenter (en höna hade ingen fri väg, inte prövad) och "38 av 38 kontroller, 103 s" med fingrar; `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `oppet_spel.mjs` "452 av 452 kontroller, 703 s"; `cykel_spel.mjs` "32 av 32"; motorcykeln "35 av 35"; bilen "39 av 39"; `vaktare_spel.mjs` "25 av 25"; inga sidfel i någon.
+
+**`dyk` ihopslagen och pushad (`591a346`, samma webbträd `e5bd9cc8a5c6` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter, "36 av 36" med fingrar, "34 av 34" med killen; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden (strypt fyra gånger, nätström, tre körningar var): dyket 2,5 ms CPU p50 mot gårdens 13,4 till 13,8. Vrakets trä har Poly Havens Weathered Planks; skillnaden syns bara i lampans ljus. Mörkret (`DYK.MURK`) står kvar i väntan på Kims ja eller nej.
+
+**`gronalund` ihopslagen och pushad (`ad5ea08`, samma webbträd `bc5093752038` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `farja_dack.mjs` "17 av 17"; `flygodlor_spel.mjs` "28 av 28"; `kastell_spel.mjs` alla tre äventyren "55 av 55"; `sido_bilder.mjs` "115 av 115"; inga sidfel. PVS bakad om och rättad (parkens lådor skymde husen bakom parken). Utanför parken 0 bildpunkter skillnad i åtta av elva vyer, resten inom vad två körningar av `main` skiljer. Bildtiden inte dyrare i någon vy (färjan −0,87 ms, däcket −0,02, Kastellholmen −0,25 CPU p50, strypt fyra gånger); nedladdningen +7,5 kB med brotli. Kims två bilder sedda, bladet bredvid fotona sett.
+
+**Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
+
+| Ordning | Gren | Läge | Kvar |
+|---|---|---|---|
+| 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
+| 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
+| 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
+| 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
+| 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
+| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
+| 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
+
+**Kim får säga ja eller nej till:** mörkret under vattnet i dyket. Det är ett avsteg från bokstaven i "ingen dimma, någonstans" och finns bara i dykets egen scen. Frågan är ställd, inte besvarad.
+
+**Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
+
+**Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
+
+## Läge 2026-12-20 (grenen `gronalund`: Gröna Lund ombyggt i kulissen, kontrollerat; ihopslagen i main `ad5ea08` och pushad, inte deployad)
 
 **Gjort 2026-12-20:**
 - `main` är ihopslagen i grenen (`c9f77b8`). Krockarna fanns bara i `TODO.md` och `fart.mjs`, som nu har både `kastell_gl` och `dyket`.
@@ -74,33 +105,6 @@ Loggarna ligger i huvudkatalogens `blender/cache/domare/bc5093752038/`.
 **Overifierat:** iPad och ett barn; ljuden och rösterna (inte lyssnade på); flickans bildrutor efter rättningen runt stäven (samma kod som killens); bildtiden på en riktig iPad (fyra gånger strypt CPU är ett ersättningsmått).
 **Kim får säga ja eller nej till:** mörkret under ytan (`DYK.MURK`, ett avsteg från bokstaven i "ingen dimma, någonstans", bara i dykets scen), och hur hårt det skräms.
 **Nästa steg:** slå ihop `dyk` i `main` och köra hela kedjan där.
-
-## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
-
-**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
-
-**`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
-**`spark` ihopslagen och pushad (`851128c`), domarna på det ihopslagna (träd `1bed8ea4e209`):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `spark_spel.mjs` "37 av 37 kontroller, 75 s" med tangenter (en höna hade ingen fri väg, inte prövad) och "38 av 38 kontroller, 103 s" med fingrar; `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `oppet_spel.mjs` "452 av 452 kontroller, 703 s"; `cykel_spel.mjs` "32 av 32"; motorcykeln "35 av 35"; bilen "39 av 39"; `vaktare_spel.mjs` "25 av 25"; inga sidfel i någon.
-**`dyk` ihopslagen och pushad (`591a346`, samma webbträd `e5bd9cc8a5c6` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter, "36 av 36" med fingrar, "34 av 34" med killen; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden (strypt fyra gånger, nätström, tre körningar var): dyket 2,5 ms CPU p50 mot gårdens 13,4 till 13,8. Vrakets trä har Poly Havens Weathered Planks; skillnaden syns bara i lampans ljus. Mörkret (`DYK.MURK`) står kvar i väntan på Kims ja eller nej.
-
-**Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
-
-| Ordning | Gren | Läge | Kvar |
-|---|---|---|---|
-| 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
-| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
-| 4 | `gronalund` | byggt, rörelse och kvällsljus; kontrollerat 2026-12-20 (läget överst): PVS bakad om och rättad, resten av kulissen lik i bild, bildtiden inte dyrare, domarna körda | ihopslagning i `main` och hela kedjan där |
-| 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
-| 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
-| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
-| 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
-
-**Kim får säga ja eller nej till:** mörkret under vattnet i dyket. Det är ett avsteg från bokstaven i "ingen dimma, någonstans" och finns bara i dykets egen scen. Frågan är ställd, inte besvarad.
-
-**Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
-
-**Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
 
 ## Läge 2026-12-14 (grenen `skyltar`: skeva skyltar, fasader och ansikten sökta och rättade; ihopslagen i main `301b095`, inte deployad)
 

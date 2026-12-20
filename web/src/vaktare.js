@@ -55,7 +55,14 @@ export const VAKT = {
   WALK: 2.3,                     // m/s, x SCALE
   BACK: 1.2,                     // m/s, x SCALE: backwards
   TURN: 1.2,                     // rad/s, divided by SCALE
-  WAIT: 2.27,                    // m x SCALE (3.4 m at 1.5, 5.1 m at 2.25) from the line of its back: it does not walk, turn, lie down or get up while she is this near
+  STEP: 0.2,                     // m x SCALE: turning on the spot, a foot is lifted when it is this far from where the clip would have it
+  STEP_S: 0.45,                  // s a foot is in the air
+  STEP_LIFT: 0.18,               // m x SCALE: how high
+  SETTLE: 0.04,                  // m x SCALE: when it has turned, a foot further than this from its place is put there before it walks or lies down
+  DECK: 5.4,                     // m from the bridge's line: the edge of its deck on the side it steps to (5.25 to 5.5, measured)
+  SNOUT_W: 0.25,                 // m x SCALE: aside, its snout keeps this far outside that edge when it looks after her
+  HEAD_W: 0.45,                  // m x SCALE: and the bone of its head this far (half its head's width)
+  WAIT: 2.27,                   // m x SCALE (3.4 m at 1.5, 5.1 m at 2.25) from the line of its back: it does not walk, turn, lie down or get up while she is this near
   NEAR: 5,                       // m x SCALE (7.5 m at 1.5, 11.25 m at 2.25) from its body, snout to the root of the tail: "någon står nära mig"
   AT_BRIDGE: 16,                 // m x SCALE (24 m at 1.5, 36 m at 2.25) from the middle of the bridge: "någon kommer till bron"
   HINT: 10,                      // m x SCALE from the middle of the bridge: the first time she comes she is told where the program is
@@ -100,6 +107,7 @@ const FIG = {
   WIDE: 1.2,                     // standing: its flank from its middle (lying: 1.2 to its left and 1.4 to its right)
   STRIDE: 3.254,                 // m/s over the ground of the walk clip at its own speed
   FEET: ['BackFootL', 'BackFootR'],
+  LEGS: [['BackUpLegL', 'BackLowLegL', 'BackFootL'], ['BackUpLegR', 'BackLowLegR', 'BackFootR']],   // hip to knee, knee to ankle, the foot (a child of the root, not of the leg)
   SPHERE: [0, 2.4, -0.3, 7.6],   // what it is culled by: centre and radius, every clip inside
 };
 
@@ -215,6 +223,10 @@ let _gltf = null;
 function loadModel() { if (!_gltf) _gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/assets/vaktare.glb'); return _gltf; }
 const d2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _lat = new THREE.Vector3();
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+const _t = new THREE.Vector3(), _h = new THREE.Vector3(), _k = new THREE.Vector3(), _a = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
+const _kn = new THREE.Vector3(), _an = new THREE.Vector3(), _u1 = new THREE.Vector3(), _u2 = new THREE.Vector3(), _al = new THREE.Vector3();
+const _m4 = new THREE.Matrix4();
 const TOPPED = ['Shoulders', 'Neck', 'Head', 'Tail1', 'Tail2', 'Tail3', 'Tail4'];   // the bones that are turned on top of the clips
 // a bone turned by an angle about an axis of the world, where it sits (its parents' frames as they are now)
 function turnBone(bone, axis, angle) {
@@ -222,6 +234,18 @@ function turnBone(bone, axis, angle) {
   bone.parent.getWorldQuaternion(_qp);
   _q.setFromAxisAngle(axis, angle);
   bone.quaternion.premultiply(_qp).premultiply(_q).premultiply(_qp.invert());
+}
+// a bone turned in the world so that the direction `from` (world, from where it sits) becomes `to`
+function aimBone(bone, from, to) {
+  _q.setFromUnitVectors(from, to);
+  bone.parent.getWorldQuaternion(_qp);
+  bone.quaternion.premultiply(_qp).premultiply(_q).premultiply(_qp.invert());
+}
+// a point turned about the up axis through (cx, cz) by a turn of the model's yaw
+function spinAbout(p, cx, cz, a) {
+  const c = Math.cos(a), s = Math.sin(a), x = p.x - cx, z = p.z - cz;
+  p.x = cx + x * c + z * s; p.z = cz - x * s + z * c;
+  return p;
 }
 
 export class Vaktare {
@@ -246,6 +270,7 @@ export class Vaktare {
     this.hx = null; this.hz = null; this.hv = 0;
     this.boxIds = null; this.laid = null;
     this.editing = false; this.hinted = false; this.target = null;
+    this.ik = { on: false, w: 0 }; this.feetDown = true; this.lastYaw = null; this.turning = false;
     this._decide(true);
     if (this.where === 'side') { const p = this.mood === 'sov' ? this.L.nap : this.L.side; this.pos = { x: p.x, z: p.z }; this.heading = this.L.sideH; }
     this.down = this.where === 'post' || this.mood === 'sov';
@@ -293,7 +318,29 @@ export class Vaktare {
       if (n === 'sleep') { a.setLoop(THREE.LoopOnce, 1); a.paused = true; a.time = this.lain * clip.duration; }
       this.act[n] = a;
     }
+    // where in the walk clip its feet stand nearest to where they stand in the idle clip: it starts walking from there,
+    // so that its feet do not slide from the one to the other as it sets off (the feet are children of the root, so
+    // their tracks are where they are)
+    this.walkFrom = 0;
+    const clip = (n) => gltf.animations.find((a) => a.name === n), walk = clip('walk'), idle = clip('idle');
+    const tracks = walk && idle ? FIG.FEET.map((n) => [walk, idle].map((c) => c.tracks.find((t) => t.name === n + '.position'))) : [];
+    if (tracks.length && tracks.every((p) => p[0] && p[1])) {
+      const at = tracks.map(([w, i]) => [w.createInterpolant(), i.createInterpolant().evaluate(0).slice()]);
+      let best = Infinity;
+      for (let s = 0; s < 64; s++) {
+        const time = walk.duration * s / 64;
+        let e = 0;
+        for (const [w, i] of at) { const p = w.evaluate(time); e += Math.hypot(p[0] - i[0], p[1] - i[1], p[2] - i[2]); }
+        if (e < best) { best = e; this.walkFrom = time; }
+      }
+    }
     this.feet = FIG.FEET.map(() => ({ x: this.pos.x, y: 0, z: this.pos.z }));
+    // its hind legs, for turning on the spot (_legs): each bone with the clip's turn and the one written over it
+    const rec = (bone) => ({ bone, bq: new THREE.Quaternion(), mq: new THREE.Quaternion(2, 0, 0, 0), bp: new THREE.Vector3(), mp: new THREE.Vector3(NaN, 0, 0) });
+    if (FIG.LEGS.every((l) => l.every((n) => this.bones[n]))) {
+      this.legs = FIG.LEGS.map(([up, low, foot]) => ({ up: this.bones[up], low: this.bones[low], foot: this.bones[foot], home: new THREE.Vector3(), planted: new THREE.Vector3(), to: new THREE.Vector3(), yaw: 0, swing: null, rest: 1 }));
+      this.legBones = this.legs.flatMap((l) => [rec(l.up), rec(l.low), rec(l.foot)]);
+    }
     this._place();
     this.mixer.update(0);
     this.model.updateMatrixWorld(true);
@@ -413,7 +460,7 @@ export class Vaktare {
   // the line that decides blinks in the pace of what it does; the cables' light runs to it
   _signal(dt, camera) {
     this.clock += dt;
-    const pace = this.shown === 'ryt' ? 0.28 : this.shown === 'walk' ? 0.45 : this.shown === 'dansa' ? 0.36 : this.shown === 'sov' ? 1.6 : 0.8;
+    const pace = this.shown === 'ryt' ? 0.28 : this.shown === 'walk' || this.shown === 'turn' ? 0.45 : this.shown === 'dansa' ? 0.36 : this.shown === 'sov' ? 1.6 : 0.8;
     const lit = (this.clock % (2 * pace)) < pace || this.line == null ? 1 : 0;
     this.drawT = (this.drawT || 0) - dt;
     if (lit !== this.litShown && this.drawT <= 0 && camera && this.L.boxes.some((b) => d2(camera.position.x, camera.position.z, b.x, b.z) < 70)) { this.drawT = 1 / VAKT.SCREEN_HZ; this._draw(lit); }
@@ -558,12 +605,16 @@ export class Vaktare {
     // While she is by its body it stays as it is: it does not get up, lie down, walk or turn.
     const close = this.heroDist != null && this.heroDist < L.wait;
     const wantDown = !wants && (post || this.mood === 'sov');
-    if (!close) this.down = wantDown;
+    // (it lies down only with both feet under it)
+    if (!close && (this.feetDown || !wantDown)) this.down = wantDown;
     this.waiting = close && (wants || this.down !== wantDown);
     const lying = this.down;
     this.lain = clamp(this.lain + (lying ? dt : -dt) / V.LIE_S, 0, 1);
     if (this.act.sleep) this.act.sleep.time = this.lain * this.act.sleep.getClip().duration;
-    let walking = false, pace = 0.5;
+    // On its way it walks only when it is turned nearly the right way and its feet are under it. Otherwise it turns on
+    // the spot: it stands, and its feet step round under it (_legs); the walk clip played without going anywhere was
+    // its legs walking on the spot.
+    let walking = false, turning = false, pace = 0;   // (the walk clip stands still when it does not walk)
     if (wants && !close && !lying && this.lain <= 0) {
       if (off && (!this.path.length || this.path[this.path.length - 1] !== goal)) this._route(goal, goalH);
       if (!off) this.path.length = 0;
@@ -574,23 +625,30 @@ export class Vaktare {
         if (dist < 0.05) { this.path.shift(); this.pos.x = p.x; this.pos.z = p.z; dist = 0; } else wantH = wrap(headingOf(p.x - this.pos.x, p.z - this.pos.z) + (this.reverse ? Math.PI : 0));
       }
       const dh = wrap(wantH - this.heading);
-      this.heading = wrap(this.heading + clamp(dh, -L.turn * dt, L.turn * dt));
-      if (dist > 0 && Math.abs(dh) < 0.15) {
+      if (dist > 0 && Math.abs(dh) < 0.15 && this.feetDown) {
+        this.heading = wrap(this.heading + clamp(dh, -L.turn * dt, L.turn * dt));
         const v = (this.reverse ? V.BACK : V.WALK) * this.S, go = Math.min(v * dt, dist);
         this.pos.x += (p.x - this.pos.x) / dist * go; this.pos.z += (p.z - this.pos.z) / dist * go;
         pace = (this.reverse ? -1 : 1) * v / (FIG.STRIDE * this.S);
+        walking = true;
+      } else if (Math.abs(dh) > 1e-4) {
+        this.heading = wrap(this.heading + clamp(dh, -L.turn * dt, L.turn * dt));
+        turning = true;
       }
-      walking = true;
     }
     this.moving = wants;
-    // what it shows: on its way it walks; there, it does what the line says (it does not dance beside her)
-    const mood = walking ? 'walk' : !lying && (wants || wantDown || (close && this.mood === 'dansa')) ? 'vakta' : this.mood;
+    this.turning = turning;
+    // what it shows: on its way it walks or turns; there, it does what the line says (it does not dance beside her)
+    const mood = walking ? 'walk' : turning ? 'turn' : !lying && (wants || wantDown || (close && this.mood === 'dansa')) ? 'vakta' : this.mood;
     const want = { idle: 0, walk: 0, attack: 0, jump: 0, sleep: 0 };
     if (lying || this.lain > 0) want.sleep = 1;     // (down, or on its way up or down)
     else if (mood === 'walk') want.walk = 1;
     else if (mood === 'dansa') want.jump = 1;
     else want.idle = 1;
-    if (this.act.walk) this.act.walk.timeScale = pace;
+    if (this.act.walk) {
+      this.act.walk.timeScale = pace;
+      if (walking && this.w.walk < 0.05) this.act.walk.time = this.walkFrom;   // (it sets off with its feet where they stand)
+    }
     // a roar now and then, and its sound: lying it throws its head up, standing it is the model's clip
     this.roarT -= dt;
     if (mood === 'ryt' && this.roarT <= 0 && (lying ? this.lain >= 1 : this.lain <= 0)) {
@@ -613,12 +671,112 @@ export class Vaktare {
     this._place();
     if (!far) {
       this.mixer.update(dt);
+      this._legsBack();
       this._head(dt, hero, mood, lying);
       this.model.updateMatrixWorld(true);
+      this.feetDown = this._legs(dt, turning);
       this._chain();
       for (const cb of this.cables) this._cable(cb);
-    }
+    } else { this.ik.on = false; this.ik.w = 0; this.feetDown = true; }
     this._lay(false);
+  }
+
+  // ---------------------------------------------------------------- its feet when it turns on the spot
+  // While it turns on the spot its feet stay where they are on the ground and its body turns over them; a foot that has
+  // come too far from where the clip would have it is lifted and put down there, one foot at a time, and when it has
+  // turned they are put where the clip has them before it walks or lies down. Each leg's two bones are solved to its
+  // foot (as bronto.js does). Returns whether its feet are under it as the clip has them (nothing written over the clip).
+  _legsBack() {
+    // (the mixer writes a bone only when the clip's value has changed: what was written over it is taken off first)
+    if (!this.legBones) return;
+    for (const r of this.legBones) {
+      if (r.bone.quaternion.equals(r.mq)) r.bone.quaternion.copy(r.bq); else r.bq.copy(r.bone.quaternion);
+      if (r.bone.position.equals(r.mp)) r.bone.position.copy(r.bp); else r.bp.copy(r.bone.position);
+    }
+  }
+  _legs(dt, turning) {
+    const I = this.ik, V = VAKT, S = this.S, yaw = yawOfHeading(this.heading);
+    const spin = this.lastYaw == null || dt <= 0 ? 0 : wrap(yaw - this.lastYaw) / dt;   // rad/s its body turns
+    this.lastYaw = yaw;
+    if (!this.legs) return true;
+    for (const L of this.legs) L.home.setFromMatrixPosition(L.foot.matrixWorld);
+    if (!I.on) {
+      if (!turning) return true;
+      I.on = true; I.w = 1;   // (held from the first frame: they are where the clip has them now)
+      for (const L of this.legs) { L.planted.copy(L.home); L.yaw = yaw; L.swing = null; L.rest = 1; }
+    }
+    // the steps: the foot that is furthest from its place goes first, and never both at once
+    const lim = (turning ? V.STEP : V.SETTLE) * S;
+    const off = (L) => Math.hypot(L.planted.x - L.home.x, L.planted.z - L.home.z) + Math.abs(wrap(L.yaw - yaw)) * S * 0.5;
+    let settled = true;
+    const order = this.legs[0].swing || off(this.legs[0]) >= off(this.legs[1]) ? [0, 1] : [1, 0];
+    for (const i of order) {
+      const L = this.legs[i], other = this.legs[1 - i];
+      if (!L.swing) {
+        L.rest += dt;
+        if (off(L) > lim) {
+          settled = false;
+          if (!other.swing && other.rest > 0.08) L.swing = { k: 0, from: L.planted.clone(), yawFrom: L.yaw };
+        }
+      }
+      if (L.swing) {
+        settled = false;
+        const sw = L.swing;
+        sw.k = Math.min(1, sw.k + dt / V.STEP_S);
+        // where it comes down: where the clip will have it then, and a little on, as the body goes on turning
+        const ahead = turning ? spin * V.STEP_S * (1.5 - sw.k) : 0;
+        spinAbout(L.to.copy(L.home), this.pos.x, this.pos.z, ahead);
+        const e = sw.k * sw.k * (3 - 2 * sw.k);
+        L.planted.lerpVectors(sw.from, L.to, e);
+        L.planted.y += V.STEP_LIFT * S * Math.sin(Math.PI * sw.k);
+        L.yaw = sw.yawFrom + wrap(yaw + ahead - sw.yawFrom) * e;
+        if (sw.k >= 1) { L.swing = null; L.rest = 0; }
+      }
+    }
+    const want = turning || !settled;
+    I.w = clamp(I.w + (want ? dt : -dt) / 0.2, 0, 1);
+    if (!want && I.w <= 0) {
+      I.on = false;
+      for (const r of this.legBones) { r.mq.set(2, 0, 0, 0); r.mp.set(NaN, 0, 0); }
+      return true;
+    }
+    for (const L of this.legs) this._leg(L, yaw, I.w);
+    for (const r of this.legBones) { r.mq.copy(r.bone.quaternion); r.mp.copy(r.bone.position); }
+    return false;
+  }
+  // one leg solved to where its foot is (w 1) or where the clip has it (w 0)
+  _leg(L, yaw, w) {
+    const T = _t.copy(L.home).lerp(L.planted, w), fyaw = wrap(L.yaw - yaw) * w;
+    const hip = _h.setFromMatrixPosition(L.up.matrixWorld), knee = _k.setFromMatrixPosition(L.low.matrixWorld), ankle = _a.copy(L.home);
+    // (the clip's ankle in the frame of the lower leg, to find it again when the upper one has turned)
+    _al.copy(ankle).applyMatrix4(_m4.copy(L.low.matrixWorld).invert());
+    const l1 = hip.distanceTo(knee), l2 = knee.distanceTo(ankle);
+    const dir = _d.copy(T).sub(hip);
+    let d = dir.length();
+    if (d < 1e-6) return;
+    dir.divideScalar(d);
+    d = clamp(d, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+    // the knee bends the way the clip bends it
+    const pole = _p.copy(knee).sub(hip);
+    pole.addScaledVector(dir, -pole.dot(dir));
+    if (pole.lengthSq() < 1e-8) pole.set(Math.sin(this.heading), 0, -Math.cos(this.heading));
+    pole.normalize();
+    const ca = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
+    const kneeN = _kn.copy(hip).addScaledVector(dir, l1 * ca).addScaledVector(pole, l1 * sa);
+    const ankleN = _an.copy(hip).addScaledVector(dir, d);
+    aimBone(L.up, _u1.copy(knee).sub(hip).normalize(), _u2.copy(kneeN).sub(hip).normalize());
+    L.low.updateWorldMatrix(true, false);
+    const at = _al.applyMatrix4(L.low.matrixWorld);   // where the ankle went with the upper leg
+    const kn = _k.setFromMatrixPosition(L.low.matrixWorld);
+    aimBone(L.low, _u1.copy(at).sub(kn).normalize(), _u2.copy(ankleN).sub(kn).normalize());
+    L.up.updateMatrixWorld(true);
+    // the foot (a child of the root): at the ankle, turned as it was put down
+    L.foot.getWorldQuaternion(_qa);
+    _qb.setFromAxisAngle(_up, fyaw).multiply(_qa);
+    L.foot.parent.getWorldQuaternion(_qp);
+    L.foot.quaternion.copy(_qp.invert().multiply(_qb));
+    L.foot.position.copy(L.foot.parent.worldToLocal(_v.copy(T)));
+    L.foot.updateMatrixWorld(true);
   }
   // its head, on top of the clip: lifted when it lies awake, turned after her, thrown up in a roar; and lying
   // down it dances with its head and its tail
@@ -629,7 +787,7 @@ export class Vaktare {
     // bone still holds last frame's turn: that is taken off first, or the turns would add up frame after frame.
     if (!this.tops) this.tops = TOPPED.filter((n) => B[n]).map((n) => ({ bone: B[n], base: B[n].quaternion.clone(), mine: new THREE.Quaternion(2, 0, 0, 0) }));
     for (const s of this.tops) { if (s.bone.quaternion.equals(s.mine)) s.bone.quaternion.copy(s.base); else s.base.copy(s.bone.quaternion); }
-    const awake = mood !== 'sov' && mood !== 'walk', dance = lying && mood === 'dansa';
+    const awake = mood !== 'sov' && mood !== 'walk' && mood !== 'turn', dance = lying && mood === 'dansa';
     this.lift = damp(this.lift, lying && awake ? 1 : 0, 2.6, dt);
     this.wag = damp(this.wag, dance ? 1 : 0, 4, dt);
     const beat = this.clock * 5.4;
@@ -656,16 +814,38 @@ export class Vaktare {
     const k = this.lift, rest = (1 - k) * this.lain, bob = Math.abs(Math.sin(beat)) * 0.2 * this.wag;
     _lat.set(1, 0, 0).applyAxisAngle(_up, yawOfHeading(this.heading));   // its own left: lifting is a turn about it
     const pitch = [V.RAISE[0] * k - V.REST[0] * rest + 0.06 * roar, V.RAISE[1] * k - V.REST[1] * rest + 0.2 * roar - this.nod * 0.5 + bob, V.RAISE[2] * k - V.REST[2] * rest + 0.38 * roar - this.nod * 0.5 - bob * 0.5];
-    const turn = [0.2, 0.4, 0.4];
-    [B.Shoulders, B.Neck, B.Head].forEach((bone, i) => {
+    const turn = [0.2, 0.4, 0.4], neck = [B.Shoulders, B.Neck, B.Head];
+    const pose = (look) => neck.forEach((bone, i) => {
       turnBone(bone, _lat, -pitch[i]);
-      turnBone(bone, _up, -(this.look * turn[i] + (i ? shake : 0)));
+      turnBone(bone, _up, -(look * turn[i] + (i ? shake : 0)));
     });
+    pose(this.look);
+    // Aside on the quay, its head stays off the bridge: where turning it after her would bring its snout or its head in
+    // over the deck, it turns only as far as that (found by halving, the three bones set back to the clip's each time).
+    if (this.where === 'side' && along(this.pos.x, this.pos.z) > V.QUAY_T && Math.abs(this.look) > 0.002 && this._overDeck()) {
+      const back = () => { for (const s of this.tops) if (neck.includes(s.bone)) s.bone.quaternion.copy(s.base); };
+      let lo = 0, hi = 1;
+      for (let n = 0; n < 8; n++) {
+        const f = (lo + hi) / 2;
+        back(); pose(this.look * f);
+        if (this._overDeck()) hi = f; else lo = f;
+      }
+      this.look *= lo;
+      back(); pose(this.look);
+    }
     // aside, its tail is bent out towards the water, away from the tree behind it
     this.curl = damp(this.curl, this.where === 'side' && [this.L.side, this.L.nap].some((p) => d2(this.pos.x, this.pos.z, p.x, p.z) < V.CURL_R) ? 1 : 0, 1.6, dt);
     const bend = (V.CURL[0] + (V.CURL[1] - V.CURL[0]) * this.lain) * this.curl;
     if (this.wag > 0.01 || this.curl > 0.01) ['Tail1', 'Tail2', 'Tail3', 'Tail4'].forEach((n, i) => turnBone(B[n], _up, Math.sin(beat - 0.8 - i * 0.7) * 0.2 * this.wag + bend));
     for (const s of this.tops) s.mine.copy(s.bone.quaternion);
+  }
+  // its snout or the bone of its head over the bridge's deck, on the side it steps to (as it is turned right now)
+  _overDeck() {
+    const B = this.bones, V = VAKT, S = this.S;
+    B.Head.updateWorldMatrix(true, false);
+    const e = B.Head.matrixWorld.elements;
+    _v.copy(this.noseAt).applyMatrix4(B.Head.matrixWorld);
+    return across(_v.x, _v.z) > -(V.DECK + V.SNOUT_W * S) || across(e[12], e[14]) > -(V.DECK + V.HEAD_W * S);
   }
   _place() { this.model.position.set(this.pos.x, 0, this.pos.z); this.model.rotation.set(0, yawOfHeading(this.heading), 0); }
   // Its footprint, where it really is: a box between each two points of its back whose underside is low enough to
@@ -769,7 +949,7 @@ export class Vaktare {
   status() {
     const r = (x) => +x.toFixed(2), L = this.L, pt = (p) => ({ x: r(p.x), z: r(p.z) });
     return {
-      ready: this.ready, where: this.where, mood: this.mood, shown: this.shown || null, line: this.line, moving: this.moving, waiting: this.waiting,
+      ready: this.ready, where: this.where, mood: this.mood, shown: this.shown || null, line: this.line, moving: this.moving, waiting: this.waiting, turning: this.turning, stepping: r(this.ik.w),
       x: r(this.pos.x), z: r(this.pos.z), heading: r(this.heading), passable: this.passable, editing: this.editing,
       prompt: !!(this.promptEl && !this.promptEl.hidden), target: this.target ? { x: Math.round(this.target.x), y: Math.round(this.target.y) } : null,
       sense: { ...this.sense }, heroDist: this.heroDist == null ? null : r(this.heroDist), asleep: r(this.w.sleep), down: r(this.lain),

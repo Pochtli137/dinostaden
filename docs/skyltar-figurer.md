@@ -88,16 +88,63 @@ Per material före och nu, i m²: puts 66 102 och 1 556, plåttak 26 367 och 2 0
 | Rutor där kanten lyfter ett huvud över 2 cm ojämnt | 34 012 | 22 208 (som mest 3,0 cm) |
 | Rutor där markens lutning gör det | 452 145 (14,8 %) | 470 060 (15,4 %), se Kvar |
 
+## Figurer i backar: det över knäna rider som en bit (2026-12-21)
+
+Regeln att varje hörn lyfts av marken under sig skjuvade en figur i varje backe. Nu lyfts allt ovanför knäna av marken under figurens rot, fötterna står kvar på sin egen mark och underbenen tar upp skillnaden (`terrain.js` `rideAs`, uniformen `uRide`). Växeln `?rid=0` ger spelet som det var.
+
+**Bara märkta figurer rider.** Det påbörjade steget (`94170b8`) lät varje skinnat nät rida som en människa. Mätt i spelet: väktaren på Kastellholmsbron (20 m, liggande) hamnade då 91 cm under bron, och gårdens djur flyttades upp till 11 cm (kon). Nu gäller regeln bara det som `rideAs()` märkt:
+
+| Figur | Regel |
+|---|---|
+| Hjälten, folket, följarna, sidouppdragens figurer | det över 0,45 m som en bit på marken under roten, under 0,12 m på egen mark, mjuk övergång däremellan |
+| Gamla stans dinosaurier (raptor, tyrannosaurie, triceratops) | som en bit på ett plan genom marken runt dem (22 % av längden åt varje håll): de lutar med backen som förut, fötterna på egen mark |
+| Cykeln, motorcykeln, bilen, sparkcykeln och hon på dem | hela fordonet på ett plan genom marken en halv hjulbas åt varje håll |
+| Väktaren, brontosaurierna, gårdens djur, flygödlorna, svanödlan, minispelens figurer | omärkta: hörn för hörn som förut |
+
+**Dinosaurierna lutar, de hålls inte plant.** Hållna plant (stegets första form) drogs svansen ner i backen bakom dem. Mätt i Slussens backe (27 %), varje klipp i 30 lägen: raptorn 11 till 12 cm under marken med svansen uppför, tyrannosaurien 6 till 14 cm, triceratopsen 15 till 20 cm. Lutande: 0 cm mer än utan regeln i alla klipp och riktningar. Priset: i en jämn backe ser de ut som förut (tyrannosauriens huvud lyfts 15 till 20 cm snett före och 17 till 19 cm efter, hela djuret lutar). Vinsten för dem ligger vid kanter och gupp: tyrannosauriens huvud över trottoarkanten 5,1 cm snett före, 2,6 efter; raptorns 1,2 före, 0,5 efter.
+
+**Saker i handen följer handen.** Telefonen och glassen i berättelsen ställs av egen kod och lyftes av marken under saken. I backen (27 %) skiljer det 6,3 cm mot handen som nu rider med kroppen. De lyfts nu som hennes hand (`boot.js` `heroLift`, `terrain.js` `rideLiftOf`), och äpplet i handen i sidouppdraget följer hennes lyft (`rideWith`).
+
+**Mätt** (`figurer_sok.mjs`, hela ön, 3 056 893 gångbara rutor om 0,25 m; före är samma kod med `--extra '&rid=0'`):
+
+| Mått | Före | Efter |
+|---|---|---|
+| Ett huvud (1,6 m) lyft över 5 cm ojämnt | 3,78 % av marken | 0,00 % |
+| Ett huvud lyft över 2 cm ojämnt | 16,10 % | 0,00 % |
+| Värsta spannet över ett huvuds bredd | 63,7 cm vid (214,63, 400,63) | 0,0 cm |
+| Hjältens huvud i brantaste slänten (215,38, 392,88), 2 413 hörn | 36,6 cm | 0,0 cm |
+| Hjältens huvud tvärs över trottoarkanten (-224,63, -69,13) | 1,3 cm | 0,0 cm |
+| Kvarter om 16 m där marken ensam ger över 5 cm på ett huvud | 297 | 0 |
+
+Det underbenen tar upp i stället (en fot 0,15 m från roten): under 2 cm på 83,36 % av marken, 2 till 5 cm på 12,15 %, 5 till 10 cm på 4,23 %, över 10 cm på 0,25 %; värst 50,5 cm vid (214,63, 400,63). Vid Slussen lutar 3,7 % av den gångbara marken över 20 % och 16 m² över 100 %.
+
+Varje klipp hos hjälten (36) och en ur folket (8) i 13 lägen, uppför, nedför och tvärs i backen: inget hörn dras mer än 2 cm längre under marken med regeln än utan.
+
+**Sett i bild** (`web/scripts/figurer_bilder.mjs`, bilderna i `blender/cache/artefakter/skyltar/rid/` i grenens worktree, bladet `blender/cache/artefakter/skyltar/blad_figurer_slussens_backe_fore_efter.png`):
+
+- Hjälten i Slussens backe (226,2, 366,2), 27 %: stilla tvärs och uppför, springande uppför, nedför och tvärs. Före lutar kropp och huvud med backen (huvudet 4,5 till 6,3 cm snett), efter står han rak med helt ansikte. Fötterna står på marken i alla bildrutor, ingen fot svävar eller sjunker (hörn under marken högst 0,1 cm). Underbenen tar upp 2 till 10 cm; ingen bild visar ett ben som ser utdraget ut i den backen.
+- En ur folket (p03): samma, huvudet 6,1 till 8,2 cm snett före och 0 efter, underbenen upp till 13 cm nedför.
+- Brantaste slänten (109 %): före är huvudet utsmetat 40,8 cm uppför slänten, efter är huvudet helt och kroppen rak, men ett underben dras ut 26 cm och det andra trycks ihop 22 cm. Det syns (`efter_brant_hjalte_upp_hel.png`).
+- Dinosaurierna: lika före och efter i den jämna backen, som regeln avser.
+- Cykeln, motorcykeln och bilen i backen och sparkcykeln i en backe på 48 % på Skeppsholmen, stilla och i fart, tvärs och uppför: lika före och efter, händer och fötter på sina platser, hjulen på marken.
+- Trottoarkanten: ansiktet helt före och efter.
+- Väktaren på bron: 0 av 13 material rider, bilden lika.
+
+**Sett och inte rättat:**
+
+- I berättelsens bild av telefonen ligger ett finger över skärmen (killen). Det gör det på plan mark också, med regeln och med `?rid=0`; i backen doldes det förut av att bilden skjuvades. Felet hör till telefonens grepp (`story.js` `_openFingers`) och fanns före steget; `main` självt är inte prövat (`rid/efter_telefon_berattelsen_2.png`, `rid/plan_mark/`).
+- Skumpilen startar vid pipan i den platta världen och lyfts sedan av marken under pilen. I en backe på 27 % med pipan en halv meter framför henne blir det upp till 13 cm fel i höjd i första bildrutan. Räknat, inte sett.
+
 ## Kvar: kräver beslut eller ombygge
 
 Rangordnat efter hur mycket som syns.
 
 1. **Hus nedsänkta i gatan eller utdragna (`sjunkna` 146 hus, `hojd` 159 skyltar).** Ett hus har en nivå, men gatorna runt det ligger olika högt. 146 hus ligger mer än 1,2 m från gatan utanför någon sida, 76 mer än 2 m och 22 mer än 4 m. Värst är kvarteren mellan Baggensgatan (x 145) och Österlånggatan (x 168): hus 1097511192 vid (148,35, 85,4) har gatan 8,81 m under sin nivå på andra sidan. Där är bottenvåningen nedsänkt i gatan på den höga sidan och utdragen på den låga, och skyltarna följer med: butiksbrädan "Original" (169,8, 93,05) har underkanten 11,14 m över gatan, "Old Town Lodge" (145,13, 135,76) ligger 4,02 m under den. Bilder: `fynd_hojd_original.png`, `fynd_hojd_old_town_lodge.png`. Platser: `teleport(173.15, 94.04, 286)` och `teleport(141.63, 135.78, 90)`, närmaste genväg `?shortcut=jarntorget`. Att flytta bara skylten vore fel, den sitter rätt på sin fasad. Rättningen är en nivå per fasad eller hus byggda i absoluta höjder (som Junotäppan), alltså ett beslut och ett ombygge av terrängen.
-2. **Figurer på brant mark.** Regeln att varje hörn lyfts av marken under sig drar en figur snett i backar också utan trottoarkant: på 15,4 % av den gångbara marken lyfts ett huvud mer än 2 cm ojämnt (10 % lutning) och på 3,8 % mer än 5 cm. Värst: vid Slussen (215,38, 392,88) stiger marken 36,6 cm över ett huvuds bredd och figuren smetas ut uppför slänten (`figur_brant_mark_slussen_hel.png`; `?shortcut=slussen`, sedan `teleport(215.38, 392.88, 0)`). Mest brant gångbar mark, i kvarter om 16 m: vid (132, -270), (157, -228), (150, -240) och (122, -285) norr om slottet (10 cm över ett huvud), vid (-80, -187) och (-82, -161) väster om slottet (21 och 18 cm), vid (125, -112), (112, -154) och (169, -10), och vid (152, 144) söder om Köpmantorget; 297 kvarter har något av det. Rättningen är att en figur rider som en bit ovanför knäna: lyftet tas vid figurens egen plats i stället för vid varje hörn. Det kräver figurens plats i hörnprogrammet för varje nät och för allt den håller i (blastern, telefonen, cykeln), och ändrar hur fötterna står i trappor. Inte byggt: det är ett eget steg med egen domare (`figurer_sok.mjs --strikt`).
+2. **Figurer på brant mark: rättat 2026-12-21** (avsnittet ovan). Kvar av det: underbenen dras ut eller trycks ihop där marken lutar mycket (över 10 cm på 0,25 % av marken, 26 cm i brantaste slänten vid Slussen), och dinosaurierna lutar med backen som förut.
 3. **Skeva tak och fasader kvar (4 298 m²).** Syns i `skylt_efter_05.png`: listen till höger om skylten "Österlånggatan 34" vid (149, 236) går fortfarande snett. Plåttak 2 024 m² och puts 1 556 m², där en takbit eller en fasad inte hör till ett enda hus i planen (landmärken över flera fotavtryck, hus utan egen nivå i `terrain_houses.json`). Delarna med mest: t2_4 (värst 1,70 m vid (168,8, 271,9)), t3_-3 (2,13 m vid (190,9, -134,5)), t0_-1 (0,76 m vid (45,9, -31,3)), t-3_-2 (1,43 m vid (-152,2, -76,0)), t0_3 (2,41 m vid (32,6, 192,5)). `node scripts/fasader_sok.mjs --del t2_4` ger platserna.
 4. **Samma butik skyltad två gånger (`dubbel` 219).** Gatulivets hängskylt (`dressing.json`) och skyltarnas butiksbräda (`signs.json`) vet inte om varandra, och sitter upp till 4,67 m isär ("Gamla stans bokhandel" vid (-164,53, -10,42)). Syns i `skylt_efter_01.png` (Frövi) och `fynd_hojd_original.png`. Ett beslut: en av dem, eller båda med avsikt.
-5. **Två plåtar i varandra (`skylt` 2).** Butiksbrädorna "Nail Houze" och "Jordnära" går 1,18 m in i varandra vid (-175,78, -10,55) och läses "NAIL HOUZENÄRA" (`fynd_skylt_nail_houze.png`, `teleport(-173.03, -12.72, 232)`, närmast `?shortcut=vasterlanggatan`); gatuskyltarna "Mynttorget" och "Högvaktstrappan" 6 cm vid (-70,15, -195,33) (`?shortcut=motorcykeln`). `build_signs.py` lägger två butiker i samma hus utan att se den andra brädan.
-6. **Nätet större än datan säger (`form` 3).** Gatuskyltarna "Gåsgränd" (-200,27, 54,01) och "Yxsmedsgränd" (-122,4, 55,98) är 0,97 x 0,5 m respektive 1,2 x 0,56 m i nätet mot 0,73 x 0,4 och 1,03 x 0,4 m i datan. I bild (`fynd_form_gasgrand.png`) ser plåten hel ut men är större än grannarna. "STÄNGT" vid tunnelbanan (-179,04, 223,06) lutar med avsikt och är inget fel.
+5. **Två plåtar i varandra: rättat** (`5b15a43`, `skylt` 2 till 0 i `skyltar_sok.mjs`). `build_signs.py` jämför nu höjderna som spelet ritar dem mot plåtar på en annan vägg; "Högvaktstrappan" flyttar 0,2 m från "Mynttorget", "Nail Houze" 1,5 m från "Jordnära", tolv butiksbrädor till 0,1 till 3,4 m. De 13 berörda delarna i `signs.bin` är ombyggda med `tools/signs/transplant_tiles.py`. Inte sett i bild.
+6. **Nätet större än datan säger (`form` 1 nu).** Kvar är "STÄNGT" vid tunnelbanan (-179,04, 223,06), som lutar med avsikt och är inget fel.
 7. **Skeppsholmen** har ingen `terrain_houses.json` (planen saknas i cachen), så husen där läser den blandade nivån som förut. Inte räknat hur många brandväggar det gäller.
 
 ## Inte sökt

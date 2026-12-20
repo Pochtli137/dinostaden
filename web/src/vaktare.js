@@ -60,6 +60,11 @@ export const VAKT = {
   STEP_LIFT: 0.18,               // m x SCALE: how high
   SETTLE: 0.04,                  // m x SCALE: when it has turned, a foot further than this from its place is put there before it walks or lies down
   DECK: 5.4,                     // m from the bridge's line: the edge of its deck on the side it steps to (5.25 to 5.5, measured)
+  DECK_O: 4.25,                  // m: and on the other side (4.25 to 4.75, measured)
+  WET: 5.5,                      // m either way from its middle (POST_T): there is water beside the deck (9 to 20 along)
+  TUCK_LOW: 1.2,                 // m up: a piece of the end of its tail lower than this out over that water lies in it
+  TUCK_IN: 0.3,                  // m: lying, the end of its tail is drawn in to this far inside the deck's edge
+  TUCK_MAX: 1.4,                 // rad: at most this at each of the last two joints of its tail
   SNOUT_W: 0.25,                 // m x SCALE: aside, its snout keeps this far outside that edge when it looks after her
   HEAD_W: 0.45,                  // m x SCALE: and the bone of its head this far (half its head's width)
   WAIT: 2.27,                   // m x SCALE (3.4 m at 1.5, 5.1 m at 2.25) from the line of its back: it does not walk, turn, lie down or get up while she is this near
@@ -857,7 +862,36 @@ export class Vaktare {
     this.curl = damp(this.curl, this.where === 'side' && [this.L.side, this.L.nap].some((p) => d2(this.pos.x, this.pos.z, p.x, p.z) < V.CURL_R) ? 1 : 0, 1.6, dt);
     const bend = (V.CURL[0] + (V.CURL[1] - V.CURL[0]) * this.lain) * this.curl;
     if (this.wag > 0.01 || this.curl > 0.01) ['Tail1', 'Tail2', 'Tail3', 'Tail4'].forEach((n, i) => turnBone(B[n], _up, Math.sin(beat - 0.8 - i * 0.7) * 0.2 * this.wag + bend));
+    // Lying on the bridge, the end of its tail stays on the deck: where it would lie out over the water beside it (at
+    // 1.5, before 2026-12-20, its tip lay 3.3 m out, down in the water), its last two joints are bent in, as little as
+    // that takes (found by halving, the two bones set back to what they were each time). Standing, its tail is high.
+    this.tuck = 0;
+    if (this.lain > 0.01 && B.Tail3 && B.Tail4 && B.Tail5 && this._tailOut() > 0) {
+      const ends = [B.Tail3, B.Tail4], had = ends.map((b) => b.quaternion.clone());
+      const tuckTo = (a) => { ends.forEach((b, i) => { b.quaternion.copy(had[i]); turnBone(b, _up, a); }); return this._tailOut(); };
+      const way = tuckTo(0.3) <= tuckTo(-0.3) ? 1 : -1;
+      let lo = 0, hi = V.TUCK_MAX;
+      if (tuckTo(way * hi) <= 0) for (let n = 0; n < 8; n++) { const f = (lo + hi) / 2; if (tuckTo(way * f) > 0) lo = f; else hi = f; }
+      this.tuck = way * hi;
+      tuckTo(this.tuck);
+    }
     for (const s of this.tops) s.mine.copy(s.bone.quaternion);
+  }
+  // how far the end of its tail (Tail3 to the tip, as it is turned right now) lies out over the water beside the
+  // bridge's deck, past TUCK_IN inside the edge; 0 where none of it is low there
+  _tailOut() {
+    const B = this.bones, V = VAKT;
+    B.Tail5.updateWorldMatrix(true, false);
+    let out = 0;
+    const test = (x, y, z) => {
+      if (y > V.TUCK_LOW || Math.abs(along(x, z) - V.POST_T) > V.WET) return;
+      const n = across(x, z);
+      out = Math.max(out, n - (V.DECK_O - V.TUCK_IN), -(V.DECK - V.TUCK_IN) - n);
+    };
+    for (const b of [B.Tail3, B.Tail4, B.Tail5]) { const e = b.matrixWorld.elements; test(e[12], e[13], e[14]); }
+    _v.copy(this.tipAt).applyMatrix4(B.Tail5.matrixWorld);
+    test(_v.x, _v.y, _v.z);
+    return out;
   }
   // its snout or the bone of its head over the bridge's deck, on the side it steps to (as it is turned right now)
   _overDeck() {
@@ -974,7 +1008,7 @@ export class Vaktare {
       prompt: !!(this.promptEl && !this.promptEl.hidden), target: this.target ? { x: Math.round(this.target.x), y: Math.round(this.target.y) } : null,
       sense: { ...this.sense }, heroDist: this.heroDist == null ? null : r(this.heroDist), asleep: r(this.w.sleep), down: r(this.lain),
       program: this.program.rules.map((q) => ({ ...q })), text: text(this.program, VOCAB),
-      scale: this.S, skew: r(L.skew), face: this.face, lying: !!this.lying, reverse: this.reverse, lift: r(this.lift), look: r(this.look), curl: r(this.curl),
+      scale: this.S, skew: r(L.skew), face: this.face, lying: !!this.lying, reverse: this.reverse, lift: r(this.lift), look: r(this.look), curl: r(this.curl), tuck: r(this.tuck || 0),
       wait: r(L.wait), near: r(L.near), atBridge: r(L.atBridge), half: VAKT.HALF, postT: VAKT.POST_T, quayT: VAKT.QUAY_T, narrow: VAKT.NARROW, road: VAKT.ROAD, quayN: VAKT.QUAY_N,
       chain: this.chain.map((p) => ({ x: r(p.x), y: r(p.y), z: r(p.z) })), deep: this.deep.map((d) => r(d * this.S)),
       feet: this.feet.map((p) => ({ x: r(p.x), y: r(p.y), z: r(p.z) })),

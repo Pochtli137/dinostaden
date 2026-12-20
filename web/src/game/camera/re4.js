@@ -308,6 +308,7 @@ const FOLLOW = { cap: 0.13, need: 0.22, round: 1.0 };
 // them is the inside, pushed it into pillars as often as out of them.)
 const LENS = { wall: 0.33, wallIn: 0.2, cell: 0.3, cellIn: 0.45, thing: 0.27, step: 0.05, head: 1.55, clear: 0.22 };
 const _fc = new THREE.Vector3();
+const _lp = new THREE.Vector3(), _lq = new THREE.Vector3();
 function inThing(x, y, z) {
   const T = A.level.nav.things, l = T && T.near(x, z);
   if (!l) return false;
@@ -380,7 +381,17 @@ function lensPlace(px, pz, x, y, z, skip) {
   // unless it lies where she fades and a place by the rules lies farther out (in Pane Fresco the
   // clear one was by her head, faded to 0.8); then that one; with neither the clearest.
   const head = (q) => Math.hypot(q.x - hx, q.y - 1.5, q.z - hz);
-  const pick = clear && (!ok || head(clear) >= RE.fadeFar || head(ok) < RE.fadeFar) ? clear : ok || best;
+  let pick = clear && (!ok || head(clear) >= RE.fadeFar || head(ok) < RE.fadeFar) ? clear : ok || best;
+  // A place nearer the surfaces than the clearance (the proxy's voxels are 0.25 m: at 0.15 m from
+  // a voxel's centre the surface may be 0.04 m off, and the near plane in it) is pushed out of the
+  // proxy as the rig's place is, where that is a good place with the clearance: by a pillar in
+  // Storkyrkan the first good place was by her head, the brick 0.04 m from the lens (2026-12-20).
+  if (pick.s < LENS.clear) {
+    const q = _lp.set(pick.x, pick.y, pick.z);
+    camPush(q);
+    const s = lensSafe(px, pz, q.x, q.y, q.z, skip);
+    if (s >= LENS.clear && q.distanceTo(_lq.set(pick.x, pick.y, pick.z)) < 0.5) pick = { x: q.x, y: q.y, z: q.z, s };
+  }
   // In a cut room a place over a counter or a shelf (no cell to stand on near: the only rule it
   // breaks, with the clearance kept) stays where the rig put it, rather than come in to where she
   // fades (Pane Fresco: 1.2 m in, faded to 0.79, kamera.mjs 'inne pane-fresco').

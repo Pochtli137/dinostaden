@@ -17,12 +17,14 @@ Ramverket och de tre första finns. Sju till byggs på samma ramverk (en fil var
 ## När sidouppdragen finns, och dinosaurierna
 
 Ett sidouppdrag kan tas bara när
-1. kvällens uppdrag står i ett lugnt steg: `SIDE.OPEN` i `sido/index.js`, i dag Nödblosset före nödblosset (steg 0) och Pharmarium innan hon gått in (steg 0), eller när uppdragen är av (`?uppdrag=0`) eller klara;
+1. kvällens uppdrag står i ett lugnt steg: `SIDE.OPEN` i `sido/index.js`, i dag Nödblosset före nödblosset (steg 0) och Pharmarium innan hon gått in (steg 0), eller när uppdragen är av (`?uppdrag=0`) eller klara. På Skeppsholmen är varje steg av gårdens dag lugnt (nedan);
 2. ingen dinosaurie jagar henne inom 40 m. Då hukar personerna med uppdrag där de står (så syns det varför ingen vill prata) och reser sig när jakten är över.
 
 Medan ett sidouppdrag pågår, och medan hon pratar med någon (även med en person vars uppdrag är klart), tas varje dinosaurie bort (`removeDino`, utom en boss), regissören spelar inte (`director.update` med `playing: false`: inga ankomster, inga händelser) och spawnzonerna vaknar inte (`game/update.js`). Kvällens uppdrag står still under tiden (dess klocka och dess pappersspår vilar) och fortsätter där det var när sidouppdraget är klart.
 
 Varför så: Kim vill inte ha många dinosaurier och att det ska vara lätt; ett sidouppdrag är en paus i jakten, och de lugna stegen är de där inget av kvällens drama har börjat (inga följare, ingen belägring, ingen boss). Ett steg läggs till i `SIDE.OPEN` med uppdragets id och stegets index.
+
+**På Skeppsholmen (Kim 2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors"):** gårdens sju uppdrag har `sideOpen: true` (`farm_missions.js`) och är öppna i alla sina steg, så Kastellholmens äventyr kan tas var gårdens dag än står. Det som gäller i Gamla stan gäller här: gårdens uppdrag står stilla (klockan, räkningen av djuren, pappersspåret), målraden är sidouppdragets och blir gårdens igen efteråt. Dessutom väntar Mormor: hennes triangel, E och det samtal som annars börjar av sig självt efter 6 s är av medan ett sidouppdrag pågår (`farm_talk.js` `held`, från `game/update.js`). Utan det kunde hennes samtal hållas mitt i ett äventyr, och minispelet började i samma stund som äventyret tog slut, var hon än stod. Vad varje steg av gårdens dag gör står i `docs/gard.md` (Sidouppdrag mitt i dagen). Ett uppdrag i Gamla stan får samma öppenhet med `sideOpen: true`; inget av de fem har det, och de stegen står i `docs/las.md` som lås för Kim att ta ställning till.
 
 Försök igen, Spela igen och en ny runda (`round.js` `resetRound`) avbryter ett påbörjat sidouppdrag; ett klart förblir klart.
 
@@ -52,7 +54,7 @@ Inkopplat (små ändringar): `game/area.js` (`sideQuests()` i `regionDrama`, `di
 
 ## Uppdrag i andra områden (2026-12-01)
 
-Ramverket byggs i varje område med folk (`game/area.js` `sideQuests`). Ett uppdrag med `region: 'skeppsholmen'` finns bara där; utan `region` hör det till Gamla stan. Kastellholmens tre äventyr (`quests/vraket.js`, `flaggkuppen.js`, `larmet.js`, `docs/kastellholmen.md`) är sådana uppdrag, med `when(side)` som säger när vart och ett finns, det som delas i `sido/kastell.js`, och `card.hello` för vykortets hälsning ("Hälsningar från Kastellholmen!"). De spelas headless av `web/scripts/kastell_spel.mjs`, som `sido_bilder.mjs` spelar Gamla stans.
+Ramverket byggs i varje område med folk (`game/area.js` `sideQuests`). Ett uppdrag med `region: 'skeppsholmen'` finns bara där; utan `region` hör det till Gamla stan. Kastellholmens tre äventyr (`quests/vraket.js`, `flaggkuppen.js`, `larmet.js`, `docs/kastellholmen.md`) är sådana uppdrag. De finns från början, alla tre på en gång (2026-12-14; `when(side)` finns kvar i ramverket för ett uppdrag som bara ska finnas ibland, som Dukningen). Det som delas ligger i `sido/kastell.js`, och `card.hello` för vykortets hälsning ("Hälsningar från Kastellholmen!"). De spelas headless av `web/scripts/kastell_spel.mjs`, som `sido_bilder.mjs` spelar Gamla stans, och i tre ordningar och mitt i gårdens dag av `web/scripts/oppet_spel.mjs`.
 
 ## Ett nytt sidouppdrag (för nästa agent)
 

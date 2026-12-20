@@ -25,7 +25,7 @@
 
 import { talkTo, playGame } from '../index.js';
 import { KASTELL } from '../../kastellholmen.js';
-import { ART, P2, along, farmDayDone, hdg, rotTo, walkable } from '../kastell.js';
+import { ART, P2, along, hdg, rotTo, walkable } from '../kastell.js';
 
 export const VRAKET = {
   // where they stand: [x, z] in metres (x east, z south), and the way they face in degrees (0 = north, clockwise)
@@ -81,8 +81,6 @@ export default {
     title: 'Vraket utan namn', stamp: 'KASTELLHOLMEN', art: ART.vraket, hello: 'Hälsningar från Kastellholmen!',
     text: 'Vid Kastellholmen ligger ett krigsskepp från omkring år 1600. Det sänktes fullt med sten som grund för en bro år 1640. Ingen vet än vad det hette.',
   },
-  // after the farm's day (Kim 2026-12-01)
-  when: (side) => farmDayDone(side),
 
   places(level) {
     const P = {};

@@ -26,6 +26,11 @@
 // dinosaur is taken away and none come (the director does not play, the
 // zones do not wake). The evening's mission does not run meanwhile (its
 // clock and its trail stop) and goes on where it was when the quest is done.
+// A mission that says sideOpen: true is calm at every step: the farm's day
+// (farm_missions.js; Kim 2026-12-14: everything on Skeppsholmen and
+// Kastellholmen can be played wherever Mormor's day stands). There Mormor
+// waits too (farm_talk.js held): her triangle is away until the quest is
+// done or left, as the evening's paper trail is.
 
 import * as THREE from 'three';
 import { Missions } from '../missions.js';
@@ -48,9 +53,9 @@ export const GENERIC_LINES = { busyOwn: 'Du klarar det! Jag väntar här.', busy
 export const SIDE = {
   PROMPT_R: 3.5,          // m: near enough to talk (the triangle pulses, E or a tap talks)
   HUNT_R: 40,             // m: a hunting dinosaur this near closes the quests
-  // the evening's missions and their steps where a quest may begin (missions.js ids)
-  // (gard_agg 0: the farm's morning before she has met Mormor; Kastellholmen's adventures have their own `when`)
-  OPEN: { nodblosset: [0], pharmarium: [0], gard_agg: [0] },
+  // the evening's missions and their steps where a quest may begin (missions.js ids); a mission
+  // with sideOpen: true is open at all of its steps and needs no line here (the farm's seven)
+  OPEN: { nodblosset: [0], pharmarium: [0] },
   HUNTING: new Set(['chase', 'windup', 'charge', 'search', 'breach']),
 };
 
@@ -191,7 +196,7 @@ export class SideQuests {
     if (m && m.mission && m.result !== 'won') {
       if (m.result) return false;
       const ok = SIDE.OPEN[m.mission.id];
-      if (!ok || !ok.includes(m.step)) return false;
+      if (!m.mission.sideOpen && (!ok || !ok.includes(m.step))) return false;
     }
     const h = this.c.hero();
     if (!h || h.dead) return false;

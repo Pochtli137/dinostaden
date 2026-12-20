@@ -144,23 +144,54 @@ klart. Varje gång den haft henne är den lite försiktigare nästa dyk, och stj
 kan förlora äventyret. Lämnar hon själv (Escape, krysset, eller musen släppt) står hon också hos Maja, som frågar
 "Ner igen? Flaggorna du har lyst på lyser kvar där nere."
 
-**Scenen och mörkret: ett avsteg från regeln om dimma som Kim får säga ja eller nej till.** Kims regel är "ingen
+**Scenen och mörkret: ett avsteg från regeln om dimma, som Kim vill ha kvar men ljusare (2026-12-20).** Kims regel är "ingen
 dimma, någonstans" (2026-11-22). Den gäller luften i världen och är orörd där. Under ytan måste ljuset ta slut med
 avståndet, annars finns inget mörker att vara rädd för. Dyket är därför en egen scen (`THREE.Scene`) som ritas i
 stället för världen medan hon är under ytan (`minigames/base.js` `stage()`, `game/render.js`), med egen kamera
 (spelets kamerafiler är inte rörda). I den scenen, och bara där, har varje material vattnets dämpning: det som är d
 meter bort behåller exp(-(0,105 d)²) av sig självt (hälften på 8 m, en femtedel på 12 m) och går mot vattnets färg
-i den riktningen, ljusare uppåt och svart nedåt. Det är inte `scene.fog`, och figurerna som hämtas ur spelets filer
+i den riktningen, ljusare uppåt och mörk nedåt. Det är inte `scene.fog`, och figurerna som hämtas ur spelets filer
 får egna kopior av sina material i dykets scen, så ingenting av det kan synas i världen. Lampan är en strålkastare
-(20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten, och Kim har inte svarat på om
-det får vara kvar (frågan ställd 2026-12-14).
+(20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten. Frågan ställdes 2026-12-14, och
+Kim svarade på bilderna 2026-12-20: "inte så mörkt tack". Mörkret står alltså kvar men är ljusare (Ljusare, nedan).
 
 **Så stängs mörkret av.** Det är en enda ratt: `MURK: 0.105` i `DYK` överst i `web/src/dyk/scen.js`. Den läses på två
 ställen i samma fil och ingen annanstans: vattnets dämpning i varje material (`makeWater`) och partiklarna som
 driver i vattnet (`buildSnow`). Sätt `MURK: 0` så behåller allt sin egen färg på alla avstånd: botten, vraket och
-djuren syns lika tydligt 30 m bort som 3 m bort. Vattnets färger (`WATER`), lampan (`LAMP`) och ljuset uppifrån står
+djuren syns lika tydligt 30 m bort som 3 m bort. Vattnets färger (`WATER`), lampan (`LAMP`) och ljuset uppifrån (`SKY`) står
 kvar, så scenen blir ljus och klar men fortfarande grön; ett mellanläge är ett mindre tal (0,05 ger hälften kvar på
 17 m i stället för 8 m).
+
+**Ljusare** (2026-12-20). Kim såg bilderna och svarade "inte så mörkt tack". Mätt före
+ändringen var vattnet långt bort ljusare än vraket nära henne, så vraket låg som mörka konturer mot vattnet. Därför
+lyftes ljuset på det som är nära henne och inte dämpningen. Ljuset uppifrån (ett hemisfärljus) är nu en egen ratt,
+`SKY` i `DYK`, med färgen uppifrån och underifrån och styrkan vid ytan och på 12 m. Styrkan gick från 2,6 till 5,4
+vid ytan och från 1,1 till 3,6 på djupet, och färgen underifrån från 0x031412 till 0x16463f. Vattnets färg på djupet
+lyftes lite: `WATER.up[1]` från 0x1d5550 till 0x2a6e66, `WATER.down` från 0x072727 och 0x000203 till 0x0b3331 och
+0x061c1b. `MURK`, lampan och shadrarna är orörda, och `MURK: 0` stänger fortfarande av dämpningen (provat i bild).
+
+Mätningen gjordes i nio fasta lägen i spelet, 1920x1080, med tiden stilla och samma vrak före och efter
+(`?shortcut=dyket&hjalte=tjej&seed=1&upplosning=1`). Medelljusheten är luma på bildens sRGB-värden, 0 till 255, och
+varje bildpunkt räknas efter avståndet till det den visar:
+
+| Läge | Hela bilden | Närmare än 8 m | 15 m och längre |
+|---|---|---|---|
+| Just under ytan vid stegen | 90 till 105 (1,16) | 105 till 131 (1,24) | 78 till 83 (1,06) |
+| Halvvägs ner, längs vraket | 70 till 82 (1,18) | 64 till 89 (1,39) | 73 till 80 (1,10) |
+| Vid vraket, lampan mot | 69 till 83 (1,21) | 69 till 96 (1,40) | 68 till 76 (1,12) |
+| Vid vraket, lampan uppåt | 70 till 85 (1,21) | 67 till 95 (1,41) | 75 till 83 (1,11) |
+| Havsödlan 15 m bort | 68 till 81 (1,19) | 51 till 75 (1,47) | 74 till 82 (1,11) |
+| Havsödlan 10 m bort | 60 till 71 (1,19) | 42 till 62 (1,47) | 66 till 73 (1,11) |
+| Raptorerna underifrån | 129 till 134 (1,03) | 74 till 90 (1,21) | 130 till 134 (1,03) |
+| Vid aktern, 12 m, lampan mot | 59 till 78 (1,32) | 61 till 91 (1,50) | 56 till 67 (1,21) |
+| Vid aktern, lampan uppåt | 61 till 80 (1,32) | 60 till 91 (1,50) | 63 till 75 (1,18) |
+
+Nu är vraket nära henne ljusare än vattnet bakom det i alla lägen vid vraket, så det mörka ligger längre bort.
+Havsödlan 15 m bort går inte att skilja från vattnet, bara ögonen syns: 89 mot vattnet runt den 90, förut 79 mot 80.
+På 10 m kommer den fram som en mörk skepnad, 84 mot 90, förut 72 mot 80. Där lampan lyser på vraket är bilden 1,76 gånger ljusare än utan lampan, förut
+2,1 och 2,3. Före och efter sida vid sida finns i `blender/cache/dyk/ljus/fore_efter.png` i grenens arbetsträd
+(gitignorerat). Bildtiden är inte mätt om, eftersom bara färger och ljusstyrkor ändrades och inga shadrar eller nya
+ljus kom till.
 
 **Ner och upp.** Hon syns inte kliva i (figuren är dold medan ett minispel pågår): spelets kamera flyger från där
 den stod ut över vattnet strax utanför vrakets för och ner genom ytan på en sekund, med plums och bubblor, och sedan
@@ -198,7 +229,7 @@ ljud tystas medan hon är under (`sound.js` `hush`). Manifestet är `manifest_dy
 `krediter.html`.
 
 **Rattarna.** `DIVE` överst i `minigames/dyk.js` (farter, kameran, hur länge lampan ska hållas), `DYK` i
-`dyk/scen.js` (platsen, vattnets dämpning `MURK` och färger, lampan, vrakets trä i `WOOD`), `REGI` i `dyk/regi.js` (allt om djuren), `SWIM` och
+`dyk/scen.js` (platsen, vattnets dämpning `MURK` och färger, ljuset uppifrån i `SKY`, lampan, vrakets trä i `WOOD`), `REGI` i `dyk/regi.js` (allt om djuren), `SWIM` och
 `HAV` i `dyk/figurer.js`. Genvägen `?shortcut=dyket` ställer henne hos Maja med dyket som nästa steg.
 
 **Bildtiden** (2026-12-20, `fart.mjs` med `VY=gard` och `VY=dyket` om vartannat, tre gånger var, CPU strypt fyra

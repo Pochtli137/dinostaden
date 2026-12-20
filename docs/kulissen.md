@@ -128,6 +128,79 @@ Cycles-bakningen går inte att upprepa bit för bit: en ny bakning ger nytt brus
 
 Kontrollen (`web/scripts/near_dump.mjs` och `tools/backdrop/near_same.py`, som jämför de packade filerna triangel för triangel som lagrade heltal: läge, uv0, uv1, färg): **43 rutor lika i varje triangel, 1 113 691 trianglar**; 43 av 44 ljuskartor byte för byte lika; `backdrop.glb` och atlasen byte för byte lika. Bara `n4_0` skiljer: 43 308 trianglar blev 27 420 när attraktionernas lådor försvann och husen blev låga.
 
+### Kontrollerna 2026-12-20
+
+Gjorda efter att `main` slagits ihop i grenen (`c9f77b8`). Bilderna ligger i grenens worktree under `blender/cache/gronalund/`.
+
+**Synligheten.** Båda områdena bakades om efter sammanslagningen. Den bakningen gav `.bin`-filer byte för byte lika med `5bf220c`: den förra bakningen hade alltså blivit klar, och sammanslagningen ändrade ingen synlighet. Parken är kulissens mesh 126 av 244 (`pvs.js` `tileMeshes`). Jämförd med `main` ruta för ruta hade bakningen tappat två meshar i många rutor:
+
+- `n4_0`, närlagrets ombyggda ruta: 4 129 rutor i Gamla stan och 2 399 på Skeppsholmen. Det var väntat. Det man såg av rutan på håll var attraktionernas lådor upp till 121 m; nu når rutan 31 m, och parken är en egen mesh.
+- `n5_0`, Djurgården öster om parken: 1 023 och 2 348 rutor. Parkens ställföreträdare (`userData.pvsGeometry`, tretton lådor runt fackverket och rälsen) skymde husen bakom parken i kulissens pass, fast man ser igenom fackverket. Bilder mot parken togs från sju sådana rutor, med och utan `?pvskuliss=0`. I fyra av dem saknades tak bakom fackverket: 24, 46, 68 och 206 bildpunkter på 1280 x 720. Det rättades i `web/tests/pvs_bake.js`: en mesh med ställföreträdare ritas sist i kulissens pass och syns där inget står framför den, men den skymmer inget. Sedan bakades båda områdena igen (`ceec998`, Gamla stan på 1 740 s och Skeppsholmen på 1 147 s, alla platser bakade). Nu tappar bara `n4_0` rutor jämfört med `main`: 3 324 i Gamla stan och 1 873 på Skeppsholmen. `n5_0` och de andra meshar som hade försvunnit syns igen. Bilderna från de tretton rutorna (`blender/cache/gronalund/pvs/`, före rättningen i `fore_rattning/`) skiljer nu högst 3 bildpunkter mot `?pvskuliss=0`, med tre undantag. Två av dem är saker som rör sig: en brontosaurie och färjans landgång. Det tredje är två grå lådor vid svanödlan på Skeppsholmens östra strand, som ritas bara med `?pvskuliss=0`. De skiljer lika mycket på `main` (317 bildpunkter mot 318), så det har inte med parken att göra och är inte rättat här.
+
+Från vattnet gäller inte bakningen (kamerans ruta är "utanför"), så från färjan ritas hela kulissen och parken med den. Där bakningen gäller ser 6 977 av 18 955 rutor i Gamla stan parken och 10 153 av 13 058 på Skeppsholmen. Bland dem finns Skeppsbron (295, −60), Slussens färjekaj (288, 226), Kastellholmens platå (1120, 255) och östra klippa (1143, 286) och Skeppsholmens brygga (1040, 4), och kring var och en ser alla nio rutor parken.
+
+**Resten av kulissen är lik.** Bilderna togs med `gronalund_bilder.mjs` från elva vyer, dag och kväll, med `FRYS=1 EXTRA='&farja=0'`. Före är `main` (`f74b4b9`), körd två gånger för bruset (`mainG1`, `mainG2`). Efter är grenen efter den andra bakningen (`efterH1`, `ceec998`). `tools/backdrop/gronalund_diff.py` räknar bildpunkter som skiljer mer än 24 av 255 utanför parkens mask, på 1280 x 720.
+
+`FRYS` höll först inte klockan. Spelets loop ritar varje bildruta också när testet stegar för hand, så en klocka som bara sattes för en ritning hann försvinna innan bilden togs. Moln och vågor skilde då upp till 8,5 % av bilden mellan körningarna. Nu hålls klockan tills bilden är tagen.
+
+| Vy | Dag, efter mot före | Kväll | Bruset, före mot före (dag, kväll) |
+|---|---|---|---|
+| färjan | 0 | 0 | 0, 0 |
+| färjan nära | 0 | 0 | 0, 0 |
+| Skeppsbron | 0 | 0 | 0, 0 |
+| Slussen | 37 019 (4,2 %) | 3 567 | 16 857, 1 053 |
+| färjan mot söder | 0 | 0 | 0, 0 |
+| Slussen mot väster | 0 | 0 | 0, 0 |
+| Blasieholmen | 94 | 34 | 108, 44 |
+| Skeppsholmens brygga | 0 | 0 | 0, 0 |
+| Kastellholmens platå | 0 | 0 | 0, 0 |
+| Kastellholmens östra klippa | 0 | 0 | 0, 0 |
+| bryggan mot söder | 22 | 2 | 2, 0 |
+
+Allt som skiljer i Slussens vy är färjan vid Slussen. Den går efter sin egen klocka också med `?farja=0`, och den flyttar sig också mellan två körningar av `main`. Räknat bara över stränderna (`BAND=90`, 90 rader över horisonten) skiljer Slussen 0 och 15 bildpunkter, mot bruset 0 och 40. I Blasieholmens vy syns ingen skillnad, och de omkring hundra punkterna är lika många i bruset. Bladen `diff_mainG1_efterH1_<vy>.png` är sedda för alla elva vyer: rött utanför den gula masken finns bara vid färjan i Slussens vy.
+
+**Bladet bredvid fotona.** `sheet_gronalund.py referens mainF1 efterF1` ger `referensblad_efterF1.jpg`: foto, före och efter från Kastellholmen och färjan, dag och kväll. Fotona ligger inte i repot.
+
+**Rörelsen.** Bildrutor togs var 0,1 s från 29,0 till 33,5 s på attraktionernas klocka, från vattnet 170 m från tornen och från Kastellholmens östra klippa. Bladen heter `rorelse_blad_frittfall.png` och `rorelse_blad_eclipse_tag.png`.
+
+- Fritt Falls norra gondol faller längs tornet från strax under huvudet vid 29,0 s till nära marken vid 33,4 s. Höjden i bild följer nyckelrutorna, till exempel cirka 24 m vid 31,9 s.
+- Eclipses stolar vrider sig jämnt, cirka 0,08 radianer per 0,1 s.
+- Kvastens och Twisters tåg flyttar sig jämnt, cirka 10 bildpunkter per 0,1 s.
+
+Utan `?tivolitid` och utan att klockan hålls går parkens klocka i vanligt spel: 44,71 s och två sekunder senare 46,73 s, och nätet ritades i 121 bildrutor emellan.
+
+**Bildtiden.** Mätt med `fart.mjs` i vyerna `farja`, `dack` och `kastell_gl`, strypt fyra gånger, `SLOT_EXCLUSIVE=1`, `GPUTID=0`, på nätström. `main` och grenen kördes fyra gånger var, om vartannat och åt båda hållen. Tabellen visar CPU-tid per bildruta i mitten (p50), i ms:
+
+| Vy | `main` | grenen | Skillnad, medel |
+|---|---|---|---|
+| `farja` | 13,3 / 12,4 / 12,5 / 12,3 | 11,9 / 11,8 / 11,8 / 11,5 | −0,87 |
+| `dack` | 9,5 / 8,3 / 8,3 / 8,2 | 8,8 / 8,5 / 8,6 / 8,3 | −0,02 |
+| `kastell_gl` | 11,6 / 10,7 / 10,3 / 10,7 | 10,8 / 10,6 / 10,8 / 10,1 | −0,25 |
+
+Dagen mättes före den andra bakningen. I `farja` och `dack` gäller inte bakningen, och rutan i `kastell_gl` ser samma 65 meshar i kulissen efter båda bakningarna. Parken kostar ett ritanrop om dagen (247 mot 246 från färjan, 121 mot 120 på Kastellholmen). Grenen är inte dyrare i någon vy. Varför färjans vy blev 0,9 ms billigare är inte utrett; att `n4_0` tappade 15 888 trianglar är en gissning.
+
+Kvällen mättes efter den andra bakningen med kulissens kväll hållen (`EXTRA='&kvall=0.8'`, så att parkens sken och 603 lampor är tända). Körningarna gick två gånger var, i ordningen `main`, grenen, grenen, `main`. CPU p50 blev:
+
+- `farja`: 13,1 och 12,6 mot 11,6 och 11,5 ms
+- `dack`: 9,2 och 8,4 mot 8,2 och 8,2 ms
+- `kastell_gl`: 11,0 och 10,3 mot 10,2 och 10,6 ms
+
+Parken med lamporna kostar två ritanrop (248 mot 246 och 122 mot 120). GPU-tiden är inte mätt (`GPUTID=0`).
+
+**Nedladdningen** räknades med brotli nivå 11, med egen uträkning ur filerna i `main` och grenen:
+
+| Fil | Rått | Brotli |
+|---|---|---|
+| `gronalund.glb` | +153 476 | +75 939 |
+| `gronalund.json` | +34 740 | +9 197 |
+| `near.glb` | −242 928 | −44 051 |
+| `near/lm_n4_0.webp` | −34 466 | −34 466 |
+| `backdrop.json` | 0 | +13 |
+| PVS `backdrop.bin` och `index.json`, båda områdena | +1 519 | +827 |
+| **Summa** | **−87 659** | **+7 459** |
+
+**Bilder till Kim**, 1920 x 1080: `kim_farjan_dag_1920x1080.png` visar parken från färjan på dagen, med hjälten vid relingen och flygödlorna. `kim_kastellholmen_skymning_1920x1080.png` visar parken från Kastellholmens östra klippa i skymningen, med lamporna tända och spegling i vattnet.
+
 ### Referensfotona
 
 Bara förlagor, inte i repot (kopior i worktreets `blender/cache/gronalund/referens/` med `kallor.json`).

@@ -55,7 +55,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
 | `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |
 | `web/src/audio/`, `sound.js` | Ljudmotorn och bryggan till den (`docs/slice-ljud.md`) |
-| `web/src/backdrop.js`, `tools/backdrop/` | Kulissen runt ön och stränderna man ser från färjan (`docs/kulissen.md`) |
+| `web/src/backdrop.js`, `gronalund.js`, `tools/backdrop/` | Kulissen runt ön och stränderna man ser från färjan, med Gröna Lunds attraktioner som en egen modell som rör sig (`docs/kulissen.md`) |
 | `web/src/pvs.js`, `occlusion.js` | Förberäknad synlighet (`scripts/pvs_bake.mjs`, baka om efter varje ombyggnad av delarna eller kulissen) och ocklusionsfrågorna där bakningen inte gäller (`docs/kod.md`) |
 | `web/src/water.js`, `look.js`, `dressing.js` | Vattnet, himlen och efterbehandlingen, gatulivet |
 | `web/src/obstacles.js`, `web/scripts/kollision*.mjs` | Det som står i gatan: den enda plats där en sak anmäler sitt fotavtryck (navet planerar runt den och den är fast), det bakade `things.json` per område, och domaren som räknar figurer i saker (`docs/kod.md` Kollisioner) |

@@ -1,6 +1,57 @@
 # TODO
 
-## Läge 2026-12-14 (grenen `gronalund`: Gröna Lund ombyggt i kulissen; pågår, inte ihopslagen, inte deployad)
+## Läge 2026-12-20 (grenen `gronalund`: Gröna Lund ombyggt i kulissen, kontrollerat; inte ihopslagen, inte deployad)
+
+**Gjort 2026-12-20:**
+- `main` är ihopslagen i grenen (`c9f77b8`). Krockarna fanns bara i `TODO.md` och `fart.mjs`, som nu har både `kastell_gl` och `dyket`.
+- Synligheten är bakad om två gånger. Första bakningen (`3b78e27`) gav samma `.bin` som `5bf220c`, så den förra bakningen hade blivit klar.
+- Bilder mot parken visade att parkens lådor i bakningen skymde husen bakom den på Djurgården (`n5_0`): i fyra av sju rutor saknades 24 till 206 bildpunkter tak. Det är rättat i `web/tests/pvs_bake.js`, där ställföreträdare ritas sist i kulissens pass och inte skymmer något.
+- Sedan bakades synligheten om igen (`ceec998`). Nu tappar bara `n4_0`, rutan utan attraktionernas höga lådor, rutor jämfört med `main`. Taken syns igen.
+- Ett fynd som inte rättats: två grå lådor vid svanödlan på Skeppsholmen syns bara med `?pvskuliss=0`. Det är lika på `main`.
+- `FRYS=1` i `gronalund_bilder.mjs` höll inte klockan till bilden och är rättat. `tools/backdrop/gronalund_diff.py` är nytt.
+
+Allt står i `docs/kulissen.md`, avsnittet Kontrollerna 2026-12-20.
+
+**Resten av kulissen är lik.** Bilderna kommer från elva vyer, dag och kväll, med `main` före och grenen efter. Utanför parken skiljer 0 bildpunkter i åtta vyer. Blasieholmen skiljer 94 och 34 punkter, ungefär lika mycket som mellan två körningar av `main` (108 och 44), och bryggan mot söder 22 och 2. Slussen skiljer bara vid färjan, som går efter egen klocka; räknat över stränderna blir det 0 och 15 punkter, mot bruset 0 och 40. Alla elva blad är sedda.
+
+**Parken syns där den ska.** Från färjan ritas hela kulissen, eftersom bakningen inte gäller på vattnet. Från Skeppsbron, Kastellholmens platå och östra klippa och Skeppsholmens brygga är parken med i bakningen. "Parken ritad: ja" i alla åtta vyer som vetter mot den, "nej" i de tre som vetter bort.
+
+**Rörelsen** är sedd i bildrutor var 0,1 s (`rorelse_blad_*.png`):
+- Fritt Falls gondol faller längs tornet.
+- Eclipses stolar vrider sig jämnt.
+- Kvastens och Twisters tåg rör sig jämnt.
+
+I vanligt spel går parkens klocka med väggklockan.
+
+**Bildtid** (`fart.mjs`, strypt fyra gånger, `SLOT_EXCLUSIVE=1`, nätström, fyra körningar var om vartannat). CPU p50 för grenen mot `main`, i medel:
+- `farja`: −0,87 ms
+- `dack`: −0,02 ms
+- `kastell_gl`: −0,25 ms
+
+Parken kostar ett ritanrop om dagen och två på kvällen. På kvällen (`?kvall=0.8`, två körningar var efter den andra bakningen) blev skillnaden −1,30, −0,60 och −0,25 ms. Gränsen var högst 0,3 ms dyrare, och grenen är inte dyrare i någon vy. Filerna ligger i `blender/cache/fart/gl_fart_*.json`.
+
+**Nedladdning:** parkens två filer är 188 kB rått och 85 kB med brotli. Rutan `n4_0` blev 277 kB mindre rått och 79 kB mindre med brotli, och PVS-filerna växte 1,5 kB och 0,8 kB. Netto blir det −87,7 kB rått och +7,5 kB med brotli nivå 11 (egen uträkning ur filerna i `main` och grenen).
+
+**Domarna kördes på träd `bc5093752038` (commit `ceec998`).** Alla slutade med kod 0 och utan sidfel:
+- skyddsnätet: "6 av 6 kontroller gick igenom på 123 s"
+- `farja_dack.mjs`: "17 av 17"
+- `flygodlor_spel.mjs`: "flygödlorna (tangenter): 28 av 28"
+- `kastell_spel.mjs` med alla tre äventyren: "55 av 55"
+- `sido_bilder.mjs`: "115 av 115"
+
+Loggarna ligger i huvudkatalogens `blender/cache/domare/bc5093752038/`.
+
+**Bilder till Kim:** `blender/cache/gronalund/kim_farjan_dag_1920x1080.png` och `kim_kastellholmen_skymning_1920x1080.png` i grenens worktree. Där finns också bladet bredvid fotona (`referensblad_efterF1.jpg`) och jämförelsebladen (`diff_mainG1_efterH1_<vy>.png`).
+
+**Overifierat:**
+- Ingen iPad och ingen Safari.
+- Bildtiden på en riktig iPad är inte mätt; fyra gånger strypt CPU är ett ersättningsmått, och GPU-tiden är inte mätt.
+- Kvällens färger per attraktion 2026 har ingen källa; nattfotona är från 2018.
+- Varför färjans vy blev billigare är inte utrett.
+
+**Nästa steg:** slå ihop `gronalund` i `main` och köra hela kedjan där.
+
+## Läge 2026-12-14 (grenen `gronalund`: Gröna Lund ombyggt i kulissen; ersatt av läget ovan)
 
 **Kim 2026-12-14:** "gör om gröna lund så att det ser ut som gröna lund", med en bild från färjan där parken var släta pastellcylindrar bakom en rad hus.
 **Gjort på `gronalund` (från main `3050d82`; `afbc487`, `dea0fc8`, `06f2490`):** attraktionerna som de stod säsongen 2026 som en egen lätt modell bredvid närlagret (`tools/backdrop/build_gronalund.py`, `web/src/gronalund.js`, 15 130 trianglar, 149 kB, ett ritanrop): Eclipse, Fritt Fall, Ikaros, Katapulten, Insane, Monster, Kvasten, Twister, Kättingflygaren, kajens torn, lyktor och flaggor och en skylt GRÖNA LUND. Arton delar rör sig i hörnprogrammet; på kvällen eget sken per del och 603 lampor. Parkens hus står kvar i närlagret, låga och i parkens färger. Källor, vad som är belagt och vad som är förenklat eller påhittat: `docs/kulissen.md`, avsnittet Gröna Lund.
@@ -39,7 +90,7 @@
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
-| 4 | `gronalund` | byggt, rörelse och kvällsljus | kontrollera att PVS-bakningen blev klar (`5bf220c` är filerna som den lämnade dem), bilder före och efter, bildtid på nätström, domare |
+| 4 | `gronalund` | byggt, rörelse och kvällsljus; kontrollerat 2026-12-20 (läget överst): PVS bakad om och rättad, resten av kulissen lik i bild, bildtiden inte dyrare, domarna körda | ihopslagning i `main` och hela kedjan där |
 | 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |

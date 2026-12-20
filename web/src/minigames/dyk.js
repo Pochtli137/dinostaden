@@ -36,6 +36,7 @@ export const DIVE = {
   HOLD: 0.85, FIND: 4.5,                       // s of lamp on a flag finds it; from this near (m): she swims along the wreck to each
   START: { x: DYK.LADDER.x + 3.0, y: -1.5, z: DYK.LADDER.z },      // where she is when the water closes over her: pushed off from the ladder
   TOP: -0.8,                                   // she is never nearer the surface than this (m): it is the ceiling
+  POST: [0.45, 0.8],                           // m she keeps from the stem's and the sternpost's sides (her middle); m/s she slides round one met head on
   UP: { r: 2.4, y: -1.9 },                     // with all five: this near the ladder and this near the surface she is up
   PLUNGE: 1.0, TAKEN: 1.25, RISE_S: 1.5,       // s: the camera out over the water and into it; the dark when something has her; up through the surface
   BREATH: [3.4, 1.5],                          // s between her bubbles: calm, afraid
@@ -87,7 +88,8 @@ export default class Dyk extends MiniGame {
     this.veil = buildVeil();
     set.scene.add(this.eye, this.veil);
     const kind = ctx.heroKind === 'kille' ? 'boy' : 'girl';
-    const [sw, big, ...pads] = await Promise.all([Swimmer.load(kind), SeaLizard.load(), ...Array.from({ length: REGI.RAPTOR.n }, () => Paddler.load())]);
+    // (and the wreck's wood has its maps before the first picture)
+    const [, sw, big, ...pads] = await Promise.all([set.ready, Swimmer.load(kind), SeaLizard.load(), ...Array.from({ length: REGI.RAPTOR.n }, () => Paddler.load())]);
     this.sw = sw; this.big = big;
     for (const o of [sw.root, sw.torch, big.root, ...pads.map((p) => p.root)]) set.scene.add(set.wet(o));
     set.scene.add(...big.eyes);
@@ -338,6 +340,9 @@ export default class Dyk extends MiniGame {
       pos.x = Math.max(pos.x, DYK.QUAY_X + 0.6);
       const mid = this._t.set(DYK.LEN / 2, pos.y, 0), far = pos.distanceTo(mid);
       if (far > DYK.REACH) pos.sub(mid).multiplyScalar(DYK.REACH / far).add(mid);
+      // round the stem and the sternpost, not through them (straight out from the ladder she met the stem
+      // and swam through it, and the eye behind her stood in it, 2026-12-20)
+      set.clear(pos, D.POST[0], D.POST[1] * dt);
     }
     // ---- her body: along the gaze, a little behind it
     this.body.lerp(this._u.set(g.x, g.y * 0.85, g.z), 1 - Math.exp(-5 * dt)).normalize();
@@ -369,6 +374,7 @@ export default class Dyk extends MiniGame {
     const at = this._c.copy(pos).addScaledVector(g, -back).addScaledVector(up, D.CAM.up + (D.CAM.back - back) * 0.8);
     // (never in the bottom, in the stones or through the surface)
     at.x = Math.max(at.x, DYK.QUAY_X + 0.3);
+    set.clear(at, 0.3);
     at.y = clamp(at.y, Math.max(bottomY(at.x, at.z) + 0.35, set.over(at) + 0.6), -0.5);
     if (dt === 0) this.eye.position.copy(at); else this.eye.position.lerp(at, 1 - Math.exp(-D.CAM.lag * dt));
     this.eye.up.copy(up);

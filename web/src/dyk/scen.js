@@ -8,7 +8,7 @@
 // scene.fog, and the world above the surface is another THREE.Scene with other materials: none of it
 // can show there.
 //
-//   const set = buildSet(rng)   -> { scene, wreck, finds, lamp, surface, wet(object), update(dt, t, camera, from, dir, shade), lit(...) }
+//   const set = buildSet(rng)   -> { scene, wreck, finds, lamp, surface, ready, wet(object), update(dt, t, camera, from, dir, shade), lit(...) }
 //   bottomY(x, z)               the bottom's height (m, negative)
 //
 // Metres. x runs along the wreck from the bow by the quay (0) to the stern (32), y is up from the
@@ -39,6 +39,14 @@ export const DYK = {
   LAMP: { angle: 0.42, penumbra: 0.75, reach: 20, power: 46, decay: 1.2, colour: 0xfff0cf },
   RIPPLE: 1.7,                       // how bright the surface's net of light lies on what faces up, just under the surface (it is gone some metres down)
   SNOW: 900,                         // the specks drifting in the water
+  // ---- the wreck's wood: a Poly Haven scan (CC0) the farm's minigames already load, its grain along each timber
+  WOOD: {
+    TEX: 'weathered_planks', BASE: '/assets/minigames/tex/',
+    TILE: 2.4,                       // m of timber to one repeat of the scan (a plank in it is about 0.27 m wide)
+    TINT: [1.6, 1.45, 1.1],          // times the scan (linear): a little lighter than the old flat colour, so the grain is seen in the lamp
+    NORMAL: 1.3,                     // how deep the scan's relief is
+    SILT: [1.8, 2.0, 1.85, 0.7],     // what faces up has silt on it: this times the wood, this much of it at the most
+  },
 };
 
 // The bottom: the slope the wreck lies on, the drop past her stern and out toward the channel,
@@ -70,14 +78,74 @@ function box(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
   g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
   return g;
 }
+
+// ---------------------------------------------------------------- the wood
+// The scan lies on every timber in metres (WOOD.TILE to a repeat) with its grain, the scan's v, along
+// the timber: a short plank and the 33 m keelson have the same grain. Where in the scan each timber
+// begins comes from its number and not from the scene's rng, so the wreck is laid out as it was.
+let woodN = 0;
+const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+// a squared timber: on its long sides the grain runs along it, on its ends the scan lies across the end
+function timber(w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const g = new THREE.BoxGeometry(w, h, d), T = DYK.WOOD.TILE, n = woodN++, ou = hash(n), ov = hash(n + 0.37);
+  const dims = [w, h, d], long = dims.indexOf(Math.max(w, h, d));
+  const p = g.attributes.position, nr = g.attributes.normal, uv = g.attributes.uv, c = [0, 0, 0], a = [0, 0, 0];
+  for (let i = 0; i < p.count; i++) {
+    c[0] = p.getX(i); c[1] = p.getY(i); c[2] = p.getZ(i);
+    a[0] = Math.abs(nr.getX(i)); a[1] = Math.abs(nr.getY(i)); a[2] = Math.abs(nr.getZ(i));
+    const face = a.indexOf(Math.max(a[0], a[1], a[2]));
+    const along = face === long ? (face + 2) % 3 : long, across = face === long ? (face + 1) % 3 : 3 - face - long;
+    uv.setXY(i, ou + c[across] / T, ov + c[along] / T);
+  }
+  g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
+  return g;
+}
+// a rib bent along a curve, r thick, four-sided: the grain along the curve, the scan once round its sides
+function bent(curve, r) {
+  const g = new THREE.TubeGeometry(curve, 10, r, 4, false), T = DYK.WOOD.TILE, n = woodN++, ou = hash(n), ov = hash(n + 0.37);
+  const len = curve.getLength(), round = 4 * Math.SQRT2 * r, uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, ou + uv.getY(i) * round / T, ov + uv.getX(i) * len / T);
+  return g;
+}
+// The scan's maps, loaded once for all dives: `ready` when they are in, so the first picture has them.
+// (Disposed with the scene after a dive like everything else in it, they are put on the card again next time.)
+const woodMaps = {};
+function woodMap(kind) {
+  if (!woodMaps[kind]) {
+    const W = DYK.WOOD;
+    let done;
+    const ready = new Promise((r) => { done = r; });
+    const t = new THREE.TextureLoader().load(`${W.BASE}${W.TEX}_${kind}.webp`, () => done(true), undefined, () => done(false));
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    if (kind === 'diff') t.colorSpace = THREE.SRGBColorSpace;
+    woodMaps[kind] = { t, ready };
+  }
+  return woodMaps[kind];
+}
+function woodMaterial() {
+  const W = DYK.WOOD, diff = woodMap('diff'), nor = woodMap('nor');
+  const m = new THREE.MeshStandardMaterial({ map: diff.t, normalMap: nor.t, normalScale: new THREE.Vector2(W.NORMAL, W.NORMAL), roughness: 0.95, vertexColors: true });
+  m.color.setRGB(W.TINT[0], W.TINT[1], W.TINT[2]);         // (linear: the working colour space)
+  // (a map that did not come leaves the wood its old flat colour rather than black)
+  const ready = Promise.all([diff.ready, nor.ready]).then(([a, b]) => {
+    if (!a) { m.map = null; m.color.set(0x5a4a37); }
+    if (!b) m.normalMap = null;
+    if (!a || !b) m.needsUpdate = true;
+  });
+  return { m, ready };
+}
 // one mesh of many geometries, each tinted a little differently (vertex colours)
-function one(list, mat, rng, spread = 0.18) {
+//   uv: keep the geometries' texture coordinates (the wood's); silt: [r, g, b, most] on what faces up
+function one(list, mat, rng, spread = 0.18, { uv = false, silt = null } = {}) {
   const gs = list.map((g0) => {
     const g = g0.index ? g0.toNonIndexed() : g0;
-    const n = g.attributes.position.count, c = new Float32Array(n * 3), k = 1 - spread + rng() * spread * 2;
-    for (let i = 0; i < n; i++) { c[i * 3] = k; c[i * 3 + 1] = k * (0.96 + rng() * 0.08); c[i * 3 + 2] = k; }
+    const n = g.attributes.position.count, c = new Float32Array(n * 3), k = 1 - spread + rng() * spread * 2, nr = g.attributes.normal;
+    for (let i = 0; i < n; i++) {
+      c[i * 3] = k; c[i * 3 + 1] = k * (0.96 + rng() * 0.08); c[i * 3 + 2] = k;
+      if (silt) { const s = silt[3] * sstep(0.35, 0.95, nr.getY(i)); for (let j = 0; j < 3; j++) c[i * 3 + j] *= 1 + (silt[j] - 1) * s; }
+    }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    g.deleteAttribute('uv');
+    if (!uv) g.deleteAttribute('uv');
     return g;
   });
   const m = new THREE.Mesh(mergeGeometries(gs, false), mat);
@@ -145,7 +213,8 @@ function makeWater() {
 // each of the five things to find. In her own frame: x along the keel from the bow, y up from it.
 function buildWreck(rng) {
   const D = DYK, L = D.LEN, wood = [], stone = [], iron = [];
-  wood.push(box(L + 0.6, 0.34, 0.46, L / 2, 0.12, 0));                       // the keelson
+  woodN = 0;
+  wood.push(timber(L + 0.6, 0.34, 0.46, L / 2, 0.12, 0));                    // the keelson
   const ribs = [];
   for (let i = 0; i < D.RIBS; i++) {
     const u = (i + 0.5) / D.RIBS, x = u * L + (rng() - 0.5) * 0.3, w = plan(u);
@@ -156,8 +225,7 @@ function buildWreck(rng) {
       const lean = (rng() - 0.5) * 0.5, r = 0.13 + 0.05 * rng();
       const pts = [[0.1, 0.05], [0.14, 0.5 * w], [0.4, 0.88 * w], [0.2 + 0.5 * h, w], [0.2 + h, w * 1.02 + lean * 0.3]];
       const curve = new THREE.CatmullRomCurve3(pts.map(([y, z], k) => new THREE.Vector3(x + lean * 0.25 * k / 4, y, s * z)));
-      const g = new THREE.TubeGeometry(curve, 10, r, 4, false);
-      wood.push(g);
+      wood.push(bent(curve, r));
       if (s > 0) ribs.push({ x, w, h });
     }
   }
@@ -166,15 +234,21 @@ function buildWreck(rng) {
     if (rng() < 0.45 + 0.12 * k) continue;
     const u0 = 0.08 + j * 0.06, u1 = u0 + 0.06, um = (u0 + u1) / 2;
     const z0 = plan(u0), z1 = plan(u1), len = Math.hypot((u1 - u0) * L, z1 - z0);
-    wood.push(box(len, 0.26, 0.07, um * L, 0.34 + 0.3 * k, s * ((z0 + z1) / 2 * (0.9 + 0.05 * k)), s * 0.25, -s * Math.atan2(z1 - z0, (u1 - u0) * L), 0));
+    wood.push(timber(len, 0.26, 0.07, um * L, 0.34 + 0.3 * k, s * ((z0 + z1) / 2 * (0.9 + 0.05 * k)), s * 0.25, -s * Math.atan2(z1 - z0, (u1 - u0) * L), 0));
   }
-  wood.push(box(0.42, 3.3, 0.42, -0.5, 1.5, 0, 0, 0, 0.36));                  // the stem, leaning out over the bow
-  wood.push(box(0.4, 2.4, 0.4, L + 0.45, 1.1, 0, 0, 0, -0.3));                // the sternpost
-  wood.push(box(0.14, 1.5, 0.9, L + 1.0, 0.75, 0.1, 0.1, 0.15, -0.3));        // what is left of the rudder
+  // the stem, leaning out over the bow, and the sternpost: the two timbers that stand up as high as she
+  // swims, so she and the eye go round them (posts: their middle lines, in her frame)
+  const posts = [];
+  for (const [w, h, x, y, lean] of [[0.42, 3.3, -0.5, 1.5, 0.36], [0.4, 2.4, L + 0.45, 1.1, -0.3]]) {
+    wood.push(timber(w, h, w, x, y, 0, 0, 0, lean));
+    const dx = -Math.sin(lean) * h / 2, dy = Math.cos(lean) * h / 2;
+    posts.push({ a: new THREE.Vector3(x - dx, y - dy, 0), b: new THREE.Vector3(x + dx, y + dy, 0), r: w * 0.71 });
+  }
+  wood.push(timber(0.14, 1.5, 0.9, L + 1.0, 0.75, 0.1, 0.1, 0.15, -0.3));     // what is left of the rudder
   for (let k = 0; k < 9; k++) {                                              // deck beams fallen across her
     const u = 0.14 + 0.08 * k + rng() * 0.03, w = plan(u);
     if (rng() < 0.4) continue;
-    wood.push(box(0.2, 0.2, w * (1.1 + rng() * 0.6), u * L, heapY(u * L, 0) + 0.1, (rng() - 0.5) * w * 0.5, (rng() - 0.5) * 0.3, (rng() - 0.5) * 0.5, 0));
+    wood.push(timber(0.2, 0.2, w * (1.1 + rng() * 0.6), u * L, heapY(u * L, 0) + 0.1, (rng() - 0.5) * w * 0.5, (rng() - 0.5) * 0.3, (rng() - 0.5) * 0.5, 0));
   }
   // the stones
   for (let k = 0; k < 150; k++) {
@@ -194,8 +268,9 @@ function buildWreck(rng) {
   }
   const g = new THREE.Group();
   g.name = 'dyk_wreck';
+  const woodMat = woodMaterial();
   g.add(
-    one(wood, new THREE.MeshStandardMaterial({ color: 0x5a4a37, roughness: 0.95, vertexColors: true }), rng, 0.22),
+    one(wood, woodMat.m, rng, 0.22, { uv: true, silt: D.WOOD.SILT }),
     one(stone, new THREE.MeshStandardMaterial({ color: 0x6a6c63, roughness: 0.9, vertexColors: true, flatShading: true }), rng, 0.25),
     one(iron, new THREE.MeshStandardMaterial({ color: 0x2a2523, roughness: 0.42, metalness: 0.75, vertexColors: true }), rng, 0.1),
   );
@@ -254,7 +329,7 @@ function buildWreck(rng) {
     f.flag = fl; f.cloth = cloth;
     f.top = new THREE.Vector3(f.x, f.y + 0.55, f.z);       // the flag's cloth, in the wreck's frame
   }
-  return { group: g, finds, ribs, ball: BALL };
+  return { group: g, finds, ribs, posts, ball: BALL, ready: woodMat.ready };
 }
 
 // ---------------------------------------------------------------- the quay
@@ -480,12 +555,32 @@ export function buildSet(rng = Math.random) {
   // the wreck's keel line in the scene, bow to stern: how far from her something is
   const bow = wreck.group.localToWorld(new THREE.Vector3(0, 0.6, 0)), stern = wreck.group.localToWorld(new THREE.Vector3(D.LEN, 0.6, 0));
   const axis = stern.clone().sub(bow), axisL2 = axis.lengthSq(), _v = new THREE.Vector3();
+  // the stem and the sternpost in the scene
+  const posts = wreck.posts.map((q) => ({ a: wreck.group.localToWorld(q.a.clone()), b: wreck.group.localToWorld(q.b.clone()), r: q.r }));
   return {
     scene, wreck, finds: wreck.finds, surface, snow, lamp, sky, bow, stern,
+    ready: wreck.ready,                // the wood's maps are in (await before the first picture)
     // a figure or a thing from outside put in this water (with materials of its own)
     wet(o) { wet(o, true); return o; },
     // metres from the wreck's keel line, and how far along her (0 bow .. 1 stern)
     fromWreck(p) { const u = clamp(_v.copy(p).sub(bow).dot(axis) / axisL2, 0, 1); return { d: _v.copy(axis).multiplyScalar(u).add(bow).distanceTo(p), u }; },
+    // p moved out of the stem and the sternpost, to `pad` m from their sides, across the water at its own
+    // height (they stand nearly upright and reach over her ceiling): she and the eye go round them, not
+    // through them. Head on at one she is moved `slide` m to the side she is on as well, so she slides round
+    // it rather than stopping at it.
+    clear(p, pad, slide = 0) {
+      for (const q of posts) {
+        const t = clamp((p.y - q.a.y) / (q.b.y - q.a.y), 0, 1);
+        const cx = q.a.x + (q.b.x - q.a.x) * t, cz = q.a.z + (q.b.z - q.a.z) * t;
+        let dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+        const want = q.r + pad;
+        if (d >= want || p.y > Math.max(q.a.y, q.b.y) + pad) continue;
+        const side = dz >= 0 ? 1 : -1;
+        if (Math.abs(dz) < 0.5 * d || d < 1e-3) { dz += side * Math.max(slide, 1e-3); d = Math.hypot(dx, dz); }
+        p.x = cx + dx / d * want; p.z = cz + dz / d * want;
+      }
+      return p;
+    },
     // the top of the stones in the wreck under p (the scene's y), or far below where she is not over them
     over(p) {
       const l = wreck.group.worldToLocal(_v.copy(p)), u = l.x / D.LEN;

@@ -68,6 +68,7 @@ for (const c of mapCredits.values()) {
   html += `<li><span class="w">${link(c.url, c.title)}</span><br>${esc(c.author)} · ${lic(c.license)}${c.note ? `<br><span class="m">${esc(c.note)}</span>` : ''}</li>`;
 }
 html += '<li><span class="w">' + link('https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/markhojdmodell-nedladdning/', 'Markhöjdmodell Nedladdning, grid 1') + '</span><br>Lantmäteriet, via ' + link('https://mapterhorn.com/attribution', 'Mapterhorn') + ' · ' + lic('CC0') + '<br><span class="m">Backarna och kullarna (tools/terrain/build_terrain.py)</span></li>';
+html += '<li><span class="w">' + link('https://polyhaven.com/a/weathered_planks', 'Weathered Planks') + '</span><br>Poly Haven · ' + lic('CC0') + '<br><span class="m">Vrakets trä i dyket vid Kastellholmen och golven i gårdens minispel</span></li>';
 html += '<li><span class="w">Utsikten från Gamla stan</span><br>Husen, broarna, parkerna och träden runt Stadsholmen: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap-bidragsgivare') + ' · ' + lic('ODbL 1.0') + '. Marken och vattnet: Markhöjdmodell grid 1, Lantmäteriet, via Mapterhorn · ' + lic('CC0') + '<br><span class="m">Byggd i tools/backdrop/build_backdrop.py</span></li>';
 html += '<li><span class="w">Hjältar, dinosaurier och stjärna</span><br>Quaternius (via Poly Pizza) · ' + lic('CC0') + '</li>';
 html += '<li><span class="w">Svanödlan vid färjan</span><br>Egen modell för Dinostaden, byggd i Blender · ' + lic('CC0') + '</li>';

@@ -24,9 +24,22 @@ export async function step(h, info) {
   const keys = async (wantK) => { for (const k of [...downKeys]) if (!wantK.has(k)) { await page.keyboard.up(k); downKeys.delete(k); } for (const k of wantK) if (!downKeys.has(k)) { await page.keyboard.down(k); downKeys.add(k); } };
   const pts = new Map();          // id -> { x, y }
   const send = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts].map(([id, p]) => ({ x: p.x, y: p.y, id, radiusX: 8, radiusY: 8, force: 1 })) });
+  // One finger lifted while the others stay: CDP lifts nothing that is only left out of a touchMove (the
+  // button under it stayed held, 2026-12-20), so every finger is lifted and the others are put down again
+  // where they went down and moved to where they were, all before the next frame. A point keeps where it
+  // went down (o), so the stick is centred where it was.
   const touch = async (id, p) => {
-    if (!p) { if (pts.has(id)) { pts.delete(id); await send(pts.size ? 'touchMove' : 'touchEnd'); } return; }      // (a point left out of the list is lifted)
-    const had = pts.has(id); pts.set(id, p); await send(had ? 'touchMove' : 'touchStart');
+    if (!p) {
+      if (!pts.has(id)) return;
+      pts.delete(id);
+      const rest = [...pts]; pts.clear();
+      await send('touchEnd');
+      for (const [k, q] of rest) { await touch(k, q.o || q); if (q.o) await touch(k, q); }
+      return;
+    }
+    const had = pts.has(id);
+    if (had) { const q = pts.get(id); p = { x: p.x, y: p.y, o: q.o || { x: q.x, y: q.y } }; }
+    pts.set(id, p); await send(had ? 'touchMove' : 'touchStart');
   };
   const SX = 150, SY = H - 190;
   const btn = (id) => g((id) => { const b = document.querySelector(`.mg-btn[data-id="${id}"]`); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);

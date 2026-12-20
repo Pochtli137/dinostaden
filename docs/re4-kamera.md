@@ -382,44 +382,58 @@ Där riggen hamnar på en plats som inte är bra går linsen in mot henne: förs
 - där inget bra steg kommer närmare målet (målet ligger bakom en pilaster, en omfattning, en gesims) går den vägen in, som `lensPlace`: vågrätt till över henne och ner mot hennes huvud, och därifrån ut mot målet, tills den raka vägen är bra igen eller högst 1 s (`FOLLOW.round`);
 - bara där den inte står på något bra steg alls tar den vägen in även om den bryter en regel, sedan det närmaste steget som bryter en regel, sist det klaraste.
 
-**Förbi, inte runt (2026-12-20, `810e535`).** Kamerans domare föll i sju fall på `d910a66`. Följaren stod still när inget bra steg kom närmare målet: på Skeppsbron gick vägen till målet förbi en låg väggs linje på kajen, i dörrarna till Sol Art och Le Mirage över en ruta hon inte kan stå på, och kameran stod kvar tills hon var utanför bilden och ikappsökningen tog 0,52 m på en ruta. I 7-Eleven, Poizen och Storkyrkoskolan tog vägen runt den in till hennes huvud och höll den där (tonad till 0,25). Nu går följaren förbi där vägen bara bryter regeln om väggens linje eller rutan och klaringen håller; där den går inne i något (en pilaster, en gesims, en sak, `lensHard`) eller för nära en yta går den runt som förut. Linsens plats (`lensPlace`) räknas som bra bara med följarens klaring, 0,22 m: med ryggen mot en vägg var den första platsen efter reglerna 0,167 m från takfoten (`vägg`). Alla sju går igenom i ett eget delprov av `kamera.mjs`; domaren är inte körd på `810e535`. På 28 svåra hörnplatser 7 fynd mot 13 på `d910a66`, och ett nytt vid Slussens gula räcke (189,9, 391,6) där ytan står i vägen redan vid riggens plats, inte utrett. Hela sökningen nedan är gjord på `d910a66`.
+**Förbi, inte runt (2026-12-20, `810e535`).** Kamerans domare föll i sju fall på `d910a66`. Följaren stod still när inget bra steg kom närmare målet: på Skeppsbron gick vägen till målet förbi en låg väggs linje på kajen, i dörrarna till Sol Art och Le Mirage över en ruta hon inte kan stå på, och kameran stod kvar tills hon var utanför bilden och ikappsökningen tog 0,52 m på en ruta. I 7-Eleven, Poizen och Storkyrkoskolan tog vägen runt den in till hennes huvud och höll den där (tonad till 0,25). Nu går följaren förbi där vägen bara bryter regeln om väggens linje eller rutan och klaringen håller; där den går inne i något (en pilaster, en gesims, en sak, `lensHard`) eller för nära en yta går den runt som förut. Linsens plats (`lensPlace`) räknas som bra bara med följarens klaring, 0,22 m: med ryggen mot en vägg var den första platsen efter reglerna 0,167 m från takfoten (`vägg`).
+
+**Linsens plats och tonen (2026-12-20, `70ce2be`).** Domaren på `6ff9697` föll i ett fall av 121: i Pane Fresco kom linsens plats in 1,2 m mot henne och hon tonades till 0,8, för att platsen riggen gav låg över en ruta hon inte kan stå på och den första platsen med klaringen 0,22 m låg vid hennes huvud. Nu tar `lensPlace` den första platsen med klaringen, utom där hon tonas vid den och en plats efter reglerna ligger längre ut; då den. I ett snittat rum står linsen kvar där riggen ställde den när rutan är den enda regel den bryter och klaringen håller. `vägg` (klaringen 0,222 m) och Pane Fresco (tonad 1) går båda igenom, och domaren går igenom på det ihopslagna trädet (`3de89b6`, nedan).
 
 **Det solida (2026-12-20).** Proxyn håller ytor, inte volymer. Inne i en gesims som är 0,7 m tjock står linsen 0,25 m från närmaste ytvoxel, och klaringen kallar platsen fri. En plats är därför inte bra om den ligger inne i något solitt i proxyn: en upptagen voxel inom 1,25 m åt båda hållen längs två av de tre axlarna (`proxy.js` `proxyInside`: upp och ner i en gesims, fyra sidor i en pilaster). En vägg bredvid linsen, en takfot över den eller en smal gränd ger högst en axel. På de sexton svåraste platserna gav regeln 5 fynd mot 9 utan den. En regel om att siktlinjen från hennes huvud till linsen ska vara fri de sista 0,6 m prövades och togs bort: den gav 7 fynd, för den gjorde så många platser dåliga att följaren fick ta sin sista utväg.
 
-**Efter, hela sökningen** (`d910a66`, båda halvorna, samma 2 316 platser; före är `?lins=0` på grenens kod före ihopslagningen med `main`, som i sökningen ovan): 17 fynd mot 130, 14 med minst 20 % av bilden mot 110. Av de 130 fynden före finns 11 kvar; 6 är nya.
+**Linsen nära en yta (2026-12-20, `5e9b127`).** Hela sökningen på `3de89b6` (nedan) gav två fynd i Storkyrkan som `main` inte har när samma del av sökningen körs där (62 och 27 % av bilden i ett läge av 96): linsens plats var bra efter reglerna men bara 0,03 till 0,16 m från proxyns voxlar, och med voxlar på 0,25 m låg tegelpelarens yta då 0,04 m från linsen, innanför närplanets hörn. Vid den första trycker proxyns knuff riggens plats 1,6 m genom pelaren, och linsens plats kommer därifrån in till hennes huvud bredvid pelaren; vid den andra drar bommen ut efter snabbvändningen och platsen hamnar 0,03 m från pelaren. Nu trycks en plats under klaringen 0,22 m ut ur proxyn som riggens plats, där det blir en bra plats med klaringen högst 0,5 m bort. Båda går igenom i en återgivning med de tre platserna före i sökningens ordning, de åtta fallen ur `kamera.mjs` som föll tidigare går igenom, och de 28 svåra platserna ger 9 fynd mot 11 (pilastern vid stationen 22 % till 0 och 16 %). Domarna, hela sökningen och bildrutorna är inte körda på `5e9b127`: datorn gick på batteri när de startade.
 
-| Slag | Prövade | Fynd före | Fynd efter | Minst 20 % före | Minst 20 % efter |
-|---|---|---|---|---|---|
-| Mot en vägg | 419 | 12 | 2 | 8 | 2 |
-| Inåtgående hörn | 243 (244 efter) | 43 | 4 | 42 | 4 |
-| Gränd | 207 | 9 | 2 | 8 | 1 |
-| Rum | 1 144 | 65 | 8 | 51 | 6 |
-| Dörr | 303 | 1 | 1 | 1 | 1 |
+**Efter, hela sökningen** (`3de89b6`, det ihopslagna med `main` `a6befa7`, samma 2 317 platser; före är `?lins=0` på grenens kod före den första ihopslagningen, som i sökningen ovan; `d910a66` för jämförelse): 15 fynd mot 130, 14 med minst 20 % av bilden mot 110. Av de 130 fynden före finns 12 kvar; 3 är nya.
 
-De nya: tre i Storkyrkan (linsen i ett tegelstycke av inredningen, `kyrka_int_props/brick`, 11 till 62 % i ett läge av 96; riggen eller proxyns knuff ställer den där redan före linsens regler, och `main` har ändrat marken och sakerna sedan grenens början, så orsaken är inte fastställd), ett rum (72,6, 266,9) sett ovanifrån genom snittet där bilden ser riktig ut (måttet räknar sannolikt det bortskurna), och två gränder med 22 och 2 %. Listor och bilder i `blender/cache/hornkamera/efter_1/` och `efter_2/`.
+| Slag | Prövade | Fynd före | `d910a66` | `3de89b6` | Minst 20 % före | `d910a66` | `3de89b6` |
+|---|---|---|---|---|---|---|---|
+| Mot en vägg | 419 | 12 | 2 | 2 | 8 | 2 | 2 |
+| Inåtgående hörn | 243 (244 efter) | 43 | 4 | 4 | 42 | 4 | 4 |
+| Gränd | 207 | 9 | 2 | 1 | 8 | 1 | 0 |
+| Rum | 1 144 | 65 | 8 | 7 | 51 | 6 | 7 |
+| Dörr | 303 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+De tre nya: två i Storkyrkan (ovan, rättade i `5e9b127`) och en gränd vid stationen med 2 %. Sökningen gav samma tal två gånger på samma del (`DEL=1/16`), på `3de89b6` och `d910a66`, och fynden beror på platserna före i ordningen: med bara fyndets plats (`PLATSER`) kom de två i Storkyrkan inte fram, varken på grenen eller på `main`.
+
+Fynd som finns på `main` och står kvar:
+- Storkyrkan vid (-9,9, -93,4): linsen vid en tegelpelare när hon tittar upp, 73 % i ett läge; på `main` 100 % i samma del av sökningen.
+- Hilda Hilda (192,9, 25,6): 100 %, på `main` 16 % i samma del. Värre på grenen sedan `d910a66` (98 %); inte utrett.
+- Slussens guldbro vid (189,9, 391,6): på de 28 svåra platserna 100 % i elva lägen på `main` (`4ab7cb5`) och 78 % i ett läge på `6ff9697`, i hela sökningen på `3de89b6` 0. Ytan (`lm_ms/gold`) står 0,04 m från linsen där proxyn säger 0,16 m, samma sak som i Storkyrkan; sannolikt rättat i `5e9b127` (0 på de 28 platserna), inte prövat i sökningen.
+- Texas Longhorn, Skeppsbars dörr, Café Järntorget, Matrosen, stationens pilastrar och bröstvärnet vid Slottet (nedan) fanns före.
+
+Listor och bilder i `blender/cache/hornkamera/slut_*/` (sökningen delad i flera körningar med `DEL`, platserna räknade en gång var), `d910a66` i `efter_1/` och `efter_2/`, `main` i samma delar i `main_*/`.
 
 **Det ingen kameraregel löser.** Alla tre är geometri som går in över rutor navet låter henne stå på:
 - Två pilastrar vid stationens vägg på Munkbroleden (-256,4, 166,6 och -251,9, 181,4): hon står med mitten 0,10 m från pilasterns yta, för pilasterns bakade låda i `things.json` är 0,3 m kortare än pilastern. Hennes kropp står i betongen. Efter regeln om det solida 22 % av bilden i ett läge av 96 vid var och en (förut 100 %). Rättas i bakningen (`scripts/kollision_baka.mjs`), inte i kameran.
 - Trädet i Junotäppan (59,4, 144,1) lutar över gången: stammen är 2,4 m över hennes huvud, och linsen på 2,8 m står i den när hon tittar ner. Trädets låda täcker bara foten, och stammen är för smal för proxyns voxlar på 0,25 m att se som solid.
 - Bröstvärnet vid Slottets västra sida (-68,4, -214,9 och -56,6, -222,1): täckstenen kragar ut över gången, och dess undersida är 1,75 till 2 m över marken där hon står. Linsen över täckstenen ser ner på stenen och hon står under den. Rättas där navets kant följer täckstenen och inte sockeln.
 
-**Bildrutor före och efter** (`hornkamera_rutor.mjs FALL=horn`, var 0,1 s, `main` 4ab7cb5 mot `d910a66`; rutor bakom en yta av 93, steg över 0,15 m utanför snabbvändningen inom parentes):
+**Bildrutor före och efter** (`hornkamera_rutor.mjs FALL=horn`, var 0,1 s, `main` 4ab7cb5 mot `d910a66` och `3de89b6`; rutor bakom en yta av 93, steg över 0,15 m utanför snabbvändningen inom parentes):
 
-| Plats | Före | Efter |
-|---|---|---|
-| Stationens hörn, Munkbroleden (-212,4, 160,1) | 8 (1) | 0 (2) |
-| Passagen vid Slussen (177,9, 386,1) | 24 (1) | 0 (0) |
-| Rum (140,4, 233,4) | 8 (0) | 0 (0) |
-| Bröstvärnet vid Slottet (-68,4, -214,9) | 15 (1) | 7 (0) |
-| Dörren till Skeppsbar (186,5, 302,6) | 0 (0) | 0 (1) |
+| Plats | Före | `d910a66` | `3de89b6` |
+|---|---|---|---|
+| Stationens hörn, Munkbroleden (-212,4, 160,1) | 8 (1) | 0 (2) | 0 (2) |
+| Passagen vid Slussen (177,9, 386,1) | 24 (1) | 0 (0) | 0 (0) |
+| Rum (140,4, 233,4) | 8 (0) | 0 (0) | 0 (0) |
+| Bröstvärnet vid Slottet (-68,4, -214,9) | 15 (1) | 7 (0) | 7 (0) |
+| Dörren till Skeppsbar (186,5, 302,6) | 0 (0) | 0 (1) | 0 (0) |
 
 Före stod linsen inne i stationens pilaster, i passagens pelare och i bröstvärnets sten. Efter står den utanför, och i passagen vid Slussen går den in i hennes huvud där hon tonas bort. Kvar: i stationens hörn tittar kameran ner på marken i 0,8 s medan hon vrider sig, och ikappsökningen flyttar den sedan 0,78 m på en ruta (`0,13 × 6`); samma steg vid Skeppsbars dörr. Vid bröstvärnet står linsen ovanpå täckstenen i 7 rutor (ovan).
 
-**Varvet i bildrutor** (`FALL=varv`, `d910a66`): ett varv åt höger och ett åt vänster på 2 s vardera, ett halvt varv, sedan W. Inga rutor bakom en yta på någon av de fem platserna.
+**Varvet i bildrutor** (`FALL=varv`, `d910a66` och `3de89b6`): ett varv åt höger och ett åt vänster på 2 s vardera, ett halvt varv, sedan W. Inga rutor bakom en yta på någon av de fem platserna på någondera; steg över 0,15 m i hörnet 11 och 9, i gränden 9 och 8, på däcket 51 och 51, på Stortorget och cykeln 0.
 - Stortorget och på cykeln: kameran går runt, hennes ansikte syns framför henne, inget steg över 0,15 m. Med W går hon in i bilden och kameran hamnar bakom henne.
 - Ett hörn vid Slottets bröstvärn (-45,4, -229,1): kameran kan inte gå runt genom stenen. Den går in i hennes huvud där hon tonas bort, och i några rutor står den över bröstvärnet och hon syns inte.
 - Gränden vid Kåkbrinken (-63,8, 41,5): framför henne kommer kameran nära, över hennes huvud; steg upp till 0,58 m i ikappsökningen.
 - Färjans däck: färjans egen kamera (`ferry.js`), som gick hela varvet redan förut. Salongen skymmer henne i några rutor, och kameran tar steg upp till 2,1 m när den dras in förbi salongen; inget av det har ändrats på grenen.
+
+Det orange diset i högra kanten av bilden från Stortorget (`kim_framfor_stortorget.png`) är uppdragets rök, "gå hit" (`beacons.js`): strålar genom bildens högra kant träffar rökens partiklar 23 till 26 m från linsen, och med `beacons` dolt är diset borta. Rökens partiklar tonas bort inom 3,5 m från linsen, så det är ingen sak vid linsen, och kameran har ingen del i det.
 
 **Köra** (från `web/`, mot testservern):
 
@@ -428,6 +442,8 @@ URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera.mjs          #
 URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/hornkamera_rutor.mjs    # bildrutor var 0,1 s (FALL=horn|gata|varv|varvgang, PLATS, TAG, LINS=0, HJALTE, PEK=1, FORDON=cykel|motorcykel|bil, FARJA=1)
 URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/kamera_varv.mjs         # varvet runt henne, 32 kontroller (PEK=1 med fingrar, FALL=star,farja,..., BILD=1, MAT=1)
 ```
+
+En halva i en enda körning blev långsam när domarna gick samtidigt (4 s per plats i början, 29 s efter 275 platser). I delar om 145 platser (`DEL=k/16`, tre åt gången) tar en del 3 till 4 minuter utan annat igång, och hela sökningen sannolikt cirka 20 minuter (uppskattat ur delarnas tider). Samma 145 platser gick lika fort på `d910a66` och `3de89b6` (254 s till plats 125 på båda), så det var trängseln och inte kameran. `resultat.json` skrivs var 25:e plats och när körningen stoppas, så en avbruten del kan tas upp med en mindre `DEL`.
 
 Listan (`lista.md`), talen (`resultat.json`) och en bild per fynd hamnar i `blender/cache/hornkamera/<TAG>/` (sökningarna före 2026-12-20 i `blender/cache/artefakter/hornkamera/`), bildrutorna i `blender/cache/hornkamera/rutor_<TAG>_<FALL>/` med ett ark och en json bredvid. `FALL=varv` vrider blicken ett varv åt höger och ett åt vänster på 2 s vardera, sedan ett halvt varv så att kameran står framför henne, och sist W.
 

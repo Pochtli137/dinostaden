@@ -13,7 +13,7 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 | `game/camera/common.js` | ~230 | Det kamerorna delar: bommens gränser längs navrutnätet, det bortskurna huset, solens skuggfrustum och hålet runt henne, vad kameran ser (`inView`, `view`) |
 | `game/camera/proxy.js` | ~210 | Kamerans voxelkopia av nivåns meshar och knuffen bort från den |
 | `game/camera/inside.js` | ~40 | In i eller ut ur ett hus: det bortskurna huset |
-| `game/camera/re4.js` | ~870 | Resident Evil 4-kameran (`docs/re4-kamera.md`); linsen står bara där hon själv kunde stå, och följaren tar sådana steg och går bara förbi en låg vägg eller en disk, aldrig genom något solitt (2026-12-14 och 12-20, avsnittet Linsen i väggen där; sökningen `scripts/hornkamera.mjs`); blicken går hela varvet runt henne (2026-12-14, 5.2 där; kontrollen `scripts/kamera_varv.mjs`) |
+| `game/camera/re4.js` | ~900 | Resident Evil 4-kameran (`docs/re4-kamera.md`); linsen står bara där hon själv kunde stå, 0,22 m från proxyns ytor (en plats närmare trycks ut ur proxyn) och inte där hon tonas om en plats längre ut går, och följaren tar sådana steg och går bara förbi en låg vägg eller en disk, aldrig genom något solitt (2026-12-14 och 12-20, avsnittet Linsen i väggen där; sökningen `scripts/hornkamera.mjs`); blicken går hela varvet runt henne (2026-12-14, 5.2 där; kontrollen `scripts/kamera_varv.mjs`) |
 | `game/camera/old.js` | ~50 | Kameran före 2026-10-29, bara för pilotposen (`__game.pose`) |
 | `game/camera/index.js` | ~45 | `updateCamera()`: kameran, solen, hålet, dinosaurierna för nära linsen |
 | `game/combat.js` | ~165 | Låsningen, blastern och pistolen, pilens träff, mynningen utanför väggarna, lasersiktet |

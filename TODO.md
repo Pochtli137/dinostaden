@@ -1,5 +1,18 @@
 # TODO
 
+## Läge 2026-12-20 (grenen `dyk`: dyket vid vraket; klar att slå ihop, inte ihopslagen, inte pushad, inte deployad)
+
+**Kim 2026-12-14 om Vraket utan namn:** "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk thalassofobia."
+**Vad dyket är:** minispelet `dyk` (`web/src/minigames/dyk.js`, `web/src/dyk/`) i Majas steg: hon går i vid västra kajen och simmar själv ner i en egen scen under ytan, lyser på Majas fem gula flaggor längs vraket och simmar upp vid stegen. Tre raptorer paddlar i ytan och en havsödla på 13,5 m (`blender/havsodla.py`) passerar, går över henne och kommer ur mörkret; lampan vänder den. Når något henne blir bilden svart och hon står hos Maja igen med flaggorna kvar. Genvägen `?shortcut=dyket`. Allt i `docs/kastellholmen.md`, avsnittet Dyket.
+**Gjort 2026-12-20:** `main` ihopslagen i grenen (`cf707a2`; krockar bara i `TODO.md` och två dokument, koden gick ihop av sig själv: äventyret finns från början och dyket står kvar i Majas steg). De tre raderna i `CLAUDE.md` (dinosaurier per ö, genvägen `dyket`, filtabellen; `70aa421`). Vrakets trä med Poly Havens `weathered_planks` (CC0) i meter med ådringen längs varje virke och slam på det som vetter uppåt, samma ritanrop och trianglar, krediterad (`0a0f807`). I samma commit: hon simmade genom stäven och ögat stod i den (sett i killens bildrutor), nu glider hon runt stäven och akterstäven (`DIVE.POST`); och pekdomaren släppte aldrig knappen Upp (CDP lyfter inte ett finger som bara lämnas ute ur en `touchMove`), så hon låg i taket och domaren föll med 176 fel. Felet var domarens, inte spelets. `DYK.MURK` är orörd och en enda ratt; hur den stängs av står i dokumentet.
+**Domare på träd `e5bd9cc8a5c6` (commit `0a0f807`), alla med slutkod 0:** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket med tangenter "34 av 34", med fingrar (`PEK=1`) "36 av 36", med killen "34 av 34"; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel i någon. Loggarna i huvudkatalogens `blender/cache/domare/e5bd9cc8a5c6/`.
+**Bildtid** (`fart.mjs`, `VY=gard` och `VY=dyket` om vartannat tre gånger, strypt fyra gånger, `SLOT_EXCLUSIVE=1`, nätström): dyket CPU 2,5/2,5/2,6 ms i mitten och 3,3 till 3,6 ms vid 95 %, gården 13,4/13,8/13,8 och 16,9 till 17,2; inga bildrutor över 33 ms i dyket. Dyket är billigare än gården. Filerna `blender/cache/fart/dyk_*.json` i grenens arbetsträd.
+**Sett i killens bildrutor var 0,1 s** (`blender/cache/dyk/ark_kille_*.png`, rutorna i `kille/` och efter rättningen `kille_ny/`): ner från kajen läser rätt (kameran ut över vattnet, plums, han syns under ytan efter en sekund); simtagen är bröstsim med grodspark, armen med lampan stilla, rimligt från sidan; havsödlan kommer från höger med öppen käft, svart, sedan kajen och Majas "Oj, där kom du upp fort! Något stort var efter dig." Det som var fel: stäven skymde honom i två sekunder och bilden blev mörkgrön när ögat gick genom den. Rättat och sett igen.
+**Bilder:** före och efter av träet `blender/cache/dyk/tra_fore_*.png`, `tra_efter_*.png` och `tra_fore_efter.png`; Kims tre stillbilder från 14/12 `kim_*_1920x1080.png`.
+**Overifierat:** iPad och ett barn; ljuden och rösterna (inte lyssnade på); flickans bildrutor efter rättningen runt stäven (samma kod som killens); bildtiden på en riktig iPad (fyra gånger strypt CPU är ett ersättningsmått).
+**Kim får säga ja eller nej till:** mörkret under ytan (`DYK.MURK`, ett avsteg från bokstaven i "ingen dimma, någonstans", bara i dykets scen), och hur hårt det skräms.
+**Nästa steg:** slå ihop `dyk` i `main` och köra hela kedjan där.
+
 ## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
@@ -13,7 +26,7 @@
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
-| 3 | `dyk` | byggt med röster och genvägen `?shortcut=dyket` | domarna efter rättningarna, bildtiden, tre rader i `CLAUDE.md` (dinosaurier per ö, genvägen, filtabellen), vrakets släta trä |
+| 3 | `dyk` | klar på grenen 2026-12-20: domarna, bildtiden, `CLAUDE.md`, vrakets trä (läget överst) | ihopslagningen i `main`; Kims ja eller nej till mörkret |
 | 4 | `gronalund` | byggt, rörelse och kvällsljus | kontrollera att PVS-bakningen blev klar (`5bf220c` är filerna som den lämnade dem), bilder före och efter, bildtid på nätström, domare |
 | 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |

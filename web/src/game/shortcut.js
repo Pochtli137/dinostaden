@@ -32,12 +32,13 @@ export const SHORTCUTS = {
   kastellholmen: [S, 1088, 272, 50],          // the terrace below Kastellet, past the guard
   kastellet: [S, 1088, 272, 50],
   vraket: [S, 966, 228, 270],
+  dyket: [S, 966, 228, 270, { side: ['vraket', 1] }],       // the adventure Vraket utan namn begun at its dive (minigames/dyk.js)
 };
 // uppdrag1..5 (Gamla stan's missions) and gard1..7 (the farm's): the mission started where it starts
 for (let i = 1; i <= 5; i++) SHORTCUTS['uppdrag' + i] = [G, null, null, null, { mission: i - 1 }];
 for (let i = 1; i <= 7; i++) SHORTCUTS['gard' + i] = [S, null, null, null, { mission: i - 1 }];
 
-// The shortcut asked for: { name, region, x, z, heading, ferry, mission } or null.
+// The shortcut asked for: { name, region, x, z, heading, ferry, mission, side: [quest id, step] } or null.
 export function shortcut() {
   const name = (params.get('shortcut') || params.get('genvag') || '').toLowerCase().trim();
   if (!name) return null;

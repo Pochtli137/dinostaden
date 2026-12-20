@@ -1,8 +1,10 @@
 // A. Vraket utan namn (docs/kastellholmen.md): the first of Kastellholmen's
-// three adventures. No dinosaurs. A riddle she solves by walking, looking and
-// putting clues together: the old man by the bridge has wondered for years
-// what the ship under the water is called; the marine archaeologist on the
-// west quay lets her light up the wreck and measure it (minigames/lykta.js),
+// three adventures. A riddle she solves by walking, looking and putting clues
+// together: the old man by the bridge has wondered for years what the ship
+// under the water is called; the marine archaeologist on the west quay sends
+// her down to the wreck with a lamp, in dark water where she is not alone
+// (minigames/dyk.js: Kim 2026-12-14, "man måste simma ner. i vattnet finns
+// dinosar"; the only dinosaurs of this adventure, and only under the surface),
 // the guide at the history board has her lay the bridge's years in order
 // (minigames/ordna.js), the sailor by Kolskjulet has her set sail on a
 // practice mast (ordna.js again), and each gives a piece. At the end she
@@ -31,8 +33,6 @@ export const VRAKET = {
   MAJA: { at: [966.4, 229.0], heading: 270 },          // on the west quay, by the wreck
   ELSA: { at: [1059.4, 280.6], heading: 300 },         // by the history board on Örlogsvägen
   VIGGO: { at: [1139.0, 344.0], heading: 120 },        // on the quay by Kolskjulet
-  // the wreck with the lamp (minigames/lykta.js)
-  LYKTA: { variant: 'vrak', seconds: 75, radius: 2.6, meters: 32 },
   // the years, IN THE RIGHT ORDER (minigames/ordna.js shuffles them)
   ARTAL: [
     { big: '1640', small: 'En bro byggs på sänkta skepp' },
@@ -48,6 +48,24 @@ export const VRAKET = {
   ],
   // the last question: the answers, and which one is right (0 is the first)
   SVAR: ['Grå Ulv', 'Vasa', 'Ingen vet än'], RATT: 2,
+};
+
+// What Maja says round the dive (minigames/dyk.js; its numbers are in DIVE there, the water's in
+// dyk/scen.js DYK and what swims in it in dyk/regi.js REGI). Which of them she says depends on how the
+// last dive ended, and the voices' reader (tools/audio/voices/lines.mjs) plays a talk with a stand-in
+// for the adventure that cannot take those ways: `also` below lists them for it.
+const MAJA = {
+  hello: 'Hej! Jag är marinarkeolog. Jag letar efter skepp som har sjunkit.',
+  there: 'Där nere ligger hon. När vattnet är lågt sticker spanten upp.',
+  flags: 'Jag har satt fem gula flaggor på henne. Dyk ner och lys på dem med lampan!',
+  rib: 'Spanten är skeppets revben. De håller ihop skrovet.',
+  warn: 'Håll dig nära vraket. Och kommer något stort nära: lys på det!',
+  // she came up because something reached her
+  caught: 'Oj, där kom du upp fort! Något stort var efter dig.',
+  lamp: 'Lys på det nästa gång, så viker det undan. Ner igen?',
+  // she came up by herself before she had all five
+  again: 'Ner igen? Flaggorna du har lyst på lyser kvar där nere.',
+  wait: 'Ta den tid du behöver. Jag står kvar här.',
 };
 
 export default {
@@ -70,7 +88,10 @@ export default {
     const [sx, sz] = KASTELL.WRECK_STERN, [bx, bz] = KASTELL.WRECK_BOW, L = Math.hypot(bx - sx, bz - sz);
     const dx = (bx - sx) / L, dz = (bz - sz) / L;
     const quay = walkable(level, VRAKET.MAJA.at[0] + 1.2, VRAKET.MAJA.at[1] + 1.4);
-    P.vrak = { x: (sx + bx) / 2, z: (sz + bz) / 2, rot: Math.atan2(-dz, dx), stand: { ...quay, h: 270 }, exit: { ...quay, h: hdg(quay, P2(...VRAKET.MAJA.at)) }, game: VRAKET.LYKTA };
+    // (water: where the dive's camera goes down through the surface and comes up again, in open water
+    // beside the wreck a little out from her bow, and the way along her out from the shore)
+    P.vrak = { x: (sx + bx) / 2, z: (sz + bz) / 2, rot: Math.atan2(-dz, dx), stand: { ...quay, h: 270 }, exit: { ...quay, h: hdg(quay, P2(...VRAKET.MAJA.at)) },
+      water: { x: bx - dx * 6 - dz * 5, z: bz - dz * 6 + dx * 5, dx: -dx, dz: -dz } };
     // the time line: an easel beside the board, she in front of it
     const elsa = P2(...VRAKET.ELSA.at), face = VRAKET.ELSA.heading;
     const easel = along(along(elsa, face, 0.6), face - 90, 2.4);
@@ -96,6 +117,7 @@ export default {
     await T.say('Hej igen! Skeppet har fortfarande inget namn.', { anim: 'wave' });
     await T.say('Men nu vet vi varför, du och jag.');
   },
+  also: { Maja: Object.values(MAJA) },
   busy: {
     Sixten: 'Maja, Elsa och Viggo vet var sin bit. Kom tillbaka när du har alla tre!',
     Maja: 'Hon ligger kvar där nere. Det gör hon nog i fyrahundra år till.',
@@ -104,15 +126,32 @@ export default {
   },
 
   steps: [
-    talkTo('Maja', 'Gå till Maja på västra kajen', async (T) => {
-      await T.say('Hej! Jag är marinarkeolog. Jag letar efter skepp som har sjunkit.', { anim: 'wave' });
-      await T.say('Där nere ligger hon. När vattnet är lågt sticker spanten upp.');
-      const a = await T.ask('Ta lampan och lys på spanten, så mäter vi henne!', ['Jag lyser!', 'Vad är ett spant?']);
-      if (a === 1) await T.say('Spanten är skeppets revben. De håller ihop skrovet.');
-    }),
-    playGame('lykta', 'Lys på vraket och hitta alla spant', (P) => P.vrak, { need: 1 }),
-    talkTo('Maja', 'Prata med Maja om vraket', async (T) => {
-      await T.say('Bra lyst! Hon är trettiotvå meter lång och sex och en halv meter bred.', { anim: 'nod' });
+    // Maja sends her down. The dive's own notes (M.flags.dyk, minigames/dyk.js: the flags found, how she
+    // came up) say what Maja says when she is back on the quay before she has all five: taken up by
+    // something (Maja speaks at once), or up by herself. The flags she found stay found, and she may
+    // wait with going down again: the step is done when she says she dives.
+    {
+      ...talkTo('Maja', 'Gå till Maja på västra kajen', async (T, M) => {
+        const d = M.flags.dyk;
+        let a = 0;
+        if (!d) {
+          await T.say(MAJA.hello, { anim: 'wave' });
+          await T.say(MAJA.there);
+          if (await T.ask(MAJA.flags, ['Jag dyker!', 'Vad är ett spant?']) === 1) await T.say(MAJA.rib);
+          await T.say(MAJA.warn);
+        } else if (d.up === 'caught') {
+          await T.say(MAJA.caught);
+          a = await T.ask(MAJA.lamp, ['Jag dyker!', 'Inte än.']);
+        } else a = await T.ask(MAJA.again, ['Jag dyker!', 'Inte än.']);
+        if (a === 1) await T.say(MAJA.wait);
+        M.flags.dive = a !== 1;
+      }, { start: (M) => { M.flags.dive = false; if (M.flags.dyk && M.flags.dyk.up === 'caught') M.side.interact('Maja'); } }),
+      until: (M) => !!M.flags.talked && !!M.flags.dive,
+    },
+    playGame('dyk', 'Dyk ner till vraket och lys på Majas fem flaggor', (P) => P.vrak, { need: 1 }),
+    talkTo('Maja', 'Prata med Maja om vraket', async (T, M) => {
+      if (M.flags.dyk && M.flags.dyk.up === 'caught') await T.say(MAJA.caught);      // (taken up with the last flag found)
+      await T.say('Bra dykt! Hon är trettiotvå meter lång och sex och en halv meter bred.', { anim: 'nod' });
       await T.say('Och hon är full av sten. Någon sänkte henne med flit!');
       await T.say('Skeppen här är från slutet av 1500-talet och början av 1600-talet.');
       await T.say('Man har hittat kanonkulor i henne också. Hon var ett krigsskepp.');

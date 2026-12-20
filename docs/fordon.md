@@ -344,3 +344,158 @@ Vad som skiljer före och efter i känslan (**mätt**, inte bedömt i spelets ka
 - **Mot main efter `9fad95d`** (dubbelt så mycket folk, fler dinosaurier, Storkyrkan, plöjningen) är ingenting kört.
 - **Modellerna** är mina egna. Sketchfabs bilar under CC BY 4.0 prövades inte: de egna håller i bilderna, och nedladdningen kräver inloggning.
 - Arbetet fördes över till `fordon-main` innan det var klart i den gamla worktreen, i strid med ordningen i överföringsanvisningen.
+
+# Sparkcykeln vid mormors hus (2026-12-14)
+
+Kim 2026-12-14: "det ska också finnas en spark på skeppsholmen vid mormors hus, den ska gå lika snabbt som cykeln. det är en mekanisk spark, inte en elspark."
+
+Märkningen är dokumentets: **mätt**, **sett**, **val**, **inte prövat**. Grenen `spark` från main `3050d82`.
+
+## Vad som finns
+
+- **Sparkcykeln** står vid mormors hus (boningshuset på gården), mot väggen med köksdörren, tre meter från dörren och 0,75 m ut från väggen, nosen mot dörren (`SPARK.HOME`, 1001,57, -30,83, riktning 80,4 grader). Orange, på sitt stöd. Ingen motor, inget batteri.
+- **Ta den.** Som cykeln: E inom 2,1 m, ett tryck på den, eller pekknappen som då heter Åk och har en sparkcykels bild. Gratis, inget uppdrag, från start.
+- **Åka.** W sparkar, Shift eller spaken långt ut ger högsta fart, A och D eller spaken svänger, S bromsar. Hon står på plattan med vänster fot och håller i styret; höger ben sparkar mot marken.
+- **Lämna.** E igen, eller knappen Kliv av. I fart bromsar den först. Sparkcykeln står kvar där hon lämnade den.
+- **Plinga.** Skjutknappen plingar med cykelns klocka (pekknappen heter Plinga). Det finns ingen blaster på Skeppsholmen att stoppa undan.
+- **Hem igen.** Motorcykelns regel (`HOME_BACK`, 70 m): lämnar hon den långt bort och kommer inom 70 m från mormors hus medan den står mer än 70 m från henne, står den vid väggen igen. Profilen sparar inte var den står.
+- **Bara på ön.** Den finns på Skeppsholmen och Kastellholmen (ett och samma område i spelet), inte i Gamla stan; cykeln, motorcykeln och bilen finns inte på ön. Genvägen `?shortcut=sparken` ställer henne bredvid den.
+
+Inga nya paneler, rutor eller skyltar: E-rutan och pekknapparna är cykelns.
+
+## Farten
+
+Varje tal för fart, sväng och hjälp är cykelns: `SPARK` börjar med `...BIKE` och skriver inte över något av dem (domaren jämför 24 tal, bland dem `TOP` 10, `CRUISE` 7,5, `ACCEL` 4,2, `BRAKE` 11, `GRIP` 8,5). Samma kod räknar farten (`bike.js` `ride`).
+
+**Mätt** (W och Shift från stillastående, farten var halv sekund): sparkcykeln 2,0 3,9 5,6 7,1 8,6 9,9 och sedan 10,8 till 11,0 på en raka på ön; cykeln på Västerlånggatan 2,0 3,9 5,6 7,1 8,6 9,9 och sedan 9,8 till 11,0. De första tre sekunderna är lika på decimalen. Över 10 m/s är det lutningen som ger: det enda i koden som släpper farten över `TOP` är backen nerför (`HILL`, högst 10 procent över), och den koden är densamma för båda. Markens lutning längs rakan på ön är inte mätt för sig.
+
+Det som skiljer är måtten (`SPARK_GEO`): hjulbasen 0,83 m mot cykelns 1,06, hjul med 10 cm radie, och fyra cirklar på 0,22 m längs hjulen som djur hålls utanför (cykeln har sex på 0,25 m).
+
+## Hur den är knuten till ön
+
+- `Bike.on` frågade förut efter området `gamla_stan`. Nu läser den `C.REGION` (utelämnat betyder Gamla stan, så cykeln, motorcykeln och bilen är som förut); sparkcykeln har `REGION: 'skeppsholmen'`. Där den inte är `on` syns den inte, erbjuds inte och har inget fotavtryck.
+- Den är ett fjärde fordon i `Garage` (`boot.js`), så bildrutan, pekknappen, kameran och krokarna (`rides()`, `fordon('spark')`) får den utan egna rader.
+- Parkerad anmäler den sitt fotavtryck i `obstacles.js` som cykeln (ägare `spark:own`), och tar bort det medan hon åker.
+- Klassen `Spark` (`web/src/spark.js`) ärver `Motor` i `vehicles.js` för platsen hemma och regeln hem igen, och skriver själv modellens delar, ljuden, sparken och posen. Cykelns armar (`bike.js` `_hands`, utbruten ur `_pose` utan ändring) används som de är.
+
+## Sparken
+
+Hon har inget sparkcykelklipp. Stående klippet är grunden, och varje bildruta ställs höfterna över plattan, vänster fot på plattan, händerna på handtagen och höger fot där sparken har den (`_kick`):
+
+| Skede | Tid | Vad foten gör |
+|---|---|---|
+| plattan | | står bakom den vänstra, snett utåt |
+| ner | 0,16 s | ut 16 cm till höger om plattan och ner i marken, 10 cm framför sparkcykelns mitt |
+| i marken | 0,30 s från stilla, 0,09 s i fart | går bakåt längs marken, hälen lyfter mot slutet; ljudet av ett steg när den sätts i |
+| efter | 0,14 s | svingar ut bakåt, 20 cm upp |
+| tillbaka | 0,24 s | upp på plattan igen |
+
+Medan farten ökar kommer nästa spark efter 0,04 s; när hon håller farten står hon 1,0 s på plattan mellan sparkarna (`KICK_GAP_START`, `KICK_GAP_CRUISE`, styrt av hur fort farten ökar). **Mätt**: 4 sparkar på 2,9 s upp till 9,5 m/s (1,4 per sekund), sedan 4 på 6,7 s i fart (0,6 per sekund). Släpper hon gasen, bromsar hon eller står hon stilla står båda fötterna på plattan. Lutar sparkcykeln mer än 10 grader i en sväng börjar hon ingen spark, hon rullar genom svängen (`KICK_LEAN`); annars nådde foten inte marken (5,4 cm ifrån i 24 graders lutning, **mätt** före regeln).
+
+Kroppen: benet hon står på böjs i sparken (`LEG_KICK`), överkroppen lutar 8 grader framåt och 11 till i sparken, höften vrids lite med benet. Styrstången skjuts ut efter hennes längd så att handtagen är 10 cm över höften (`BAR_OVER_HIP`; modellens rör glider i ytterröret).
+
+**Mätt** hela färden i domaren (397 m, 882 lägen var 0,05 s, 26 sparkar): foten på plattan och sparkfoten i marken som mest 1,2 cm från sin plats, händerna 0,0 cm från handtagen.
+
+### Sett i bildrutor
+
+Var 0,1 s från sidan och bakifrån (påstigningen, de första sparkarna, sparkar i fart, rullandet, avstigningen) och spelets egen kamera var halv sekund längs färden, för tjejen och för killen; närbilder var 0,05 s av första sparken i 1920 x 1080. Bladen görs med `python3 -I tools/figures/spark_blad.py <körning>`.
+
+- Det läses som en sparkcykel från sidan: hon står upprätt på plattan, sjunker ner på vänster ben, sätter höger fot i marken bredvid plattan, skjuter ifrån och svingar benet bakåt. Ingen bild ser ut som en osynlig cykel: det finns ingen sadel att sitta på och benen går aldrig runt.
+- Killen är längre och står mer framåtlutad än tjejen; styret följer hans höft men ryggen är rundad.
+- **Det som inte är bra.** I spelets kamera, rakt bakifrån, döljer hon nästan hela sparkcykeln: man ser hjulen under fötterna och benet som sparkar ut åt höger, inte plattan och knappt styret. I en tvär sväng lutar hon 24 grader som på cykeln, och det är mycket för en sparkcykel. I högsta fart är foten i marken 0,09 s och går bakåt högst 4,2 m/s medan marken går 10 m/s, så den glider mot marken; det syns inte i 0,1 s-rutorna men stämmer inte. Backar hon (S stilla, 1,3 m/s) står hon på plattan medan sparkcykeln rullar bakåt, ingen fot i marken. Påstigningen är cykelns övertoning: i en till två rutor glider fötterna in på plattan.
+
+## Ljudet
+
+Befintliga ljud, inget nytt och ingen motor: cykelns rullande däck (`bike_roll`, en slinga vars styrka följer farten), hennes eget fotsteg (`step_hero_jog`) varje gång sparkfoten sätts i marken, cykelns klocka (`bike_bell`) på skjutknappen och när någon står i vägen. Cykelns frihjul (tickandet) används inte: en sparkcykel har inget. **Mätt** i domaren: rullandet startat en gång, 26 sparkljud på 26 sparkar, inget av motorcykelns eller bilens ljud och inget frihjul. **Inte prövat**: ingen har lyssnat.
+
+## Öns regler
+
+| Vad | Vad som händer | Hur det är prövat |
+|---|---|---|
+| Väktaren på Kastellholmsbron | Stoppar sparkcykeln som den stoppar henne. Väktarens kropp är en låda i `obstacles.js`, och sparkcykelns hjul och mitt prövas mot den som mot allt annat i gatan. `vaktare.js` är inte rörd | **Mätt**: med W och Shift i 7 s från samma plats, mitt på bron och 2,4 m åt var sida: till fots kommer hon 12,9 m ut på bron, på sparkcykeln 12,6 m (mitten; framhjulets spets 0,53 m längre), väktarens mitt ligger 15,0 m ut; inget läge med ett hjul i väktaren; väktaren står kvar på sin post |
+| Vattnet | Hon kommer inte utanför marken, varken från bron eller från kajen | **Mätt**: tvärs över bron åt båda håll i 4 s, inget läge med mitten eller ett hjul utanför; hela färden 0 lägen utanför |
+| Brontosaurierna | Kroppen är en låda i `obstacles.js`: sparkcykeln stannar mot den | **Mätt**: 5 s med gasen i mot en, inget läge i kroppen |
+| Gårdens djur | Nytt, se nedan | **Mätt**: en ko, ett får och en höna |
+| Folket på ön | Cykelns regel: plingar, saktar in, de kliver undan | **Inte prövat** för sig |
+| Dörrar (köket, ladan, hönshuset) | Cykelns regel: rakt mot en öppen dörr bromsar den, och hon kliver av utanför. Sparkcykeln kommer inte in | **Mätt** vid köksdörren: av med skälet `door`, sparkcykeln 0,3 m utanför |
+| Gårdens uppdrag, samtal och minispel | Cykelns regel (`guard`): hon är av i samma bildruta som en scen tar över, och sparkcykeln går inte att ta medan gården äger scenen (`A.farm.owns`). E inom 2,1 m från sparkcykeln tar sparkcykeln; längre bort går E till mormor, djuren och styrlådan som förut (läst i koden: cykelns lyssnare tar E bara när ett fordon erbjuds eller hon åker) | **Mätt** med väktarens skärm (av med skälet `phase`). Gårdens domare går som förut, se Domarna |
+| Skymningen (djuren in i ladan) | Djuren följer henne som till fots; vid ladans dörr kliver hon av | **Inte prövat** |
+| Färjan | Cykelns regel: inom 5 m från landgången kliver hon av, sparkcykeln stannar på kajen och följer inte med. När hon kommer tillbaka till gården står den hemma igen (regeln ovan) | **Mätt**: av med skälet `ferry`, 6,2 m från landgången, spelet kvar i `play` |
+| Dinosaurier och blaster | Inget ändrat: inga jagande dinosaurier och ingen blaster på ön | |
+
+### Gårdens djur
+
+Till fots kliver djuren undan för henne (`farm.js` `_separate`), och hon hålls aldrig. Med sparkcykeln i 10 m/s räcker inte det: den hade gått igenom ett djur som inte hann undan. Därför tre regler (**val**):
+
+1. **Som folk i Gamla stan för cykeln** (`spark.js` `_people`, med cykelns tal): det närmaste djuret inom 7 m rakt fram och inom sparkcykelns bredd får en plingning och kliver åt sidan med 1,5 m/s, och sparkcykeln saktar själv in till 2 m/s närmast djuret.
+2. **Vid hjulen** kliver ett djur i sidled ut ur hjulens linje, 12 cm utanför cirklarna (`FARM.RIDE_GAP`, `RIDE_STEP`).
+3. **Kan djuret inte kliva undan** (ett staket bakom) hålls sparkcykeln utanför det: djuren är kroppar för den som åker (`farm.js` `bodies`), med hjulens cirklar som för en dinosaurie. Hon kan alltid kliva av.
+
+**Mätt** (domaren med tangenter): en ko (radie 0,9 m) rakt i vägen från 7 m: hon plingar, kon går 2,1 m åt sidan, närmast 1,23 m mellan hjulens linje och kons kropp, förbi på 2,6 s, lägsta fart framför kon 3,2 m/s. Ett får: 2,2 m åt sidan, förbi på 2,3 s. En höna: 2,9 m, 2,4 s. Samma ko utan någonstans att gå (gårdens mark stängd för den i provet): 4 s med gasen i, närmast 0,10 m, kon står kvar, sparkcykeln går inte igenom.
+
+Uppdragen är inte ändrade. Det som är nytt för dem: ett djur som hon åker mot flyttar sig upp till ett par meter åt sidan, som det gör en bit när hon går in i det.
+
+## Modellen
+
+`blender/spark.py`, byggd med delarna i `blender/cykel.py` och `blender/fordon.py` (`make`), eget arbete utan tredjepartskällor. `web/public/assets/spark.glb`: 95 440 byte, 3 140 trianglar, sex delar (ram med platta, griptejp och bakskärm; stöd; bakhjul; framhjul; gaffel med ytterrör som vrids; innerrör med T-styre, handtag och klocka som glider). Två hjul med 10 cm radie, ingen sadel, inga pedaler, ingen kedja, ingen motor. Lacken är vit i filen och färgas orange i spelet (`SPARK.COLOURS`, 0xe2531a), vald för att synas mot grus och gräs. Punkterna för fötter och händer ligger i filen som cykelns.
+
+## Bildtiden på gården
+
+`VY=gard THROTTLE=4 GPUTID=0` i `web/scripts/fart.mjs`, ensam i platserna (`SLOT_EXCLUSIVE=1`), två körningar av main `3050d82` och två av grenen, växelvis (före, efter, före, efter), last 3,2 till 4,2. Hon står på gårdsplanen 13 m från sparkcykeln, till fots, och kameran panorerar. **Mätt**:
+
+| | Före 1 | Före 2 | Efter 1 | Efter 2 |
+|---|---|---|---|---|
+| CPU per bildruta, p50 (ms, strypt fyra gånger) | 12,9 | 12,7 | 13,1 | 13,2 |
+| CPU p95 | 16,9 | 16,1 | 17,1 | 16,5 |
+| `update()` p50 | 1,9 | 1,8 | 1,9 | 2,0 |
+| Ritat, p50 | 212 | 208 | 209 | 209 |
+| Rutor över 33 ms | 0 | 0 | 0 | 0 |
+| En ruta ritad för hand (`serieMs`) | 5,7 | 5,7 | 5,7 | 5,5 |
+
+Medianen är 0,3 till 0,4 ms högre efter (strypt fyra gånger, alltså under 0,1 ms ostrypt), p95 överlappar, det ritade är lika och ingen ruta går över 33 ms. Skillnaden är större än spridningen mellan mina två körningar av samma kod (0,2 och 0,1 ms), men det är två körningar per sida på en delad maskin; jag kan inte säga att kostnaden är noll. Det som tillkommer på gården till fots är den parkerade sparkcykelns bildruta (cykelns kod för en parkerad cykel: platsen, fotavtrycket, E-rutan) och två villkor per djur i `farm.js`. Bildtiden medan hon åker är inte mätt.
+
+## Domarna
+
+`web/scripts/spark_spel.mjs` spelar den som ett barn: från gårdsplanen till fots fram till sparkcykeln, på, över ön till Kastellholmsbron, ut till väktaren, tillbaka, av, bort och tillbaka, på igen; med riktiga tangenter eller fingrar (`PEK=1`), `HJALTE=kille`. Efter färden prövas reglerna en i taget med spelets krokar.
+
+Mot fryst kod genom `web/scripts/domare.sh` (träd `a4eaa55b5dc9`, commit `e979b2b`), slutraderna ordagrant:
+
+| Domare | Kommando | Slutrad |
+|---|---|---|
+| Sparkcykeln, tangenter | `node scripts/spark_spel.mjs` | "38 av 38 kontroller, 89 s", "ok   inga sidfel" |
+| Sparkcykeln, fingrar | `env PEK=1 node scripts/spark_spel.mjs` | "38 av 38 kontroller, 113 s", "ok   inga sidfel" (hönan hade ingen fri väg och prövades inte; knappens ord Plinga är kontrollen som tillkommer) |
+| Sparkcykeln, killen | `env HJALTE=kille node scripts/spark_spel.mjs` | "37 av 37 kontroller, 93 s", "ok   inga sidfel" (hönan inte prövad) |
+| Cykeln | `node scripts/cykel_spel.mjs` | INTE KÖRD ÄN |
+| Motorcykeln | `env FORDON=motorcykel node scripts/fordon_spel.mjs` | INTE KÖRD ÄN |
+| Bilen | `env FORDON=bil node scripts/fordon_spel.mjs` | INTE KÖRD ÄN |
+| Gården | `node scripts/gard_spel.mjs` | INTE KÖRD ÄN |
+| Väktaren | `node scripts/vaktare_spel.mjs` | INTE KÖRD ÄN |
+| Skyddsnätet | `EGEN=1 ... node scripts/skyddsnat.mjs --url {URL}` | INTE KÖRD ÄN |
+
+De sex sista stod i kö från 23:42 den 14 december bakom andra agenters mätningar (en ensam `fart.mjs` väntade på en bakning av synligheten, och då startar inget nytt). Raderna fylls i när de har gått.
+
+## Egna val som går att ändra
+
+| Val | Ratt |
+|---|---|
+| Platsen: vid väggen intill köksdörren, inte mitt på gårdsplanen | `SPARK.HOME` |
+| Färgen orange | `SPARK.COLOURS` |
+| Hon sparkar med höger ben | fast i koden (`_kick`, `_pose`) |
+| Sparkarnas takt och längd | `KICK_*` |
+| Styrets höjd | `BAR_OVER_HIP` |
+| Ingen spark i sväng över 10 grader | `KICK_LEAN` |
+| Lutningen i sväng är cykelns (24 grader) | skriv `LEAN_MAX` i `SPARK` |
+| Djuren kliver undan och får en plingning | `spark.js` `_people`, `FARM.RIDE_GAP`, `RIDE_STEP` |
+| Den följer inte med på färjan | cykelns regel i `update.js` `noRide` |
+| Knappens ord: Åk, Kliv av, Plinga | `WORD_ON`, `WORD_OFF`, `FIRE_WORD` |
+
+## Inte prövat
+
+- Ingen iPad, ingen Safari, inget barn. Fingrarna är Chromes pekhändelser i iPad-storlek.
+- Ingen har lyssnat på ljudet.
+- Kastellholmen själv: backarna, kanonerna, vraket och de tre äventyren med sparkcykeln. Väktaren släpper inte över den i domaren, så ingen körning har åkt där.
+- Skymningen och de sju gårdsuppdragen spelade med sparkcykeln mellan platserna. Gårdens domare går till fots.
+- Hunden, grisen och hästen i vägen; flera djur på en gång; ett djur mellan sparkcykeln och ett staket i en verklig hage (provet stänger marken konstgjort).
+- Ladans och hönshusets dörrar (köksdörren är prövad; regeln är densamma).
+- Svanödlan vid färjan och bryggans grind med sparkcykeln.
+- Farten nerför och uppför är cykelns kod, inte mätt för sig på öns backar.

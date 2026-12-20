@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { keyCapCss } from './marker.js';
 import { apple as makeApple } from './sets.js';
+import { rideWith } from '../terrain.js';
 
 // ---------------- Rattarna
 export const APPLE = {
@@ -136,6 +137,7 @@ export class AppleTreat {
     const from = src.getWorldPosition(V());
     this.eat = { t: 0, from, hero: h, bites: 0, q0: src.getWorldQuaternion(Q()) };
     this.inHand.position.copy(from); this.inHand.quaternion.copy(this.eat.q0);
+    rideWith(this.inHand, h.model);   // on the hills the apple is lifted as her hand is (terrain.js: she rides as one piece)
     this.inHand.scale.setScalar(1);
     for (const b of this.bite) b.visible = false;
     this.inHand.visible = true;

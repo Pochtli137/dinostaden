@@ -24,7 +24,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BITS } from './nav.js';
 import { solid, standOk, thingsOf } from './obstacles.js';
 import { groundAt, rideAs } from './terrain.js';
-import { HERO_RIDE_H } from './hero.js';
 import { keyCapCss } from './sido/marker.js';
 import { DEG, clamp, damp, dist2, headingOf, wrap, yawOfHeading } from './util.js';
 
@@ -204,7 +203,7 @@ export class Bike {
     const root = g.scene.getObjectByName(this.C.ROOT || 'Cykel') || g.scene;
     this.root = root;
     // on the hills the vehicle rides as one piece that leans with the slope between its wheels (terrain.js)
-    rideAs(root, 0, this.G.WHEELBASE / 2, false);
+    rideAs(root, { whole: true, tilt: this.G.WHEELBASE / 2 });
     this._bind((n) => root.getObjectByName(n));
     this._finish(root, envTex);
   }
@@ -433,7 +432,7 @@ export class Bike {
       this.pos.x = nav.cx(k); this.pos.z = nav.cz(k);
     }
     this._from = { x: h.pos.x, z: h.pos.z, heading: h.heading };
-    rideAs(h.model, 0, this.G.WHEELBASE / 2, false);   // she rides the hills as the vehicle does, so hands and feet stay on it
+    rideAs(h.model, { whole: true, tilt: this.G.WHEELBASE / 2 });   // she rides the hills as the vehicle does, so hands and feet stay on it
     this.riding = true; this.slot = null; this.wantOff = false;
     this.v = 0; this.steerIn = 0; this.yawRate = 0;
     this._sync = true;                // the camera's body comes over to the bicycle's heading
@@ -455,7 +454,7 @@ export class Bike {
     if (!this.riding) return false;
     this.riding = false; this.wantOff = false;
     this.v = 0; this.yawRate = 0; this.steerIn = 0;
-    if (h) rideAs(h.model, HERO_RIDE_H);
+    if (h) rideAs(h.model);
     if (h) {
       const nav = this.env.area().level.nav;
       if (!snap) {

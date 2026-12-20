@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BITS } from './nav.js';
 import { solid, standOk } from './obstacles.js';
+import { rideAs } from './terrain.js';
 import { clamp, damp, dist2, headingOf, wrap, yawOfHeading } from './util.js';
 
 const P2 = (x, z) => ({ x, z });
@@ -248,6 +249,7 @@ export class Follower {
     this.model = skClone(V.gltf.scene);
     this.model.scale.setScalar(this.scale);
     this.model.name = 'follower_' + name;
+    rideAs(this.model);   // on the hills a person rides as one piece above the knees (terrain.js)
     this.model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     F.group.add(this.model);
     this.mixer = new THREE.AnimationMixer(this.model);

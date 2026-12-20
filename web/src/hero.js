@@ -32,8 +32,6 @@ const MAX_TWIST = 75 * DEG;
 // after the last one. The lock-on alone no longer raises it (it still picks the
 // target and turns the upper body once she fires); the aim key (R.aim) does.
 export const SHOT_HOLD = 1.0;
-// Her height for the hills' rule (terrain.js rideAs): what is under 12 cm follows the ground under it, over 45 cm rides with her.
-export const HERO_RIDE_H = 1.5;
 
 export class Hero {
   constructor(kind, gltf, clipsGltf, speeds, key) {
@@ -46,7 +44,9 @@ export class Hero {
         o.frustumCulled = false;
       }
     });
-    rideAs(this.model, HERO_RIDE_H);   // her own depth materials from the start: a vehicle changes her measures (bike.js) without a compile
+    // on the hills she rides as one piece above her knees (terrain.js): marked from the start, so her programs and
+    // her own depth materials are built in the warm-up and a vehicle changes her measures (bike.js) without a compile
+    rideAs(this.model);
     this.pelvis = this.model.getObjectByName('pelvis');
     this.spine = this.model.getObjectByName('spine_01');
     this.muzzle = this.model.getObjectByName('Muzzle');

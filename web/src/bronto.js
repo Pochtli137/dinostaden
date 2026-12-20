@@ -22,7 +22,6 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { rideAs } from './terrain.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { thingsOf } from './obstacles.js';
 import { loadMissionSfx } from './beacons.js';
@@ -108,7 +107,6 @@ export class Bronto {
         this.meshes++; this.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
       }
     });
-    rideAs(this.model, 6 * S, 3 * S);   // on the hills: one piece leaning with the slope under its four legs (terrain.js)
     this.bones = {};
     this.model.traverse((o) => { if (o.isBone) this.bones[o.name.replace(/[.\s]/g, '')] = o; });
     this.mixer = new THREE.AnimationMixer(this.model);

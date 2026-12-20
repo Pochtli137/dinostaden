@@ -31,11 +31,14 @@ const CURB_FOOT = 0.05, CURB_HEAD = 1.2, CURB_LOW = 0.1, CURB_TOP = 0.8;
 // kerb, as the head's wide ramp) under its own origin, and only what is below follows the ground under
 // itself, so the feet stand on a slope while the body and the face keep their shape (each vertex on its
 // own ground sheared a figure by the ground's slope: 36,6 cm across her head on the bank at Slussen,
-// docs/skyltar-figurer.md). The rule holds for every skinned mesh (three's USE_SKINNING; its node stands
-// at the figure's root) and for a material marked userData.terrRide = [from, to, tilt, max]: the zone in
-// metres over the flat ground where the rule goes from the vertex's own ground to the piece's, the half
-// length a long or wheeled body's slope is read over (0: it stands level) and the steepest slope it tilts
-// with. rideAs() below marks a figure with other measures than a person's. ?rid=0: the game as it was.
+// docs/skyltar-figurer.md). The rule holds only for what rideAs() below has marked (the heroes, the
+// people, the vehicles): a material with userData.terrRide = [from, to, tilt, max], the zone in metres over
+// the flat ground where the rule goes from the vertex's own ground to the piece's, the half length a
+// wheeled body's slope is read over (0: it stands level) and the steepest slope it tilts with. Everything
+// else is lifted by the ground under each vertex as before: an animal many metres long (the guard on the
+// bridge, the brontosaurs, the tyrannosaur) follows the ground under all of it, and a level one would
+// sink into a slope at one end. A skinned mesh's node must stand at the figure's root (the shader reads
+// the piece's place off the model matrix). ?rid=0: the game as it was, nothing is marked.
 const RIDE_PERSON = [0.12, 0.45, 0, 0], RIDE_WHOLE = [-2, -1, 0, 0], TILT_MAX = 0.25;
 const rideOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('rid') === '0';
 const curbHead = () => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('kant') === 'skarp' ? CURB_FOOT : CURB_HEAD);
@@ -76,7 +79,7 @@ uniform vec4 uCurbXf;
 uniform float uCurbH;
 uniform vec4 uCurbW;
 uniform mat4 uFlat;
-#if !defined(TERRAIN_CITY) && !defined(TERRAIN_STILL) && (defined(USE_SKINNING) || defined(TERRAIN_RIDE))
+#if !defined(TERRAIN_CITY) && defined(TERRAIN_RIDE)
 #define TERRAIN_RIDES
 uniform vec4 uRide;
 #endif
@@ -164,10 +167,10 @@ function rideUniform(mat) {
   if (!u) { u = { value: new THREE.Vector4().fromArray(mat.userData.terrRide || RIDE_PERSON) }; rideU.set(mat, u); }
   return u;
 }
-// Mark a material with a figure's measures (R as RIDE_PERSON above). Only a plain mesh's program changes
-// (userData.terrRideOn: a skinned one has the rule already, so a rider's measures change without a
-// compile); a mesh that casts a shadow gets the material's own depth material, which reads the same
-// measures.
+// Mark a material with a figure's measures (R as RIDE_PERSON above). Its program changes once, the first
+// time it is marked (userData.terrRideOn); after that only the uniform does, so a rider's measures change
+// without a compile. A mesh that casts a shadow gets the material's own depth material, which reads the
+// same measures.
 function setRide(mat, mesh, R) {
   if (!mat || isCity(mat)) return;
   const was = mat.userData.terrRide;
@@ -175,23 +178,33 @@ function setRide(mat, mesh, R) {
     mat.userData.terrRide = R.slice();
     rideUniform(mat).value.fromArray(R);
   }
-  if (mesh && !mesh.isSkinnedMesh && !mat.userData.terrRideOn) { mat.userData.terrRideOn = true; mat.needsUpdate = true; }
+  if (!mat.userData.terrRideOn) { mat.userData.terrRideOn = true; mat.needsUpdate = true; }
   if (mesh && mesh.customDepthMaterial && ownDepth.has(mesh.customDepthMaterial)) mesh.customDepthMaterial = depthFor(mat);
 }
-// A figure with other measures than a person's: `h` its height in metres (what is below 8 % of it follows
-// the ground under itself, what is above 30 % rides with the piece), `tilt` the half length its slope is
-// read over (a four-legged or a wheeled body leans with the hill; 0: it stands level). `feet` false: all
-// of it rides as the piece (a vehicle). Plain meshes under it (what it carries, a vehicle's parts, each
-// with its own origin) are moved to the piece's lift each frame (cullLifted below).
-export function rideAs(root, h, tilt = 0, feet = true) {
-  const R = feet ? [0.08 * h, 0.3 * h, tilt, TILT_MAX] : [RIDE_WHOLE[0], RIDE_WHOLE[1], tilt, TILT_MAX];
+const wholeOf = (R) => (R[2] > 0 ? [RIDE_WHOLE[0], RIDE_WHOLE[1], R[2], R[3]] : RIDE_WHOLE);
+// A figure that rides the hills as one piece, marked at its root once it is built (and again when its
+// measures change: a rider takes the vehicle's). The default is a person's measures: what is under
+// `from` m over the flat ground follows the ground under itself, what is over `to` rides with the piece.
+// `tilt`: the half length the slope under a wheeled body is read over, so it leans with the hill (0: it
+// stands level). `whole`: all of it rides as the piece (a vehicle, and she on it). Its skinned meshes
+// get the measures; plain meshes under it (what it carries, a vehicle's parts, each with its own origin)
+// ride whole and are moved to the piece's lift each frame (cullLifted below).
+export function rideAs(root, { from = RIDE_PERSON[0], to = RIDE_PERSON[1], tilt = 0, whole = false } = {}) {
+  if (rideOff || !root) return;
+  const R = whole ? [RIDE_WHOLE[0], RIDE_WHOLE[1], tilt, TILT_MAX] : [from, to, tilt, tilt > 0 ? TILT_MAX : 0];
   root.userData.terrRide = R;
-  const W = [RIDE_WHOLE[0], RIDE_WHOLE[1], tilt, TILT_MAX];
+  const W = wholeOf(R);
   root.traverse((o) => {
     const m = o.material;
     if (!m) return;
     for (const q of Array.isArray(m) ? m : [m]) setRide(q, o, o.isSkinnedMesh ? R : W);
   });
+}
+// A thing that is not under a figure in the scene but is held by it (the apple in her hand, put at her
+// palm each frame): it is lifted as the figure's own parts are. rideWith(thing, null) lets it go.
+export function rideWith(thing, root) {
+  if (rideOff || !thing) return;
+  thing.userData.terrRideOf = root || null;
 }
 export function terrainize(mat) {
   if (!mat || done.has(mat)) return;
@@ -215,7 +228,7 @@ export function terrainize(mat) {
       vs = vs.includes('#include <common>') ? vs.replace('#include <common>', '#include <common>\n' + helper) : LIFT_GLSL + helper + vs;
     }
     sh.vertexShader = '#define TERRAIN\n' + (isCity(mat) ? '#define TERRAIN_CITY\n' : '') + (mat.userData.terrFlat ? '#define TERRAIN_FLAT\n' : '')
-      + (rideOff ? '#define TERRAIN_STILL\n' : mat.userData.terrRideOn ? '#define TERRAIN_RIDE\n' : '') + vs;
+      + (mat.userData.terrRideOn ? '#define TERRAIN_RIDE\n' : '') + vs;
   };
   if (prev && prev.__dither) hook.__dither = true;
   mat.onBeforeCompile = hook;
@@ -246,15 +259,19 @@ function depthFor(m) {
 
 // Every material in the scene onto the hills. Subtrees marked
 // userData.terrSkip (the city's tiles, patched as they load) are passed by.
-export function sweep(o) {
+// (R: the measures of the marked figure o stands under, rideAs above. A plain mesh put under a figure after
+// it was marked, a thing in her hand, is marked here, so the warm-ups compile the program it is drawn with.)
+export function sweep(o, R = null) {
   if (!data || o.userData.terrSkip) return;   // flat island (?backar=0, no terrain.json): materials untouched
+  if (o.userData.terrRide) R = o.userData.terrRide;
   const m = o.material;
   if (m) {
+    if (R && o.isMesh && !o.isSkinnedMesh) { const W = wholeOf(R); if (Array.isArray(m)) { for (const q of m) if (!q.userData.terrRide) setRide(q, o, W); } else if (!m.userData.terrRide) setRide(m, o, W); }
     if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
     if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
   }
   const c = o.children;
-  for (let i = 0; i < c.length; i++) sweep(c[i]);
+  for (let i = 0; i < c.length; i++) sweep(c[i], R);
 }
 
 // The same each frame (game/render.js), past what is not shown: a hidden thing's materials are not
@@ -458,6 +475,14 @@ export function rideLift(ox, oz, x, y, z, R = RIDE_PERSON) {
   return k > 0 ? own + (rigidAt(ox, oz, x, z, R) - own) * k : own;
 }
 export const ridePerson = () => RIDE_PERSON.slice();
+// What a point (x, y, z) of a marked figure, or of a thing it holds, is lifted by: for what is put in a
+// figure's hand by hand (the story's phone). A figure that is not marked: each point on its own ground.
+export function rideLiftOf(root, x, y, z) {
+  const R = !rideOff && root && root.userData.terrRide;
+  if (!R) return figureLift(x, y, z);
+  const e = root.matrixWorld.elements;
+  return rideLift(e[12], e[14], x, y, z, R);
+}
 // What a city vertex at flat height y is lifted by (the shader's rule).
 export function liftAt(x, y, z) {
   if (!data) return 0;
@@ -599,9 +624,9 @@ export const houseLevels = () => houses;
 // lie under the lifted camera's view (the floodlight by Storkyrkan vanished,
 // 2026-10-31): every object outside the city's tiles is tested here with its
 // bounds lifted, and one in view is drawn without three's own test.
-// A plain mesh under a figure (the blaster in her hand, a crown, a vehicle's wheel) has its own origin, and the
-// shader lifts it by the ground there: its world matrix is moved here by the difference to the figure's lift
-// where it stands, so it stays in the hand, and unlift() puts it back.
+// A plain mesh under a marked figure (the blaster in her hand, a vehicle's wheel) or held by one (rideWith) has
+// its own origin, and the shader lifts it by the ground there: its world matrix is moved here by the difference
+// to the figure's lift where it stands, so it stays in the hand, and unlift() puts it back.
 const saved = [], unculled = [], moved = [];
 const armCtx = new WeakMap();
 let frameNo = 0;
@@ -615,13 +640,15 @@ const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sphere = new T
 function cullLifted(o, fig) {
   if (!o.visible || o.userData.terrSkip) return;
   if (!rideOff) {
-    if (o.userData.terrRide) fig = rideCtx(o, o.userData.terrRide);
-    else if (!fig && o.isBone && o.parent) fig = rideCtx(o.parent, RIDE_PERSON);
+    const u = o.userData;
+    if (u.terrRide) fig = rideCtx(o, u.terrRide);
+    else if (u.terrRideOf) fig = u.terrRideOf.userData.terrRide ? rideCtx(u.terrRideOf, u.terrRideOf.userData.terrRide) : null;
     if (fig && o.isMesh && !o.isSkinnedMesh && o.material) {
-      const W = fig.R[2] > 0 ? [RIDE_WHOLE[0], RIDE_WHOLE[1], fig.R[2], fig.R[3]] : RIDE_WHOLE;
+      const W = wholeOf(fig.R);
       const m = o.material;
       if (Array.isArray(m)) for (let i = 0; i < m.length; i++) { if (!m[i].userData.terrRide) setRide(m[i], o, W); } else if (!m.userData.terrRide) setRide(m, o, W);
-      const e = o.matrixWorld.elements, d = rigidAt(fig.x, fig.z, e[12], e[14], fig.R) - rigidAt(e[12], e[14], e[12], e[14], (Array.isArray(m) ? m[0] : m).userData.terrRide || W);
+      // (the figure's lift at the thing's own height: one held under the knees follows the ground as the shins do)
+      const e = o.matrixWorld.elements, d = rideLift(fig.x, fig.z, e[12], e[13], e[14], fig.R) - rigidAt(e[12], e[14], e[12], e[14], (Array.isArray(m) ? m[0] : m).userData.terrRide || W);
       if (d !== 0) { e[13] += d; moved.push(o, d); }
     }
   }

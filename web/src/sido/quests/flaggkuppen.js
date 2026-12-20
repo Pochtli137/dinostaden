@@ -25,7 +25,7 @@
 import * as THREE from 'three';
 import { talkTo, playGame } from '../index.js';
 import { KASTELL, buildCorvette } from '../../kastellholmen.js';
-import { ART, P2, along, hdg, questDone, rotTo, walkable } from '../kastell.js';
+import { ART, P2, along, hdg, rotTo, walkable } from '../kastell.js';
 import { dist2 } from '../../util.js';
 
 export const FLAGGKUPPEN = {
@@ -136,8 +136,6 @@ export default {
     title: 'Flaggan på Kastellet', stamp: '6 JUNI 1990', art: ART.flaggan, hello: 'Hälsningar från Kastellholmen!',
     text: 'Det berättas att matroser från HMS Stockholm hissade flaggan på Kastellet den 2 april 1990, fast den var halad för gott. Sedan den 6 juni 1990 hissar högvakten den varje dag.',
   },
-  // after Vraket utan namn (Kim 2026-12-01: A, C, B)
-  when: (side) => questDone(side, 'vraket'),
   cleanup: (side) => clear(side),
 
   places(level) {

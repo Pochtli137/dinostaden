@@ -1,5 +1,5 @@
 {
- "built": "2026-11-22 22:30",
+ "built": "2026-12-14 23:05",
  "glb": "backdrop.glb",
  "color_scale": 2.0,
  "kcal": 1.0,
@@ -2912,7 +2912,7 @@
  },
  "near": {
   "glb": "near.glb",
-  "glb_bytes": 16811568,
+  "glb_bytes": 16568640,
   "lightmaps": {
    "n-1_-1": {
     "file": "near/lm_n-1_-1.webp",
@@ -3266,13 +3266,13 @@
    },
    "n4_0": {
     "file": "near/lm_n4_0.webp",
-    "scale": 3.82617,
+    "scale": 4.02734,
     "size": [
      640,
      640
     ],
-    "bytes": 138306,
-    "sky": 0.823
+    "bytes": 103840,
+    "sky": 0.788
    },
    "n4_1": {
     "file": "near/lm_n4_1.webp",
@@ -3355,7 +3355,7 @@
     "sky": 0.719
    }
   },
-  "lm_bytes": 3079790,
+  "lm_bytes": 3045324,
   "atlas": {
    "file": "tex/near_atlas.webp",
    "size": [
@@ -12493,9 +12493,9 @@
    },
    "n4_0": {
     "size": 640,
-    "charts": 986,
-    "triangles": 43308,
-    "proxies": 7605
+    "charts": 845,
+    "triangles": 27420,
+    "proxies": 7189
    },
    "n4_1": {
     "size": 256,
@@ -12546,7 +12546,7 @@
     "proxies": 8083
    }
   },
-  "triangles": 1156999,
+  "triangles": 1141111,
   "note": "en primitiv per del: COLOR_0.a = (materialnummer + 0.05 + 0.9 f) / 16, f = glasets slump eller lövens andel himmelsljus; table per nummer [cell i atlasen, tile m, albedoskala, glans, sort 0 yta 1 glas 2 löv]; ljuskartan: WebP 8 bitar, sRGB-kodad irradians / scale, alfa = himlens andel av ljuset, TEXCOORD_1; intensitet = Math.PI * scale * materialets albedoskala; TEXCOORD_0 i meter (textur per tile m), COLOR_0 = albedo (linjär), för glas ramfärg, för löv ljuset gånger albedo / leaf_k; lamps [x, y, z]"
  }
 }

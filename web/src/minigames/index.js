@@ -77,6 +77,8 @@ export class MinigameRunner {
     if (this.ctx.bot) this.input.frame();   // drop what the keys did meanwhile
     if (this.state === 'play') {
       this.game.update(dt, inp);
+      // the game put her out itself (dyk.js: something in the water reached her): as the cross
+      if (this.game.out && !this.game.done) { this.leave(); return; }
       if (this.game.done) {
         this.state = 'result';
         this.hud.hideClose();   // it is played: the stars are not left

@@ -33,6 +33,7 @@ import { clamp, dist2, headingOf, pointInRing, wrap, yawOfHeading } from './util
 
 const DEG = Math.PI / 180;
 export const FARM = {
+  RIDE_GAP: 0.12, RIDE_STEP: 3.0,  // the kick scooter: m outside its wheels that an animal steps out to, and how fast (m/s)
   MIX_NEAR: 70, MIX_FAR: 140,      // m from the camera: mixers every frame, every fourth, none
   TALK_R: 45,                      // m from her: an animal makes its sound now and then
   // m: an animal waiting to be led in follows her from this near, its whole pen with it. Was 6 until
@@ -473,6 +474,7 @@ export class Farm {
     this.frameN++;
     if (this.talker) this.talker.update(dt, ctx);
     this.hero = ctx.hero;
+    this.ride = ctx.ride || null;      // what she rides (the kick scooter): { circles: bike.js shell, fx, fz: its way }
     const cam = ctx.camera ? ctx.camera.position : null;
     if (this.herdState) this._herdTick(dt, ctx);
     for (const a of this.animals) {
@@ -484,7 +486,7 @@ export class Farm {
   }
 
   // animals of a kind keep a little apart, and away from her
-  _separate() {
+  _separate(dt = 0) {
     const A = this.animals, h = this.hero;
     for (let i = 0; i < A.length; i++) {
       const a = A[i];
@@ -506,7 +508,43 @@ export class Farm {
           if (this.grid.ok(a.pos.x + dx / d * push, a.pos.z + dz / d * push, a.bit)) { a.pos.x += dx / d * push; a.pos.z += dz / d * push; }
         }
       }
+      // (the kick scooter she rides: an animal it has rung its bell at steps aside, spark.js _people; and one at its
+      // wheels steps sideways out of their line, to the side it stands on. A little wider than where the scooter is
+      // held against the animal, bodies() below: with the same circle the two stood against each other for good)
+      if (a.aside && this.t < a.aside.until) {
+        const sx = a.aside.x * dt, sz = a.aside.z * dt;
+        if (this.grid.ok(a.pos.x + sx, a.pos.z + sz, a.bit)) { a.pos.x += sx; a.pos.z += sz; }
+      }
+      if (this.ride) {
+        const { circles, fx, fz } = this.ride, rx = -fz, rz = fx;
+        for (const c of circles) {
+          const cx = a.pos.x - c.x, cz = a.pos.z - c.z, Rc = a.S.r + c.r + FARM.RIDE_GAP;
+          if (cx * cx + cz * cz >= Rc * Rc) continue;
+          const al = cx * fx + cz * fz, lat = cx * rx + cz * rz, sg = lat >= 0 ? 1 : -1;
+          const step = Math.min(Math.sqrt(Math.max(0, Rc * Rc - al * al)) - Math.abs(lat), FARM.RIDE_STEP * dt);
+          if (step <= 0) continue;
+          if (this.grid.ok(a.pos.x + rx * sg * step, a.pos.z + rz * sg * step, a.bit)) { a.pos.x += rx * sg * step; a.pos.z += rz * sg * step; }
+          else if (this.grid.ok(a.pos.x - rx * sg * step, a.pos.z - rz * sg * step, a.bit)) { a.pos.x -= rx * sg * step; a.pos.z -= rz * sg * step; }
+        }
+      }
     }
+  }
+
+  // The animals as bodies for what she rides (the kick scooter, bike.js ride): on foot an animal steps away from her
+  // and she is never held; riding, the scooter does not go through one that could not step away in time (a cow by
+  // its fence). type and radius: the wheels' circles count too, as for a dinosaur.
+  bodies() {
+    if (!this._bodies || this._bodies.length !== this.animals.length) this._bodies = this.animals.map((a) => ({
+      a, pos: a.pos, type: 'farm', radius: a.S.r, get dead() { return a.hidden; },
+      bodyPush(px, pz, hx, hz, r) {
+        const dx = hx - px, dz = hz - pz, min = a.S.r + r, d2 = dx * dx + dz * dz;
+        if (d2 >= min * min) return null;
+        const d = Math.sqrt(d2);
+        if (d < 1e-4) return { x: min, z: 0 };
+        return { x: (dx / d) * (min - d), z: (dz / d) * (min - d) };
+      },
+    }));
+    return this._bodies;
   }
 
   // ------------------------------------------------------------ the places

@@ -1,10 +1,15 @@
-// What Kastellholmen's three adventures share (docs/kastellholmen.md): when
-// each is there, small helpers for places, and the postcards' drawing parts.
+// What Kastellholmen's three adventures share (docs/kastellholmen.md): small
+// helpers for places, and the postcards' drawing parts.
 //
-// The order (Kim 2026-12-01): A Vraket utan namn, C Flaggkuppen, B Larmet på
-// Kastellet, each open when the one before is done, and the first when the
-// farm's day has been played once. ?kastell=alla opens all three at once
-// (for trying them out; nothing in the game shows it).
+// When they are there: always, all three at once, each with its own person
+// and triangle (Kim 2026-12-14: "jag vill att alla saker ska vara spelbara
+// innan man klarat alla mormors"). Until then A Vraket utan namn came with
+// the farm's day played once, C Flaggkuppen with A done and B Larmet på
+// Kastellet with C done (Kim 2026-12-01), and ?kastell=alla opened all three
+// for trying them out; that switch is still taken (old scripts and links
+// carry it) and does nothing. One runs at a time (sido/index.js open()), and
+// each puts the world back as it found it (cleanup: the flag flies, the
+// evening is the farm's again), so they can be played in any order.
 
 import { headingOf } from '../util.js';
 
@@ -15,19 +20,6 @@ export const hdg = (a, b) => ((headingOf(b.x - a.x, b.z - a.z) / DEG) + 360) % 3
 export const along = (p, deg, d) => P2(p.x + Math.sin(deg * DEG) * d, p.z - Math.cos(deg * DEG) * d);
 // the set's rotation.y that points its local +z (the minigames' camera side) along a bearing
 export const rotTo = (deg) => Math.atan2(Math.sin(deg * DEG), -Math.cos(deg * DEG));
-
-const param = (k) => (typeof location !== 'undefined' ? new URLSearchParams(location.search).get(k) : null);
-export const ALL_OPEN = () => param('kastell') === 'alla';
-
-// the farm's day played to its morning once (the profile), or no missions here at all
-export function farmDayDone(side) {
-  if (ALL_OPEN()) return true;
-  const s = side.saves, p = s && s.current;
-  if (p && p.regions && p.regions.skeppsholmen && p.regions.skeppsholmen.done) return true;
-  const m = side.c.main && side.c.main();
-  return !m || m.result === 'won';
-}
-export const questDone = (side, id) => ALL_OPEN() || !!side.quests.find((q) => q.id === id && side.isDone(q));
 
 // the nearest walkable point within R m (the hero's cells), for a place a game teleports her to
 export function walkable(level, x, z, R = 6) {

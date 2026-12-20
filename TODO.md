@@ -15,6 +15,150 @@
 **Sett i bildrutor (`blender/cache/artefakter/vaktrod/`, inte i git):** den ligger längs bron och fyller bredden, lyfter huvudet och ser på henne från båda hållen; reser sig genom klippet, backar av bron, vänder på kajen och ställer sig mellan vägen och vattnet; sover vid sidan under trädet med kroppen på kajen; röd i dag, skymning och natt; programmet uppe med djuret synligt bredvid från lådan på Skeppsholmen. Såg inte bra ut (rättat 2026-12-20, ovan): benen gick på stället när den vände; huvudet kom in över brons kant när den följde henne med blicken från sidan.
 **Overifierat:** ingen iPad och ingen Safari; ingen riktig pekskärm.
 
+## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
+
+**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
+
+**`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
+
+**`spark` ihopslagen och pushad (`851128c`), domarna på det ihopslagna (träd `1bed8ea4e209`):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `spark_spel.mjs` "37 av 37 kontroller, 75 s" med tangenter (en höna hade ingen fri väg, inte prövad) och "38 av 38 kontroller, 103 s" med fingrar; `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `oppet_spel.mjs` "452 av 452 kontroller, 703 s"; `cykel_spel.mjs` "32 av 32"; motorcykeln "35 av 35"; bilen "39 av 39"; `vaktare_spel.mjs` "25 av 25"; inga sidfel i någon.
+
+**`dyk` ihopslagen och pushad (`591a346`, samma webbträd `e5bd9cc8a5c6` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter, "36 av 36" med fingrar, "34 av 34" med killen; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden (strypt fyra gånger, nätström, tre körningar var): dyket 2,5 ms CPU p50 mot gårdens 13,4 till 13,8. Vrakets trä har Poly Havens Weathered Planks; skillnaden syns bara i lampans ljus. Mörkret (`DYK.MURK`) står kvar i väntan på Kims ja eller nej.
+
+**`gronalund` ihopslagen och pushad (`ad5ea08`, samma webbträd `bc5093752038` som grenens domare gick på):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `farja_dack.mjs` "17 av 17"; `flygodlor_spel.mjs` "28 av 28"; `kastell_spel.mjs` alla tre äventyren "55 av 55"; `sido_bilder.mjs` "115 av 115"; inga sidfel. PVS bakad om och rättad (parkens lådor skymde husen bakom parken). Utanför parken 0 bildpunkter skillnad i åtta av elva vyer, resten inom vad två körningar av `main` skiljer. Bildtiden inte dyrare i någon vy (färjan −0,87 ms, däcket −0,02, Kastellholmen −0,25 CPU p50, strypt fyra gånger); nedladdningen +7,5 kB med brotli. Kims två bilder sedda, bladet bredvid fotona sett.
+
+**Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
+
+| Ordning | Gren | Läge | Kvar |
+|---|---|---|---|
+| 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
+| 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
+| 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
+| 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
+| 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
+| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
+| 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
+
+**Kim får säga ja eller nej till:** mörkret under vattnet i dyket. Det är ett avsteg från bokstaven i "ingen dimma, någonstans" och finns bara i dykets egen scen. Frågan är ställd, inte besvarad.
+
+**Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
+
+**Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
+
+## Läge 2026-12-20 (grenen `gronalund`: Gröna Lund ombyggt i kulissen, kontrollerat; ihopslagen i main `ad5ea08` och pushad, inte deployad)
+
+**Gjort 2026-12-20:**
+- `main` är ihopslagen i grenen (`c9f77b8`). Krockarna fanns bara i `TODO.md` och `fart.mjs`, som nu har både `kastell_gl` och `dyket`.
+- Synligheten är bakad om två gånger. Första bakningen (`3b78e27`) gav samma `.bin` som `5bf220c`, så den förra bakningen hade blivit klar.
+- Bilder mot parken visade att parkens lådor i bakningen skymde husen bakom den på Djurgården (`n5_0`): i fyra av sju rutor saknades 24 till 206 bildpunkter tak. Det är rättat i `web/tests/pvs_bake.js`, där ställföreträdare ritas sist i kulissens pass och inte skymmer något.
+- Sedan bakades synligheten om igen (`ceec998`). Nu tappar bara `n4_0`, rutan utan attraktionernas höga lådor, rutor jämfört med `main`. Taken syns igen.
+- Ett fynd som inte rättats: två grå lådor vid svanödlan på Skeppsholmen syns bara med `?pvskuliss=0`. Det är lika på `main`.
+- `FRYS=1` i `gronalund_bilder.mjs` höll inte klockan till bilden och är rättat. `tools/backdrop/gronalund_diff.py` är nytt.
+
+Allt står i `docs/kulissen.md`, avsnittet Kontrollerna 2026-12-20.
+
+**Resten av kulissen är lik.** Bilderna kommer från elva vyer, dag och kväll, med `main` före och grenen efter. Utanför parken skiljer 0 bildpunkter i åtta vyer. Blasieholmen skiljer 94 och 34 punkter, ungefär lika mycket som mellan två körningar av `main` (108 och 44), och bryggan mot söder 22 och 2. Slussen skiljer bara vid färjan, som går efter egen klocka; räknat över stränderna blir det 0 och 15 punkter, mot bruset 0 och 40. Alla elva blad är sedda.
+
+**Parken syns där den ska.** Från färjan ritas hela kulissen, eftersom bakningen inte gäller på vattnet. Från Skeppsbron, Kastellholmens platå och östra klippa och Skeppsholmens brygga är parken med i bakningen. "Parken ritad: ja" i alla åtta vyer som vetter mot den, "nej" i de tre som vetter bort.
+
+**Rörelsen** är sedd i bildrutor var 0,1 s (`rorelse_blad_*.png`):
+- Fritt Falls gondol faller längs tornet.
+- Eclipses stolar vrider sig jämnt.
+- Kvastens och Twisters tåg rör sig jämnt.
+
+I vanligt spel går parkens klocka med väggklockan.
+
+**Bildtid** (`fart.mjs`, strypt fyra gånger, `SLOT_EXCLUSIVE=1`, nätström, fyra körningar var om vartannat). CPU p50 för grenen mot `main`, i medel:
+- `farja`: −0,87 ms
+- `dack`: −0,02 ms
+- `kastell_gl`: −0,25 ms
+
+Parken kostar ett ritanrop om dagen och två på kvällen. På kvällen (`?kvall=0.8`, två körningar var efter den andra bakningen) blev skillnaden −1,30, −0,60 och −0,25 ms. Gränsen var högst 0,3 ms dyrare, och grenen är inte dyrare i någon vy. Filerna ligger i `blender/cache/fart/gl_fart_*.json`.
+
+**Nedladdning:** parkens två filer är 188 kB rått och 85 kB med brotli. Rutan `n4_0` blev 277 kB mindre rått och 79 kB mindre med brotli, och PVS-filerna växte 1,5 kB och 0,8 kB. Netto blir det −87,7 kB rått och +7,5 kB med brotli nivå 11 (egen uträkning ur filerna i `main` och grenen).
+
+**Domarna kördes på träd `bc5093752038` (commit `ceec998`).** Alla slutade med kod 0 och utan sidfel:
+- skyddsnätet: "6 av 6 kontroller gick igenom på 123 s"
+- `farja_dack.mjs`: "17 av 17"
+- `flygodlor_spel.mjs`: "flygödlorna (tangenter): 28 av 28"
+- `kastell_spel.mjs` med alla tre äventyren: "55 av 55"
+- `sido_bilder.mjs`: "115 av 115"
+
+Loggarna ligger i huvudkatalogens `blender/cache/domare/bc5093752038/`.
+
+**Bilder till Kim:** `blender/cache/gronalund/kim_farjan_dag_1920x1080.png` och `kim_kastellholmen_skymning_1920x1080.png` i grenens worktree. Där finns också bladet bredvid fotona (`referensblad_efterF1.jpg`) och jämförelsebladen (`diff_mainG1_efterH1_<vy>.png`).
+
+**Overifierat:**
+- Ingen iPad och ingen Safari.
+- Bildtiden på en riktig iPad är inte mätt; fyra gånger strypt CPU är ett ersättningsmått, och GPU-tiden är inte mätt.
+- Kvällens färger per attraktion 2026 har ingen källa; nattfotona är från 2018.
+- Varför färjans vy blev billigare är inte utrett.
+
+**Nästa steg:** slå ihop `gronalund` i `main` och köra hela kedjan där.
+
+## Läge 2026-12-14 (grenen `gronalund`: Gröna Lund ombyggt i kulissen; ersatt av läget ovan)
+
+**Kim 2026-12-14:** "gör om gröna lund så att det ser ut som gröna lund", med en bild från färjan där parken var släta pastellcylindrar bakom en rad hus.
+**Gjort på `gronalund` (från main `3050d82`; `afbc487`, `dea0fc8`, `06f2490`):** attraktionerna som de stod säsongen 2026 som en egen lätt modell bredvid närlagret (`tools/backdrop/build_gronalund.py`, `web/src/gronalund.js`, 15 130 trianglar, 149 kB, ett ritanrop): Eclipse, Fritt Fall, Ikaros, Katapulten, Insane, Monster, Kvasten, Twister, Kättingflygaren, kajens torn, lyktor och flaggor och en skylt GRÖNA LUND. Arton delar rör sig i hörnprogrammet; på kvällen eget sken per del och 603 lampor. Parkens hus står kvar i närlagret, låga och i parkens färger. Källor, vad som är belagt och vad som är förenklat eller påhittat: `docs/kulissen.md`, avsnittet Gröna Lund.
+**Rättat mot källorna:** ingen Jetline (riven vintern 2025 till 2026), ingen Vilda Musen (stängd 2026), inget pariserhjul (borta sedan 2006). Skylten mot vattnet är påhittad (`SIGN = False` tar bort den).
+**Resten av kulissen:** bara närlagrets ruta `n4_0` är ombyggd. De andra 43 rutorna är lika i varje triangel som lagrade heltal (1 113 691 trianglar, `tools/backdrop/near_same.py`), 43 av 44 ljuskartor och `backdrop.glb` byte för byte lika.
+**Sett:** bilder ur spelet från färjan och Kastellholmen, dag och kväll (`blender/cache/gronalund/prov1_*`, `prov2_*` i grenens worktree), bredvid fotot från Kastellholmen 2024: tornen, Insanes port, Monsters lift och bågar, Kättingflygaren och Twister känns igen; på kvällen belysta torn, lampor längs banorna och skylten läsbar. Inga sidfel.
+**Pågår när detta skrivs:** PVS-bakningen för båda områdena med parkens nät (kulissen ritas hel tills den är inne). **Inte gjort än:** bilderna före och efter från elva vyer och pixelräkningen, bladet bredvid referensfotona, rörelsen sedd i bildrutor, bildtiden före och efter, domarna.
+**Overifierat:** allt under "inte gjort än"; ingen iPad och ingen Safari; kvällens färger per attraktion 2026 har ingen källa (nattfotona är från 2018).
+**Nästa steg:** baka klart PVS och committa filerna, ta efterbilderna, mät bildtiden (datorn gick på batteri 14/12 kväll: mät om på nätström), kör domarna, sedan ihopslagning.
+
+## Läge 2026-12-20 (grenen `dyk`: dyket vid vraket; ihopslagen i main `591a346` och pushad, inte deployad)
+
+**Kim 2026-12-14 om Vraket utan namn:** "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk thalassofobia."
+**Vad dyket är:** minispelet `dyk` (`web/src/minigames/dyk.js`, `web/src/dyk/`) i Majas steg: hon går i vid västra kajen och simmar själv ner i en egen scen under ytan, lyser på Majas fem gula flaggor längs vraket och simmar upp vid stegen. Tre raptorer paddlar i ytan och en havsödla på 13,5 m (`blender/havsodla.py`) passerar, går över henne och kommer ur mörkret; lampan vänder den. Når något henne blir bilden svart och hon står hos Maja igen med flaggorna kvar. Genvägen `?shortcut=dyket`. Allt i `docs/kastellholmen.md`, avsnittet Dyket.
+**Gjort 2026-12-20:** `main` ihopslagen i grenen (`cf707a2`; krockar bara i `TODO.md` och två dokument, koden gick ihop av sig själv: äventyret finns från början och dyket står kvar i Majas steg). De tre raderna i `CLAUDE.md` (dinosaurier per ö, genvägen `dyket`, filtabellen; `70aa421`). Vrakets trä med Poly Havens `weathered_planks` (CC0) i meter med ådringen längs varje virke och slam på det som vetter uppåt, samma ritanrop och trianglar, krediterad (`0a0f807`). I samma commit: hon simmade genom stäven och ögat stod i den (sett i killens bildrutor), nu glider hon runt stäven och akterstäven (`DIVE.POST`); och pekdomaren släppte aldrig knappen Upp (CDP lyfter inte ett finger som bara lämnas ute ur en `touchMove`), så hon låg i taket och domaren föll med 176 fel. Felet var domarens, inte spelets. `DYK.MURK` är orörd och en enda ratt; hur den stängs av står i dokumentet.
+**Domare på träd `e5bd9cc8a5c6` (commit `0a0f807`), alla med slutkod 0:** skyddsnätet "6 av 6 kontroller gick igenom på 127 s"; `kastell_spel.mjs` Vraket med tangenter "34 av 34", med fingrar (`PEK=1`) "36 av 36", med killen "34 av 34"; Flaggkuppen "25 av 25"; Larmet "24 av 24"; `oppet_spel.mjs` "452 av 452 kontroller, 724 s"; `sido_bilder.mjs` "115 av 115"; `farja_dack.mjs` "17 av 17"; inga sidfel i någon. Loggarna i huvudkatalogens `blender/cache/domare/e5bd9cc8a5c6/`.
+**Bildtid** (`fart.mjs`, `VY=gard` och `VY=dyket` om vartannat tre gånger, strypt fyra gånger, `SLOT_EXCLUSIVE=1`, nätström): dyket CPU 2,5/2,5/2,6 ms i mitten och 3,3 till 3,6 ms vid 95 %, gården 13,4/13,8/13,8 och 16,9 till 17,2; inga bildrutor över 33 ms i dyket. Dyket är billigare än gården. Filerna `blender/cache/fart/dyk_*.json` i grenens arbetsträd.
+**Sett i killens bildrutor var 0,1 s** (`blender/cache/dyk/ark_kille_*.png`, rutorna i `kille/` och efter rättningen `kille_ny/`): ner från kajen läser rätt (kameran ut över vattnet, plums, han syns under ytan efter en sekund); simtagen är bröstsim med grodspark, armen med lampan stilla, rimligt från sidan; havsödlan kommer från höger med öppen käft, svart, sedan kajen och Majas "Oj, där kom du upp fort! Något stort var efter dig." Det som var fel: stäven skymde honom i två sekunder och bilden blev mörkgrön när ögat gick genom den. Rättat och sett igen.
+**Bilder:** före och efter av träet `blender/cache/dyk/tra_fore_*.png`, `tra_efter_*.png` och `tra_fore_efter.png`; Kims tre stillbilder från 14/12 `kim_*_1920x1080.png`.
+**Overifierat:** iPad och ett barn; ljuden och rösterna (inte lyssnade på); flickans bildrutor efter rättningen runt stäven (samma kod som killens); bildtiden på en riktig iPad (fyra gånger strypt CPU är ett ersättningsmått).
+**Kim får säga ja eller nej till:** mörkret under ytan (`DYK.MURK`, ett avsteg från bokstaven i "ingen dimma, någonstans", bara i dykets scen), och hur hårt det skräms.
+**Nästa steg:** slå ihop `dyk` i `main` och köra hela kedjan där.
+
+## Läge 2026-12-14 (grenen `skyltar`: skeva skyltar, fasader och ansikten sökta och rättade; ihopslagen i main `301b095`, inte deployad)
+
+**Kim 2026-12-14:** "ibland blir ansikten och vägskyltar distortade", med bilden av hörnet Skomakargatan och Stortorget. Allt står i `docs/skyltar-figurer.md`.
+**Grundorsaken (mätt):** backarna lyfter varje hörn av det som står under det. Husens nivå lästes ur rutor på 1 m, så inom en dryg meter från en brandvägg blandades två hus nivåer: i exemplet 12,86 och 11,26 m, 1,5 m lyft över skyltens 1,08 m. Figurer lyftes av trottoarkanten under varje hörn, ett steg på 12 cm som gick rakt genom ansiktet på den som stod tvärs över kanten (12,4 cm över hjältens huvud).
+**Gjort på `skyltar` (från main `3050d82`; `4753208`, `45c0411`):** varje hörn vid en brandvägg står på sitt hus nivå (`terrain.js` `houseFix`, `houselevels.js`, `city/terrain_houses.json` ur `tools/terrain/house_levels.py`), tak och rumssnitt rider i hela bitar, skyltar och gatuliv lyfts som en bit, 21 stuprör tvärs över skyltplåtar borttagna (`tools/dressing/pipes_off_signs.py`), och trottoarkantens bredd växer med höjden så att fötterna står på var sin nivå och kroppen glider över. `?husniva=0` och `?kant=skarp` ger spelet som det var.
+**Sökningarna (`web/scripts/`):** `skyltar_sok.mjs` (1 792 skyltar, 2 749 saker ur gatulivet), `fasader_sok.mjs` (11,6 miljoner trianglar i 112 delar), `figurer_sok.mjs` med `web/tests/figurer.html` (28 figurer, 12 894 poser, huvudbenet i spelet, backarna under figurerna på hela ön).
+**Utfall:** skeva skyltar och saker 737 före, 0 nu; skeva trianglar på husen 509 285 (105 481 m²) före, 28 072 (4 298 m²) nu; hjältens huvud på en trottoarkant 12,4 cm före, 1,3 cm nu. Figurernas klipp och övergångar, lagringen av lägena och huvudbenets skala gav ingenting förvridet.
+**Domare mot fryst kod (träd `71da12bfb030`):** skyddsnätet "6 av 6 kontroller gick igenom på 304 s; loggarna i ../blender/cache/skyddsnat/snabb/"; `skyltar_sok.mjs` "ok  skeva som spelet ritar nu: 0, formfel: 3"; `fasader_sok.mjs` "ok  skeva trianglar nu: 28072 av 11632980"; `figurer_sok.mjs` "ok  figurer_sok".
+**Sett i bild (`blender/cache/artefakter/skyltar/` i grenens worktree):** exemplet före och efter (`exempel_fore_*.png`, `exempel_efter_*.png`), åtta gatuskyltar före och efter (`skylt_fore_*.png`, `skylt_efter_*.png`), ansiktet på trottoarkanten före och efter (`ansikte_kant_*.png`).
+**Kvar, kräver beslut eller ombygge (rangordnat i dokumentet):** 146 hus nedsänkta i gatan eller utdragna och 159 skyltar på fel höjd, för att ett hus har en enda nivå (värst mellan Baggensgatan och Österlånggatan, 8,81 m); figurer dras snett på brant mark (3,8 % av den gångbara marken över 5 cm på ett huvud, värst vid Slussen); 4 298 m² tak och fasad kvar; 219 butiker skyltade två gånger; två par plåtar i varandra ("Nail Houze" och "Jordnära").
+**Overifierat:** ingen iPad och ingen Safari; kostnaden för `houseFix` vid laddning är mätt i Node (7,5 ms per del), inte i spelet på en långsam enhet; `skyltar_sok.mjs --scen` gav 56 `luft`, 63 `vagg` och 13 `hal`, men tre av tre sedda `luft` var falska, så den delen är inte pålitlig; taken vid brandväggar är sedda i en bild efter, utan bild före; Skeppsholmen har ingen `terrain_houses.json`; flygödlans och svanödlans nät är inte mätta.
+**Nästa steg:** samma agent fortsätter på grenen `skyltar` med fynden som stod för beslut: figurer rider som en bit ovanför knäna, husens nivåer (de 22 över 4 m först), plåtarna i varandra, scen-delen pålitlig eller borttagen, `houseFix` mätt i webbläsaren strypt 4x. Slås ihop igen när den är klar.
+**Ihopslaget i main (`301b095`, träd `0c84efa63591`), domare på det ihopslagna:** skyddsnätet "6 av 6 kontroller gick igenom på 304 s"; `skyltar_sok.mjs` "ok  skeva som spelet ritar nu: 0, formfel: 3"; `fasader_sok.mjs` "ok  skeva trianglar nu: 28072 av 11632980"; `figurer_sok.mjs` "ok  figurer_sok"; sidouppdragen 115 av 115 utan sidfel; motorcykeln 35 av 35; cykeln 32 av 32. Exemplet och ansiktet på kanten sedda före och efter sida vid sida: skylten rak, fönsterbågen rak, ansiktet helt. Sju andra agenter gick samtidigt och datorn stod på batteri utan lågenergiläge.
+
+## Läge 2026-12-14 (grenen `oppet`: allt spelbart utan mormors uppdrag; ihopslagen i main `0b4fbd9` och pushad, inte deployad)
+
+**Kim 2026-12-14:** "jag vill att alla saker ska vara spelbara innan man klarat alla mormors."
+**Gjort på `oppet` (från main `3050d82`, kod i `da22b94`, domare och dokument i `3a6b0d3`):** Kastellholmens tre äventyr finns från början, alla tre på en gång och i vilken ordning som helst (`when` borta ur `sido/quests/vraket.js`, `flaggkuppen.js`, `larmet.js`; `farmDayDone`, `questDone` och `ALL_OPEN` borta ur `sido/kastell.js`, så `?kastell=alla` tas emot utan verkan). Ett sidouppdrag kan tas i varje steg av gårdens dag: de sju uppdragen har `sideOpen: true`, som `open()` i `sido/index.js` läser. Gårdens uppdrag står stilla under tiden som Gamla stans gör, och Mormor väntar utan triangel, E och självstart (`farm_talk.js` `held`). Larmets kväll lämnar tillbaka ljuset dit gårdens uppdrag hade det på väg (`dusk.goal`). Alla lås i spelet, före och efter, står i `docs/las.md`; gårdens steg ett för ett i `docs/gard.md` (Sidouppdrag mitt i dagen); flaggan och kvällen i `docs/kastellholmen.md` (När äventyren finns).
+**Inga texter ändrade, rösterna inte körda:** ingen replik hos Sixten, Folke, flaggkonstapeln eller Mormor säger något om ordningen eller om gårdens dag. Mormors tips på slutskärmen (skriven text, ingen röst) är sant som förut och visas tills Vraket är klart.
+**Ny domare `web/scripts/oppet_spel.mjs`** (`cd web && zsh scripts/domare.sh oppet node scripts/oppet_spel.mjs`), sex scener, var och en en ny profil som tar färjan över: `ordning1` till `ordning3` (aldrig pratat med mormor, de tre äventyren till sina vykort i tre ordningar, ett avbrutet av färjan och ett av en omladdning, minispel lämnade med Escape), `dag` (gårdens dag från Äggen till gryningen med ett äventyr mitt i Mjölkningens samtal, i mormors tack efter Kakorna och i Skymningen med djur inne och djur i hälarna), `kvall` (Skymningen med ett äventyr från en hage och ett när alla djur är inne och porten står öppen), `halv` (en profil stoppad mitt i dagen, omladdad, ett äventyr mitt i Kakorna, omladdad igen).
+**Sett mot utvecklingsservern före commit (inte domare):** alla sex scenerna utan fel, 320 av 320 för fem av dem och 60 av 60 för `kvall`; bilder tittade på i `blender/cache/oppet/` (flaggkonstapeln med triangel i dagsljus och i gårdens skymning med gårdens målrad, Larmets vykort i kvällsljus).
+**Domarna mot committad kod (träd `4730a627d632`, svaren i `blender/cache/domare/4730a627d632/`):** `oppet`: "452 av 452 kontroller, 737 s", slutkod 0 (ordning1 85 av 85, ordning2 82 av 82, ordning3 69 av 69, dag 113 av 113, kvall 60 av 60, halv 42 av 42, inga sidfel). Skyddsnätet: "6 av 6 kontroller gick igenom på 258 s", slutkod 0 (kedja "gårdens gryning efter 228 steg, inga fel", genomspel 5 av 5, smoke 16 av 16, profil 26 av 26, sido 115 av 115, vyer 5 av 5). `profil` ensam genom domaren föll en gång på `page.reload: Timeout 30000ms exceeded` efter 18 godkända rader, på batteri med last 7; samma kontroll gick 26 av 26 i skyddsnätet mot samma träd minuterna före. `kastell_spel.mjs` med tangenter, ett äventyr per körning (utan att de andra är spelade): `QUESTS=vraket` "23 av 23", `QUESTS=flaggkuppen` "25 av 25", `QUESTS=larmet` "24 av 24", alla slutkod 0. `sido_bilder.mjs` (Gamla stans sidouppdrag, där `SIDE.OPEN` står kvar): "115 av 115", slutkod 0. Övriga pågår när detta skrivs: `kastell_spel.mjs` med fingrar, `vaktare_profil.mjs`, `minispel_lamna.mjs` för Kastellholmen och `gard_spel.mjs` (också `FORTS=1`).
+**Står kvar (inte mormor):** väktaren på Kastellholmsbron, ordningen inom gårdens sju och Gamla stans fem, `SIDE.OPEN` i Gamla stan (sidouppdrag bara i första steget av Nödblosset och Pharmarium). Listan för Kims beslut står i `docs/las.md`.
+**Att veta:** ett påbörjat äventyr lämnas inte med en knapp; det står kvar tills det är klart, och bara färjan eller en omladdning avbryter det. Så länge det pågår har Mormor ingen triangel. Skripten `kastell_spel.mjs`, `kollision.mjs`, `kollision_baka.mjs` och `minispel_lamna.mjs` bär kvar `kastell=alla` i sina adresser, utan verkan. Vid ihopslagning med `dyk`: i `sido/quests/vraket.js` är bara importen av `farmDayDone` och raden `when` borta.
+**Overifierat:** ingen iPad och ingen Safari; ingen människa har spelat det; natten och gryningen med ett sidouppdrag (dit når bara ett skript).
+**Nästa steg:** Kim prövar att gå över bron direkt och ta ett äventyr före mormor; slå ihop efter `dyk`, `spark` och `vaktrod`.
+
+## Läge 2026-12-14 (grenen `spark`: sparkcykeln vid mormors hus; ihopslagen i main `851128c` och pushad, inte deployad)
+
+**Kim 2026-12-14:** "det ska också finnas en spark på skeppsholmen vid mormors hus, den ska gå lika snabbt som cykeln. det är en mekanisk spark, inte en elspark."
+**Gjort på `spark` (från main `3050d82`, koden i `e979b2b`):** `web/src/spark.js` (klassen `Spark` på cykelns klass, rattarna i `SPARK`), `blender/spark.py` och `spark.glb` (3 140 trianglar, 95 kB), genvägen `?shortcut=sparken`, domaren `web/scripts/spark_spel.mjs`. Den står mot boningshusets vägg intill köksdörren (1001,57, -30,83), finns bara på Skeppsholmen och Kastellholmen (`Bike.on` läser `C.REGION`), tas med E som cykeln och har cykelns tal för fart och sväng (`SPARK` sprider `BIKE`). Hon står på plattan och sparkar med höger ben, tätt när farten ökar och glest i fart. Ljud: cykelns rullande, hennes fotsteg per spark, cykelns klocka; ingen motor. Gårdens djur får en plingning och kliver undan, och hålls sparkcykeln utanför ett djur som inte kan kliva undan (`farm.js`). Allt i `docs/fordon.md` under Sparkcykeln.
+**Domare mot fryst kod (träd `a4eaa55b5dc9`):** de sex sista stod i kö bakom andra agenters mätningar när detta skrevs (00:05 den 15 december) och är INTE KÖRDA om inget annat står här. Klara: sparkcykeln med tangenter "38 av 38 kontroller, 89 s", med fingrar "38 av 38 kontroller, 113 s", killen "37 av 37 kontroller, 93 s" (hönan hade ingen fri väg i de två sista och prövades inte där). Kvar: cykeln, motorcykeln, bilen, gården, väktaren, skyddsnätet (kommandona står i `docs/fordon.md` under Domarna när de är körda).
+**Bildtiden på gården (`fart.mjs` `VY=gard`, strypt fyra gånger, ensam, växelvis):** CPU p50 12,9 och 12,7 ms före, 13,1 och 13,2 efter; p95 16,9 och 16,1 före, 17,1 och 16,5 efter; ritat lika, ingen ruta över 33 ms.
+**Sett i bildrutor (var 0,1 s, `blender/cache/spark/` i grenens worktree):** båda hjältarna från sidan och bakifrån och i spelets kamera. Läses som en sparkcykel. Inte bra: rakt bakifrån döljer hon nästan hela sparkcykeln, hon lutar 24 grader i tvär sväng som på cykeln, foten glider mot marken i högsta fart, backning utan fot i marken.
+**Kims bild:** `blender/cache/spark/kim_sparken_1920x1080.png`.
+**Overifierat:** ingen iPad, ingen Safari, ingen har lyssnat; Kastellholmen med sparkcykeln (väktaren släpper inte över den i domaren); Skymningen och gårdens uppdrag spelade med sparkcykeln; hunden, grisen och hästen i vägen.
+**Nästa steg:** de återstående domarna, sedan Kim ser bilden och bildrutorna; ihopslagning med hela kedjan.
+
 ## Läge 2026-12-14 (genvägar: `?shortcut=<namn>`)
 
 **Gjort (Kim: "kan vi göra så att det finns ?shortcut=kastellholmen osv så att jag kan speeda runt i spelet?"):** `web/src/game/shortcut.js` med 19 platser och uppdragen `uppdrag1` till `uppdrag5` och `gard1` till `gard7`; listan står i `CLAUDE.md` under Köra. Profilerna är av med en genväg, berättelsens början hoppas över, väktaren på bron frågas inte.

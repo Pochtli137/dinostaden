@@ -16,6 +16,9 @@
 //                                     with Poly Haven materials, trees and Cycles
 //                                     lightmaps like the island's tiles (near/lm_*.webp)
 //   the street lamps                  backdrop.json near.lamps, lit in the evening
+//   Gröna Lund's rides                gronalund.glb (tools/backdrop/build_gronalund.py, gronalund.js):
+//                                     the towers, the coasters and the chair swing in one mesh
+//                                     that moves in its shader, and their bulbs at night
 //   the horizon                       horizon.webp (tools/backdrop/build_horizon.py) on a
 //                                     ring 2.2 km out: what lies beyond 1.6 km
 //   the closed bridges                kravallstaket, concrete blocks, a police van and
@@ -34,13 +37,15 @@
 // blue; windows light up one by one with the island's lanterns (lanOn), and
 // so do the street lamps.
 // ?kuliss=0 leaves it all out, ?avspärrning=0 only the barricades, ?horisont=0
-// only the ring, ?nara=0 the near shores (the far layer then has holes there).
+// only the ring, ?nara=0 the near shores (the far layer then has holes there),
+// ?tivoli=0 Gröna Lund's rides.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AIR } from './look.js';
+import { loadPark } from './gronalund.js';
 
 const BASE = '/assets/backdrop/';
 
@@ -660,6 +665,9 @@ export class Backdrop {
     const meta = await fetch(BASE + 'backdrop.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (!meta) return null;
     const bd = new Backdrop(meta, params);
+    // Gröna Lund's rides (gronalund.js) load beside the rest and are added after the near shores
+    const park = params.get('tivoli') === '0' ? null
+      : loadPark({ U0: bd.mat.userData.u, duskU, DUSK_GLSL, HAZE_FRAG }, params).catch((e) => { console.warn('kulissen tivoli', e); return null; });
     await bd._loadGlb();
     if (meta.near && params.get('nara') !== '0' && params.get('nära') !== '0') {
       bd.near = await loadNear(meta, params, bd.mat.userData.u).catch((e) => { console.warn('kulissen nära', e); return null; });
@@ -670,6 +678,8 @@ export class Backdrop {
       bd.lamps = params.get('lyktor') === '0' ? null : streetLamps(meta.near.lamps, bd.mat.userData.u);
       if (bd.lamps) bd.group.add(bd.lamps);
     }
+    bd.park = await park;
+    if (bd.park) { bd.park.sync = () => bd._sync(); bd.group.add(bd.park.mesh); }
     if (meta.horizon && params.get('horisont') !== '0') {
       const tex = await new THREE.TextureLoader().loadAsync(BASE + meta.horizon.file).catch(() => null);
       if (tex) { bd.ring = horizonRing(meta, tex, bd.mat); bd.group.add(bd.ring); }
@@ -793,6 +803,6 @@ export class Backdrop {
   stats() {
     let tris = 0;
     this.group.traverse((o) => { if (o.isMesh && o.geometry) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.count || 1); });
-    return { triangles: Math.round(tris), barricades: this.meta.barricades ? this.meta.barricades.length : 0, near: !!this.near };
+    return { triangles: Math.round(tris), barricades: this.meta.barricades ? this.meta.barricades.length : 0, near: !!this.near, park: this.park ? this.park.stats() : null };
   }
 }

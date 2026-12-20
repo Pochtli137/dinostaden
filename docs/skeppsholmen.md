@@ -164,6 +164,8 @@ Ingen bildruta över 16,8 ms på någon av platserna, före eller efter. Ritanro
 ```
 python3 -I tools/slice/build_region.py                                   # kartan, gården, marken, träden (20 s)
 DINO_REGION=skeppsholmen python3 -I tools/terrain/build_terrain.py       # höjdmodellen
+# (tools/terrain/house_levels.py går inte att köra här än: blender/cache/regions/skeppsholmen/city_plan.json saknas.
+#  Utan terrain_houses.json läser husen texturens blandade nivå som förut, docs/skyltar-figurer.md)
 DINO_REGION=skeppsholmen DINO_BLENDER=$PWD/tools/slice/blender_locked.sh python3 -I tools/slice/build_city_tiles.py all
 DINO_REGION=skeppsholmen python3 -I tools/slice/build_silhouette.py
 python3 -I tools/slice/region_mapillary.py                               # referensbilderna (nyckeln i .env)

@@ -1,5 +1,39 @@
 # TODO
 
+## Läge 2026-12-20 (grenen `dyk-ljus`: dyket ljusare under vattnet; inte ihopslagen, inte pushad)
+
+**Kim 2026-12-20:** "inte så mörkt tack". Mörkret står kvar men är ljusare.
+
+**Gjort:**
+- Ljuset uppifrån (hemisfärljuset) är en ratt, `SKY` i `DYK` i `web/src/dyk/scen.js`, och lyft: styrkan 2,6 till 5,4 vid ytan och 1,1 till 3,6 på 12 m, färgen underifrån 0x031412 till 0x16463f (`de299d7`).
+- Vattnets färg på djupet är lite lyft: `WATER.up[1]` 0x1d5550 till 0x2a6e66, `WATER.down` 0x072727 och 0x000203 till 0x0b3331 och 0x061c1b.
+- `MURK`, lampan och shadrarna är orörda. `MURK: 0` stänger fortfarande av dämpningen (provat i bild).
+- Före mättes vattnet långt bort ljusare än vraket nära henne. Nu är vraket nära henne ljusare än vattnet bakom.
+
+**Mätt** i nio fasta lägen (1920x1080, tiden stilla, samma vrak), luma 0 till 255:
+- Hela bilden: 1,03 till 1,32 gånger ljusare.
+- Närmare än 8 m: 1,21 till 1,50 gånger.
+- 15 m och längre: 1,03 till 1,21 gånger.
+- Havsödlan 15 m bort går fortfarande inte att skilja från vattnet (89 mot 90). På 10 m är den en mörk skepnad (84 mot 90).
+- Lampans fläck är 1,76 gånger ljusare än utan lampan, förut 2,1 och 2,3.
+
+Tabellen står i `docs/kastellholmen.md`, avsnittet Dyket, stycket Ljusare. Bladet med före och efter: `blender/cache/dyk/ljus/fore_efter.png` i arbetsträdet (gitignorerat). Verktygen ligger i `blender/cache/dyk/ljus/verktyg/`.
+
+**Domarna** på webbträdet `bef36e90f5dc`:
+- Skyddsnätet: "6 av 6 kontroller gick igenom på 121 s".
+- `kastell_spel.mjs` med `QUESTS=vraket` och tangenter: "34 av 34", "inga sidfel".
+- Samma med fingrar (`PEK=1`): "36 av 36", "inga sidfel".
+
+Loggarna ligger i huvudkatalogens `blender/cache/domare/bef36e90f5dc/`, och alla tre kördes på nätström.
+
+**Bildtid** är inte mätt: bara färger och ljusstyrkor ändrades, inga shadrar och inga nya ljus.
+
+**Nästa:** Kim ser bladet och säger om det räcker. Sedan slås grenen ihop i `main`.
+
+**Overifierat:**
+- På en riktig iPad är det inte sett.
+- Under havsödlans passage över henne (`shade`) är det inte fotograferat.
+
 ## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.

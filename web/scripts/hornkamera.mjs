@@ -18,7 +18,7 @@
 // the level from the wrong side: into the house, out through it, or nothing. `bak` is the share
 // of the points, `djup` how far behind the surface (m, along the line from her head). Beside it,
 // from the plan: the camera in a house cell, a wall of the nav between her and the lens.
-// Out: blender/cache/artefakter/hornkamera/<TAG>/ with resultat.json, lista.md (ranked, with
+// Out: blender/cache/hornkamera/<TAG>/ with resultat.json, lista.md (ranked, with
 // place, heading and what she did) and a picture per finding.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -30,7 +30,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TAG = process.env.TAG || 'prov';
-const OUT = path.resolve(here, '../../blender/cache/artefakter/hornkamera', TAG);
+const OUT = path.resolve(here, '../../blender/cache/hornkamera', TAG);
 fs.mkdirSync(OUT, { recursive: true });
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const PEK = process.env.PEK === '1';
@@ -48,7 +48,7 @@ const cdp = PEK ? await ctx.newCDPSession(page) : null;
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 const g = (fn, a) => page.evaluate(fn, a);
-const sc = (process.env.O === 'skepps' ? '&shortcut=skeppsholmen' : '') + (process.env.LINS === '0' ? '&lins=0' : '');
+const sc = (process.env.O === 'skepps' ? '&shortcut=skeppsholmen' : '') + (process.env.LINS === '0' ? '&lins=0' : '') + (process.env.Q || '');
 await page.goto(`${BASE}/?seed=1&debug=1&hjalte=tjej&uppdrag=0${sc}`);
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
 await g(() => { const G = window.__dbg.G, zones = window.__dbg.level.data.spawn.dino_zones || []; zones.forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });

@@ -20,7 +20,7 @@
 //   from the water towards Kastellholmen, Gröna Lund and Stadsgården, and from the pier at Djurgården
 // Out: one JSON line per place and blender/cache/fart/<TAG>.json.
 //
-// Per place, the frames in real time (the hero standing, the camera panning 15 degrees/s,
+// Per place, the frames in real time (the hero standing, the camera panning 15 degrees/s to 75,
 // the director quiet and no dinosaurs): the CPU time of update() and render() (__game.perf),
 // the GPU time of render() (__game.gpu, a timer query round each frame), the gap between
 // frames, frames over 33 ms; the draw calls and triangles. The memory right after the
@@ -256,10 +256,12 @@ async function profileWindow(s) {
 async function measure(name, { pan = true, warm = 1500, sek = SEK, tiles = false } = {}) {
   await g((gt) => { window.__game.perf(true); window.__game.gpu(gt, true); window.__game.realtime(); }, GPUTID);
   // the draw calls of every frame (the occlusion's answers vary frame by frame)
-  await g(([pan, tiles]) => { window.__pan = true; window.__dr = []; window.__st = { near: 1e9, within60: 0, within100: 0, frames: 0, d: 0, last: null, top: 0 };
+  await g(([pan, tiles]) => { window.__pan = true; window.__panDeg = 0; window.__dr = []; window.__st = { near: 1e9, within60: 0, within100: 0, frames: 0, d: 0, last: null, top: 0 };
     const f = () => {
       if (!window.__pan) return;
-      if (pan) window.__game.look(0.25, 0);
+      // (the pan stops at 75 deg from where she faces: the look's old limit, so code with the look's
+      // whole turn round her, 2026-12-14, and code without it are measured on the same view)
+      if (pan && window.__panDeg < 75) { window.__game.look(0.25, 0); window.__panDeg += 0.25; }
       window.__dr.push(window.__dbg.G.sceneDrawn ?? window.__dbg.G.sceneCalls);
       if (tiles) {
         // the streaming behind or ahead of her: the nearest tile that is not shown yet, and how far she went

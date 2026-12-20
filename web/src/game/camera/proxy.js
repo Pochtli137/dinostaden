@@ -234,6 +234,36 @@ export function boxReaches(b, y) {
   return hit;
 }
 
+// Is (x, y, z) inside something solid of the level: an occupied voxel within PROXY_INSIDE m
+// both ways along two of the three axes (up and down in a cornice over her, the four sides in
+// a pilaster)? The proxy holds surfaces, not volumes: deep in a cornice 0.7 m thick the lens is
+// 0.25 m from the nearest surface voxel and the clearance calls it free. (Slottet's west
+// cornice over the pavement and the station's on Munkbroleden, the whole picture stone,
+// 2026-12-20.) A wall beside the lens, an eave over it or a narrow lane are one axis at most.
+const PROXY_INSIDE = 1.25;
+export function proxyInside(x, y, z) {
+  const P = PROXY;
+  if (!P.occ) return false;
+  const cs = P.cs, layer = P.nx * P.nz, n = Math.round(PROXY_INSIDE / cs);
+  const j0 = Math.floor((x - P.x0) / cs), i0 = Math.floor((z - P.z0) / cs), l0 = Math.floor(y / cs);
+  const cut = A.level && A.level._cut && A.level._cutWant !== 0 && cutUniforms.uCutOn.value >= 0.5 && typeof A.level.isCutAway === 'function';
+  const hit = (dj, di, dl) => {
+    for (let s = 1; s <= n; s++) {
+      const j = j0 + dj * s, i = i0 + di * s, l = l0 + dl * s;
+      if (j < 0 || i < 0 || l < 0 || j >= P.nx || i >= P.nz || l >= P.ny) return false;
+      if (!P.occ[l * layer + i * P.nx + j]) continue;
+      if (cut && A.level.isCutAway(P.x0 + (j + 0.5) * cs, (l + 0.5) * cs, P.z0 + (i + 0.5) * cs)) continue;
+      return true;
+    }
+    return false;
+  };
+  let pairs = (hit(0, 0, 1) && hit(0, 0, -1)) ? 1 : 0;
+  if (hit(1, 0, 0) && hit(-1, 0, 0)) pairs++;
+  if (pairs === 0) return false;
+  if (pairs === 1 && hit(0, 1, 0) && hit(0, -1, 0)) pairs++;
+  return pairs >= 2;
+}
+
 // Distance from p to the nearest occupied voxel centre, capped at the radius.
 export function camClearance(p) {
   let d = PROXY_R;

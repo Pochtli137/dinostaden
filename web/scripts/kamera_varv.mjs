@@ -1,11 +1,12 @@
 // How far round her does the camera go? The look is turned two full turns to each side (the
-// mouse's deltas, the arrow keys, or a finger dragged over the right half of the screen), and the
+// mouse's deltas, the arrow keys, two fingers on the trackpad, or a finger dragged over the right
+// half of the touch screen), and the
 // camera's place round her is followed: standing, walking, at a sprint, aiming, on the bicycle,
 // the motorcycle and in the car (standing and under way) and on the ferry's deck.
 //   scripts/slot.sh node scripts/kamera_varv.mjs                 (from web/, against the test server)
 //   URL=http://127.0.0.1:5195   PEK=1 (fingers, iPad size)   HJALTE=kille   FALL=star,gar,...
 //   MAT=1   only measure and print (no checks: what holds on a tree before the full turn)
-//   BILD=1  a picture every 30 degrees of the turn standing still (blender/cache/artefakter/hornkamera/varv_<TAG>/)
+//   BILD=1  a picture every 30 degrees of the turn standing still (blender/cache/hornkamera/varv_<TAG>/)
 // Per case and side: `runt` how far round her the camera came from behind her back (degrees, 180
 // is straight in front of her, 360 a full turn), `hon` how far she turned herself meanwhile.
 // The checks (Kim 2026-12-14: "jag vill att man ska kunna göra en 360 kring karaktären"):
@@ -25,7 +26,7 @@ const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const PEK = process.env.PEK === '1', MAT = process.env.MAT === '1', PICS = process.env.BILD === '1';
 const HERO = process.env.HJALTE === 'kille' ? 'kille' : 'tjej';
 const TAG = process.env.TAG || (PEK ? 'pek' : 'tangent') + (HERO === 'kille' ? '_kille' : '');
-const OUT = path.resolve(here, '../../blender/cache/artefakter/hornkamera', 'varv_' + TAG);
+const OUT = path.resolve(here, '../../blender/cache/hornkamera', 'varv_' + TAG);
 if (PICS) fs.mkdirSync(OUT, { recursive: true });
 const ONLY = process.env.FALL ? process.env.FALL.split(',') : null;
 const VW = PEK ? 1180 : 1280, VH = PEK ? 820 : 720;
@@ -53,7 +54,9 @@ const where = () => g(() => {
   const az = Math.atan2(c.x - h.pos.x, -(c.z - h.pos.z));           // the heading from her to the camera
   const dir = new D.THREE.Vector3(); D.camera.getWorldDirection(dir);
   const chest = new D.THREE.Vector3(h.pos.x, 1.2, h.pos.z).project(D.camera);
-  return { az: az * 180 / Math.PI, hon: h.heading * 180 / Math.PI, view: Math.atan2(dir.x, -dir.z) * 180 / Math.PI, d: Math.hypot(c.x - h.pos.x, c.z - h.pos.z), chest: [+chest.x.toFixed(2), +chest.y.toFixed(2), chest.z < 1], fart: s.hero.speed };
+  // (on the ferry her heading turns with the ferry's: fh, the ferry's heading, is taken off where she turned herself)
+  const r = window.__game.region ? window.__game.region() : null, fh = r && r.phase === 'ferry' && r.ferry ? r.ferry.heading : 0;
+  return { az: az * 180 / Math.PI, hon: h.heading * 180 / Math.PI, fh, view: Math.atan2(dir.x, -dir.z) * 180 / Math.PI, d: Math.hypot(c.x - h.pos.x, c.z - h.pos.z), chest: [+chest.x.toFixed(2), +chest.y.toFixed(2), chest.z < 1], fart: s.hero.speed };
 });
 const wrap = (a) => { while (a > 180) a -= 360; while (a < -180) a += 360; return a; };
 
@@ -61,6 +64,8 @@ const wrap = (a) => { while (a > 180) a -= 360; while (a < -180) a += 360; retur
 let finger = null;
 async function lookStep(deg, how) {
   if (how === 'pilar') { await g((d) => { const G = window.__game, I = window.__varvIn || {}; G.setInput({ ...I, lookRight: d > 0, lookLeft: d < 0 }); G.step(1, 1 / 60, false); }, deg); return; }
+  // two fingers on the trackpad: wheel events in pixels (input.js padLook, 0.0030 rad a pixel sideways)
+  if (how === 'platta') { await P.page.mouse.move(VW / 2, VH / 2); await P.page.mouse.wheel(deg * Math.PI / 180 / 0.0030, 0); await g(() => { window.__game.step(1, 1 / 60, false); }); return; }
   if (PEK) {
     // the finger: LOOK.x radians a pixel (touch.js); a new finger when this one reaches the screen's edge
     const px = await g(() => window.__varvPx || (window.__varvPx = 1));
@@ -98,14 +103,14 @@ async function calibrate() {
 async function sweep(side, { total = 720, rate = 6, how = 'mus', input = null, pics = null } = {}) {
   await g((I) => { window.__varvIn = I; window.__game.setInput(I); }, input);
   const a0 = await where();
-  let prevRel = wrap(a0.az - (a0.hon + 180)), rel = prevRel, relMax = Math.abs(rel), hon = 0, prevHon = a0.hon, world = 0, prevAz = a0.az, front = 0, seen = 0, n = 0, lost = 0;
+  let prevRel = wrap(a0.az - (a0.hon + 180)), rel = prevRel, relMax = Math.abs(rel), hon = 0, prevHon = a0.hon - a0.fh, world = 0, prevAz = a0.az, front = 0, seen = 0, n = 0, lost = 0;
   const frames = Math.round(total / rate);
   for (let i = 0; i < frames; i++) {
     await lookStep(side * rate, how);
     const w = await where();
     const r = wrap(w.az - (w.hon + 180));
     rel += wrap(r - prevRel); prevRel = r;
-    hon += wrap(w.hon - prevHon); prevHon = w.hon;
+    hon += wrap(w.hon - w.fh - prevHon); prevHon = w.hon - w.fh;
     world += wrap(w.az - prevAz); prevAz = w.az;
     relMax = Math.max(relMax, Math.abs(rel));
     n++;
@@ -147,6 +152,12 @@ if (want('star')) {
     const la = await sweep(-1, { how: 'pilar', rate: 2.5, total: 900 });
     row('står still', 'piltangenter', ra, la);
     check('står still, piltangenterna: hela varvet åt båda håll', ra.runt >= 350 && la.runt >= 350, `${ra.runt}° och ${la.runt}°`);
+    await place(...TORG);
+    const rp = await sweep(1, { how: 'platta' });
+    await place(...TORG);
+    const lp = await sweep(-1, { how: 'platta' });
+    row('står still', 'två fingrar på styrplattan', rp, lp);
+    check('står still, två fingrar på styrplattan: hela varvet åt båda håll', rp.runt >= 350 && lp.runt >= 350 && Math.abs(rp.hon) < 5 && Math.abs(lp.hon) < 5, `${rp.runt}° och ${lp.runt}°, hon vred sig ${rp.hon}° och ${lp.hon}°`);
   }
   // let go standing still: the camera stays where it was put
   await place(...TORG);
@@ -229,7 +240,8 @@ for (const [kind, name] of [['bike', 'cykeln'], ['moto', 'motorcykeln'], ['car',
   row(`på ${name}, stilla`, HOW, r, l);
   check(`på ${name}, stilla: kameran går hela varvet åt båda håll`, r.runt >= 350 && l.runt >= 350, `${r.runt}° och ${l.runt}°`);
   check(`på ${name}, stilla: fordonet vrids inte av blicken`, Math.abs(r.hon) < 5 && Math.abs(l.hon) < 5, `${r.hon}° och ${l.hon}°`);
-  // under way on the keys: the look goes round and the vehicle keeps its line; let go, the camera comes back
+  // under way on the keys: W held with the look aside steers toward the look, as on foot and as
+  // before the whole turn (bike.js controls); let go, the camera comes back behind her
   await up();
   const d0 = await g((k) => window.__game.fordon(k).heading * 180 / Math.PI, kind);
   await g(() => { window.__game.setInput({ forward: true }); window.__game.step(40, 1 / 60, false); });
@@ -240,7 +252,7 @@ for (const [kind, name] of [['bike', 'cykeln'], ['moto', 'motorcykeln'], ['car',
   await g((k) => { window.__game.setInput(null); const v = window.__game.fordon(k); if (v.riding) v.dismount('key', true); window.__game.step(20, 1 / 60, false); }, kind);
   rows.push({ fall: `på ${name}, i fart (W)`, how: HOW, r: u, l: u });
   console.log(`mätt på ${name}, i fart (W): blicken 150° åt höger, kameran som mest ${u.runt}° från ryggen, fordonet vred sig ${Math.round(wrap(d1 - d0))}°; 1,8 s efter släppet ${Math.round(wrap(e.az - (e.hon + 180)))}° från ryggen`);
-  check(`på ${name}, i fart med W: blicken vrider inte fordonet`, Math.abs(wrap(d1 - d0)) < 12, `${Math.round(wrap(d1 - d0))}°`);
+  check(`på ${name}, i fart med W: fordonet styr mot blicken som till fots`, wrap(d1 - d0) > 10, `${Math.round(wrap(d1 - d0))}°`);
   check(`på ${name}, i fart: kameran lägger sig bakom igen efter släppet`, Math.abs(wrap(e.az - (e.hon + 180))) < 25, `${Math.round(wrap(e.az - (e.hon + 180)))}°`);
 }
 if (want('farja')) {

@@ -6,7 +6,7 @@ import { A, AD_STRAFE, G, IN, W, log, tmpA, tmpB, tmpC } from '../state.js';
 import { camera } from '../render.js';
 import { cutUniforms } from '../../level.js';
 import { C, CAM, CUT, LENS_ON, PROXY_R, boomLimit, boomLimitWide, cutSkip, heroFade, houseCell, inCutRoom, lensNear, overCutCell, smooth01, standGap, wallWithin } from './common.js';
-import { PROXY, boxReaches, camClearance, camPush, proxyNear } from './proxy.js';
+import { PROXY, boxReaches, camClearance, camPush, proxyInside, proxyNear } from './proxy.js';
 import { updateInside } from './inside.js';
 
 // ---------------------------------------------------------------- camera: Resident Evil 4 (2026-10-29)
@@ -60,7 +60,7 @@ const easeInOutSine = (x) => -(Math.cos(Math.PI * x) - 1) / 2;
 export function re4Reset(heading) {
   R.body = R.bodyCam = heading;
   R.lookYaw = R.lookPitch = R.turnV = R.arrowX = R.arrowY = R.pendingTurn = 0;
-  R.qt = null; R.aim = false; R.aimK = 0; R.backBlock = false; R.lastCam = null; R.prevGoal = null; R.fwd = 0; R.stickFlip = false;
+  R.qt = null; R.aim = false; R.aimK = 0; R.backBlock = false; R.lastCam = null; R.prevGoal = null; R.fwd = 0; R.stickFlip = false; R.round = 0;
   R.tall = 0; R.threatK = 0; R.threatYaw = 0; R.side = RE.side; R.swing = 0; R.swingT = 0;
   IN.lookDX = IN.lookDY = 0;
 }
@@ -279,7 +279,7 @@ function qtEndYaw() { return R.qt ? wrap(R.qt.from + R.qt.dir * Math.PI + clamp(
 // (0.13, not 0.14: once in about 300 door runs the judge measured 0.1504
 // with a 0.14 cap; most likely the shake of a dinosaur woken by a spawn
 // zone, measured so at Klostervalvet, now left out by the judge)
-const FOLLOW = { cap: 0.13, need: 0.22 };
+const FOLLOW = { cap: 0.13, need: 0.22, round: 1.0 };
 // The lens stands only where she could stand herself (2026-12-14, Kim: "man clippar genom
 // väggar om man står i ett hörn"). A place is good for it when
 //   it is not in a house and no wall of the nav is between her and it (as before);
@@ -289,12 +289,17 @@ const FOLLOW = { cap: 0.13, need: 0.22 };
 //   not over the cut house's street facade, where the camera looks in from the street);
 //   it is not within LENS.thing of a thing in the street that reaches its height (obstacles.js:
 //   a pillar, a post, a tree; the nav has no wall for them, and a baked box is only the cells
-//   of hers the thing stands on, so the thing itself can reach a cell further).
+//   of hers the thing stands on, so the thing itself can reach a cell further);
+//   it is not inside something solid of the proxy (proxy.js proxyInside: a cornice, a pilaster,
+//   2026-12-20).
 // lensSafe gives -1 for a place that is not good, else its clearance from the proxy's voxels.
-// The rig's place is made a good one (lensPlace). The follower on its way there keeps its own
-// rule, camSafe (not in a house, no wall between her and it), and only prefers good places:
-// held to them it stood still in a passage narrower than the rule (between a pillar and a wall
-// at Slussen) until the catch-up moved it 1.2 m in a frame.
+// The rig's place is made a good one (lensPlace). The follower on its way there takes only good
+// steps; where none gets on toward the target it goes round by the way in (followCam), and only
+// where it stands on no good step at all it takes the nearest that is not. (2026-12-14 to 12-20 a
+// step that broke the rules only counted as half a step further, ddec7a3: the camera stood in the
+// station's cornice for 16 frames after a catch-up. Before that, held to good steps without a
+// way round, it stood still in a passage between a pillar and a wall at Slussen until the
+// catch-up moved it 1.2 m in a frame.)
 // (Before: the house and the wall between only, and 0.25 m from a wall's line. What stands
 // against a wall stands in the 0.35 m she cannot enter: pilasters, posts, the proud face of
 // the station's wall, a portal's jambs. The lens at 0.25 m stood inside them; with her back in
@@ -328,12 +333,14 @@ function lensBad(x, y, z, skip) {
   const room = CUT.over && inCutRoom(x, z);
   const band = !room && A.level._cut && cutUniforms.uCutOn.value >= 0.5 && typeof A.level.isCutAway === 'function' && A.level.isCutAway(x, 99, z);
   if (!band && standGap(x, z) > (room ? LENS.cellIn : LENS.cell)) return true;
-  return inThing(x, y, z);
+  return inThing(x, y, z) || proxyInside(x, y, z);
 }
 function lensSafe(px, pz, x, y, z, skip) {
   const s = camSafe(px, pz, x, y, z, skip);
   return s >= 0 && lensBad(x, y, z, skip) ? -1 : s;
 }
+// (for the scripts: the follower's rule and the lens's rules at a place, from where she stands)
+C.lensCheck = (x, y, z) => ({ safe: camSafe(W.hero.pos.x, W.hero.pos.z, x, y, z, CUT.over ? cutSkip() : null), bad: lensBad(x, y, z, CUT.over ? cutSkip() : null) });
 // Where the rig puts the lens in or against a wall or in a thing (her back to a facade: the
 // boom's last 0.15 m ends 0.2 m from the wall's line; the shoulder's step into a corner; a
 // partition; a pillar beside her), it comes in toward her instead: level first, to over her
@@ -383,7 +390,7 @@ function riseTo(x, y, z, top) {
 }
 function followCam(px, pz, tx, ty, tz, o) {
   const L = R.lastCam;
-  if (o.snap || !L || o.free) return { x: tx, y: ty, z: tz };
+  if (o.snap || !L || o.free) { R.round = 0; return { x: tx, y: ty, z: tz }; }
   let ox = L.x - L.px, oz = L.z - L.pz;
   if (R.looked) {
     const d = wrap(C.yaw - (L.yaw ?? C.yaw)), c = Math.cos(d), s = Math.sin(d);
@@ -427,14 +434,19 @@ function followCam(px, pz, tx, ty, tz, o) {
   const need = Math.min(FOLLOW.need, Math.max(0, sT));
   const first = { x: x0 + dx * k, y: y0 + dy * k, z: z0 + dz * k };
   first.s = k === 1 ? sT : camSafe(px, pz, first.x, first.y, first.z, o.skip);
-  if (first.s >= need - 1e-4 && first.s >= 0 && !lensBad(first.x, first.y, first.z, o.skip)) return first;
+  // The way round: where the straight way to the target passes a place that is not good (a
+  // pilaster, a jamb, a cornice over her), the follower goes the lens's way in (lensPlace): level
+  // to over her, then down toward her head, and from there out to the target, until the straight
+  // way is good again (or for at most FOLLOW.round s).
+  if (R.round && (G.t - R.round > FOLLOW.round || dl <= cap || lineGood(px, pz, x0, y0, z0, tx, ty, tz, o.skip))) R.round = 0;
+  if (!R.round && first.s >= need - 1e-4 && first.s >= 0 && !lensBad(first.x, first.y, first.z, o.skip)) { o.dbg.follow = 'first'; return first; }
   // the search: steps of at most the cap from where it stands
   const cands = [first];
-  const add = (vx, vy, vz, len) => {
+  const add = (vx, vy, vz, len, way) => {
     const l = Math.hypot(vx, vy, vz);
-    if (l < 1e-5) { cands.push({ x: x0, y: y0, z: z0 }); return; }
+    if (l < 1e-5) { cands.push({ x: x0, y: y0, z: z0, way }); return; }
     const m = Math.min(cap, len ?? l) / l;
-    cands.push({ x: x0 + vx * m, y: y0 + vy * m, z: z0 + vz * m });
+    cands.push({ x: x0 + vx * m, y: y0 + vy * m, z: z0 + vz * m, way });
   };
   for (const f of [0.66, 0.33, 0]) add(dx * k * f, dy * k * f, dz * k * f);
   const p0 = _fc.set(x0, y0, z0); camPush(p0);
@@ -447,20 +459,38 @@ function followCam(px, pz, tx, ty, tz, o) {
   const p1 = _fc.set(first.x, first.y, first.z); camPush(p1);
   add(p1.x - x0, p1.y - y0, p1.z - z0);
   add(0, 1, 0, cap);
-  add(px - x0, 1.5 - y0, pz - z0, cap);
-  let best = null, bestD = Infinity, clear = null;
+  // the way in: level to over her, and toward her head
+  add(px - x0, 0, pz - z0, cap, 1);
+  add(px - x0, 1.5 - y0, pz - z0, cap, 2);
+  // Only good steps (the lens's rules hold all the way, 2026-12-20; since ddec7a3 a step against a
+  // wall only counted as half a step further, and after a catch-up the camera stood in the
+  // station's cornice on Munkbroleden for 16 frames, the whole picture concrete).
+  let best = null, bestD = Infinity, soft = null, softD = Infinity, clear = null, inGood = null, inSafe = null;
   for (const c of cands) {
     if (c.s === undefined) c.s = camSafe(px, pz, c.x, c.y, c.z, o.skip);
     if (c.s < 0) continue;
-    if (c.s >= need - 1e-4) {
-      // (a step that ends against a wall or in a thing counts as half a step further from the
-      // target: taken where no good step gets as far, 2026-12-14)
-      const d = Math.hypot(tx - c.x, ty - c.y, tz - c.z) + (lensBad(c.x, c.y, c.z, o.skip) ? 0.5 * cap : 0);
+    const bad = c.s < need - 1e-4 || lensBad(c.x, c.y, c.z, o.skip);
+    const d = Math.hypot(tx - c.x, ty - c.y, tz - c.z);
+    if (c.way && (!inSafe || c.way < inSafe.way)) inSafe = c;
+    if (!bad) {
+      if (c.way && (!inGood || c.way < inGood.way)) inGood = c;
       if (d < bestD) { bestD = d; best = c; }
-    } else if (!clear || c.s > clear.s) clear = c;
+    } else if (c.s >= need - 1e-4) { if (d < softD) { softD = d; soft = c; } }
+    else if (!clear || c.s > clear.s) clear = c;
   }
-  o.dbg.follow = best ? 'safe' : clear ? 'clearest' : 'none';
-  return best || clear || first;
+  // Stuck (no good step gets on toward the target, which lies past a place that is not good): the
+  // way round begins. On it, the good step in is taken.
+  if (!R.round && best && dl > cap && bestD > dl - 0.25 * cap && inGood && inGood !== best) R.round = G.t;
+  if (R.round && inGood) best = inGood;
+  // No good step at all (it stands where it should not): out of it the way in, toward her, where she
+  // stands; only then the nearest step to the target that breaks a rule, else the clearest.
+  o.dbg.follow = best ? (R.round ? 'round' : 'good') : inSafe ? 'in' : soft ? 'soft' : clear ? 'clearest' : 'none';
+  return best || inSafe || soft || clear || first;
+}
+// Good all along from (x0, y0, z0) to the target? Three places on the way.
+function lineGood(px, pz, x0, y0, z0, tx, ty, tz, skip) {
+  for (const f of [0.3, 0.6, 0.85]) if (lensSafe(px, pz, x0 + (tx - x0) * f, y0 + (ty - y0) * f, z0 + (tz - z0) * f, skip) < 0) return false;
+  return true;
 }
 
 export function updateCameraRE4(dt, snap) {

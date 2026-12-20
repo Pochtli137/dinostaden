@@ -120,6 +120,33 @@ kajkanten där foten inte gör det. Två kontroller i `vaktare_spel.mjs` föll p
 Vakten i Flaggkuppen stod 9 m ut på bron, där väktarens hals ligger sedan den blev 2,25, och samtalet gick inte att
 öppna. Han står nu där bron börjar på Skeppsholmen (`sido/quests/flaggkuppen.js`, `docs/kastellholmen.md`).
 
+### Båda storlekarna, marschen och svansen (2026-12-20)
+
+Kim väljer mellan 1,5 och 2,25 (`?vaktskala=1.5` mot `VAKT.SCALE`). Grenen ska fungera med båda.
+
+Marschen i Flaggkuppen räknas ur väktarens kropp som den är när marschen börjar (`footprint()` i `vaktare.js`: en
+kapsel runt varje bit av ryggens linje från nosen till svansspetsen, så bred som kroppen är där, också en lyft hals,
+och stående en cirkel runt varje fot). Marschen går längs brons linje från vakten, och stövlarna och kameran håller
+1,6 m på var sida fria från kroppen (`MARSCH_VAG` i `sido/quests/flaggkuppen.js`). Ligger kroppen på linjen slutar
+marschen 2,5 m före den och börjar så långt bakåt som det kräver. Efteråt står hon 3,7 m förbi kroppens bortre ände,
+och minst där marschen slutade innan väktaren blev större. Steglängden står i marschens inställning (`step`), som
+minispelet läser.
+
+| Väktaren | Kroppen längs bron (m) | Marschen börjar | Hon står efteråt |
+|---|---|---|---|
+| 2,25, liggande | 5,6 till 25,8 | -12,9 | 28,2 |
+| 1,5, liggande, snett över bron | 11,6 till 16,1 | -5,7 | 26,0 |
+| vid sidan, båda storlekarna | utanför linjen | 0,0 | 26,0 |
+
+Liggande på bron håller den svansens slut på däcket. Vid 1,5 låg svansspetsen förut 3,3 m ut över vattnet och nere i
+vattenytan (mätt på modellens hörn). Det är nytt på grenen: på main (`4ab7cb5`) står den gröna väktaren upprätt på
+bron, och det av den som når ut över vattnet, 2,2 m på var sida, är som lägst 2,5 och 4,7 m upp. Nu böjs svansens två sista leder in där en del av svansens slut ligger lägre än
+1,2 m ute över vattnet bredvid däcket (t 9 till 20), så lite som det kräver, till 0,3 m innanför kanten
+(`VAKT.DECK_O`, `WET`, `TUCK_LOW`, `TUCK_IN`, `TUCK_MAX`, `tuck` i `vaktare()`). Vid 1,5 ligger spetsen nu på
+däcket (18,1 m längs bron, 2,1 m från linjen, förut 16,1 och 7,6), och av svansens yta är 0,08 m ute över kanten,
+0,26 m upp, under däckets ovansida (0,74 m). Vid 2,25 ligger svansen längs däcket och böjs inte. Mätt med
+modellens alla hörn, böjda av skelettet, mot däckets kanter.
+
 ## Var det ligger
 
 | Fil | Vad |
@@ -152,9 +179,13 @@ jagar ingen, så regeln "inga jagande dinosaurier på Skeppsholmen" står kvar.
 - Vid sidan ser den mest förbi henne, eftersom huvudet hålls utanför brodäcket. Står den vriden utåt ungefär
   0,1 radianer (`L.sideH`) får huvudet mer utrymme, men svansen kommer då ungefär 1 m närmare vägen och trädet (uppskattat
   5,2 m från stammen, kronan har radien 4,4). Det är inte gjort.
-- Marschen i Flaggkuppen ritas i världen och går mot väktaren när den ligger på bron. Slutbilden ligger över dess rygg.
-  På main stod den gröna väktaren 1,5 vid mitten, och där slutade marschen förbi den.
-- Bildtiden vid bron är inte mätt med väktaren i 2,25.
+- Marschen räknas ur kroppen när den börjar. Reser sig väktaren och går medan marschen pågår, följer marschen inte med.
+  Marschen med väktaren vid sidan är räknad men inte sedd i bild.
+- Bildtiden vid bron och på Kastellholmen är inte mätt med väktaren i 2,25 eller 1,5: datorn gick på batteri vid varje
+  kontroll 2026-12-20 (`pmset -g batt` 18.20, 18.45, 18.58, 19.08 och 19.20). Bron mäts med `vaktare_fart.mjs`
+  (`langt`, `vaken`, `nara`) och Kastellholmen med `fart.mjs` (`VY=kastellet,vraket,kastell_gl`); båda tar skalan som
+  `EXTRA='&vaktskala=1.5'`, och grenens skript kan köras mot en server med main, eftersom de bara går genom
+  genvägarna och testkrokarna.
 - Etiketten "ställ dig i vägen" står kvar fast den lägger sig i vägen.
 - Sover den vid sidan och hon står vid lådan på Kastellholmen ligger lådan utanför "nära"; går hon mot bron längs vägen
   kommer hon inom 11,25 m från den sovande och raden om "nära" stämmer.

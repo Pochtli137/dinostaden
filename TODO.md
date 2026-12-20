@@ -1,10 +1,10 @@
 # TODO
 
-## Läge 2026-12-16 (pausat till fredag 18 december kl. 19, då kvoten nollställs)
+## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
 
-**Först:** `main` ligger före `origin/main` med ihopslagningen av `oppet` (`0b4fbd9`), som inte är pushad. På det ihopslagna är skyddsnätet kört: "6 av 6 kontroller gick igenom på 137 s". Kvar före push: `oppet_spel.mjs`, `vaktare_spel.mjs` och `kastell_spel.mjs` med `PEK=1` (stoppade, inte fallna).
+**`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
 
 **Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
 
@@ -39,7 +39,7 @@
 **Nästa steg:** samma agent fortsätter på grenen `skyltar` med fynden som stod för beslut: figurer rider som en bit ovanför knäna, husens nivåer (de 22 över 4 m först), plåtarna i varandra, scen-delen pålitlig eller borttagen, `houseFix` mätt i webbläsaren strypt 4x. Slås ihop igen när den är klar.
 **Ihopslaget i main (`301b095`, träd `0c84efa63591`), domare på det ihopslagna:** skyddsnätet "6 av 6 kontroller gick igenom på 304 s"; `skyltar_sok.mjs` "ok  skeva som spelet ritar nu: 0, formfel: 3"; `fasader_sok.mjs` "ok  skeva trianglar nu: 28072 av 11632980"; `figurer_sok.mjs` "ok  figurer_sok"; sidouppdragen 115 av 115 utan sidfel; motorcykeln 35 av 35; cykeln 32 av 32. Exemplet och ansiktet på kanten sedda före och efter sida vid sida: skylten rak, fönsterbågen rak, ansiktet helt. Sju andra agenter gick samtidigt och datorn stod på batteri utan lågenergiläge.
 
-## Läge 2026-12-14 (grenen `oppet`: allt spelbart utan mormors uppdrag; ihopslagen i main `0b4fbd9`, inte pushad, inte deployad)
+## Läge 2026-12-14 (grenen `oppet`: allt spelbart utan mormors uppdrag; ihopslagen i main `0b4fbd9` och pushad, inte deployad)
 
 **Kim 2026-12-14:** "jag vill att alla saker ska vara spelbara innan man klarat alla mormors."
 **Gjort på `oppet` (från main `3050d82`, kod i `da22b94`, domare och dokument i `3a6b0d3`):** Kastellholmens tre äventyr finns från början, alla tre på en gång och i vilken ordning som helst (`when` borta ur `sido/quests/vraket.js`, `flaggkuppen.js`, `larmet.js`; `farmDayDone`, `questDone` och `ALL_OPEN` borta ur `sido/kastell.js`, så `?kastell=alla` tas emot utan verkan). Ett sidouppdrag kan tas i varje steg av gårdens dag: de sju uppdragen har `sideOpen: true`, som `open()` i `sido/index.js` läser. Gårdens uppdrag står stilla under tiden som Gamla stans gör, och Mormor väntar utan triangel, E och självstart (`farm_talk.js` `held`). Larmets kväll lämnar tillbaka ljuset dit gårdens uppdrag hade det på väg (`dusk.goal`). Alla lås i spelet, före och efter, står i `docs/las.md`; gårdens steg ett för ett i `docs/gard.md` (Sidouppdrag mitt i dagen); flaggan och kvällen i `docs/kastellholmen.md` (När äventyren finns).

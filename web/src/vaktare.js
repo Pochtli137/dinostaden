@@ -104,6 +104,9 @@ const FIG = {
   NOSE: 4.3, TAIL: 5.15,         // standing: its snout and the tip of its tail from its middle
   STAND: [-0.3, 1.0],            // standing: its feet are between these, behind and ahead of its middle
   FOOT: 0.62,                    // half the side of a foot's print
+  PRINT: [0.4, 0.62, 0.53],      // a foot's print, standing: half its width, half its length and how far its middle is ahead of the ankle (its toes;
+                                 // the mesh near the ground measured standing aside at 2.25 is 0.37, 0.6 and 0.52; until 2026-12-20 the box was 0.62 by 0.81,
+                                 // 1.7 times as wide as the foot, and stood out over the road and the quay's edge where the foot does not)
   WIDE: 1.2,                     // standing: its flank from its middle (lying: 1.2 to its left and 1.4 to its right)
   STRIDE: 3.254,                 // m/s over the ground of the walk clip at its own speed
   FEET: ['BackFootL', 'BackFootR'],
@@ -863,9 +866,9 @@ export class Vaktare {
       const l = FIG.LEFT[i] * S, rr = FIG.RIGHT[i] * S, off = (l - rr) / 2 / len;
       out.push({ x: (a.x + b.x) / 2 - dz * off, z: (a.z + b.z) / 2 + dx * off, hw: (l + rr) / 2, hd: len / 2 + 0.05, rot: Math.atan2(dx, dz), seg: i });
     }
-    const fx = Math.sin(this.heading), fz = -Math.cos(this.heading), r = FIG.FOOT * S;
+    const fx = Math.sin(this.heading), fz = -Math.cos(this.heading), [pw, pl, pa] = FIG.PRINT.map((q) => q * S);
     // (lying, its legs are folded under it and the bones of its feet are not where its feet are)
-    if (this.lain < 0.5) for (const f of this.feet) if (f.y - 0.3 * S < VAKT.HER) out.push({ x: f.x + fx * r * 0.4, z: f.z + fz * r * 0.4, hw: r, hd: r * 1.3, rot: yawOfHeading(this.heading), seg: -1 });
+    if (this.lain < 0.5) for (const f of this.feet) if (f.y - 0.3 * S < VAKT.HER) out.push({ x: f.x + fx * pa, z: f.z + fz * pa, hw: pw, hd: pl, rot: yawOfHeading(this.heading), seg: -1 });
     return out;
   }
   _lay(force) {

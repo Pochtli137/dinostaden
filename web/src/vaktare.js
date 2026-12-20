@@ -251,9 +251,15 @@ function spinAbout(p, cx, cz, a) {
   return p;
 }
 
+// the guardian there is now (one at a time, on Skeppsholmen), for what is placed round it: Flaggkuppen's march
+// (sido/quests/flaggkuppen.js) goes no further than its body. null when there is none (?vaktare=0, another area)
+let live = null;
+export const guardianNow = () => (live && !live.gone && live.ready ? live : null);
+
 export class Vaktare {
   constructor(c) {
     this.c = c;
+    live = this;
     this.gone = false;
     this.ready = false;
     this.S = c.scale > 0 ? c.scale : VAKT.SCALE;
@@ -555,6 +561,17 @@ export class Vaktare {
   _restChain() {
     const fx = Math.sin(this.heading), fz = -Math.cos(this.heading), S = this.S, y = this.down ? 0 : 99;
     return FIG.LIE.map(([f, l]) => ({ x: this.pos.x + (fx * f + fz * l) * S, y, z: this.pos.z + (fz * f - fx * l) * S }));
+  }
+  // where all of it is over the ground right now, high or low: a capsule round each piece of its back line, from
+  // the snout to the tip of the tail, as wide as the body is there on its wider side, and standing a circle round
+  // each foot as long as the foot; and the two ends of that line. (Not _parts(): those are only what is low enough
+  // to stop her, and a lifted neck is not among them.)
+  footprint() {
+    const c = this.chain, S = this.S, segs = [];
+    for (let i = 0; i < c.length - 1; i++) segs.push({ ax: c[i].x, az: c[i].z, bx: c[i + 1].x, bz: c[i + 1].z, r: Math.max(FIG.LEFT[i], FIG.RIGHT[i]) * S });
+    if (this.lain < 0.5) for (const f of this.feet) segs.push({ ax: f.x, az: f.z, bx: f.x, bz: f.z, r: (FIG.PRINT[1] + FIG.PRINT[2]) * S });
+    const e = c.length - 1;
+    return { segs, snout: { x: c[0].x, z: c[0].z }, tip: { x: c[e].x, z: c[e].z } };
   }
   // the same from the bones, as it stands or lies right now, and its feet
   _chain() {
@@ -970,6 +987,7 @@ export class Vaktare {
 
   dispose() {
     this.gone = true;
+    if (live === this) live = null;
     this.close();
     if (this.editor) this.editor.dispose();
     if (this._key) removeEventListener('keydown', this._key, true);

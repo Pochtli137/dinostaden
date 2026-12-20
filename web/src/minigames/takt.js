@@ -29,7 +29,7 @@ import { FlagPole, KASTELL, buildCorvette } from '../kastellholmen.js';
 
 export const DEFAULTS = {
   flagga: { variant: 'flagga', beats: 18, bpm0: 60, bpm1: 80, ship: true },
-  marsch: { variant: 'marsch', beats: 22, bpm0: 76, bpm1: 92 },
+  marsch: { variant: 'marsch', beats: 22, bpm0: 76, bpm1: 92, step: 0.62 },
   klocka: { variant: 'klocka', beats: 14, bpm0: 56, bpm1: 64 },
 };
 const PERFECT = 0.13, OK = 0.27, LEAD = 0.9, LATE = 0.3, START = 2.0;
@@ -120,7 +120,7 @@ export default class Takt extends MiniGame {
     // the guard's cap seen from above, and her hair, so that it is plain who is who
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), M('#1d3557')); cap.position.set(-0.55, 1.75, 0.1); G.add(cap); this.cap = cap;
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), M('#e7c98a')); hair.position.set(0.55, 1.55, 0.1); G.add(hair); this.hair = hair;
-    this.step = 0.62; this.walked = 0;
+    this.step = this.cfg.step || 0.62; this.walked = 0;   // m a foot goes each time it steps (a quest may set it: sido/quests/flaggkuppen.js)
     this.camP = new THREE.Vector3(1.1, 3.3, 2.3); this.camT = new THREE.Vector3(0, 0.3, -1.3); this.fov = 46;
   }
   // ---------------------------------------------------------------- the bell

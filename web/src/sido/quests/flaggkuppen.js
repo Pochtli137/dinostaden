@@ -25,7 +25,8 @@
 import * as THREE from 'three';
 import { talkTo, playGame } from '../index.js';
 import { KASTELL, buildCorvette } from '../../kastellholmen.js';
-import { ART, P2, along, hdg, rotTo, walkable } from '../kastell.js';
+import { ART, P2, hdg, rotTo, walkable } from '../kastell.js';
+import { guardianNow } from '../../vaktare.js';
 import { dist2 } from '../../util.js';
 
 export const FLAGGKUPPEN = {
@@ -37,9 +38,15 @@ export const FLAGGKUPPEN = {
   // today's guard, where the bridge begins on Skeppsholmen, looking along it. Until 2026-12-20 at [958.0, 141.0], 9 m
   // along: there the guardian on the bridge (vaktare.js), lying with its head to Skeppsholmen at two and a quarter
   // times the tyrannosaur, has its neck, and she could not talk to him. Lying, it reaches from 5.2 to 25.8 m along
-  // the bridge's line; here he is 6.7 m from its snout, she 4.5 and the talk's camera about 3.
+  // the bridge's line (at 1.5 from 7.2 to 21.8); here he is 6.7 m from its snout, she 4.5 and the talk's camera about 3.
   VAKT: { at: [953.3, 131.7], heading: 153.4 },
-  MARSCH_UT: 31,                                          // m along from him where she stands when the march is over: 29.5 m along the bridge's line, 3.7 m past the tip of its tail as it lies (as 17 m was at 1.5)
+  // the march with him goes along that line, worked out from the guardian's body as it is when the march begins
+  // (vaktare.js footprint(): all of it over the ground, its lifted neck too). The two and the camera keep BRED m on
+  // either side of the line clear of the body. Is the body on the line, the march ends STOPP m short of where it
+  // would touch it, and begins as far back as that takes; else it begins FRAM m ahead of him. Afterwards she stands
+  // on the line FORBI m past the far end of the body, and at least UT m from him (over the bridge, on Kastellholmen,
+  // where the march ended before the guardian was larger). BAK: the camera is that far behind the first step.
+  MARSCH_VAG: { FRAM: 1.5, BRED: 1.6, STOPP: 2.5, BAK: 2.3, FORBI: 3.7, UT: 27.5 },
   // the sneaking up Kastellbacken
   SMYG: {
     PATRULL: [[1040, 227], [1087, 234.5]],                // the caretaker walks between these two
@@ -56,10 +63,32 @@ export const FLAGGKUPPEN = {
   // she left the hoisting (Escape or the cross): the adventure stands at the gate, and the hoisting begins
   // again when she has gone AWAY m from where she was put back and stands within BACK m of the gate
   IGEN: { away: 4, back: 3, line: 'Kom tillbaka till Kastellets port och hissa flaggan' },
-  MARSCH: { variant: 'marsch', beats: 22, bpm0: 76, bpm1: 92 },
+  MARSCH: { variant: 'marsch', beats: 22, bpm0: 76, bpm1: 92, step: 0.62 },   // step: m a foot goes each time it steps (minigames/takt.js)
 };
 const F = FLAGGKUPPEN;
 const DEG = Math.PI / 180;
+
+// the march's place, as the guardian lies or stands when it begins: { x, z, rot, stand, exit, game } as a side
+// minigame's spot (sido/index.js), and how far along the line from the guard it begins and she stands after (from, out)
+function marsch(level) {
+  const M = F.MARSCH_VAG, g = P2(...F.VAKT.at), way = F.VAKT.heading, ux = Math.sin(way * DEG), uz = -Math.cos(way * DEG);
+  // each foot steps on every other beat, twice the step a time (minigames/takt.js _beat)
+  const len = Math.ceil(F.MARSCH.beats / 2) * 2 * F.MARSCH.step;
+  const V = guardianNow(), body = V ? V.footprint().segs : [];
+  const near = (x, z, b) => {
+    const abx = b.bx - b.ax, abz = b.bz - b.az, l2 = abx * abx + abz * abz;
+    const f = l2 > 1e-9 ? Math.min(1, Math.max(0, ((x - b.ax) * abx + (z - b.az) * abz) / l2)) : 0;
+    return Math.hypot(x - b.ax - abx * f, z - b.az - abz * f);
+  };
+  const touches = (d) => { const x = g.x + ux * d, z = g.z + uz * d; return body.some((b) => near(x, z, b) < b.r + M.BRED); };
+  // where on the line, from the camera's first place behind him on, the march would first and last touch the body
+  let hit = null, last = null;
+  for (let d = M.FRAM - M.BAK; d <= 90; d += 0.25) if (touches(d)) { if (hit == null) hit = d; last = d; }
+  const from = hit == null || hit >= M.FRAM + len + M.STOPP ? M.FRAM : hit - M.STOPP - len;
+  const out = Math.max(M.UT, last == null ? 0 : last + M.FORBI);
+  const s0 = walkable(level, g.x + ux * from, g.z + uz * from), end = walkable(level, g.x + ux * out, g.z + uz * out);
+  return { x: s0.x, z: s0.z, rot: rotTo(way + 180), stand: { ...s0, h: way }, exit: { ...end, h: way }, game: F.MARSCH, from, out };
+}
 
 // the caretaker's sight on the ground: a wedge that goes with him, yellow, red when she is in it
 function sightCone() {
@@ -143,11 +172,9 @@ export default {
     const gate = walkable(level, F.PORT[0], F.PORT[1] - 1.0);
     // the hoisting: the set's origin at the flagpole, the camera to the west of it, the water to the east
     P.hissa = { x: KASTELL.FLAG_AT[0], z: KASTELL.FLAG_AT[1], rot: rotTo(270), stand: { ...gate, h: 180 }, exit: { ...gate, h: 300 }, game: F.HISSA };
-    // the march: over the bridge towards Kastellholmen, the two walk away from the camera
-    const vakt = P2(...F.VAKT.at), way = F.VAKT.heading;
-    const s0 = walkable(level, ...Object.values(along(vakt, way, 1.5)));
-    const end = walkable(level, ...Object.values(along(vakt, way, F.MARSCH_UT)));
-    P.marsch = { x: s0.x, z: s0.z, rot: rotTo(way + 180), stand: { ...s0, h: way }, exit: { ...end, h: way }, game: F.MARSCH };
+    // the march: along the bridge towards Kastellholmen, the two walk away from the camera; where, is worked out
+    // when it begins (marsch() below), from where the guardian is then
+    P.marsch = () => marsch(level);
     return P;
   },
 
@@ -206,7 +233,7 @@ export default {
       await T.say('God morgon! Jag hissar flaggan på Kastellet i dag.', { anim: 'wave' });
       await T.ask('Vill du gå med över bron? Vänster, höger, i takt med mig.', ['Vänster, höger!', 'Jag försöker!']);
     }),
-    playGame('takt', 'Gå i takt med vakten över bron', (P) => P.marsch, { need: 1, hide: ['Vakten'] }),
+    playGame('takt', 'Gå i takt med vakten över bron', (P) => P.marsch(), { need: 1, hide: ['Vakten'] }),
     talkTo('Folke', 'Gå tillbaka till Folke på bänken', async (T) => {
       await T.say('Och där vajar den igen. Tretungad, blå och gul.', { anim: 'nod' });
       await T.say('Det sägs att flaggan på Kastellet betyder att Sverige är i fred.');

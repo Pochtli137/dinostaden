@@ -17,13 +17,15 @@
 | Ordning | Gren | Läge | Kvar |
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
+| 2 | `vaktrod` | rättad (vändningen, huvudet vid sidan, fotlådorna, vakten och marschen i Flaggkuppen, svansen vid 1,5), main `4ab7cb5` intagen; alla domare gröna på träd `242b7355cfa2` vid både 1,5 och 2,25 (`0b16541`) | Kims val av storlek, 1,5 eller 2,25; bildtiden på nätström (`vaktare_fart.mjs`, `fart.mjs VY=kastellet,vraket,kastell_gl`) |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
+| 5 | `hornkamera` | agent igång 2026-12-20 (main in, hela sökningen, varvet, domarna); hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
+
+**Kim får välja:** väktarens storlek, 1,5 gånger tyrannosaurien (13,8 m, som på main) eller 2,25 (20,7 m); bilderna `storlek_efter_ihop_3a07e7a_skala_*.png` i `vaktrod`-worktreets `blender/cache/artefakter/vaktrod/`.
 
 **Kim får säga ja eller nej till:** mörkret under vattnet i dyket. Det är ett avsteg från bokstaven i "ingen dimma, någonstans" och finns bara i dykets egen scen. Frågan är ställd, inte besvarad.
 

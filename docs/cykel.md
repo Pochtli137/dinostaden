@@ -150,7 +150,7 @@ Ingen del saknades inom 60 m i någon körning. På snabbt nät hinner strömnin
 
 ## Skeppsholmen
 
-Cykeln stannar i Gamla stan. Det här skulle krävas:
+Cykeln stannar i Gamla stan. Sedan 2026-12-14 står en sparkcykel vid mormors hus på gården, byggd på cykelns klass och med cykelns farter (`docs/fordon.md`, Sparkcykeln); det som den vägen löste är `Bike.on` per område (`C.REGION`) och gårdens djur. Det här skulle krävas för cykeln själv:
 
 - **Med på färjan.** Däcket är en egen ram som rör sig (`ferry.js` `deckClamp`, `_onDeck`): cykeln behöver en plats på däck som följer färjan, hon leder den ombord (en gående pose med händerna på styret, som inte finns), och `enterRegion` får inte riva den. Cykeln ligger redan i `W` och överlever områdesbytet; det som saknas är platsen på däck och ledandet. Uppskattat en halv dags arbete, mest för posen.
 - **En cykel på gården.** Enklare: en cykel till som står vid ladan. `Bike.on` släpper in ett område till, och platsen läggs i gårdens data (`farm.js`). Det som måste prövas: gårdens djur och hund (de flyr eller följer henne efter fart), minispelens platser (hon ska kliva av vid dem som vid samtal, vilket `guard` redan gör), vallningen i Skymningen (ska cykeln få valla djur?), bron till Kastellholmen och smygandet i Flaggkuppen (där bör den inte gå att ta). Navet på ön har egna bitar för djuren men hjältens bit fungerar som i Gamla stan. Strömningen och den förberäknade synligheten finns där också och måste mätas i cykelfart på öns öppna ytor, där hon ser längre.

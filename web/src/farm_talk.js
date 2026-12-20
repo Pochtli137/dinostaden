@@ -8,7 +8,8 @@
 //
 //   const T = new FarmTalk({ scene, camera, level, sound, log, hero, setPhase, phase, saves })   (farm.js missionOptions)
 //   T.want(M, 'mormor', fn, { inside, r, hold })   // every tick of a step that wants a talk (farm_missions.js talkStep)
-//   T.update(dt, { t, hero })      // every frame of play: the triangle, the key cap, E and the taps
+//   T.update(dt, { t, hero, held })   // every frame of play: the triangle, the key cap, E and the taps;
+//                                  // held: a side quest runs (sido/index.js), she waits without them
 //   T.on / T.frame(dt)             // a talk has the frame (farm.js owns and frame)
 //   T.interact(how)                // what E ('key'), a tap ('tap') or the wait ('hold') does (the bot calls it too)
 //
@@ -59,7 +60,7 @@ export class FarmTalk {
     this.voices = new Voices(sound, { log });
     const heroName = () => (saves && saves.current && saves.current.name) || '';
     this.talk = new Talk({ camera, nav: level.nav, sound, log, voices: this.voices, heroName, auto: AUTO });
-    this.req = null; this.near = false; this.nearT = 0; this.t = 0; this.person = null;
+    this.req = null; this.near = false; this.nearT = 0; this.t = 0; this.person = null; this.held = false;
     this.voices.prefetch(['Mormor']).catch(() => {});
     this._kd = (e) => {
       if (e.repeat || e.code !== 'KeyE' || this.talk.on || !this.near || this.phaseFn() !== 'play') return;
@@ -113,10 +114,15 @@ export class FarmTalk {
   }
   _follower() { const r = this._live(); return r && r.M.party ? r.M.party(r.who) : null; }
 
-  update(dt, { t = 0, hero = null } = {}) {
+  // held: a side quest runs or she talks to one of its people (sido/index.js hold, game/update.js).
+  // The farm's mission stands still then, and so does Mormor: no triangle over her, no E, no tap,
+  // and the talk does not begin by itself. Without this her talk could be had in the middle of a
+  // side quest, and the minigame it leads to began, wherever she then was, the moment the quest ended.
+  update(dt, { t = 0, hero = null, held = false } = {}) {
     this.t = t;
+    this.held = !!held;
     const f = hero ? this._follower() : null, q = this.req;
-    const play = this.phaseFn() === 'play' && !this.talk.on;
+    const play = this.phaseFn() === 'play' && !this.talk.on && !this.held;
     const on = !!(f && play && f.model && f.model.visible !== false);
     // near her and in the step's room (the barn, or outside): a wall between them is not near
     const room = q ? (q.M.insideId || null) === (q.inside || null) : false;
@@ -152,7 +158,7 @@ export class FarmTalk {
 
   interact(how = 'bot') {
     const r = this._live(), f = this._follower(), h = this.heroFn ? this.heroFn() : null;
-    if (!r || !f || !h || this.talk.on) return false;
+    if (!r || !f || !h || this.talk.on || this.held) return false;
     this.log({ type: 'farm', name: 'talk', how, after: +this.nearT.toFixed(1) });
     if (!this.person || this.person.follower !== f) this.person = asPerson(f, 'Mormor');
     this._run(r, h);
@@ -177,7 +183,7 @@ export class FarmTalk {
     this.marker.update(dt, { t: this.t, camera: this.camera, on: false, x: 0, y: 0, z: 0 });
   }
 
-  state() { const f = this._follower(); return { want: !!this._live(), near: this.near, nearT: +this.nearT.toFixed(2), marker: !!(this.marker.root.visible && this.marker.on), mark: f && this.marker.root.visible ? this._screen(f) : null, talk: this.talk.state(), voices: this.voices.state() }; }
+  state() { const f = this._follower(); return { want: !!this._live(), held: !!this.held, near: this.near, nearT: +this.nearT.toFixed(2), marker: !!(this.marker.root.visible && this.marker.on), mark: f && this.marker.root.visible ? this._screen(f) : null, talk: this.talk.state(), voices: this.voices.state() }; }
 
   dispose() {
     if (this.talk.on) this.talk.end();

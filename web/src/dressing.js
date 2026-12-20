@@ -16,7 +16,7 @@
 // first shown (one tile a frame), shown and hidden with the tile.
 import * as THREE from 'three';
 import { addDitherHole } from './level.js';
-import { liftBounds, loadCurb, curbAt } from './terrain.js';
+import { liftBounds, loadCurb, curbAt, topRef, topFix } from './terrain.js';
 import { lanternUniforms, DUSK } from './dusk.js';
 import { thingsOf } from './obstacles.js';
 
@@ -173,7 +173,7 @@ function splitTwo(s) {
 // Appends transformed copies of small geometries into one buffer, with a
 // colour per vertex: albedo x a shade by the face's slope x the light.
 class Builder {
-  constructor() { this.p = []; this.c = []; this.uv = []; }
+  constructor() { this.p = []; this.c = []; this.uv = []; this.f = []; this.ref = null; }
   add(geo, m, albedo, light, opts = {}) {
     const g = geo;
     const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
@@ -183,6 +183,7 @@ class Builder {
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(m);
       this.p.push(v.x, v.y, v.z);
+      this.f.push(0, topFix(this.ref, v.x, v.z));
       let sh = 1;
       if (N && !opts.flat) { n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); sh = 0.66 + 0.34 * n.y + 0.08 * Math.max(0, n.x * 0.3 + n.z * 0.3); }
       if (opts.shade) sh *= opts.shade;
@@ -196,6 +197,10 @@ class Builder {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    // each thing rides the hills as one piece, on its house's level (terrain.js topRef)
+    let far = 0;
+    for (let i = 1; i < this.f.length; i += 2) far = Math.max(far, Math.abs(this.f[i]));
+    if (far > 0) { g.setAttribute('aLiftFix', new THREE.Float32BufferAttribute(this.f, 2)); g.userData.liftFix = far; }
     g.computeBoundingSphere();
     return g;
   }
@@ -334,12 +339,15 @@ export class Dressing {
   _build(id) {
     const T = this.data.tiles[id] || {};
     const B = { solid: new Builder(), flora: new Builder(), sign: new Builder(), glass: new Builder() };
-    for (const b of T.box || []) this._box(B, b);
-    for (const p of T.pot || []) this._pot(B, p);
-    for (const h of T.holly || []) this._holly(B, h);
-    for (const p of T.pipe || []) this._pipe(B, p);
-    for (const s of T.sign || []) this._sign(B, s);
-    for (const l of T.lamp || []) this._lamp(B, l);
+    // a thing on a wall hangs by its house's level, all of it (a flower box, a sign or a lantern near a party
+    // wall was sheared by the two houses' levels; a drainpipe on the party wall stood between them)
+    const hang = (x, z, nx, nz) => { const r = topRef(x, z, nx, nz); for (const k of Object.keys(B)) B[k].ref = r; };
+    for (const b of T.box || []) { hang(b[0], b[2], b[3], b[4]); this._box(B, b); }
+    for (const p of T.pot || []) { hang(p[0], p[1], p[2], p[3]); this._pot(B, p); }
+    for (const h of T.holly || []) { hang(h[0], h[1], 0, 0); this._holly(B, h); }
+    for (const p of T.pipe || []) { hang(p[0], p[1], p[2], p[3]); this._pipe(B, p); }
+    for (const s of T.sign || []) { hang(s[0], s[1], s[2], s[3]); this._sign(B, s); }
+    for (const l of T.lamp || []) { hang(l[0], l[1], l[2], l[3]); this._lamp(B, l); }
     const g = new THREE.Group();
     g.name = 'dressing_' + id;
     const SW = this.sw && this.sw.tiles[id];

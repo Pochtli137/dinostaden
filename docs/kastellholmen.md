@@ -2,7 +2,9 @@
 
 Ön är redan byggd som del av området Skeppsholmen (`docs/skeppsholmen.md`). Här står vad som finns, vad som är sant om
 platserna, vad som saknades och de tre förslagen. Kim beställde 2026-12-01 alla tre i ordningen A, C, B; vad som är
-byggt står i avsnittet Byggt nedan, underlaget står kvar som det skrevs.
+byggt står i avsnittet Byggt nedan, underlaget står kvar som det skrevs. Sedan 2026-12-14 finns alla tre från början
+och spelas i vilken ordning som helst (avsnittet När äventyren finns); det underlaget säger om upplåsning efter
+gårdens gryning gäller inte längre.
 
 ## Byggt 2026-12-01
 
@@ -29,21 +31,51 @@ landmärke från färjan). Sju ritanrop. Bilder från fasta vyer: `web/scripts/k
 till det område dess `region` säger (Gamla stan när det saknas). Folket på Skeppsholmen har det ramverket kräver:
 samma tolv figurer (`W.peopleAssets`, `A.crowd.assets`), och uppdragens personer blir fasta kroppar för henne där
 också. Prövat med `kastell_planer/ramverk.mjs`. Albumet med vykort (V och knappen på pausskärmen) fungerar därmed
-också på Skeppsholmen. Ett sidouppdrag kan tas när gårdens dag står i sitt första steg (morgonen före Mormor,
-`SIDE.OPEN` `gard_agg`), när gårdens uppdrag är klara eller av.
+också på Skeppsholmen. Ett sidouppdrag kan tas i varje steg av gårdens dag (2026-12-14, nästa avsnitt; förut bara
+i dagens första steg, morgonen före Mormor, eller när gårdens uppdrag var klara eller av).
+
+### När äventyren finns (2026-12-14)
+
+Kim 2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors." Alla tre äventyren finns
+från första stunden på ön, vart och ett med sin person och sin guldtriangel: Sixten vid brons södra ände, Folke på
+bänken och flaggkonstapeln vid Kastellets port. Ingen kedja och inget villkor på gårdens dag: `when` är borta ur de
+tre filerna, och `farmDayDone`, `questDone` och `ALL_OPEN` ur `sido/kastell.js`. Förut fanns Vraket först när gårdens
+dag var spelad, Flaggkuppen när Vraket var klart och Larmet när Flaggkuppen var klar. Alla lås i spelet, före och
+efter, står i `docs/las.md`.
+
+- **Ett i taget.** Ramverket håller det (`sido/index.js`): `open()` är falsk medan ett uppdrag pågår eller ett
+  minispel går, `accept()` gör ingenting om ett redan pågår, och `interact()` svarar under ett pågående uppdrag bara
+  för dess egna personer. De två andra som ger äventyr står kvar utan triangel tills det är klart eller lämnat.
+- **Flaggan** (`A.kastell.setFlag`) vajar när inget äventyr pågår. Flaggkuppen och Larmet halar den när de börjar
+  (`setup`) och hissar den i sitt slut, och deras `cleanup`, som körs både när äventyret blir klart och när det
+  avbryts, hissar den igen. Vraket rör den inte. Eftersom bara ett pågår åt gången och vart och ett lämnar flaggan
+  uppe spelar ordningen ingen roll. Sett i domaren (`oppet_spel.mjs`), i tre ordningar: uppe före varje äventyr,
+  nere när Flaggkuppen och Larmet börjar, kvar nere när ett av deras minispel lämnas med Escape (äventyret står då
+  kvar på samtalet före), uppe igen när äventyret avbryts av färjan till Gamla stan eller av en omladdning, och uppe
+  när det är klart.
+- **Larmets kväll** tar ljuset till minst 0,5 medan larmet pågår och lämnar tillbaka det dit det var på väg
+  (`dusk.goal`), inte dit det råkade stå i ögonblicket: gårdens uppdrag mörknar dagen över en minut och Skymningen
+  över två och en halv, och den kvällen ska vara gårdens igen efteråt. Raptorerna är figurer i Larmets två minispel,
+  aldrig bland spelets dinosaurier, och gårdens djur märker dem inte.
+- **Gårdens dag står stilla** medan ett äventyr pågår och fortsätter efteråt: `docs/gard.md`, Sidouppdrag mitt i
+  dagen.
+- **Väktaren** på bron står kvar. Den är en gåta på plats och har inget med mormor att göra (`docs/vaktare.md`).
+
+Växeln som öppnade alla tre för prov behövs inte längre; den tas emot utan verkan (`docs/las.md`).
 
 ### A. Vraket utan namn (steg 2)
 
-`web/src/sido/quests/vraket.js`, ett sidouppdrag med `region: 'skeppsholmen'` och `order: 11`. Inga dinosaurier.
-Finns när gårdens dag är spelad en gång (profilens `regions.skeppsholmen.done`), eller när området saknar uppdrag
-(`?uppdrag=0`); `?kastell=alla` öppnar alla tre äventyren på en gång för att prova. Efter gårdens gryning står
-Mormors tips på slutskärmen ("Det ligger ett gammalt skepp under vattnet vid Kastellholmen. Gå över bron och fråga
-Sixten!") tills äventyret är klart, och guldtriangeln står över Sixten vid bron.
+`web/src/sido/quests/vraket.js`, ett sidouppdrag med `region: 'skeppsholmen'` och `order: 11`. Inga dinosaurier på land;
+i vattnet vid vraket finns de medan dyket pågår (Kim 2026-12-14, se Dyket nedan).
+Finns från början (2026-12-14; förut först när gårdens dag var spelad en gång), med guldtriangeln över Sixten vid
+bron. Efter gårdens gryning står Mormors tips på slutskärmen ("Det ligger ett gammalt skepp under vattnet vid
+Kastellholmen. Gå över bron och fråga Sixten!") tills äventyret är klart; förut var det beskedet att äventyret
+öppnats, nu är det en påminnelse.
 
 | Vem | Var | Vad |
 |---|---|---|
 | Sixten (äldre man, keps) | brons södra ände (969,5, 164,0) | ger gåtan: ett skepp under vattnet som ingen vet namnet på; tar emot svaret |
-| Maja, marinarkeolog | västra kajen vid vraket (966,4, 229,0) | minispelet `lykta` (vrak): lys med lampan över vraket sett uppifrån genom grumligt vatten, hitta alla 14 par spant, måttbandet rullas ut längs kölen. Hon säger måtten: 32 m och 6,5 m, full av sten, kanonkulor |
+| Maja, marinarkeolog | västra kajen vid vraket (966,4, 229,0) | minispelet `dyk`: hon går i vattnet vid kajen och simmar själv ner till vraket med en lampa, lyser på Majas fem gula flaggor och simmar upp igen (Dyket nedan). Maja säger måtten: 32 m och 6,5 m, full av sten, kanonkulor |
 | Elsa, guide | historietavlan (1059,4, 280,6) | minispelet `ordna` (årtal): 1640, 1670, 1818, 1880 i ordning på en tidslinje. Bron byggdes 1640 på femton sänkta skepp; Grå Ulv sänktes 1670, så det är inte hon |
 | Viggo, seglare på Tre Kronor | kajen vid Kolskjulet (1139,0, 344,0) | minispelet `ordna` (segel): focken, märsseglet och bramseglet på en övningsmast, det största längst ner. Femton skepp, femton namn; forskarna vet inte än |
 | Sixten igen | bron | hon svarar själv: Grå Ulv, Vasa eller Ingen vet än. Ett fel svar förklaras och tas bort; rätt är "Ingen vet än" |
@@ -54,22 +86,132 @@ den primära). Det spelet säger som inte står där: att Vasa sjönk 1628 och s
 kunskap, inte kollat mot källa i dag), och att masten vid Kolskjulet är en övningsmast (påhittad, finns bara medan
 minispelet spelas). Antalet spant (14 par) är modellens, inte vrakets, och sägs därför inte som fakta.
 
-**Det som går att ändra** står överst i `vraket.js` i `VRAKET`: var var och en står, lampans tid och bredd, årtalen och
-seglen i rätt ordning, svaren på sista frågan. Replikerna är `T.say` och `T.ask` längre ner i samma fil, stegen är
+**Det som går att ändra** står överst i `vraket.js` i `VRAKET`: var var och en står, årtalen och
+seglen i rätt ordning, svaren på sista frågan; Majas repliker kring dyket i `MAJA` strax under. Dykets rattar står i
+Dyket nedan. Replikerna är `T.say` och `T.ask` längre ner i samma fil, stegen är
 listan `steps`. Efter en ändrad replik: röstskriptet (`docs/sidouppdrag.md`, Rösterna).
 
 **Spelas:** prata med Sixten vid bron (E eller ett tryck på triangeln), följ målraden och lapparna till Maja, Elsa
 och Viggo; hos var och en ett samtal, ett minispel och ett samtal till; tillbaka till Sixten och svara. Ungefär tio
-minuter med promenaderna (uppskattat; headless med teleporter 30 s speltid utöver samtalen).
+minuter med promenaderna (uppskattat).
 
 **Domare:** `web/scripts/kastell_spel.mjs` spelar äventyret från färjan till vykortet med tangenter och med fingrar
-(`PEK=1`, 1180 x 820), varje replik och varje minispel, och tar bilder till `blender/cache/kastell/`: 15 av 15
-kontroller båda vägarna, inga sidfel. Minispelens botar på testsidan (`tests/minispel.html?spel=lykta&variant=vrak`,
-`?spel=ordna&variant=artal|segel|salut`): se `docs/minispel.md`.
+(`PEK=1`, 1180 x 820), varje replik och varje minispel, och tar bilder till `blender/cache/kastell/`. Dyket spelas av
+`web/scripts/kastell_spel/vraket.mjs` (se Dyket nedan). Minispelens botar på testsidan
+(`tests/minispel.html?spel=dyk`, `?spel=ordna&variant=artal|segel|salut`): se `docs/minispel.md`.
+
+#### Dyket (2026-12-14)
+
+Kim 2026-12-14: "man måste simma ner. i vattnet finns dinosar. det närmaste vi kommer horror i detta spelet. tänk
+thalassofobia." Förut undersökte hon vraket uppifrån med minispelet `lykta` (varianten `vrak`); den varianten är
+borttagen. Nu går hon i vattnet vid västra kajen och simmar själv ner. Koden: `web/src/minigames/dyk.js` (spelet),
+`web/src/dyk/scen.js` (vattnet och vraket), `web/src/dyk/figurer.js` (simtagen, havsödlan, raptorerna),
+`web/src/dyk/regi.js` (vad som kommer och när), `blender/havsodla.py` (havsödlan), `tools/audio/sfx/dyk_sfx.py`
+(ljuden).
+
+**Vad hon gör.** Maja har satt fem gula flaggor på vraket: måttbandets början vid förstäven, spanten där hon är
+bredast (bandet tvärs över läser 6,5 m), stenarna hon fylldes med, kanonkulorna, och bandets slut vid akterstäven
+(32 m). Lampan hållen på en flagga i 0,85 s inom 4,5 m hittar den; en hittad flagga lyser kvar och fylls i raden
+överst, och flaggorna vid bandens ändar säger måttet ("6,5 m", "32 m"). Vraket ligger med fören vid kajen på 3 m
+djup och aktern 32 m ut på 12 m djup, så vägen är en enda: längs kölen ut och tillbaka, och de hittade flaggorna
+är ledljusen hem. Med alla fem tänds lyktan över stegen vid kajen, och där simmar hon upp. Ingen luftmätare: tiden
+pressas av det som finns i vattnet, inte av en mätare.
+
+**Styrningen.** Hon simmar dit hon tittar. Tangenter: W framåt, S bakåt, A och D vrider, mellanslag och C upp och
+ner (blicken tippar med); musen tittar (ett klick håller den). Pek: en spak under vänster tumme (framåt, bakåt,
+vrid), höger tumme tittar, två runda knappar upp och ner. Lämnad i fred lägger sig blicken strax under vågrätt, där
+vraket är. Hon simmar 1,3 m/s i stötar med bentaget (vattnet är tungt, hon kan inte simma ifrån något).
+
+**Det som finns i vattnet** (`dyk/regi.js`, rattarna i `REGI`):
+
+| Vad | När | Hur nära |
+|---|---|---|
+| Tre raptorer som simmat över från Gamla stan (Larmet) | hela tiden, i långsamma varv vid ytan över vrakets yttre halva; ju längre hon är nere desto mer över henne, aldrig närmare kajen än 9 m | underifrån: magar och paddlande ben mot ljuset. De når henne bara om hon går upp rakt under en (inom 2,1 m, grundare än 1,25 m) |
+| En havsödla, 13,5 m (en mosasaurie, byggd i samma stil) | först efter 22 s under ytan: en passage 11,5 m bort, i kanten av det man ser. Sedan, när hon är djupare än 4,5 m med två flaggor: över henne, mellan henne och ljuset. Sedan kommer den | den kommer ur mörkret 15,5 m bort, långsamt (0,6 m/s, 1,5 när den är som djärvast), huvudet först; ögonen svarar lampan på 24 m som två punkter innan något annat syns. Inom 2,8 m har den henne |
+
+Lampan på havsödlans huvud i en halv sekund vänder den, och den försvinner i mörkret. Djärvheten växer med tiden
+under ytan (fullt efter 170 s), med avståndet från vraket (5 m från kölen börjar räknas, och ute över djupet väntar
+den inte alls) och lite med varje flagga; då är den tillbaka fortare (20 s ner till 7 s), kommer fortare och kräver
+längre tid i lampan. Med alla fem flaggor kommer den en gång till på vägen hem. Grundvattnet vid kajen (från
+kajen till 6 m in på vraket) är hennes: där börjar ingenting, och en havsödla på väg in vänder. Hjärtat (`hero_heartbeat_low`) stiger med
+hur nära något är, vattenljudet tystnar under det, och bildens kanter mörknar.
+
+**När något når henne.** Ingenting visas: bilden blir svart på en tredjedels sekund, och hon står på kajen igen hos
+Maja, som säger "Oj, där kom du upp fort! Något stort var efter dig." och "Lys på det nästa gång, så viker det
+undan. Ner igen?". Flaggorna hon hittat är hittade (minnet ligger i äventyrets `flags.dyk`), så inget går förlorat
+utom vägen, samma regel som vaktmästaren i Flaggkuppen. Har hon redan alla fem när den når henne räknas dyket som
+klart. Varje gång den haft henne är den lite försiktigare nästa dyk, och stjärnorna blir en färre (3, 2, 1). Ingen
+kan förlora äventyret. Lämnar hon själv (Escape, krysset, eller musen släppt) står hon också hos Maja, som frågar
+"Ner igen? Flaggorna du har lyst på lyser kvar där nere."
+
+**Scenen och mörkret: ett avsteg från regeln om dimma som Kim får säga ja eller nej till.** Kims regel är "ingen
+dimma, någonstans" (2026-11-22). Den gäller luften i världen och är orörd där. Under ytan måste ljuset ta slut med
+avståndet, annars finns inget mörker att vara rädd för. Dyket är därför en egen scen (`THREE.Scene`) som ritas i
+stället för världen medan hon är under ytan (`minigames/base.js` `stage()`, `game/render.js`), med egen kamera
+(spelets kamerafiler är inte rörda). I den scenen, och bara där, har varje material vattnets dämpning: det som är d
+meter bort behåller exp(-(0,105 d)²) av sig självt (hälften på 8 m, en femtedel på 12 m) och går mot vattnets färg
+i den riktningen, ljusare uppåt och svart nedåt. Det är inte `scene.fog`, och figurerna som hämtas ur spelets filer
+får egna kopior av sina material i dykets scen, så ingenting av det kan synas i världen. Lampan är en strålkastare
+(20 m räckvidd) och det enda varma ljuset. Bokstavligt är detta dimma under vatten, och Kim har inte svarat på om
+det får vara kvar (frågan ställd 2026-12-14).
+
+**Så stängs mörkret av.** Det är en enda ratt: `MURK: 0.105` i `DYK` överst i `web/src/dyk/scen.js`. Den läses på två
+ställen i samma fil och ingen annanstans: vattnets dämpning i varje material (`makeWater`) och partiklarna som
+driver i vattnet (`buildSnow`). Sätt `MURK: 0` så behåller allt sin egen färg på alla avstånd: botten, vraket och
+djuren syns lika tydligt 30 m bort som 3 m bort. Vattnets färger (`WATER`), lampan (`LAMP`) och ljuset uppifrån står
+kvar, så scenen blir ljus och klar men fortfarande grön; ett mellanläge är ett mindre tal (0,05 ger hälften kvar på
+17 m i stället för 8 m).
+
+**Ner och upp.** Hon syns inte kliva i (figuren är dold medan ett minispel pågår): spelets kamera flyger från där
+den stod ut över vattnet strax utanför vrakets för och ner genom ytan på en sekund, med plums och bubblor, och sedan
+är dykets scen bilden. Upp: vid stegen stiger hon mot ytan i 1,5 s medan bilden går mot ljus; sedan står spelets
+kamera strax över vattnet vid fören, vänd mot kajen, medan stjärnorna visas, och efteråt står hon hos Maja. Punkten
+över vattnet är platsens `water` i `vraket.js`.
+
+**Vrakets trä** (2026-12-20; förut släta mörka klossar i en enda färg). Kölsvinet, spanten, bordgångarna, stävarna,
+rodret och de nedfallna däcksbalkarna har Poly Havens skanning `weathered_planks` (CC0), samma fil som gårdens
+minispel redan laddar (`assets/minigames/tex/`, färgen och reliefen, inte grovheten), så inget nytt laddas ner. Den
+ligger i meter på varje virke, 2,4 m till ett varv av skanningen, med ådringen längs virket: ett kort bord och det
+33 m långa kölsvinet har samma ådring, och ändarna har skanningen tvärs över. Var i skanningen varje virke börjar
+kommer ur dess nummer och inte ur scenens slump, så vraket ligger som förut. Det som vänder sig uppåt har ett lager
+ljusare slam (hörnens färg, ingen ny ritning). Samma ritanrop och trianglar som förut (32 anrop och 113 383
+trianglar i provbilden), två texturer till. Dyket börjar inte förrän skanningen är laddad. Rattarna i `WOOD` i
+`DYK`: skanningen, metrarna per varv, färgen gånger skanningen, reliefens djup och slammet. Före och efter i samma
+fem vyer på testsidan: `blender/cache/dyk/tra_fore_*.png`, `tra_efter_*.png` och båda sida vid sida i
+`tra_fore_efter.png`, i grenens arbetsträd (gitignorerat).
+
+**Runt stävarna.** Stäven och akterstäven står upp lika högt som hon simmar och når över hennes tak. Förut simmade
+hon rakt igenom dem, och den som simmade rakt ut från stegen mötte stäven: ögat bakom henne stod först bakom stäven
+med henne skymd i ett par sekunder och sedan inne i den, så bilden blev mörkgrön (sett i killens bildrutor
+2026-12-20). Nu glider hon runt dem på den sida hon är, 0,45 m från virket, och möts hon rakt framifrån förs hon åt
+sidan med 0,8 m/s (`DIVE.POST`), och ögat hålls 0,3 m ute ur dem (`set.clear` i `dyk/scen.js`). Spanten simmar hon
+fortfarande igenom; de är smala och står vid sidorna.
+
+**Simtagen.** Hjältarna har inget simklipp. `Swimmer` i `figurer.js` ställer benen och den fria armen i kod på
+figurens ben, för både tjejen och killen: bröstsim med en arm (den andra håller lampan mot blicken), grodspark
+(1,45 s per tag), en liten fladder med benen i glidet, och vila med långsamma tag när hon står still.
+
+**Ljuden.** Egen syntes (`tools/audio/sfx/dyk_sfx.py`, ingen tredje parts licens): vattnets dova brus under ytan,
+plumset, hennes bubblor, havsödlans rop långt borta när den passerar, svepet när den vänder, klangen när en flagga
+hittas, slaget när något når henne, och ytan när hon kommer upp. Hjärtat är spelets `hero_heartbeat_low`. Världens
+ljud tystas medan hon är under (`sound.js` `hush`). Manifestet är `manifest_dyk.json`; ursprunget står i
+`krediter.html`.
+
+**Rattarna.** `DIVE` överst i `minigames/dyk.js` (farter, kameran, hur länge lampan ska hållas), `DYK` i
+`dyk/scen.js` (platsen, vattnets dämpning `MURK` och färger, lampan, vrakets trä i `WOOD`), `REGI` i `dyk/regi.js` (allt om djuren), `SWIM` och
+`HAV` i `dyk/figurer.js`. Genvägen `?shortcut=dyket` ställer henne hos Maja med dyket som nästa steg.
+
+**Bildtiden** (2026-12-20, `fart.mjs` med `VY=gard` och `VY=dyket` om vartannat, tre gånger var, CPU strypt fyra
+gånger, ensam på datorn på nätström, med vrakets trä). Dyket är billigare än gården: CPU-tid per bildruta 2,5, 2,5
+och 2,6 ms i mitten (3,3 till 3,6 ms vid 95 %) mot gårdens 13,4, 13,8 och 13,8 ms (16,9 till 17,2 ms); GPU-tid 2,9 ms
+mot 4,7 till 7,5 ms; avståndet mellan bildrutor 16,7 ms i båda och ingen bildruta över 33 ms i dyket (gården en
+eller ingen per körning). Världen ritas inte medan hon är under ytan. Ritanropen som `fart.mjs` skriver för dyket
+är världens sista räknare och säger inget om dyket; en bild av dykets egen scen över vraket var 32 ritanrop på
+testsidan.
 
 ### C. Flaggkuppen 1990 (steg 4)
 
-`web/src/sido/quests/flaggkuppen.js`, `order: 12`, finns när Vraket utan namn är klart. Inga dinosaurier.
+`web/src/sido/quests/flaggkuppen.js`, `order: 12`, finns från början (2026-12-14; förut när Vraket utan namn var klart). Inga dinosaurier.
 
 | Vem | Var | Vad |
 |---|---|---|
@@ -108,7 +250,7 @@ Därför berättas det i spelet som en berättelse: Folke säger "det sägs" och
 
 ### B. Larmet på Kastellet (steg 5)
 
-`web/src/sido/quests/larmet.js`, `order: 13`, finns när Flaggkuppen är klar. Det enda av de tre med dinosaurier.
+`web/src/sido/quests/larmet.js`, `order: 13`, finns från början (2026-12-14; förut när Flaggkuppen var klar). Det enda av de tre med dinosaurier.
 
 **Regeln per ö (Kim 2026-12-01 valde dinosaurier här; 2026-12-06 kom de betande brontosaurierna på Skeppsholmen, `docs/skeppsholmen.md`):** gården och resten av Skeppsholmen är utan jagande dinosaurier som förut. På Kastellholmen finns de bara medan Larmet pågår, och bara i dess två scener: simmarna i kikaren och de tre som kommer upp ur vattnet nedanför terrassen. De är spelets egen raptor som figur i minispelens scener (`kit.js` `loadDino`), inte jagande djur: ingen jagas, ingen kan förlora, och när äventyret är klart eller avbryts finns ingen kvar (`kastell_spel.mjs` kontrollerar att `dinos` är tom före och efter). Blastern finns inte på Skeppsholmen; larmet löses med vakt, klocka, salut och flagga.
 

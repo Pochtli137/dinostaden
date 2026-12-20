@@ -2353,14 +2353,14 @@
    "lufs_i": -23.0,
    "tp": -4.4
   },
-  "Maja|Bra lyst! Hon är trettiotvå meter lång och sex och en halv meter bred.": {
-   "file": "maja/cbb0b5afc3ab.m4a",
-   "dur": 4.122,
+  "Maja|Bra dykt! Hon är trettiotvå meter lång och sex och en halv meter bred.": {
+   "file": "maja/15094fd9957d.m4a",
+   "dur": 4.942,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
-   "lufs_i": -25.1,
-   "tp": -4.8
+   "lufs_i": -25.0,
+   "tp": -4.2
   },
   "Maja|Där nere ligger hon. När vattnet är lågt sticker spanten upp.": {
    "file": "maja/cfe698835438.m4a",
@@ -2389,6 +2389,33 @@
    "lufs_i": -22.9,
    "tp": -4.0
   },
+  "Maja|Håll dig nära vraket. Och kommer något stort nära: lys på det!": {
+   "file": "maja/95b64c152c36.m4a",
+   "dur": 3.996,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.3,
+   "tp": -5.4
+  },
+  "Maja|Jag har satt fem gula flaggor på henne. Dyk ner och lys på dem med lampan!": {
+   "file": "maja/2a8529d412e2.m4a",
+   "dur": 5.328,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.8,
+   "tp": -5.0
+  },
+  "Maja|Lys på det nästa gång, så viker det undan. Ner igen?": {
+   "file": "maja/b3a7e74035ed.m4a",
+   "dur": 3.173,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.8,
+   "tp": -3.9
+  },
   "Maja|Man har hittat kanonkulor i henne också. Hon var ett krigsskepp.": {
    "file": "maja/2d183c42f73c.m4a",
    "dur": 3.786,
@@ -2407,6 +2434,15 @@
    "lufs_i": -24.6,
    "tp": -4.7
   },
+  "Maja|Ner igen? Flaggorna du har lyst på lyser kvar där nere.": {
+   "file": "maja/dd222ffd80eb.m4a",
+   "dur": 3.209,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -18.1,
+   "lufs_i": -22.6,
+   "tp": -3.5
+  },
   "Maja|Och hon är full av sten. Någon sänkte henne med flit!": {
    "file": "maja/2d5e9729be4e.m4a",
    "dur": 3.887,
@@ -2415,6 +2451,15 @@
    "lufs_m": -18.0,
    "lufs_i": -24.1,
    "tp": -8.1
+  },
+  "Maja|Oj, där kom du upp fort! Något stort var efter dig.": {
+   "file": "maja/9117773710fb.m4a",
+   "dur": 3.148,
+   "said": null,
+   "quest": "vraket",
+   "lufs_m": -17.6,
+   "lufs_i": -23.0,
+   "tp": -0.7
   },
   "Maja|Skeppen här är från slutet av 1500-talet och början av 1600-talet.": {
    "file": "maja/bba3e43f4f52.m4a",
@@ -2434,14 +2479,14 @@
    "lufs_i": -24.3,
    "tp": -5.8
   },
-  "Maja|Ta lampan och lys på spanten, så mäter vi henne!": {
-   "file": "maja/05cc6dd7985d.m4a",
-   "dur": 2.596,
+  "Maja|Ta den tid du behöver. Jag står kvar här.": {
+   "file": "maja/413a4b64f509.m4a",
+   "dur": 2.204,
    "said": null,
    "quest": "vraket",
    "lufs_m": -18.0,
-   "lufs_i": -21.7,
-   "tp": -6.0
+   "lufs_i": -20.7,
+   "tp": -1.9
   },
   "Milo|De här gör det. Fråga mig inte hur.": {
    "file": "milo/5f73cf145275.m4a",
@@ -3948,8 +3993,8 @@
   }
  },
  "totals": {
-  "lines": 345,
-  "seconds": 1336.2,
-  "bytes": 11492979
+  "lines": 350,
+  "seconds": 1355.5,
+  "bytes": 11658281
  }
 }

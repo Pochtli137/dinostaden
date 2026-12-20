@@ -20,7 +20,7 @@
 | 2 | `vaktrod` | rättad (vändningen, huvudet vid sidan, fotlådorna, vakten och marschen i Flaggkuppen, svansen vid 1,5), main `4ab7cb5` intagen; alla domare gröna på träd `242b7355cfa2` vid både 1,5 och 2,25 (`0b16541`) | Kims val av storlek, 1,5 eller 2,25; bildtiden på nätström (`vaktare_fart.mjs`, `fart.mjs VY=kastellet,vraket,kastell_gl`) |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 5 | `hornkamera` | agent igång 2026-12-20 (main in, hela sökningen, varvet, domarna); hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
+| 5 | `hornkamera` | main `4ab7cb5` intagen; hela sökningen på `d910a66`: 130 fynd före, 17 efter av 2 316 platser; varvet gör hela varvet (`kamera_varv.mjs` 32 av 32 tangenter); kamerans domare föll 7 av 121 på `01f578b`, följaren rättad i `810e535` (sista `6ff9697`), inte dömd; avbruten logg i `blender/cache/domare/335cb1052339/avbruten_kamera_batteri.txt` | på nätström: alla nio domare och hela sökningen (`DEL=1/2`, `DEL=2/2`) på `810e535` eller senare, bildtiden; fyndet vid Slussens gula räcke och tre i Storkyrkan outredda |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |

@@ -19,9 +19,10 @@ Läget och nästa steg står i `TODO.md`. Läs dess första avsnitt, inte hela f
 - Sidouppdragen: tio, inga vapen, varje slutar med en sann bit historia och ett vykort (`docs/sidouppdrag.md`).
 - Ingen flygning över riktiga Stockholm; innerstaden väntar.
 - Inga jagande dinosaurier på Skeppsholmen (2026-12-06; förut inga alls, 2026-11-30): Skymningen är bara djuren in i ladan. Tre brontosaurier betar fridfullt ur träden på ön, jagar ingen och kan inte skadas (`docs/skeppsholmen.md`).
-- Dinosaurier per ö (2026-12-06; förut 2026-12-01): på Skeppsholmen bara de betande brontosaurierna, inte på gården bland djuren; över färjan fyra flygödlor som bara flyger förbi i en lös flock, en av dem sätter sig på relingen en stund (Kim 2026-12-13; förut en); på Kastellholmen dessutom medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande. Ingen blaster på Skeppsholmen.
+- Dinosaurier per ö (2026-12-06; förut 2026-12-01): på Skeppsholmen bara de betande brontosaurierna, inte på gården bland djuren; över färjan fyra flygödlor som bara flyger förbi i en lös flock, en av dem sätter sig på relingen en stund (Kim 2026-12-13; förut en); på Kastellholmen dessutom medan äventyret Larmet på Kastellet pågår, och då som figurer i dess scener, aldrig jagande; och i vattnet vid vraket medan dyket i Vraket utan namn pågår (Kim 2026-12-14: "i vattnet finns dinosar"), tre raptorer som paddlar i ytan och en havsödla, bara i dykets egen scen och aldrig på land: når något henne blir bilden svart och hon står på kajen igen, ingen dör (`docs/kastellholmen.md` Dyket). Ingen blaster på Skeppsholmen.
 - En väktardinosaurie ligger tvärs över Kastellholmsbron (2026-12-11): ingen kommer över till Kastellholmen förrän spelaren programmerat om den i spelet. Spelet tillåter att man programmerar om spelet: väktarens beteende är ett program som spelet kör och som ändras i en styrlåda vid bron (`docs/vaktare.md`). Den jagar ingen.
-- Kastellholmens tre äventyr låses upp i ordningen A, C, B efter gårdens dag (2026-12-01, `docs/kastellholmen.md`); svanödlan vid färjan (`docs/skargarden.md`).
+- Allt är spelbart utan att mormors uppdrag är klara (2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors"): Kastellholmens tre äventyr finns från början, alla tre på en gång och i vilken ordning som helst, och ett sidouppdrag på Skeppsholmen kan tas i varje steg av gårdens dag, som då står stilla och fortsätter efteråt (`docs/las.md`, `docs/kastellholmen.md`; förut låstes äventyren upp i ordningen A, C, B efter gårdens dag, 2026-12-01). Väktaren på bron, ordningen inom gårdens sju och Gamla stans fem uppdrag står kvar.
+- Svanödlan vid färjan (`docs/skargarden.md`).
 - Radion i Gamla stan får kräva att man skjuter (2026-11-30: "det är okej om man skjuter inne i gamla stan").
 
 ## Var saker ligger
@@ -41,6 +42,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/farm.js`, `farm_missions.js` | Gården på Skeppsholmen (`docs/gard.md`) |
 | `web/src/sido/`, `web/src/minigames/` | Sidouppdragen och minispelen (`docs/sidouppdrag.md`, `docs/minispel.md`) |
 | `web/src/kastellholmen.js` | Kastellholmens saker i kod: flaggan, vraket, kanonerna, tavlan (`docs/kastellholmen.md`) |
+| `web/src/minigames/dyk.js`, `web/src/dyk/`, `blender/havsodla.py` | Dyket vid vraket i Vraket utan namn: hon simmar själv ner med en lampa i en egen scen under ytan (`dyk/scen.js`), simtagen, havsödlan och raptorerna (`dyk/figurer.js`), vad som kommer och när (`dyk/regi.js`), havsödlans modell; rattarna i `DIVE`, `DYK`, `REGI`, `SWIM` och `HAV` överst, domaren `web/scripts/kastell_spel.mjs` med `QUESTS=vraket` (`docs/kastellholmen.md` Dyket) |
 | `web/src/ferry.js`, `game/ferryflow.js`, `svanodla.js`, `hairwind.js` | Djurgårdsfärjan, gången på däck, svanödlan som matas med tårta och fartvinden i håret på däck (`docs/skargarden.md`) |
 | `web/src/bronto.js`, `flygodla.js` | Brontosaurierna som betar ur träden på Skeppsholmen (`docs/skeppsholmen.md`) och de fyra flygödlorna över färjan, en sätter sig på relingen (`docs/skargarden.md`, domaren `web/scripts/flygodlor_spel.mjs`); rattarna i `BRONTO` och `FLYGODLA` överst |
 | `tools/slice/tunnelbanan.py`, `blender/landmarks/tunnelbanan.py` | Tunnelbanestationen Gamla stan (stängd) och Munkbroleden: taket som var ett hus, kedjan i `tools/slice/tunnelbanan_bygg.sh` (`docs/tunnelbanan.md`) |
@@ -49,6 +51,7 @@ En rad per katalog eller modul. Detaljerna står i `docs/struktur.md` (den gamla
 | `web/src/vaktare.js`, `web/src/kod/` | Väktaren på Kastellholmsbron och programmen man skriver om i spelet: regelmotorn (`kod/program.js`), skärmen (`kod/editor.js`), ordförrådet `VOCAB` och rattarna `VAKT`, domaren `web/scripts/vaktare_spel.mjs` (`docs/vaktare.md`) |
 | `web/src/bike.js`, `blender/cykel.py` | Cykeln vid Gamla Stans Cykel på Lilla Nygatan: ta den med E och cykla runt i Gamla stan; rattarna i `BIKE` överst (`docs/cykel.md`) |
 | `web/src/vehicles.js`, `blender/fordon.py` | Motorcykeln på Mynttorget och bilen på Slussplan: tas med E som cykeln, går snabbare; delar klassen i `bike.js`, rattarna i `MOTO` och `CAR` överst, domaren `web/scripts/fordon_spel.mjs` (`docs/fordon.md`) |
+| `web/src/spark.js`, `blender/spark.py` | Sparkcykeln vid mormors hus på Skeppsholmen (mekanisk, ingen motor): tas med E som cykeln och går lika fort, hon står på plattan och sparkar; samma klass som cykeln, rattarna i `SPARK` överst, domaren `web/scripts/spark_spel.mjs` (`docs/fordon.md` Sparkcykeln) |
 | `web/src/story.js` | Berättelsen (`docs/berattelse.md`) |
 | `web/src/director.js`, `dinos.js`, `people.js` | Regissören, dinosaurierna, folket (`docs/regi.md`, `docs/slice-folk.md`) |
 | `web/src/audio/`, `sound.js` | Ljudmotorn och bryggan till den (`docs/slice-ljud.md`) |
@@ -75,7 +78,7 @@ cd web && npx vite --config src/tests/vite.test.config.mjs --port 5195  # testse
 
 URL-växlarna (`?stad=prov`, `?uppdrag=0`, `?farja=fri` och resten) står i `docs/struktur.md`.
 
-Genvägar för att ta sig runt fort (Kim 2026-12-14, `web/src/game/shortcut.js`): `?shortcut=<namn>` ställer henne direkt på en plats när spelet startar, med profilerna av och berättelsens början överhoppad. Platser: `stortorget`, `vasterlanggatan`, `jarntorget`, `skeppsbron`, `munkbroleden`, `slussen`, `storkyrkan`, `kyrkan`, `motorcykeln`, `bilen`, `cykeln`, `farjan` och `flygodlorna` (ombord och iväg), `skeppsholmen`, `garden`, `bron`, `kastellholmen`, `kastellet`, `vraket`; uppdrag: `uppdrag1` till `uppdrag5` och `gard1` till `gard7`. `?shortcut=lista` skriver namnen i konsolen, och `&hjalte=tjej` hoppar över titeln.
+Genvägar för att ta sig runt fort (Kim 2026-12-14, `web/src/game/shortcut.js`): `?shortcut=<namn>` ställer henne direkt på en plats när spelet startar, med profilerna av och berättelsens början överhoppad. Platser: `stortorget`, `vasterlanggatan`, `jarntorget`, `skeppsbron`, `munkbroleden`, `slussen`, `storkyrkan`, `kyrkan`, `motorcykeln`, `bilen`, `cykeln`, `farjan` och `flygodlorna` (ombord och iväg), `skeppsholmen`, `garden`, `sparken`, `bron`, `kastellholmen`, `kastellet`, `vraket`; ett steg i ett sidouppdrag: `dyket` (hos Maja med dyket som nästa steg); uppdrag: `uppdrag1` till `uppdrag5` och `gard1` till `gard7`. `?shortcut=lista` skriver namnen i konsolen, och `&hjalte=tjej` hoppar över titeln.
 
 ## Skyddsnätet
 

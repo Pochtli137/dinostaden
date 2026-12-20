@@ -20,6 +20,8 @@
 // uses (manifest lightmaps.albedo_scale 1.38), then the renderer's tone mapping and the scene's fog like the tiles.
 
 import * as THREE from 'three';
+import { topRef, topAt, topFix, groundFix } from './terrain.js';
+import { assignSigns } from './houselevels.js';
 
 const VERT = /* glsl */`
 attribute vec4 aCol;
@@ -90,6 +92,13 @@ export class Signs {
     ]);
     this.data = data;
     this.metrics = metrics;
+    // every placed sign by tile: a sign rides the hills as one piece (_topFix)
+    this.byTile = new Map();
+    for (const e of [...(data.signs || []), ...(data.numbers || []), ...(data.shops || []), ...(data.station || [])]) {
+      if (!e.pos || !e.tile) continue;
+      if (!this.byTile.has(e.tile)) this.byTile.set(e.tile, []);
+      this.byTile.get(e.tile).push(e);
+    }
     const dir = key.json.replace(/[^/]*$/, '');
     this.bin = await (await fetch(base + dir + data.bin)).arrayBuffer();
     const sh = data.shading;
@@ -160,6 +169,8 @@ export class Signs {
     g.setAttribute('aCol', new THREE.BufferAttribute(view(Uint8Array, t.color), 4, true));
     g.setAttribute('aLight', new THREE.BufferAttribute(view(Uint8Array, t.light), 4, true));
     g.setIndex(new THREE.BufferAttribute(view(Uint16Array, t.index), 1));
+    const fix = this._topFix(id, g.attributes.position.array);
+    if (fix) g.setAttribute('aLiftFix', new THREE.BufferAttribute(fix, 2));
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, this.material);
     m.name = 'signs_' + id;
@@ -168,6 +179,28 @@ export class Signs {
     m.renderOrder = 2;
     m.userData.cameraIgnore = true;
     return m;
+  }
+
+  // On the hills a sign rides as one piece (Kim 2026-12-14: the plate "Skomakargatan 22-28" lay as a slanted
+  // strip across the facade, each vertex lifted by the ground model under it, at a party wall where the two
+  // houses stand 1.6 m apart in height). Every vertex of a sign takes the level its sign hangs by: its house's
+  // (terrain.js topRef), or for a sign on a pole the read at the pole; and the ground at the sign's middle, so
+  // a low plate on a sloping street stays a rectangle too. null on the flat island.
+  _topFix(id, P) {
+    const E = this.byTile.get(id);
+    if (!E || topAt(0, 0) == null) return null;
+    const ref = E.map((e) => {
+      if (e.type === 'stolpe') return topAt(e.pos[0], e.pos[2]);
+      const n = e.wall_normal || e.normal || [0, 0, 0];
+      return topRef(e.pos[0], e.pos[2], n[0], n[2]);
+    });
+    const of = assignSigns(E, P), n = P.length / 3, fix = new Float32Array(2 * n);
+    for (let i = 0; i < n; i++) {
+      const e = E[of[i]], x = P[3 * i], z = P[3 * i + 2];
+      fix[2 * i] = groundFix(e.pos[0], e.pos[2], x, z);
+      fix[2 * i + 1] = topFix(ref[of[i]], x, z);
+    }
+    return fix;
   }
 
   // Follow the level's tiles: a tile's signs come in when the tile is shown and go when it is dropped.

@@ -12,6 +12,7 @@ Planen står i `docs/skargarden.md`, ön och gården i `docs/skeppsholmen.md`, m
 | `web/src/missions.js` | Två små tillägg: `places` i konstruktorn (ett annat områdes platser) och `s.bot` (ett steg med egen bot för `?uppdrag=test`) |
 | `web/src/save.js` | Schema 3: `regions.<id>` (gårdens kontrollpunkt, klarade uppdrag, `done`) och `minigames` (bästa stjärnor per spel); `checkpointIn(profil, område)` |
 | `web/src/minigames/{agg,mjolka,valla,gris}.js` | Med `full: false` läggs ingen egen mark: ladans golv, fårhagens gräs och gårdsplanens grus syns i stället |
+| `web/src/spark.js` | Sparkcykeln vid mormors hus (2026-12-14, `docs/fordon.md` Sparkcykeln). I `farm.js`: `bodies()` (djuren som kroppar för den som åker), och i `_separate` att ett djur kliver åt sidan för sparkcykelns plingning och ut ur hjulens linje (`FARM.RIDE_GAP`, `RIDE_STEP`). Till fots är inget ändrat |
 | `web/scripts/gard_bilder.mjs`, `web/scripts/gard_planer/` | Spela gården headless och ta bilder (ingen testsvit): `oversikt`, `spel`, `skymning`, `kedja` |
 
 ### Djuren (punkt 14)
@@ -59,9 +60,60 @@ Varför (Kim 2026-12-01: "djuren följer inte efter när man ska leda dom till l
 
 `farm.bite` och `farm.clearRaptors` ligger kvar oanvända i `farm.js`, liksom raptorbitarna i Skeppsholmens nav.
 
+### Sidouppdrag mitt i dagen (2026-12-14)
+
+Kim 2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors." Kastellholmens tre äventyr
+(`docs/kastellholmen.md`) kan tas var gårdens dag än står, och utan att den har spelats. De sju uppdragen har
+`sideOpen: true`, som sidouppdragens `open()` läser (`sido/index.js`); förut var bara första steget av Äggen öppet
+(`SIDE.OPEN` `gard_agg`). Det går till som i Gamla stan när ett sidouppdrag tas under ett vanligt uppdrag
+(`docs/sidouppdrag.md`): gårdens uppdrag körs inte medan sidouppdraget pågår (`game/update.js` anropar inte
+`A.missions.update`), så dess klocka, dess räkning och dess pappersspår står stilla, målraden är sidouppdragets, och
+när sidouppdraget är klart eller lämnat står gårdens rad där igen och dagen fortsätter från samma steg. Gårdens djur
+rör sig som vanligt under tiden.
+
+En sak är gårdens egen: **Mormor väntar.** Hennes triangel, E, trycket på henne och samtalet som annars börjar av
+sig självt efter 6 s är av medan ett sidouppdrag pågår (`farm_talk.js` `held`). Triangeln betyder att hon har en
+uppgift att ge nu, och det har hon inte förrän äventyret är slut; utan spärren kunde hennes samtal hållas mitt i ett
+äventyr, och minispelet började då i samma stund som äventyret tog slut, var hon än stod.
+
+| Steg i gårdens dag | Ett sidouppdrag taget där |
+|---|---|
+| Mormors samtal, första steget i vart och ett av de sju | uppdraget står kvar på samtalet; Mormor är utan triangel under tiden och har den igen efteråt |
+| Minispelet | går inte att ta: minispelet har bilden. Lämnar hon minispelet står uppdraget på Mormors samtal igen, och då går det |
+| Mormors tack, 3,5 s | klockan står; resten av tacket går när sidouppdraget är slut, och nästa uppdrag börjar av sig självt |
+| Skymningen, hämta djuren (240 s innan de sista springer in själva) | klockan och räkningen står. Djur som är inne i ladan stannar där; djur som följde henne väntar där de var när hon kom längre bort än 80 m (`FARM.LOST_R`) och följer igen när hon hämtar dem; ett djur som redan var på väg in i ladan går in. Hunden ropas till henne när kvällen börjar och är i ladan inom några sekunder |
+| Skymningen, in i ladan och stäng porten | står kvar med alla djuren inne och porten öppen; ljuset fortsätter mot kvällens 0,88 |
+| Natten (4 s) och gryningen (6 s) | klockan står. Hon står då i ladan med porten stängd, så dit når bara ett skript |
+
+Inget steg är spärrat i koden. Två går ändå inte att nå: under ett minispel är hon inte ute i världen, och under
+natten och gryningen står hon inne i ladan med porten stängd.
+
+Ett påbörjat äventyr lämnas inte med en knapp. Det står kvar tills det är klart; att lämna ett av dess minispel
+(Escape eller krysset) ställer det på samtalet före (Flaggkuppens hissning väntar i stället på att hon kommer
+tillbaka till porten), och färjan till Gamla stan eller en omladdning avbryter det helt, så att den som gav det
+har det att ge igen. Så länge äventyret pågår har Mormor ingen triangel.
+
+Larmet på Kastellet har sin egen kväll: den tar ljuset till minst 0,5 och lämnar tillbaka
+det dit gårdens uppdrag hade det på väg (`dusk.goal`), så gårdens skymning är densamma efteråt.
+
+Domaren `web/scripts/oppet_spel.mjs` spelar det: scenen `dag` är gårdens dag från Äggen till gryningen med ett
+äventyr mitt i tre av stegen (före Mormors samtal i Mjölkningen, i hennes tack efter Kakorna, och i Skymningen med
+några djur inne och andra i hälarna), scenen `kvall` är Skymningen med ett äventyr från en hage med djur i hälarna
+och ett till när alla djur är inne och porten står öppen, och scenen `halv` är en profil stoppad mitt i dagen,
+omladdad, med ett äventyr mitt i Kakorna. Varje gång jämförs gårdens uppdrag, steg och klocka på hundradelen före
+och efter äventyret.
+
 ### Sparandet
 
 `save.js` schema 3. Uppdrag med en lista som har `region` (gårdens) skrivs i `profil.regions.skeppsholmen` (`checkpoint`, `completed`, `done`), inte i Gamla stans kontrollpunkt. `minigame_done` skriver bästa stjärnor per spel i `profil.minigames`. Fortsätt på Skeppsholmen börjar på gårdens kontrollpunkt (`checkpointIn` i `main.js` `startAway`). Framstegstalet för molnets konfliktregel räknar gårdens klarade uppdrag med.
+
+### Sparkcykeln vid mormors hus (2026-12-14)
+
+En mekanisk sparkcykel står mot boningshusets vägg intill köksdörren. Hon tar den med E som cykeln i Gamla stan och åker över Skeppsholmen; allt om den står i `docs/fordon.md` under Sparkcykeln. Det som rör gården:
+
+- **Djuren.** Ett djur rakt framför sparkcykeln får en plingning och kliver åt sidan, och sparkcykeln saktar in förbi det. Ett djur som inte kan kliva undan håller sparkcykeln utanför sig: hon åker aldrig igenom ett djur. Mätt med en ko, ett får och en höna (`web/scripts/spark_spel.mjs`).
+- **Uppdragen.** Hon är av sparkcykeln i samma bildruta som ett samtal eller ett minispel tar över, och den går inte att ta medan gården äger scenen. Vid köket, ladan och hönshuset kliver hon av utanför dörren.
+- **Inte prövat:** Skymningen och dagens uppdrag spelade med sparkcykeln mellan platserna.
 
 ## Genomspelad som ett barn (2026-11-22)
 

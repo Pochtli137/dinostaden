@@ -135,6 +135,14 @@ export function render() {
   if (gq) { gl.endQuery(GPU.ext.TIME_ELAPSED_EXT); GPU.q.push(gq); }
 }
 function renderFrame() {
+  // A minigame with a scene of its own (minigames/base.js stage(): the dive at the wreck) is the picture
+  // while it is set: the world is not drawn, nor its mirror image, and nothing of that scene is in the world's.
+  const stage = scene.userData.stage;
+  if (stage) {
+    const draw = () => renderer.render(stage.scene, stage.camera);
+    if (post) post.render(draw, G.t); else draw();
+    return;
+  }
   // a fixed view for pictures (hooks.js pinCam): world position and target,
   // the hills' lift taken off again so the camera stands where it was asked
   if (G.camPin) {

@@ -20,14 +20,14 @@
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
-| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | ljusare under vattnet på grenen `dyk-ljus` (Kim: "inte så mörkt tack"), domarna går; Kim ser bladet före och efter innan den slås ihop |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | ljusare under vattnet (Kim: "inte så mörkt tack") i två nivåer som Kim väljer mellan: `dyk-ljus` (nivå 1, `f45aa41`) och `dyk-ljus2` (nivå 2, `8b3f37a`), båda med main `28aa78f` i och dömda där på batteri (skyddsnätet 6 av 6, Vraket 34 av 34 med tangenter och 36 av 36 med fingrar); Kim har fått bladet med tre kolumner (`blender/cache/dyk/ljus/fyra_lagen_1920.png` i dykets worktree); den valda nivån slås ihop, döms om ifall main hunnit ändras, och den andra grenen stryks |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 5 | `hornkamera` | main `4ab7cb5` intagen; hela sökningen på `d910a66`: 130 fynd före, 17 efter av 2 316 platser; varvet gör hela varvet (`kamera_varv.mjs` 32 av 32 tangenter); kamerans domare föll 7 av 121 på `01f578b`, följaren rättad i `810e535` (sista `6ff9697`), inte dömd; avbruten logg i `blender/cache/domare/335cb1052339/avbruten_kamera_batteri.txt` | på nätström: alla nio domare och hela sökningen (`DEL=1/2`, `DEL=2/2`) på `810e535` eller senare, bildtiden; fyndet vid Slussens gula räcke och tre i Storkyrkan outredda |
+| 5 | `hornkamera` | main `a6befa7` (vaktrod) intagen i `3de89b6`; alla nio domare går igenom på `3de89b6`; hela sökningen där 15 fynd mot 130; två nya i Storkyrkan rättade i `5e9b127`, som inte är dömd (batteri) | på nätström: alla nio domare, hela sökningen och bildrutorna på `5e9b127`; bildtiden mot `a6befa7`; Kims ja eller nej till vart W leder med kameran framför henne |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
 
-**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket blir ljusare på grenen `dyk-ljus`.
+**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket blir ljusare: två nivåer är framtagna och dömda (`dyk-ljus`, `dyk-ljus2`), och Kim har inte valt än.
 
 **Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack").
 

@@ -193,6 +193,31 @@ På 10 m kommer den fram som en mörk skepnad, 84 mot 90, förut 72 mot 80. Där
 (gitignorerat). Bildtiden är inte mätt om, eftersom bara färger och ljusstyrkor ändrades och inga shadrar eller nya
 ljus kom till.
 
+**Nivå 2** (2026-12-20, grenen `dyk-ljus2`, för att Kim ska kunna välja mellan två nivåer). Nivå 1 ovan är 1,2
+gånger före i hela bilden. Nivå 2 har samma rattar och är ungefär 2 gånger före inom 8 m och 1,5 gånger i hela
+bilden: `SKY` styrkan 13 vid ytan och 9,5 på 12 m, färgen underifrån 0x25695f; `WATER.up` 0x4db3a8 och 0x2e7c75,
+`WATER.down` 0x0f3c3c och 0x0c2a29. `MURK` och lampan är orörda. Samma nio lägen, mätta på samma sätt (före, nivå 1,
+nivå 2):
+
+| Läge | Hela bilden | Närmare än 8 m | 15 m och längre |
+|---|---|---|---|
+| Just under ytan vid stegen | 90, 105, 128 (1,41) | 105, 131, 160 (1,53) | 78, 83, 98 |
+| Halvvägs ner, längs vraket | 70, 82, 103 (1,48) | 64, 89, 122 (1,90) | 73, 80, 96 |
+| Vid vraket, lampan mot | 69, 83, 106 (1,54) | 69, 96, 131 (1,90) | 68, 76, 92 |
+| Vid vraket, lampan uppåt | 70, 85, 108 (1,53) | 67, 95, 130 (1,93) | 75, 83, 99 |
+| Havsödlan 15 m bort | 68, 81, 102 (1,49) | 51, 75, 107 (2,08) | 74, 82, 98 |
+| Havsödlan 10 m bort | 60, 71, 89 (1,48) | 42, 62, 88 (2,07) | 66, 73, 87 |
+| Raptorerna underifrån | 129, 134, 143 (1,11) | 74, 90, 123 (1,65) | 130, 134, 143 |
+| Vid aktern, 12 m, lampan mot | 59, 78, 101 (1,71) | 61, 91, 125 (2,06) | 56, 67, 82 |
+| Vid aktern, lampan uppåt | 61, 80, 103 (1,70) | 60, 91, 125 (2,07) | 63, 75, 90 |
+
+Det som är 15 m bort och längre är fortfarande mörkare än det nära i alla lägen utom raptorerna underifrån, där det
+långa är ytan (så var det före också); med havsödlan på 10 m är skillnaden liten, 87 mot 88. Havsödlan 15 m bort är
+108 mot vattnet runt den 108 och syns bara som en svag skugga; på 10 m syns den tydligt, med käften. Lampans fläck på
+vraket är 1,50 gånger ljusare än utan lampan (nivå 1 1,76, före 2,1). Trät nära henne är olivgrönt med synliga
+plankor. Bladen: `blender/cache/dyk/ljus/fore_niva1_niva2.png` och `fyra_lagen_1920.png` i arbetsträdet
+(gitignorerat).
+
 **Ner och upp.** Hon syns inte kliva i (figuren är dold medan ett minispel pågår): spelets kamera flyger från där
 den stod ut över vattnet strax utanför vrakets för och ner genom ytan på en sekund, med plums och bubblor, och sedan
 är dykets scen bilden. Upp: vid stegen stiger hon mot ytan i 1,5 s medan bilden går mot ljus; sedan står spelets

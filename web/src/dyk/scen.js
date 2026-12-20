@@ -34,13 +34,15 @@ export const DYK = {
   MURK: 0.105,                       // the attenuation: what is d m off keeps exp(-(MURK d)^2) of itself (half at 8 m, a fifth at 12 m, a twelfth at 15 m)
   // the water's colour straight up and straight down, each just under the surface and at the bottom;
   // level with her it is a quarter of the way from down to up: dark things far off stand against it
-  WATER: { up: [0x3f958c, 0x2a6e66], down: [0x0b3331, 0x061c1b], full: 12 },      // (full: m of depth where it is as dark as it gets)
+  WATER: { up: [0x4db3a8, 0x2e7c75], down: [0x0f3c3c, 0x0c2a29], full: 12 },      // (full: m of depth where it is as dark as it gets)
   // the light that comes down from the surface onto what is near her (a hemisphere light): its colour from
   // above and from below, and how strong it is just under the surface and at WATER.full m (less under the big one)
-  SKY: { up: 0x58b8a8, down: 0x16463f, top: 5.4, deep: 3.6 },
+  SKY: { up: 0x58b8a8, down: 0x25695f, top: 13, deep: 9.5 },
   // (lighter since 2026-12-20, Kim: "inte så mörkt tack". It was SKY down 0x031412, top 2.6, deep 1.1, and
-  // WATER up[1] 0x1d5550, down [0x072727, 0x000203]. The wreck near her is now lighter than the water behind
-  // it, and what is 15 m off is still the water's own dark colour.)
+  // WATER up [0x3f958c, 0x1d5550], down [0x072727, 0x000203]. Level 1 (branch dyk-ljus) is SKY down 0x16463f,
+  // top 5.4, deep 3.6, WATER up[1] 0x2a6e66, down [0x0b3331, 0x061c1b]; this is level 2, about twice as
+  // light as before within 8 m of her. The wreck near her is lighter than the water behind it, and what is
+  // 15 m off is still darker than what is near.)
   // ---- the lamp
   LAMP: { angle: 0.42, penumbra: 0.75, reach: 20, power: 46, decay: 1.2, colour: 0xfff0cf },
   RIPPLE: 1.7,                       // how bright the surface's net of light lies on what faces up, just under the surface (it is gone some metres down)

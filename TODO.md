@@ -1,5 +1,14 @@
 # TODO
 
+## Läge 2026-12-20 (grenen `dyk-ljus2`: nivå 2 av dyket, ännu ljusare; inte ihopslagen, inte pushad)
+
+Grenen är `dyk-ljus` plus en commit med nivå 2, så att Kim kan välja mellan nivå 1 (`dyk-ljus`) och nivå 2.
+- Samma rattar: `SKY` 13 vid ytan och 9,5 på 12 m, färgen underifrån 0x25695f; `WATER.up` 0x4db3a8 och 0x2e7c75, `WATER.down` 0x0f3c3c och 0x0c2a29. `MURK` och lampan orörda.
+- Mätt i samma nio lägen: inom 8 m 1,90 till 2,08 gånger före nere vid vraket och 1,53 och 1,65 nära ytan, hela bilden 1,41 till 1,71 och 1,11 i läget upp mot ytan. Tabellen i `docs/kastellholmen.md`, stycket Nivå 2.
+- 15 m och längre är fortfarande mörkare än det nära (utom upp mot ytan, som före). Havsödlan syns tydligt på 10 m och bara som en svag skugga på 15 m. Lampans fläck 1,50 gånger, nivå 1 1,76.
+- Inga domare körda på nivå 2 (bara färger och ljusstyrkor ändrade). Bladen `blender/cache/dyk/ljus/fore_niva1_niva2.png` och `fyra_lagen_1920.png` i arbetsträdet.
+- **Nästa:** Kim väljer nivå. Väljs nivå 2 körs domarna på `dyk-ljus2` före ihopslagningen.
+
 ## Läge 2026-12-20 (grenen `dyk-ljus`: dyket ljusare under vattnet; inte ihopslagen, inte pushad)
 
 **Kim 2026-12-20:** "inte så mörkt tack". Mörkret står kvar men är ljusare.

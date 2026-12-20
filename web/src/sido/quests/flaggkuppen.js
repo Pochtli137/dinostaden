@@ -34,7 +34,12 @@ export const FLAGGKUPPEN = {
   KAPTEN: { at: [1070.0, 377.0], heading: 180 },          // the south quay
   SKEPP: { at: [1072, 394], heading: 90 },                // HMS Stockholm alongside (her bow to the east)
   PORT: [1100.9, 252.9],                                  // Kastellet's gate: where the sneaking ends
-  VAKT: { at: [958.0, 141.0], heading: 150 },             // today's guard, on the bridge
+  // today's guard, where the bridge begins on Skeppsholmen, looking along it. Until 2026-12-20 at [958.0, 141.0], 9 m
+  // along: there the guardian on the bridge (vaktare.js), lying with its head to Skeppsholmen at two and a quarter
+  // times the tyrannosaur, has its neck, and she could not talk to him. Lying, it reaches from 5.2 to 25.8 m along
+  // the bridge's line; here he is 6.7 m from its snout, she 4.5 and the talk's camera about 3.
+  VAKT: { at: [953.3, 131.7], heading: 153.4 },
+  MARSCH_UT: 31,                                          // m along from him where she stands when the march is over: 29.5 m along the bridge's line, 3.7 m past the tip of its tail as it lies (as 17 m was at 1.5)
   // the sneaking up Kastellbacken
   SMYG: {
     PATRULL: [[1040, 227], [1087, 234.5]],                // the caretaker walks between these two
@@ -143,7 +148,7 @@ export default {
     // the march: over the bridge towards Kastellholmen, the two walk away from the camera
     const vakt = P2(...F.VAKT.at), way = F.VAKT.heading;
     const s0 = walkable(level, ...Object.values(along(vakt, way, 1.5)));
-    const end = walkable(level, ...Object.values(along(vakt, way, 17)));
+    const end = walkable(level, ...Object.values(along(vakt, way, F.MARSCH_UT)));
     P.marsch = { x: s0.x, z: s0.z, rot: rotTo(way + 180), stand: { ...s0, h: way }, exit: { ...end, h: way }, game: F.MARSCH };
     return P;
   },

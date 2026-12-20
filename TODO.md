@@ -27,7 +27,7 @@
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | röd, fenor, 2,25 gånger tyrannosaurien, byggd; sista committen (`3b5699b`) är okörd | alla domare, bildtiden vid bron, jämförelsebilderna i 1,5 och 2,25 så att Kim väljer storlek, lådan på Kastellholmen sedd i bild |
-| 3 | `dyk` | klar på grenen 2026-12-20: domarna, bildtiden, `CLAUDE.md`, vrakets trä (läget överst) | ihopslagningen i `main`; Kims ja eller nej till mörkret |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | Kims ja eller nej till mörkret |
 | 4 | `gronalund` | byggt, rörelse och kvällsljus | kontrollera att PVS-bakningen blev klar (`5bf220c` är filerna som den lämnade dem), bilder före och efter, bildtid på nätström, domare |
 | 5 | `hornkamera` | hörnen rättade (63 fynd på 68 platser före, 3 efter) | hela sökningen, domarna, fingrar; varvet runt henne (`600a6a7`, tidigare utkast på `hornkamera-varv-wip`) är aldrig kört i spelet |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |

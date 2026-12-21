@@ -755,10 +755,17 @@ if (vk && vk.ready) {
   // The journey's meeting with the guardian (measured above, where she rode onto the bridge and pushed on for six
   // seconds), judged against what the game promises: nobody comes past the guardian. Past is where its body no
   // longer closes the way (postT + narrow, 19.1 m), and she shall not come further out than one who walks along
-  // the same side: a walker with W and Shift for 7 s from six metres before the bridge, from 1.2 m and 2.4 m to
-  // that side of the middle line and from where she herself was, three times each (the walker's reach comes in
-  // steps with where the guardian's head is: 9.7, 14.8 and 16.1 m in scripts/spark_fart_prov.mjs PROV=vaktfot).
-  // Until 2026-12-21 the limit was a metre before the guardian's middle, a number out of the bicycle's speed.
+  // the same side. Until 2026-12-21 the limit was a metre before the guardian's middle, a number out of the
+  // bicycle's speed.
+  // WALKER: how far out on the bridge one comes on foot with W and Shift, metres, measured 2026-12-21 with
+  // scripts/spark_fart_prov.mjs PROV=vaktfot (six walks from each of 0, 1.2, 2.4, -1.2 and -2.4 m beside the middle
+  // line, six metres before the bridge): to the right of the middle line 16.1 m (3.4 m to the side there; 14.8 m
+  // and 9.7 m in other walks), on the middle line and to the left of it 9.7 m (every walk). The limit is that
+  // number plus 0.5 m. A walker's reach comes in steps with where the guardian's head is when she arrives, so the
+  // nine walks of this run (from 1.2 m and 2.4 m to the same side and from where she herself was, three times
+  // each) often miss the farthest: in the judged run on the tree b24996d7a0f3 one of nine reached 16.1 m and the
+  // others 9.7. They are printed, and they raise the limit if one of them comes further than the number.
+  const WALKER = { right: 16.1, left: 9.7 }, WALKER_SLACK = 0.5;
   {
     const NAME = 'på färden kommer hon inte förbi väktaren, och inte längre ut än en som går längs samma sida';
     if (!metAtGuard) check(NAME, false, 'ingen väktare');
@@ -771,9 +778,11 @@ if (vk && vk.ready) {
         let f = -99, side = 0; await pushOn({ forward: true, sprint: true }, 7, async () => { const h = (await snap()).hero; if (along(h) > f) { f = along(h); side = aside(h); } });
         walks.push({ lat, f, side });
       }
-      const walk = Math.max(...walks.map((q) => q.f)), vw = await G(() => window.__game.vaktare());
-      check(NAME, metAtGuard.riding && far < metAtGuard.past && far <= walk && metAtGuard.where === 'post' && vw.where === 'post',
-        `hon kom ${far.toFixed(1)} m ut på bron, ${Math.abs(farSide).toFixed(1)} m ${Math.abs(farSide) < 0.6 ? 'från' : farSide < 0 ? 'till vänster om' : 'till höger om'} brons mittlinje; väktarens mitt ligger ${metAtGuard.gA.toFixed(1)} m ut och förbi är ${metAtGuard.past.toFixed(1)} m; en som går längs samma sida kom i samma körning som längst ${walk.toFixed(1)} m ut (från ${lats.map((l) => l.toFixed(1)).join(', ')} m vid sidan av mittlinjen, tre gånger var: ${walks.map((q) => q.f.toFixed(1)).join(' ')}); väktaren visade ${metAtGuard.where}, ${metAtGuard.mood}`);
+      // (the same side: a walk counts where its own farthest place was on the side of the middle line where hers was)
+      const right = farSide > 0.6, walk = Math.max(-99, ...walks.filter((q) => (q.side > 0.6) === right).map((q) => q.f)), vw = await G(() => window.__game.vaktare());
+      const known = right ? WALKER.right : WALKER.left, reach = Math.max(known, walk), limit = reach + WALKER_SLACK;
+      check(NAME, metAtGuard.riding && far < metAtGuard.past && far <= limit && metAtGuard.where === 'post' && vw.where === 'post',
+        `hon kom ${far.toFixed(1)} m ut på bron, ${Math.abs(farSide).toFixed(1)} m ${Math.abs(farSide) < 0.6 ? 'från' : farSide < 0 ? 'till vänster om' : 'till höger om'} brons mittlinje; väktarens mitt ligger ${metAtGuard.gA.toFixed(1)} m ut och förbi är ${metAtGuard.past.toFixed(1)} m; en som går längs samma sida kommer som längst ${known.toFixed(1)} m ut (mätt i provet 2026-12-21) och kom i den här körningen som längst ${walk < 0 ? 'ingenstans' : walk.toFixed(1) + ' m'} på den sidan (från ${lats.map((l) => l.toFixed(1)).join(', ')} m vid sidan av mittlinjen, tre gånger var, meter ut och meter åt sidan där: ${walks.map((q) => q.f.toFixed(1) + '/' + q.side.toFixed(1)).join(' ')}); gränsen är ${limit.toFixed(1)} m (${reach.toFixed(1)} plus ${WALKER_SLACK}); väktaren visade ${metAtGuard.where}, ${metAtGuard.mood}`);
     }
   }
   const tries = [];

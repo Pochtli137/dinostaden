@@ -221,6 +221,31 @@ await g((SATT) => {
       }
       return null;
     },
+    // An animal of this kind put in the way where there is room: on a straight of len + 6 m she can ride with 1.6 m
+    // free on both sides, no thing, no other animal and nobody of the island's people near it; the animal stands
+    // len m along it. (For the kinds that have no free line where they stand: the hens are in their yard.)
+    // room: true where the farm lets the animal stand and step 1.7 m to either side (farm.js grid, the animal's own
+    // bit), false where it lets it stand nowhere there (the scooter must then be held outside it).
+    // { kind, x, z, r, i, len, from: { x, z, hd }, was: { x, z } }
+    placeAnimal(kind, len, nth = 0, room = true) {
+      const F = D.farm, n = nav(), T = n.things, P = D.crowd && D.crowd.people ? D.crowd.people.filter((q) => q.model && q.model.visible) : [];
+      const an = F && F.animals.find((a) => a.kind === kind && !a.hidden);
+      if (!an) return null;
+      const free = (x, z) => n.ok(x, z, 1) && !(T && T.blocked(x, z, 0.6)) && !F.animals.some((a) => a !== an && !a.hidden && Math.hypot(a.pos.x - x, a.pos.z - z) < a.S.r + 2.5) && !P.some((q) => Math.hypot(q.pos.x - x, q.pos.z - z) < 4);
+      for (let x = 900; x <= 1040; x += 6) for (let z = -60; z <= 130; z += 6) {
+        if (!free(x, z)) continue;
+        for (let k = 0; k < 16; k++) {
+          const a = k * Math.PI / 8, ux = Math.sin(a), uz = -Math.cos(a);
+          let ok = true;
+          for (let d = 0.75; d <= len + 6 && ok; d += 0.75) ok = free(x + ux * d, z + uz * d) && n.ok(x + ux * d - uz * 1.6, z + uz * d + ux * 1.6, 1) && n.ok(x + ux * d + uz * 1.6, z + uz * d - ux * 1.6, 1);
+          const ax = x + ux * len, az = z + uz * len, own = (px, pz) => F.grid.ok(px, pz, an.bit);
+          const has = [own(ax, az), own(ax - uz * 1.7, az + ux * 1.7), own(ax + uz * 1.7, az - ux * 1.7)];
+          if (ok && (room ? has.every(Boolean) : !has.some(Boolean)) && G.los(x, z, x + ux * (len + 6), z + uz * (len + 6)) && nth-- <= 0)
+            return { kind, room, x: x + ux * len, z: z + uz * len, r: an.S.r, i: F.animals.indexOf(an), len, from: { x, z, hd: a / DEG }, was: { x: an.pos.x, z: an.pos.z } };
+        }
+      }
+      return null;
+    },
     // she comes at it at v0 with the input held: how near the wheels' line came to its body, how far it stepped,
     // whether she rang, the speed when the tyre was 1 m from where it stood, and how long she was held
     async animal(pick, v0, input) {
@@ -229,8 +254,10 @@ await g((SATT) => {
       // (its own wandering is held meanwhile: what moves it is what the scooter does to it, farm.js _separate)
       const own = an.update; an.update = () => {};
       S.put(pick.from.x, pick.from.z, pick.from.hd, v0);
-      let min = 99, moved = 0, passed = null, vNear = null, still = 0, held = 0, slow = 99;
+      let min = 99, moved = 0, passed = null, vNear = null, still = 0, held = 0, slow = 99, minC = 99, side = 0, v0seen = null, vMin = 99;
       const o = await S.go(input, 7, (q) => {
+        // (minC: the animal's middle to the wheels' line; side: how far aside of her line it was when she was level with it)
+        { const lat = (an.pos.x - q.x) * -q.fz + (an.pos.z - q.z) * q.fx, ah = (an.pos.x - q.x) * q.fx + (an.pos.z - q.z) * q.fz; if (ah < 0.53 && ah > -0.5) { minC = Math.min(minC, Math.abs(lat)); side = lat; } if (v0seen == null) v0seen = q.v; if (ah > -0.5) vMin = Math.min(vMin, q.v); }
         const ax = q.x - q.fx * tail, az = q.z - q.fz * tail, t = Math.max(0, Math.min(nose + tail, (an.pos.x - ax) * q.fx + (an.pos.z - az) * q.fz));
         const d = Math.hypot(an.pos.x - (ax + q.fx * t), an.pos.z - (az + q.fz * t)) - an.S.r, ahead = (an.pos.x - q.x) * q.fx + (an.pos.z - q.z) * q.fz;
         const toPlace = (pick.x - q.x) * q.fx + (pick.z - q.z) * q.fz - pick.r - nose;      // (the tyre's end to the near side of where it stood)
@@ -242,7 +269,7 @@ await g((SATT) => {
         return passed != null || !q.ride;
       });
       an.update = own;
-      return { min, moved, passed, vNear, slow: slow === 99 ? null : slow, held, bells: o.bells, riding: o.riding, bumps: o.bumps };
+      return { min, moved, passed, vNear, slow: slow === 99 ? null : slow, held, bells: o.bells, riding: o.riding, bumps: o.bumps, minC: minC === 99 ? null : minC, side, v0: v0seen, vMin: vMin === 99 ? null : vMin, inThing: o.inThing, off: o.off + o.wheelOut + o.through };
     },
     // someone of the island's people with a free line of len m to them: she is put there and they are waited for
     pickPerson(len) {
@@ -291,10 +318,10 @@ await g((SATT) => {
     async guardian(B, lat, v0) {
       const hd = (Math.atan2(B.ux, -B.uz) / DEG + 360) % 360, x = B.x - B.ux * 6 - B.uz * lat, z = B.z - B.uz * 6 + B.ux * lat;
       if (v0 == null) S.foot(x, z, hd); else S.put(x, z, hd, v0);
-      let far = -99, vHit = 0, prev = 0;
-      const o = await S.go({ forward: true, sprint: true }, 7, (q) => { far = Math.max(far, (q.x - B.x) * B.ux + (q.z - B.z) * B.uz); vHit = Math.max(vHit, prev - q.v > 2 ? prev : 0); prev = q.v; return false; });
+      let far = -99, vHit = 0, prev = 0, latFar = 0;      // (latFar: how far to the side of the bridge's middle line she was where she was farthest out)
+      const o = await S.go({ forward: true, sprint: true }, 7, (q) => { const a = (q.x - B.x) * B.ux + (q.z - B.z) * B.uz; if (a > far) { far = a; latFar = (q.x - B.x) * -B.uz + (q.z - B.z) * B.ux; } vHit = Math.max(vHit, prev - q.v > 2 ? prev : 0); prev = q.v; return false; });
       const k = G.vaktare();
-      return { far, inThing: o.inThing, off: o.off + o.wheelOut + o.through, where: k.where, at: (k.x - B.x) * B.ux + (k.z - B.z) * B.uz, vHit, bumps: o.bumps, riding: o.riding };
+      return { far, latFar, inThing: o.inThing, off: o.off + o.wheelOut + o.through, where: k.where, at: (k.x - B.x) * B.ux + (k.z - B.z) * B.uz, vHit, bumps: o.bumps, riding: o.riding };
     },
     // The island's edges: from every place of a grid she can ride, at top speed in eight directions for sec seconds
     // (W and Shift held), every frame looked at; dt: the frame's length (0.05: the longest the game takes).
@@ -425,6 +452,24 @@ if (PROV.has('djur')) {
   }
 }
 
+// A hen put in the way (none has a free line where they stand, in their yard): met at top speed and with W from
+// standstill, HONAN times each, on straights chosen where there is room (PLATS: which of them, 0 the first).
+if (PROV.has('hona')) {
+  const N = +(process.env.HONAN || 3);
+  for (const [n, room] of [[0, true], [5, true], [11, true], [0, false]].slice(0, +(process.env.HONPLATSER || 4))) {
+    let pick = null;
+    for (const len of [24, 18, 14]) { pick = await g(([l, n, room]) => window.__sp.placeAnimal('höna', l, n, room), [len, n, room]); if (pick) break; }
+    if (!pick) { log(`      (höna: ingen raka ${room ? 'där gården låter den stå och kliva åt sidan' : 'där den inte har någon mark att kliva på'})`); continue; }
+    log(`höna ställd ${room ? 'på mark den får gå på, med 1,7 m av sin mark åt båda sidor' : 'där gården inte ger den någon mark att kliva på'}, vid (${f1(pick.x)}, ${f1(pick.z)}), ${pick.len} m in på en raka från (${f1(pick.from.x)}, ${f1(pick.from.z)}) mot ${f1(pick.from.hd)} grader; den stod vid (${f1(pick.was.x)}, ${f1(pick.was.z)}); radie ${pick.r} m`);
+    for (const [word, v0, input] of [['i högsta fart', C.TOP, { forward: true, sprint: true }], ['med W från stilla', 0, { forward: true }]]) for (let i = 0; i < N; i++) {
+      const a = await g(([p, v0, input]) => window.__sp.animal(p, v0, input), [pick, v0, input]);
+      const ok = a.riding && a.passed != null && a.min > -0.05 && a.bells > 0;
+      log(`${ok ? 'ok   ' : 'FEL  '}höna ${word}: närmast ${f2(a.min)} m mellan hjulens linje och hönans kropp (${a.min < 0 ? 'HJULENS LINJE GICK IN I HÖNAN' : 'hjulen gick inte in i den'}), hönans mitt ${a.minC == null ? '?' : f2(a.minC)} m från hjulens linje när hon var jäms med den, hönan flyttade sig ${f2(a.moved)} m, ${a.passed == null ? 'inte förbi på 7 s' : 'förbi på ' + f1(a.passed) + ' s'}, farten från ${f1(a.v0)} till lägst ${a.vMin == null ? '?' : f1(a.vMin)} m/s före och jäms med den, däcket 1 m från där hönan stod i ${a.vNear == null ? '?' : f1(a.vNear)} m/s, plingade ${a.bells}, dunsar ${a.bumps}, stilla som längst ${f1(a.held)} s`);
+    }
+    await g((p) => { const an = window.__dbg.farm.animals[p.i]; an.pos.x = p.was.x; an.pos.z = p.was.z; }, pick);
+  }
+}
+
 // (DJURSPAR=ko: one animal met at top speed, every tenth of a second: how far ahead and aside of her it is, her speed)
 if (process.env.DJURSPAR) {
   let pick = null;
@@ -481,6 +526,19 @@ if (PROV.has('vaktare')) {
   }
   const most = (a) => Math.max(...a);
   log(`${most(all.still) < PAST && most(all.top) < PAST && off === 0 && away === 0 ? 'ok   ' : 'FEL  '}väktaren släpper inte förbi sparkcykeln: som längst ${f1(most(all.foot))} m till fots, ${f1(most(all.still))} m på sparkcykeln från stilla, ${f1(most(all.top))} m i högsta fart; förbi är ${f1(PAST)} m; bildrutor med ett hjul eller mitten i väktarens kropp ${inThing}, utanför marken ${off}, gånger väktaren lämnat sin post ${away}`);
+}
+
+// ---------------------------------------------------------------- how far out a walker comes beside the guardian
+// On foot with W and Shift from six metres before the bridge, from the middle line and from either side of it, VAKTN
+// times each: how far out she comes and how far to the side of the middle line she is there.
+if (PROV.has('vaktfot')) {
+  const BRO = { x: 954.0, z: 133.0, ux: 0.4472, uz: 0.8944 };
+  const vk = await g(() => window.__game.vaktare()), N = +(process.env.VAKTN || 6);
+  for (const lat of (process.env.VAKTLAT || '0,1.2,2.4,-1.2,-2.4').split(',').map(Number)) {
+    const row = [];
+    for (let i = 0; i < N; i++) { const q = await g(([B, lat]) => window.__sp.guardian(B, lat, null), [BRO, lat]); row.push(`${f1(q.far)} (${f1(q.latFar)})`); }
+    log(`till fots vid väktaren från ${lat} m vid sidan av brons mittlinje, ${N} gånger, meter ut (meter åt sidan där): ${row.join(' ')}; förbi är ${f1(vk.postT + vk.narrow)} m`);
+  }
 }
 
 // ---------------------------------------------------------------- the island's edges at top speed
@@ -787,6 +845,33 @@ if (PROV.has('bilder')) {
     log(`      (svängen: från (${op.x}, ${op.z}) åt ${op.hd} grader, ${f1(op.free)} m fritt rakt fram)`);
   }
   // 6. a cow and somebody on the island met at top speed: the game's camera and one standing by their place, every 0.2 s
+  if (BILD.has('hona')) {
+    // a hen put on a free straight, met at top speed: from a place beside her line, level with the hen, every 0.1 s
+    let pick = null;
+    for (const len of [24, 18, 14]) { pick = await g(([l, n]) => window.__sp.placeAnimal('höna', l, n, true), [len, +(process.env.HONPLATS || 0)]); if (pick) break; }
+    if (pick) {
+      await g(([pick, v0]) => {
+        const G = window.__game, S = window.__sp, an = window.__dbg.farm.animals[pick.i];
+        an.pos.x = pick.x; an.pos.z = pick.z; window.__own = an.update; an.update = () => {};
+        S.put(pick.from.x, pick.from.z, pick.from.hd, v0);
+        const h = pick.from.hd * Math.PI / 180, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h), gy = G.ground(pick.x, pick.z);
+        // (the place: on the free line itself, 5 m past the hen and 1.3 m to the side it does not step to, looking back at it)
+        const sd = +(window.__honSida || 1);
+        window.__plats = [[pick.x + fx * 5 + rx * 1.3 * sd, gy + 1.25, pick.z + fz * 5 + rz * 1.3 * sd], [pick.x - fx * 2 - rx * 0.5 * sd, gy + 0.5, pick.z - fz * 2 - rz * 0.5 * sd]];
+      }, [pick, C.TOP]);
+      await input({ forward: true, sprint: true });
+      const rows = [];
+      await series('hona', 22, 6, ['plats', 'spel'], async (i, q) => {
+        rows.push(await g((p) => { const an = window.__dbg.farm.animals[p.i], v = window.__game.fordon('spark'), fx = Math.sin(v.heading), fz = -Math.cos(v.heading);
+          return `${((an.pos.x - v.pos.x) * fx + (an.pos.z - v.pos.z) * fz).toFixed(1)}/${((an.pos.x - v.pos.x) * -fz + (an.pos.z - v.pos.z) * fx).toFixed(2)}/${Math.hypot(an.pos.x - p.x, an.pos.z - p.z).toFixed(2)}`; }, pick));
+        return q.riding;
+      });
+      log(`bilder hona: höna ställd vid (${f1(pick.x)}, ${f1(pick.z)}), ${pick.len} m in på en raka från (${f1(pick.from.x)}, ${f1(pick.from.z)}) mot ${f1(pick.from.hd)} grader`);
+      log(`bilder hona: hönan framför henne/åt sidan om hennes linje/flyttad från sin plats, meter, var bildruta: ${rows.join(' | ')}`);
+      await input(null);
+      await g((p) => { const an = window.__dbg.farm.animals[p.i]; an.update = window.__own; an.pos.x = p.was.x; an.pos.z = p.was.z; }, pick);
+    } else log('bilder hona: ingen raka med rum att ställa en höna på');
+  }
   if (BILD.has('djur')) {
     // (a cow if one has a free line to it, else a horse or a sheep)
     let pick = null;

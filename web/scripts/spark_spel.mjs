@@ -329,6 +329,43 @@ async function install() {
         const w = nav.ray ? nav.ray(b.x, b.z, fx, fz, 6) : null;
         return { things: own, wall: w ? +w.t.toFixed(2) : null };
       },
+      // What the vehicle stands against, asked the way it asks itself (bike.js ride(): a thing ahead as a wall, by a
+      // ray of the wheel's width along its heading, and the wheels' circles pushed out of things), with all things
+      // and with the guardian's own boxes (owner 'vaktare': its body, neck and head) left out:
+      // all/other: metres to the nearest thing ahead within the look of a standing vehicle (null: none),
+      // wheelsAll/wheelsOther: a thing within 5 cm of a wheel's circle, wall: metres to a wall of the nav within it.
+      held() {
+        const v = G.fordon('spark'), nav = D.level.nav, T = nav.things, fx = Math.sin(v.heading), fz = -Math.cos(v.heading);
+        const nose = v.G.NOSE ?? v.G.FRONT, look = v.C.WALL_GAP + nose + 0.5, r = v.G.WALL_R;
+        const touch = (x, z, rr, skip) => { if (!T) return false; const p = { x, z }, m = T.push(p, rr, skip); if (m) T.stats.pushes--; return m && Math.abs(p.x - x) + Math.abs(p.z - z) > 1e-6; };
+        const ray = (skip) => { for (let t = 0.05; t <= look; t += 0.05) if (touch(v.pos.x + fx * t, v.pos.z + fz * t, r, skip)) return +t.toFixed(2); return null; };
+        const wheels = (skip) => [v.G.FRONT, -v.G.REAR].some((f) => touch(v.pos.x + fx * f, v.pos.z + fz * f, r + 0.05, skip));
+        const w = nav.ray ? nav.ray(v.pos.x, v.pos.z, fx, fz, look) : null;
+        return { all: ray(), other: ray('vaktare'), wheelsAll: wheels(), wheelsOther: wheels('vaktare'), wall: w ? +w.t.toFixed(2) : null, look };
+      },
+      // An animal of this kind put in the way where there is room, for the kinds that have no free line where they
+      // stand (the hens are in their yard): on a straight of len + 6 m she can ride with 1.6 m free on both sides,
+      // no thing, no other animal and nobody of the island's people near it, where the farm lets the animal stand
+      // and step 1.7 m to either side (farm.js grid, the animal's own bit). The animal stands len m along it.
+      // { x, z, r, i, len, from: { x, z, hd }, was: { x, z }, placed: true }
+      placeLine(kind, len) {
+        const F = D.farm, nav = D.level.nav, T = nav.things, P = D.crowd && D.crowd.people ? D.crowd.people.filter((q) => q.model && q.model.visible) : [];
+        const an = F && F.animals.find((a) => a.kind === kind && !a.hidden);
+        if (!an) return null;
+        const free = (x, z) => nav.ok(x, z, 1) && !(T && T.blocked(x, z, 0.6)) && !F.animals.some((a) => a !== an && !a.hidden && Math.hypot(a.pos.x - x, a.pos.z - z) < a.S.r + 2.5) && !P.some((q) => Math.hypot(q.pos.x - x, q.pos.z - z) < 4);
+        const own = (x, z) => F.grid.ok(x, z, an.bit);
+        for (let x = 900; x <= 1040; x += 6) for (let z = -60; z <= 130; z += 6) {
+          if (!free(x, z)) continue;
+          for (let k = 0; k < 16; k++) {
+            const a = k * Math.PI / 8, ux = Math.sin(a), uz = -Math.cos(a), ax = x + ux * len, az = z + uz * len;
+            if (!(own(ax, az) && own(ax - uz * 1.7, az + ux * 1.7) && own(ax + uz * 1.7, az - ux * 1.7))) continue;
+            let ok = true;
+            for (let d = 0.75; d <= len + 6 && ok; d += 0.75) ok = free(x + ux * d, z + uz * d) && nav.ok(x + ux * d - uz * 1.6, z + uz * d + ux * 1.6, 1) && nav.ok(x + ux * d + uz * 1.6, z + uz * d - ux * 1.6, 1);
+            if (ok && G.los(x, z, x + ux * (len + 6), z + uz * (len + 6))) return { x: ax, z: az, r: an.S.r, i: F.animals.indexOf(an), len, from: { x, z, hd: a * 180 / Math.PI }, was: { x: an.pos.x, z: an.pos.z }, placed: true };
+          }
+        }
+        return null;
+      },
       touchUi() { return G.touch(); },
     };
   });
@@ -374,7 +411,13 @@ async function walkTo(x, z, { stopAt = 1.2, slow = false, maxS = 90, name = '' }
 // ---------------------------------------------------------------- on the bicycle
 // What the ride is judged by, gathered every 0.05 s.
 const NUM = { ROLL_TOUCH: 2.6, BRAKE: 11 };      // (the scooter's own, read from the game at the start below)
-const ride = { inThing: 0, thingAt: [], worst: [], samples: 0, top: 0, fast: [], through: [], offNav: 0, wheelOut: 0, stuck: 0, longestStill: 0, near: 99, bumps: 0, still: 0, d: 0, last: null, back: 0 };
+const BRO = { x: 954.0, z: 133.0, ux: 0.4472, uz: 0.8944 };      // the abutment on Skeppsholmen and the bridge's line (scripts/vaktare_spel.mjs)
+const along = (p) => (p.x - BRO.x) * BRO.ux + (p.z - BRO.z) * BRO.uz;      // metres out on the bridge
+const aside = (p) => (p.x - BRO.x) * -BRO.uz + (p.z - BRO.z) * BRO.ux;     // metres to the side of its middle line
+// HINDER (for showing what 'fastnade aldrig' counts, not for judging): 'sak' puts a box across her way once on the
+// way home, far from the guardian; 'vaktare' has her push on against the guardian with the gas in.
+const HINDER = new Set((process.env.HINDER || '').split(',').filter(Boolean));
+const ride = { inThing: 0, thingAt: [], worst: [], samples: 0, top: 0, fast: [], through: [], offNav: 0, wheelOut: 0, stuck: 0, stuckAt: [], guard: [], hinder: null, longestStill: 0, near: 99, bumps: 0, still: 0, d: 0, last: null, back: 0 };
 async function sample(s, wantGo) {
   const b = s.bike;
   if (!b.riding) return;
@@ -409,11 +452,33 @@ async function rideTo(x, z, { stopAt = 3.5, maxS = 60, name = '', every = 0, fas
     if (!w) w = { x, z };
     const want = hdgTo(b, w.x, w.z), diff = turn(want, b.heading);
     const slowNear = park && d < 12;
+    if (HINDER.has('sak') && !ride.hinder && name === 'hem' && d > 25 && b.v > 4 && Math.abs(diff) < 10) {
+      // (a box of nobody's 6 m ahead, 8 m wide across her way, not in the nav: the way she is steered goes through it)
+      ride.hinder = await g(() => {
+        const v = window.__game.fordon('spark'), T = window.__dbg.level.nav.things, fx = Math.sin(v.heading), fz = -Math.cos(v.heading);
+        const x = v.pos.x + fx * 6, z = v.pos.z + fz * 6;
+        return { id: T.addBox({ x, z, hw: 4, hd: 0.2, rot: -v.heading }, { owner: 'prov:hinder', bits: 0 }), x: +x.toFixed(1), z: +z.toFixed(1) };
+      });
+      log(`      (HINDER: en låda 8 m bred ställd tvärs över hennes väg vid (${ride.hinder.x}, ${ride.hinder.z}), 6 m framför henne, ägare prov:hinder)`);
+    }
     if (ride.still > 1.0) {
-      // stuck against something: back a little, then on
-      ride.stuck++;
-      const ah = await g(() => window.__hp.ahead());
-      log(`      (stilla 1 s vid (${b.x}, ${b.z}), riktning ${b.heading}, ville mot ${want.toFixed(0)}, på väg till ${name}; vid framhjulet: ${ah.things.length ? ah.things.join(', ') : 'ingen sak'}, närmaste vägg rakt fram ${ah.wall == null ? 'längre än 6 m bort' : ah.wall + ' m bort'})`);
+      // Still for a second with the gas in: back a little, then on. It counts as stuck unless what holds her is the
+      // guardian, which is there to stop her: only when all of this is so (anything else still counts):
+      //   - she is on the bridge between the abutment and where one is past the guardian (postT + narrow),
+      //   - the guardian is at its post and the way is closed (not passable),
+      //   - what the vehicle stands against is the guardian's own body and nothing else, asked the way bike.js
+      //     asks (held(): the nearest thing ahead within a standing vehicle's look is a box of the owner
+      //     'vaktare' and no wall is nearer, or only its boxes touch the wheels; no other thing touches them).
+      const ah = await g(() => window.__hp.ahead()), hold = await g(() => window.__hp.held()), vk = await g(() => window.__game.vaktare());
+      const a = along(b), past = vk ? vk.postT + vk.narrow : 0;
+      const nearestIsGuard = hold.all != null && (hold.other == null || hold.other > hold.all + 0.001) && (hold.wall == null || hold.wall > hold.all);
+      const onlyGuardAtWheels = hold.wheelsAll && !hold.wheelsOther && hold.all == null && hold.wall == null;
+      const byGuard = !!vk && vk.ready && vk.where === 'post' && !vk.passable && a > 0 && a < past && !hold.wheelsOther && (nearestIsGuard || onlyGuardAtWheels);
+      const at = `(${b.x}, ${b.z})`;
+      if (byGuard) ride.guard.push(`${at}, ${a.toFixed(1)} m ut på bron, väktarens låda ${hold.all == null ? 'mot hjulen' : hold.all.toFixed(2) + ' m framför'}`);
+      else { ride.stuck++; ride.stuckAt.push(`${at} mot ${ah.things.length ? ah.things.join(', ') : hold.wall != null ? 'en vägg' : 'ingen sak'}`); }
+      log(`      (stilla 1 s vid ${at}, riktning ${b.heading}, ville mot ${want.toFixed(0)}, på väg till ${name}; vid framhjulet: ${ah.things.length ? ah.things.join(', ') : 'ingen sak'}, närmaste vägg rakt fram ${ah.wall == null ? 'längre än 6 m bort' : ah.wall + ' m bort'}; ${byGuard ? 'hålls av väktaren, räknas inte' : 'räknas som fastnat'}: ${a.toFixed(1)} m ut på bron (förbi är ${past.toFixed(1)}), väktaren ${vk ? vk.where + (vk.passable ? ', öppen' : ', stängd') : 'finns inte'}, närmaste sak rakt fram ${hold.all == null ? 'ingen' : hold.all + ' m'} och utan väktarens lådor ${hold.other == null ? 'ingen' : hold.other + ' m'} (inom ${hold.look.toFixed(2)} m), vägg inom det ${hold.wall == null ? 'ingen' : hold.wall + ' m'}, sak mot hjulen ${hold.wheelsAll ? 'ja' : 'nej'} och utan väktarens ${hold.wheelsOther ? 'ja' : 'nej'})`);
+      if (ride.hinder && ride.hinder.id != null) { await g((id) => window.__dbg.level.nav.things.remove(id), ride.hinder.id); ride.hinder.id = null; log('      (HINDER: lådan togs bort)'); }
       await shot('stilla');
       if (PEK) { await stick(null); await stick((b.heading + 180) % 360, false, s.cam.yaw, true); } else await keys(new Set(['KeyS']));
       await step(50);
@@ -498,8 +563,6 @@ if (PEK) check('skjutknappen heter Plinga', s.ui.fireLabel === 'Plinga', s.ui.fi
 for (let i = 0; i < 2; i++) { await step(30); await shot('pa_kameran'); }
 
 // ---- across the island to the bridge: out of the yard, a picture every 0.5 s; the first kicks frame by frame
-const BRO = { x: 954.0, z: 133.0, ux: 0.4472, uz: 0.8944 };      // the abutment on Skeppsholmen and the bridge's line (scripts/vaktare_spel.mjs)
-const along = (p) => (p.x - BRO.x) * BRO.ux + (p.z - BRO.z) * BRO.uz;
 const before = BRO.x - BRO.ux * 14, beforeZ = BRO.z - BRO.uz * 14;
 const kicks0 = s.bike.kick.n;
 {
@@ -516,7 +579,9 @@ s = await snap();
 check('över ön till Kastellholmsbron', s.bike.riding && Math.hypot(s.bike.x - before, s.bike.z - beforeZ) < 12, `${ride.d.toFixed(0)} m, (${s.bike.x.toFixed(0)}, ${s.bike.z.toFixed(0)})`);
 // ---- at the guardian: she rides onto the bridge and pushes on for six seconds
 const v0 = await g(() => window.__game.vaktare());
-let far = -99, farNose = -99;
+// (judged further down, with the guardian's other checks, where a walker's reach along the same side is measured in
+// the same run: metAtGuard is what was seen here)
+let far = -99, farSide = 0, metAtGuard = null;
 if (v0 && v0.ready) {
   const gA = along(v0), way = [];      // (way: where she was every half second, along the bridge and to the side of its middle line, and her speed)
   for (let i = 0; i < 6 * 20; i++) {
@@ -526,17 +591,20 @@ if (v0 && v0.ready) {
     const want = hdgTo(s.bike, tx, tz), d = turn(want, s.bike.heading);
     if (PEK) await stick(want, true, s.cam.yaw, true); else await keys(new Set(['KeyW', 'ShiftLeft', ...(Math.abs(d) > 4 ? [d > 0 ? 'KeyD' : 'KeyA'] : [])]));
     await step(3); await sample(await snap(), false);
-    far = Math.max(far, along(s.bike));
-    if (i % 10 === 0) way.push(`${along(s.bike).toFixed(1)}/${((s.bike.x - BRO.x) * -BRO.uz + (s.bike.z - BRO.z) * BRO.ux).toFixed(1)}/${s.bike.v.toFixed(1)}`);
+    if (along(s.bike) > far) { far = along(s.bike); farSide = aside(s.bike); }
+    if (i % 10 === 0) way.push(`${along(s.bike).toFixed(1)}/${aside(s.bike).toFixed(1)}/${s.bike.v.toFixed(1)}`);
     if (i % 20 === 0) await shot('vid_vaktaren');
   }
   await stop(); await step(20);
   s = await snap();
   const v1 = await g(() => window.__game.vaktare());
-  check('väktaren stoppar sparkcykeln på bron', s.bike.riding && far < gA - 1.0 && v1.where === 'post', `hon kom ${far.toFixed(1)} m ut på bron, väktarens mitt ligger ${gA.toFixed(1)} m ut, ${(gA - far).toFixed(1)} m från dess mitt; väktaren ${v1.where}, ${v1.mood}`);
+  metAtGuard = { riding: s.bike.riding, gA, where: v1.where, mood: v1.mood, past: v1.postT + v1.narrow };
+  log(`      (vid väktaren på färden: hon kom ${far.toFixed(1)} m ut på bron, ${farSide.toFixed(1)} m åt sidan från brons mittlinje där; väktaren ${v1.where}, ${v1.mood}; döms längre ner, mot en som går)`);
   log(`      (på bron var halv sekund, meter ut/meter åt sidan från brons mittlinje/fart: ${way.join(' ')})`);
   await duo('vid_vaktaren');
-} else check('väktaren stoppar sparkcykeln på bron', false, 'ingen väktare');
+  // (HINDER=vaktare: she pushes on against it with the gas in for some seconds more)
+  if (HINDER.has('vaktare')) await rideTo(BRO.x + BRO.ux * 40, BRO.z + BRO.uz * 40, { stopAt: 3, name: 'mot_vaktaren', maxS: 6 });
+}
 // ---- back toward the farm: she turns round on the bridge, rides half the way, kicks at speed frame by frame, rolls
 const MID = { x: 975, z: 60 };
 await rideTo(before, beforeZ, { stopAt: 5, name: 'vander', every: 30, maxS: 40 });
@@ -574,7 +642,8 @@ check('toppfarten är sparkcykelns egen', ride.top <= TOP * 1.1 + 0.01 && fastV 
 check('aldrig genom en vägg', ride.through.length === 0 && ride.wheelOut === 0, `${ride.through.length} steg genom en vägg, ${ride.wheelOut} lägen med ett hjul bortom en vägg${ride.through.length ? ' ' + JSON.stringify(ride.through.slice(0, 3)) : ''}`);
 check('alltid på mark hon kan stå på (aldrig i vattnet)', ride.offNav === 0, `${ride.offNav} lägen utanför`);
 check('aldrig i en sak (väktaren, brontosaurierna, det som står på gården)', ride.inThing === 0, `${ride.inThing} lägen med ett hjul eller mitten i en sak${ride.thingAt.length ? ' ' + JSON.stringify(ride.thingAt.slice(0, 3)) : ''}`);
-check('fastnade aldrig', ride.stuck === 0, `${ride.stuck} gånger stilla över 1 s med gasen i, längsta stund stilla ${ride.longestStill.toFixed(2)} s, dunsar ${s.bike.stats.bumps}`);
+// (the guardian's own stops are taken out, and only those: see rideTo; the limit of 1 s is as it was)
+check('fastnade aldrig', ride.stuck === 0, `${ride.stuck} gånger stilla över 1 s med gasen i${ride.stuckAt.length ? ' (vid ' + ride.stuckAt.join('; ') + ')' : ''}, längsta stund stilla ${ride.longestStill.toFixed(2)} s, dunsar ${s.bike.stats.bumps}; undantagna: ${ride.guard.length} stunder där det som höll henne var väktaren (på bron innanför väktaren, väktaren på sin post och stängd, och det enda fordonet stod mot var väktarens egen kropp)${ride.guard.length ? ': vid ' + ride.guard.join('; ') : ''}`);
 check('foten på plattan, sparkfoten i marken och händerna på handtagen hela vägen', s.bike.fit.maxFoot < 0.03 && s.bike.fit.maxHand < 0.03, `som mest ${(s.bike.fit.maxFoot * 100).toFixed(1)} cm från plattan eller marken och ${(s.bike.fit.maxHand * 100).toFixed(1)} cm från handtaget${ride.worst.length ? ' ' + JSON.stringify(ride.worst) : ''}`);
 check('hon rullar med båda fötterna på plattan', ride.roll && ride.roll.rolled > 0 && ride.roll.deck === ride.roll.rolled, JSON.stringify(ride.roll));
 const snd = await g(() => window.__snd);
@@ -683,6 +752,30 @@ check('skjutknappen plingar', ev.some((e) => e.name === 'bell'), JSON.stringify(
 const vk = await G(() => window.__game.vaktare());
 if (vk && vk.ready) {
   const hdDeg = (Math.atan2(BRO.ux, -BRO.uz) * 180 / Math.PI + 360) % 360, gA = along(vk);
+  // The journey's meeting with the guardian (measured above, where she rode onto the bridge and pushed on for six
+  // seconds), judged against what the game promises: nobody comes past the guardian. Past is where its body no
+  // longer closes the way (postT + narrow, 19.1 m), and she shall not come further out than one who walks along
+  // the same side: a walker with W and Shift for 7 s from six metres before the bridge, from 1.2 m and 2.4 m to
+  // that side of the middle line and from where she herself was, three times each (the walker's reach comes in
+  // steps with where the guardian's head is: 9.7, 14.8 and 16.1 m in scripts/spark_fart_prov.mjs PROV=vaktfot).
+  // Until 2026-12-21 the limit was a metre before the guardian's middle, a number out of the bicycle's speed.
+  {
+    const NAME = 'på färden kommer hon inte förbi väktaren, och inte längre ut än en som går längs samma sida';
+    if (!metAtGuard) check(NAME, false, 'ingen väktare');
+    else {
+      const sg = farSide < 0 ? -1 : 1, lats = Math.abs(farSide) < 0.6 ? [0, 1.2, -1.2] : [1.2 * sg, 2.4 * sg, Math.max(-3.2, Math.min(3.2, +farSide.toFixed(1)))];
+      const walks = [];
+      for (const lat of lats) for (let n = 0; n < 3; n++) {
+        const x = BRO.x - BRO.ux * 6 - BRO.uz * lat, z = BRO.z - BRO.uz * 6 + BRO.ux * lat;
+        await G(([x, z, hd]) => { const Gm = window.__game, v = Gm.fordon('spark'); if (v.riding) v.dismount('test', true); v.park({ x: x - 3, z: z - 6, heading: 0 }); Gm.teleport(x, z, hd); Gm.step(5); }, [x, z, hdDeg]);
+        let f = -99, side = 0; await pushOn({ forward: true, sprint: true }, 7, async () => { const h = (await snap()).hero; if (along(h) > f) { f = along(h); side = aside(h); } });
+        walks.push({ lat, f, side });
+      }
+      const walk = Math.max(...walks.map((q) => q.f)), vw = await G(() => window.__game.vaktare());
+      check(NAME, metAtGuard.riding && far < metAtGuard.past && far <= walk && metAtGuard.where === 'post' && vw.where === 'post',
+        `hon kom ${far.toFixed(1)} m ut på bron, ${Math.abs(farSide).toFixed(1)} m ${Math.abs(farSide) < 0.6 ? 'från' : farSide < 0 ? 'till vänster om' : 'till höger om'} brons mittlinje; väktarens mitt ligger ${metAtGuard.gA.toFixed(1)} m ut och förbi är ${metAtGuard.past.toFixed(1)} m; en som går längs samma sida kom i samma körning som längst ${walk.toFixed(1)} m ut (från ${lats.map((l) => l.toFixed(1)).join(', ')} m vid sidan av mittlinjen, tre gånger var: ${walks.map((q) => q.f.toFixed(1)).join(' ')}); väktaren visade ${metAtGuard.where}, ${metAtGuard.mood}`);
+    }
+  }
   const tries = [];
   for (const lat of [0, 2.4, -2.4]) {
     const x = BRO.x - BRO.ux * 6 - BRO.uz * lat, z = BRO.z - BRO.uz * 6 + BRO.ux * lat;
@@ -722,7 +815,7 @@ if (vk && vk.ready) {
   }
   check('inte ut i vattnet från bron', wet.every((q) => q.off === 0 && q.riding && q.ok), `tvärs över bron åt båda håll: ${wet.map((q) => 'stannade ' + q.out.toFixed(1) + ' m från brons mittlinje, ' + q.off + ' lägen med mitten eller ett hjul utanför marken').join('; ')}`);
   await shot('brons_kant');
-} else { check('väktaren stoppar sparkcykeln som den stoppar henne till fots', false, 'ingen väktare'); check('i högsta fart kommer hon inte förbi väktaren', false, 'ingen väktare'); }
+} else { check('på färden kommer hon inte förbi väktaren, och inte längre ut än en som går längs samma sida', false, 'ingen väktare'); check('väktaren stoppar sparkcykeln som den stoppar henne till fots', false, 'ingen väktare'); check('i högsta fart kommer hon inte förbi väktaren', false, 'ingen väktare'); }
 // the farm's animals: a cow, a sheep and a hen where they stand, she rides straight at each from 7 m
 for (const kind of ['ko', 'får', 'höna']) {
   const pick = await G((kind) => {
@@ -779,12 +872,17 @@ for (const kind of ['ko', 'får', 'höna']) {
 // The same three rules at top speed: a cow and a sheep met at the scooter's top speed from the far end of a free
 // line (24 m, or what there is down to 14). She sees them as far ahead as she needs to slow down in (spark.js
 // _people): with the bicycle's seven metres the tyre was a metre from a cow at 10.6 m/s and the cow had stepped 1.4 m.
-for (const kind of ['ko', 'får']) {
+// A hen too: none of them has a free line where they stand (their yard), so one is put on a free straight where the
+// farm lets it stand and step aside (placeLine), met the same way and put back where it stood.
+for (const kind of ['ko', 'får', 'höna']) {
   let pick = null;
   for (const len of [24, 18, 14]) { pick = await G(([k, l]) => window.__hp.animalLine(k, l), [kind, len]); if (pick) break; }
-  const word = kind === 'ko' ? 'en ko' : 'ett får';
+  if (!pick && kind === 'höna') for (const len of [24, 18, 14]) { pick = await G(([k, l]) => window.__hp.placeLine(k, l), [kind, len]); if (pick) break; }
+  const word = kind === 'ko' ? 'en ko' : kind === 'får' ? 'ett får' : 'en höna';
   if (!pick) { log(`      (${word} i högsta fart: ingen med 14 m fri väg fram och förbi, inte prövad)`); continue; }
+  if (pick.placed) log(`      (hönan ställd på en fri raka vid (${pick.x.toFixed(1)}, ${pick.z.toFixed(1)}), på mark gården låter den gå på; den stod vid (${pick.was.x.toFixed(1)}, ${pick.was.z.toFixed(1)}) och ställs tillbaka)`);
   const q = await G(([pick, v0]) => window.__hp.meet(pick, v0), [pick, TOP]);
+  if (pick.placed) await G((p) => { const an = window.__dbg.farm.animals[p.i]; an.pos.x = p.was.x; an.pos.z = p.was.z; }, pick);
   check(`${word} i vägen i högsta fart: hon plingar, djuret hinner undan, hjulen går inte in i det och hon kommer förbi`, q.riding && q.passed != null && q.min > -0.05 && q.bells > 0 && q.bumps === 0,
     `i ${TOP} m/s från ${pick.len} m: närmast ${q.min.toFixed(2)} m mellan hjulens linje och djurets kropp (radie ${pick.r} m), djuret flyttade sig ${q.moved.toFixed(1)} m, ${q.passed != null ? 'förbi på ' + q.passed.toFixed(1) + ' s' : 'inte förbi på 7 s'}, däcket en meter från där djuret stod i ${q.vNear == null ? '?' : q.vNear.toFixed(1)} m/s, plingade ${q.bells}, dunsar ${q.bumps}`);
 }

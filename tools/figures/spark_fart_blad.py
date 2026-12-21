@@ -104,4 +104,9 @@ for run in sys.argv[1:] or ["fart_bilder"]:
     for (name, view), files in series.items():
         cols, crop = LAYOUT.get((name, view), (4, None))
         sheet(files, cols, d / f"blad_{name}_{view}.png", crop)
-    kim(d, d / "blad_kim.png")
+    if (d / "kim_fart_00_spel.png").exists() or (d / "fart_00_spel.png").exists() or (d / "hemma.png").exists():
+        kim(d, d / "blad_kim.png")
+    # the hen met at top speed: four frames from the place beside her line (the hen steps, she is level with it, past)
+    hona = [d / f"hona_{i:02d}_plats.png" for i in (4, 10, 15, 18)]
+    if all(f.exists() for f in hona):
+        sheet(hona, 2, d / "blad_hona_fyra.png")

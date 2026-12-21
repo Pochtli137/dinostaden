@@ -4,7 +4,7 @@
 
 **Kim 2026-12-21:** "har vi sparken på skeppsholmen? den ska gå dubbelt så fort som att springa och finnas utanför mormors hus".
 
-**Gjort (grenen `spark-fart` från main `80ffa3b`, allt i `docs/fordon.md` Sparkcykeln):**
+**Gjort (grenen `spark-fart`, main `db801ac` intagen i `6acfded`; allt i `docs/fordon.md` Sparkcykeln):**
 
 - `SPARK` i `web/src/spark.js`: `TOP` 10 till 15 (dubbla sprinten 7,5), `CRUISE` 7,5 till 10 (dubbla joggen 5,0). Det som följer farten: `ACCEL` 4,2 till 6,3, `BRAKE` 11 till 16,5, `ROLL` 0,6 till 0,9, `GRIP` 8,5 till 12,75 (alla gånger 1,5: lika många sekunder som förut), `ROLL_TOUCH` 2,6 till 5,5, och motorcykelns syn på folk och djur (`PEOPLE_DECEL` 8, `PEOPLE_GAP` 2,6, `PEOPLE_BRAKE` 13). Vilken knapp som dubblar vilken fart är en tolkning, inte Kims tal. `BIKE`, motorcykeln, bilen och `hero.js` är orörda; `bike.js` är orörd.
 - Sparkens fot följer marken och lämnar den när steget är slut (`_kick`): mätt 0,00 m glidning; förut gled den 0,44 m i 10 m/s och hade glidit 0,87 m i 15.
@@ -12,7 +12,7 @@
 - Den står rätt vid mormors hus och är inte flyttad. Genvägen `?shortcut=sparken` vände henne med ryggen mot den; nu står hon två meter från den, vänd mot den (`web/src/game/shortcut.js`, en rad).
 - Domaren `web/scripts/spark_spel.mjs`: fem kontroller skrivna om för egen fart och fem nya i högsta fart (tabellen i `docs/fordon.md`, Domaren i dubbla farten). Provet `web/scripts/spark_fart_prov.mjs` mäter allt ovan; bladet till Kim görs med `tools/figures/spark_fart_blad.py` (`blender/cache/spark/fart_bilder/blad_kim.png`, 1920 bildpunkter brett).
 
-**Domarna mot fryst kod:** körs efter den här commiten (`domare.sh` kräver committad kod); slutraderna förs in i nästa commit.
+**Domarna mot fryst kod genom `domare.sh`, på trädet med main `db801ac` i (träd `f2c6e388fcfc`, commit `6acfded`), på batteri (81 till 72 procent) med locket stängt, ingen tid mätt:** `spark_spel.mjs` med tangenter "42 av 42 kontroller, 141 s" (en höna hade ingen fri väg, inte prövad); med fingrar "42 av 43 kontroller, 155 s", FEL "väktaren stoppar sparkcykeln på bron  hon kom 14.6 m ut på bron, väktarens mitt ligger 14.5 m ut, -0.1 m från dess mitt; väktaren post, ryt"; skyddsnätet "6 av 6 kontroller gick igenom på 122 s" (röktestet 17 av 17); `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `cykel_spel.mjs` "32 av 32 kontroller, 92 s"; `vaktare_spel.mjs` med fingrar "40 av 40 kontroller, 21 s"; "inga sidfel" i alla sex. "Fastnade aldrig" höll med längsta stund stilla 0,90 s med tangenter och 0,55 s med fingrar (gränsen 1 s är orörd; på `main` föll den i dag med 1,00 s). Före `db801ac` (träd `645d2156270d`) gav samma sex 43 av 43, 42 av 43 med samma FEL, 6 av 6, 7 av 7, 32 av 32 och 40 av 40. Två tidigare träd har en sparkdomare med fingrar som föll på domarens eget fel (hon togs ombord på färjan mitt i färderna i högsta fart): `96abdebd8f66` "40 av 44" och `5137b0b0d608`, där skriptet stannade; de är inte flyttade och gäller inte den dömda koden.
 
 **Nästa steg:** Kim ser bladet och säger om 15 m/s är rätt fart på ön, och om W ska vara dubbla joggen. Sedan beslutet om kontrollen "väktaren stoppar sparkcykeln på bron" med fingrar (se overifierat), och ihopslagningen.
 
@@ -22,7 +22,8 @@
 - Med fingrar i 15 m/s kommer domarens bot in snett på bron och når väktarens mitt längs dess sida (14,6 m ut; förbi är 19,1 m). Kontrollen som kräver en meter före mitten faller då; den är inte ändrad. Om den ska mäta "inte förbi" i stället är inte bestämt.
 - Framhjulets mitt hamnar som mest 8 cm bortom en vägg när hon står snett mot den: 43 färder av 760 vid 20 bildrutor per sekund mot 7 i cykelns fart. Det är cykelns kod (`bike.js`), inte ändrad.
 - Bildtiden är inte mätt (bara tal och fotens räkning är ändrade). Strömningen är mätt på en raka med strypt nät i en dator, inte på en iPad.
-- Datorn gick på batteri med locket stängt från ungefär 14:20 den 21 december och sov mellan körningarna; se domarraderna för vad det gjorde med dem.
+- Datorn gick på batteri med locket stängt från ungefär 14:20 den 21 december och sov mellan körningarna. En provkörning av domaren (inte genom `domare.sh`) tog då 7331 s på klockan och fick svaret 400 på nätanrop; slutdomarna gick på 21 till 155 s var utan sidfel. Ingen bildtid och ingen annan tid är mätt på batteri.
+- Är färjan borta kan hon åka ända fram till platsen där landgången landar, och lägger färjan sedan till tas hon ombord från sparkcykeln, som blir stående på kajen. Mätt stillastående, så det beror inte på farten och finns i kod som grenen inte rör (`update.js`, `ferry.js`); om det är önskat är inte bestämt.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 

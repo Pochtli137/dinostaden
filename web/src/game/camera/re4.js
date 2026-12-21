@@ -517,6 +517,13 @@ function followCam(px, pz, tx, ty, tz, o) {
   if (R.round && inGood) best = inGood;
   // No good step at all (it stands where it should not): out of it the way in, toward her, where she
   // stands; only then the nearest step to the target that breaks a rule, else the clearest.
+  // Nowhere to step at all (it stands behind a wall from her or in a house cell, and so does every
+  // step the cap allows) while the target is safe: it goes to the target at once. Walking out
+  // through the wall at the cap put the lens in the plaster: a look of 75 deg in one frame turned
+  // it round her into the next room, and it came back through the wall in 8 frames, the whole
+  // picture plaster (hornkamera 2026-12-21, the shop Hilda Hilda at 192.9, 25.6). Behind the wall the
+  // picture shows the wall, not her, so the cut only ends what was already lost.
+  if (!best && !inSafe && !soft && !clear && sT >= 0) { R.round = 0; o.dbg.follow = 'cut'; return { x: tx, y: ty, z: tz }; }
   o.dbg.follow = best ? (R.round ? 'round' : 'good') : inSafe ? 'in' : soft ? 'soft' : clear ? 'clearest' : 'none';
   return best || inSafe || soft || clear || first;
 }

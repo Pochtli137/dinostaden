@@ -167,7 +167,7 @@ Varje klipp hos hjälten (36) och en ur folket (8) i 13 lägen, uppför, nedför
 
 Över fyra körningar var i backen: `main` 24,05 ms, grenen 24,00. Gränsen 0,3 ms är inte passerad, men två körningar av samma kod skiljer 0,4 till 1,1 ms, så mätningen skiljer inte 0,3 ms från noll. Med spelets eget folk i backen (ingen inom 40 m): 16,0 och 16,1 mot 16,0 och 15,9.
 
-**Ett fynd som CPU-måttet inte ser, olöst.** `fart.mjs` mäter också `serieMs`: bildrutor ritade för hand och stängda med `gl.finish`, ostrypt, alltså CPU och GPU i följd. I Slussens backe, med kameran där panoreringen slutar (rakt norrut, 2,6 m bakom henne), är grenen 2,3 till 3,1 ms dyrare:
+**Ett fynd som CPU-måttet inte ser** (orsaken är hittad i räkning samma kväll, se nästa avsnitt). `fart.mjs` mäter också `serieMs`: bildrutor ritade för hand och stängda med `gl.finish`, ostrypt, alltså CPU och GPU i följd. I Slussens backe, med kameran där panoreringen slutar (rakt norrut, 2,6 m bakom henne), är grenen 2,3 till 3,1 ms dyrare:
 
 | | `main` | grenen | grenen med `?rid=0` |
 |---|---|---|---|
@@ -176,11 +176,109 @@ Varje klipp hos hjälten (36) och en ur folket (8) i 13 lägen, uppför, nedför
 | Slussens backe, kameran bakom henne uppför (286°) och nedför (106°) | 7,8 och 6,1 | 8,0 och 6,3 | |
 | Stortorget | 8,9 och 8,7 | 8,9 och 8,6 | |
 
-Med `?rid=0` försvinner skillnaden, så den kommer ur regeln. Med en del av i taget, på grenen i backen med kameran norrut: utan hjälten 7,8 ms (i stället för 10,6), när figurerna inte kastar skugga 7,8, utan skuggor 7,6, utan efterbehandling 7,0. Utan folket 10,7 och med regeln avslagen i uniformen 10,8, alltså ingen ändring. Det räcker att ett enda av hjältens nät kastar skugga (9,5 ms mot 7,4 när inget gör det), också med ett djupmaterial utan lyft och utan regeln. På `main` ger samma av och på 7,1 till 7,4 ms. Bilden i vyn är densamma på grenen och på `main` (sedd). JS-tiden skiljer inte, så tiden går åt på grafikkortets sida eller i webbläsarens grafikprocess. **Orsaken är inte hittad.** Nästa prov, som inte hanns med: räkna en bildrutas GL-anrop, byten av bildbuffert och uppladdade byte med och utan hjältens skugga, på grenen och på `main`. Inte mätt på iPad, och det går inte att säga härifrån vad 2,5 ms på den här datorn blir där.
+Med `?rid=0` försvinner skillnaden, så den kommer ur regeln. Med en del av i taget, på grenen i backen med kameran norrut: utan hjälten 7,8 ms (i stället för 10,6), när figurerna inte kastar skugga 7,8, utan skuggor 7,6, utan efterbehandling 7,0. Utan folket 10,7 och med regeln avslagen i uniformen 10,8, alltså ingen ändring. Det räcker att ett enda av hjältens nät kastar skugga (9,5 ms mot 7,4 när inget gör det), också med ett djupmaterial utan lyft och utan regeln. På `main` ger samma av och på 7,1 till 7,4 ms. Bilden i vyn är densamma på grenen och på `main` (sedd). JS-tiden skiljer inte, så tiden går åt på grafikkortets sida eller i webbläsarens grafikprocess. Orsaken var inte hittad när tiderna togs; räkningen som följde står i nästa avsnitt. "Utan folket" ovan är inget belägg åt något håll: folkets uppdatering visar dem igen i varje bildruta, så provet ritade lika många anrop som förut (sett i räkningen). Inte mätt på iPad, och det går inte att säga härifrån vad 2,5 ms på den här datorn blir där.
 
 Datorn var inte ostörd under mätningen: en flik i Kims egen Chrome tog 45 till 49 % av en kärna, och en annan agent (`spark-fart`) körde headless-jobb genom `slot.sh` mellan serierna (inte under dem: serierna höll alla platser).
 
 **Inte kört:** `husniva_tid.mjs` (vad `houseFix` kostar vid laddning, strypt fyra gånger). Datorn gick över på batteri innan det hanns med.
+
+### Fyndet i serietiden: bildrutan bad om 97 pipelines och webbläsaren håller 96 (2026-12-21 kväll, batteri, bara räkningar)
+
+Datorn gick på batteri, så inget i det här avsnittet är en tid. Allt är räknat i headless Chrome 159 genom `slot.sh`, i Slussens backe (226,2, 366,2) med kameran rakt norrut och hela folket runt henne, där `serieMs` skilde.
+
+**Räkningen.** Medel över 60 stillastående bildrutor (alla 60 lika), GL-anropen avlyssnade i sidan:
+
+| per bildruta | grenen | grenen, hennes skugga av | `?rid=0` | `?rid=0`, hennes skugga av |
+|---|---|---|---|---|
+| GL-anrop | 3 181 | 3 131 | 3 108 | 3 070 |
+| ritanrop (`drawElements`, `drawArrays`) | 522 | 511 | 522 | 511 |
+| trianglar | 1 616 136 | 1 592 406 | 1 616 136 | 1 592 406 |
+| byten av bildbuffert | 23 | 23 | 23 | 23 |
+| `useProgram` (olika program) | 214 (70) | 208 (68) | 199 (67) | 198 (65) |
+| `linkProgram` | 0 | 0 | 0 | 0 |
+| uniform-uppladdningar | 902 | 900 | 914 | 913 |
+| `bindTexture` | 393 | 384 | 367 | 364 |
+| texturer uppladdade (benen, 198 400 byte) | 31 | 31 | 31 | 31 |
+| skuggkartan ritad om | 1 gång | 1 gång | 1 gång | 1 gång |
+| skuggpasset: ritanrop, trianglar | 55, 269 260 | 44, 245 530 | 55, 269 260 | 44, 245 530 |
+| skuggpasset: `useProgram` (olika program) | 22 (7) | 16 (5) | 5 (5) | 4 (3) |
+| scenens pass: ritanrop, trianglar | 453, 1 346 862 | 453, 1 346 862 | 453, 1 346 862 | 453, 1 346 862 |
+| program hos three (`renderer.info.programs.length`) | 140 | 140 | 140 | 140 |
+
+Passen i ordning: skuggkartan (55 anrop), scenen i sitt mål med 4 prov (453), 12 pass för glöden med ett anrop var, ett anrop tillbaka på scenens mål, skärmen (1). Ritanropen, trianglarna, bytena av bildbuffert och uppladdningarna är lika med och utan regeln. Ingen textur laddas upp efter att den använts i rutan, och två rutor i följd är lika. Det som skiljer är programmen i skuggpasset: 22 byten mellan 7 program på grenen mot 5 byten mellan 5 med `?rid=0`.
+
+**Skuggprogrammen.** Regeln gav varje märkt material ett eget djupmaterial: 36 djupmaterial bland 210 skuggkastare i vyn, mot 1 med `?rid=0`. Three behåller ett materials program från bildrutan det först ritades, och ljusens antal ingår i programmets nyckel. Folk som kom i bild vid olika tider höll därför olika programobjekt med samma shaderkod (`TERRAIN TERRAIN_RIDE USE_SKINNING USE_MAP DOUBLE_SIDED`, två eller tre objekt beroende på laddning), och hjältens fjorton nät drog in ett av dem i rutan.
+
+**Orsaken: 97 pipelines mot en cache som håller 96.** Chrome och Safari ritar WebGL genom ANGLE:s Metal-lager. ANGLE håller en kontexts pipelines i en cache: den rymmer 128, och vid en miss med 96 eller fler i den kastas alla utom de 64 senast använda (`mtl_pipeline_cache.h`: `kMaxPipelines = 128`, `kGCLimit = 32`; `SizedMRUCache.h` `TrimCache`; läst i ANGLE:s och WebKits källkod 2026-12-21, primär källa). En pipeline är ett program i ett mål med ett hörnformat och ett blandningsläge: samma program i skuggkartan och i scenens mål är två. En bildruta som ber om högst 96 olika hittar alla i cachen. En som ber om 97 gör om de flesta i varje ruta, i webbläsarens grafikprocess, vilket är varför det syns i `serieMs` och inte i den strypta CPU-tiden.
+
+| olika pipelines i rutan (nya per ruta enligt cachens regel) | grenen före rättningen | `?rid=0` |
+|---|---|---|
+| med hennes skugga | 97 (73 till 85) | 93 (0) |
+| utan hennes skugga | 94 (0) | 91 (0) |
+| utan hjälten | 88 (0) | 86 (0) |
+| utan skuggor | 89 (0) | 88 (0) |
+| utan efterbehandling | 88 (0) | 84 (0) |
+
+Det är samma mönster som tiderna hade: dyrt bara med hennes skugga, skuggorna på, efterbehandlingen på och regeln på. De fyra extra på grenen: två dubbletter av det skinnade djupprogrammet, en variant för fasta nät i skuggpasset och en regelvariant av ett fast material i scenens pass. **Belägget är räkningen och källkoden. Att de 2,3 till 3,1 ms är borta är inte mätt** (batteri); det står under Kvar till nätström.
+
+**Rättningen (`6cb7e9c`, `web/src/terrain.js`).** Alla figurer med samma mått delar ett djupmaterial (en persons, ett fordons, en sorts dinosauries), som de omärkta delar ett. Förut ett per material. `castWith()` ger en skuggkastare rätt djupmaterial också när materialets mått ändrats sedan sist (cyklisten som tar cykelns mått).
+
+**Före och efter, samma räkning** (`web/scripts/pipelines.mjs`, som räknar en rutas pipelines som ANGLE nycklar dem och simulerar cachen):
+
+| Slussens backe, kameran norrut | pipelines | nya per ruta | i skuggkartan |
+|---|---|---|---|
+| grenen före (`b7a6338`) | 97 | 73 till 85 | 8 |
+| grenen efter (`6cb7e9c`) | 94 | 0 | 5 |
+| grenen med `?rid=0` | 93 | 0 | 5 |
+| `main` (`3e5da1d`) | 93 | 0 | 5 |
+
+Åtta platser, åtta riktningar var, flest i någon riktning (rutor utan vattnets spegelbild):
+
+| plats | grenen före | grenen efter | `main` |
+|---|---|---|---|
+| Stortorget | 90 | 86 | 84 |
+| Västerlånggatan | 95 | 92 | 91 |
+| Järntorget | 83 | 80 | 80 |
+| Skeppsbron | 91 | 88 | 89 |
+| Munkbroleden | 96 | 90 till 93 | 87 |
+| Slussen | 84 | 81 | 80 |
+| Trångsund | 89 | 86 | 85 |
+| Slussens backe, hela varvet | 82 | 79 | 80 |
+
+Före låg grenen 3 till 5 över efter i varje riktning. Talet rör sig med vilka som går förbi: Munkbroleden gav 90 i en körning och 93 i nästa, med 463 och 521 ritanrop. Marginalen till 96 är alltså tunn, 3 på grenen och 5 på `main`.
+
+**Samma bild.** Skuggkartan (2048 x 2048, 112 888 täckta texlar) och den färdiga rutan lästes tillbaka i samma stillastående ruta, med djupmaterialen som nu (5) och som förut (35): 0 texlar och 0 bildpunkter skiljer. Samma ruta ritad två gånger: 0 och 0. Kontrollen, folkets skuggor med en saks mått: 30 027 texlar och 1 132 bildpunkter skiljer, så jämförelsen ser ett fel när det finns. Bladet från backen är taget om med rättningen (`blender/cache/artefakter/skyltar/blad_figurer_slussens_backe_fore_efter_delat_djup.png`) och lagt bredvid det sparade: hjälten stilla, i steget och i brantaste slänten ser likadan ut (sett). `figurer_bilder.mjs` är inte upprepbar mellan körningar: ingen bild är lika bit för bit ens mellan två körningar av samma kod, och skriptet väljer den närmaste vuxna i folket, som blev en annan person i körningarna med rättningen. Bladets rutor med folket visar därför samma kvinna i en annan pose, och 14 av de 65 bilderna går inte att jämföra med den förra uppsättningen. Därför den exakta jämförelsen ovan.
+
+**Fynd på `main`, inte rättat: vattnets spegelbild.** Spegelbilden ritas varannan ruta i ett eget mål utan prov, så varje program som ritar i den blir en pipeline till. Vid Skeppsbron mot vattnet (riktning 170) ber en sådan ruta om 155 pipelines på `main` (154 på grenen), och enligt cachens regel görs alla om, varannan ruta. I Slussens backe mot vattnet (riktning 241) 103. Rutorna däremellan klarar sig (0 till 6 nya). Räknat mot `main` `3e5da1d`; vad det kostar i tid är inte mätt. Av backens tal (84 nya per ruta gav 2,3 till 3,1 ms) följer ungefär lika mycket per ruta i medel vid Skeppsbron; det är en extrapolation. `pipelines.mjs` skriver spegelbildens rutor på en egen rad och dömer bara rutorna utan (`SPEGEL=1` tar med dem). Ett sätt att pröva: ge spegelbildens mål samma format och antal prov som scenens, så delar de pipelines. Det ändrar bilden i vattnet och är inte gjort.
+
+**Domarna** mot fryst kod. `main` (`3e5da1d`, med `husniva-404` ihopslagen) är inslagen i grenen (`4990096`); under `web/` ändrade inslagningen ingenting. Det slutliga webbträdet är `2efc6ddb820c` (commit `b1afc20`). Mot `f4d6d8d79f88`, där de förra domarna gick, skiljer `web/src/terrain.js` (djupmaterialen) och den nya `web/scripts/pipelines.mjs`.
+
+| Domare | Träd | Slutrad |
+|---|---|---|
+| skyddsnätet | `1ca8797a9dc3` | "6 av 6 kontroller gick igenom på 122 s" |
+| skyddsnätet, första körningen | `2efc6ddb820c` | "5 av 6 kontroller gick igenom på 120 s", "FEL  profil      41 s  inget utfall" |
+| skyddsnätet, andra körningen (`OM=1`) | `2efc6ddb820c` | "6 av 6 kontroller gick igenom på 124 s", profil "26 av 26" |
+| `pipelines.mjs` | `2efc6ddb820c` | "ok  pipelines: 0 frames without the mirror image over 96; 2 with it over 96" |
+| `figurer_sok.mjs` | `2efc6ddb820c` | "ok  figurer_sok" |
+| cykeln med fingrar | `2efc6ddb820c` | "32 av 32 kontroller, 127 s" |
+| bilen | `2efc6ddb820c` | "39 av 39 kontroller, 183 s" |
+
+Profilkontrollen föll en gång på `page.reload: Timeout 30000ms exceeded` (`profil.mjs:76`), efter att profilen skapats och molnet svarat, medan andra agenters domare gick i andra platser. Träden `1ca8797a9dc3` och `2efc6ddb820c` skiljer bara i `scripts/pipelines.mjs`, som kontrollen inte kör. Båda loggarna ligger kvar (`skyddsnat.1.log`, `skyddsnat.2.log`). Orsaken är inte utredd; en körning av två föll. På `1ca8797a9dc3` ligger också en fälld `pipelines.1.log`: räknaren tog då en ruta per riktning och föll på spegelbildens rutor, vilket rättades i `b1afc20`.
+
+Inte körda om på `2efc6ddb820c` (körningarna pausades för batteriets skull): motorcykeln, sparkcykeln, `farja_dack.mjs`, Kastellholmen, väktaren, `skyltar_sok.mjs`, `fasader_sok.mjs`. De står på `f4d6d8d79f88`.
+
+**Kvar till nätström.** Kommandona står i `blender/cache/skyltar_verktyg/natstrom.sh` i grenens worktree (gitignorerad, vägrar gå på batteri). `pmset -g batt` ensamt före varje steg, och inget annat i maskinen under tidsmätningarna.
+
+1. Servrarna: `zsh natstrom.sh servrar` startar testservern för grenen ur dess worktree och för `main` ur huvudkatalogen (bara läsning; vägrar om något är ocommittat under `web/` där), båda på 127.0.0.1, och skriver portar och PID.
+2. `serieMs` i backen med kameran norrut, fem körningar var, `main` och grenen omväxlande (`zsh natstrom.sh serie`), från `web/`:
+   `SLOT_EXCLUSIVE=1 URL=http://127.0.0.1:<port> THROTTLE=4 GPUTID=0 FOLK=nara SEK=10 VY=slussbacken TAG=serie_<main|gren>_<1..5> zsh scripts/slot.sh node ../blender/cache/skyltar_verktyg/fart_backe.mjs`
+   (`fart.mjs` med vyn `slussbacken` tillagd; talet är `places.slussbacken.serieMs` i `blender/cache/fart/<TAG>.json`). Väntat om orsaken stämmer: grenen som `main`, 7,9 till 8,5 ms, i stället för 10,6 till 11,0.
+3. `fart.mjs` strypt fyra gånger på skriptets egna platser, två körningar var, omväxlande (`zsh natstrom.sh fart`):
+   `SLOT_EXCLUSIVE=1 URL=http://127.0.0.1:<port> THROTTLE=4 GPUTID=0 FOLK=nara SEK=10 VY=stortorget,vasterlanggatan,jarntorget,skeppsbron TAG=strypt_<main|gren>_<1|2> zsh scripts/slot.sh node scripts/fart.mjs`
+4. `husniva_tid.mjs` på grenen (`zsh natstrom.sh husniva`):
+   `SLOT_EXCLUSIVE=1 zsh scripts/slot.sh node scripts/husniva_tid.mjs --url http://127.0.0.1:<port> --strypt 4 --json ../blender/cache/fart/husniva_tid_gren.json`
+5. De domare som inte körts om på `2efc6ddb820c`, från `web/`: `zsh scripts/domare.sh moto_tangent env FORDON=moto node scripts/fordon_spel.mjs`, `zsh scripts/domare.sh spark_pek env PEK=1 node scripts/spark_spel.mjs`, `zsh scripts/domare.sh farja_dack node scripts/farja_dack.mjs`, `zsh scripts/domare.sh kastell_pek env PEK=1 node scripts/kastell_spel.mjs`, `zsh scripts/domare.sh vaktare_pek env PEK=1 node scripts/vaktare_spel.mjs`, `EGEN=1 zsh scripts/domare.sh skyltar_sok node scripts/skyltar_sok.mjs`, `EGEN=1 zsh scripts/domare.sh fasader_sok node scripts/fasader_sok.mjs`.
+6. `zsh natstrom.sh stopp` stoppar de två servrarna på sina PID.
 
 ## Husens nivåer frågas bara där området har filen (2026-12-21)
 

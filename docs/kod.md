@@ -278,6 +278,16 @@ Anropen: 32 till 49 färre vid Stortorget, Västerlånggatan och Skeppsbron, 12 
 
 **Inte gjort.** Ytan och kanten i ett nät per triangel (ett anrop mindre per triangel i bild för det ogenomskinliga paret, utan synlig skillnad; det genomskinliga paret går inte utan att bilden ändras där två trianglar överlappar). Uppdragens fyrar (`beacons.js`) har kvar `frustumCulled = false` på partiklar, ljuskäglor och pappersspåret: 3 anrop per bildruta med ett uppdrag igång.
 
+### Gränsen på 96 pipelines i en bildruta (2026-12-21, gren `skyltar`)
+
+Chrome och Safari ritar WebGL genom ANGLE:s Metal-lager, som håller en kontexts pipelines i en cache: den rymmer 128, och vid en miss med 96 eller fler i den kastas alla utom de 64 senast använda (`mtl_pipeline_cache.h`, `SizedMRUCache.h` `TrimCache`; läst i ANGLE:s och WebKits källkod 2026-12-21). En pipeline är ett program i ett mål (format och antal prov) med ett hörnformat, ett blandningsläge och en färgmask. Kullning, djuptest, texturer och uniformer ingår inte. En bildruta som ber om högst 96 olika hittar alla i cachen; en som ber om 97 gör om de flesta i varje ruta, i webbläsarens grafikprocess. Det syns i `serieMs` och inte i den strypta CPU-tiden.
+
+`web/scripts/pipelines.mjs` räknar en rutas pipelines som ANGLE nycklar dem, på åtta platser i Gamla stan i åtta riktningar var, och simulerar cachen. En räkning, ingen tid: den går på batteri. Som domare: `zsh scripts/domare.sh pipelines node scripts/pipelines.mjs`, slutkod 1 när en ruta utan vattnets spegelbild är över 96. Växlar: `VY`, `VRID`, `RIKTNING`, `EXTRA`, `FOLK`, `MAX`, `TAG`, `SKUGGA=0`, `SPEGEL=1`.
+
+**Läget på `main` (`3e5da1d`), hela folket runt henne:** flest 91 (Västerlånggatan), 89 (Skeppsbron), 87 (Munkbroleden), 85 (Trångsund), 84 (Stortorget). Marginalen är 5, och talet rör sig med 3 mellan körningar efter vilka som går förbi. Det som lägger till pipelines: ett material med en ny kombination av shaderväxlar, ett nät med ett annat hörnformat ritat av samma program, ett program ritat i ett mål till, och material som fått sina program vid olika tider (three behåller programmet från första rutan, och ljusens antal ingår i nyckeln).
+
+**Vattnets spegelbild är över gränsen på `main`.** Den ritas varannan ruta i ett eget mål utan prov, så scenens program blir pipelines en gång till: 155 i rutan vid Skeppsbron mot vattnet och 103 i Slussens backe mot vattnet, alla gjorda om varannan ruta enligt cachens regel. Tiden är inte mätt. Inte rättat. Historien och räkningarna står i `docs/skyltar-figurer.md`.
+
 ## Förberäknad synlighet (2026-11-22, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30)
 
 Ocklusion per mesh med GPU-frågor (gren `ocklusion-per-mesh`, inte ihopslagen; jämförd igen 2026-11-30, se nedan) gav bättre median men sämre svans med strypt CPU: 14 till 34 % av Chromes svar kom en bildruta för sent, och då ritades allt. Staden är statisk och kamerans möjliga platser kända, så synligheten bakas i förväg i stället, som Umbra och de flesta spel med en fast värld gör.

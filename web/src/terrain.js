@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { versioned } from './versions.js';
 import { HouseLevels } from './houselevels.js';
+import { regionAt } from './region.js';
 
 // The pavements' kerbs (Kim 2026-11-21, tools/utseende/build_sidewalks.py):
 // a signed distance to the pavement's edge, 0.5 m a texel. What rides on the
@@ -265,9 +266,12 @@ export async function loadTerrain(base) {
   TERRAIN.uTerr.value = tex;
   TERRAIN.uTerrXf.value.set(meta.x0, meta.z0, 1 / W, 1 / H);
   data = { x0: meta.x0, z0: meta.z0, cell: meta.cell, w: meta.w, h: meta.h, base: base_, top, max, source: meta.source };
-  // the houses' footprints and levels (an area without the file keeps the texture's blended read; ?husniva=0 too)
+  // the houses' footprints and levels (an area without the file keeps the texture's blended read; ?husniva=0 too).
+  // Asked for only where the area says the file is there (region.js houseLevels): asking and getting a 404 is an
+  // error in the console on every load of the area.
   fixOff = new URLSearchParams(location.search).get('husniva') === '0';
-  const hm = fixOff ? null
+  const area = regionAt(base);
+  const hm = fixOff || !(area && area.houseLevels) ? null
     : await fetch(base + 'terrain_houses.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (hm && hm.houses) {
     houses = new HouseLevels(hm);

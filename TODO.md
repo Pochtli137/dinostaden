@@ -1,5 +1,29 @@
 # TODO
 
+## Läge `spark-fart` 2026-12-21 (sparkcykeln dubbelt så fort som hon springer; grenen är inte ihopslagen, inte pushad, inte deployad)
+
+**Kim 2026-12-21:** "har vi sparken på skeppsholmen? den ska gå dubbelt så fort som att springa och finnas utanför mormors hus".
+
+**Gjort (grenen `spark-fart` från main `80ffa3b`, allt i `docs/fordon.md` Sparkcykeln):**
+
+- `SPARK` i `web/src/spark.js`: `TOP` 10 till 15 (dubbla sprinten 7,5), `CRUISE` 7,5 till 10 (dubbla joggen 5,0). Det som följer farten: `ACCEL` 4,2 till 6,3, `BRAKE` 11 till 16,5, `ROLL` 0,6 till 0,9, `GRIP` 8,5 till 12,75 (alla gånger 1,5: lika många sekunder som förut), `ROLL_TOUCH` 2,6 till 5,5, och motorcykelns syn på folk och djur (`PEOPLE_DECEL` 8, `PEOPLE_GAP` 2,6, `PEOPLE_BRAKE` 13). Vilken knapp som dubblar vilken fart är en tolkning, inte Kims tal. `BIKE`, motorcykeln, bilen och `hero.js` är orörda; `bike.js` är orörd.
+- Sparkens fot följer marken och lämnar den när steget är slut (`_kick`): mätt 0,00 m glidning; förut gled den 0,44 m i 10 m/s och hade glidit 0,87 m i 15.
+- Mätt på öns raka åt båda håll: till fots 5,00 och 7,50 m/s; sparkcykeln 9,98 med W (2,00 gånger joggen) och 14,93 till 14,97 med W och Shift (1,99 till 2,00 gånger sprinten). Från stilla till 95 procent av 15 m/s på 2,85 s. S stannar den på 6,3 till 6,7 m.
+- Den står rätt vid mormors hus och är inte flyttad. Genvägen `?shortcut=sparken` vände henne med ryggen mot den; nu står hon två meter från den, vänd mot den (`web/src/game/shortcut.js`, en rad).
+- Domaren `web/scripts/spark_spel.mjs`: fem kontroller skrivna om för egen fart och fem nya i högsta fart (tabellen i `docs/fordon.md`, Domaren i dubbla farten). Provet `web/scripts/spark_fart_prov.mjs` mäter allt ovan; bladet till Kim görs med `tools/figures/spark_fart_blad.py` (`blender/cache/spark/fart_bilder/blad_kim.png`, 1920 bildpunkter brett).
+
+**Domarna mot fryst kod:** körs efter den här commiten (`domare.sh` kräver committad kod); slutraderna förs in i nästa commit.
+
+**Nästa steg:** Kim ser bladet och säger om 15 m/s är rätt fart på ön, och om W ska vara dubbla joggen. Sedan beslutet om kontrollen "väktaren stoppar sparkcykeln på bron" med fingrar (se overifierat), och ihopslagningen.
+
+**Overifierat:**
+
+- Ingen människa har åkt den i 15 m/s, och inte på en iPad. Bildrutorna är sedda av agenten: sparken i högsta fart är två bildrutor i marken och syns knappt som en spark bakifrån.
+- Med fingrar i 15 m/s kommer domarens bot in snett på bron och når väktarens mitt längs dess sida (14,6 m ut; förbi är 19,1 m). Kontrollen som kräver en meter före mitten faller då; den är inte ändrad. Om den ska mäta "inte förbi" i stället är inte bestämt.
+- Framhjulets mitt hamnar som mest 8 cm bortom en vägg när hon står snett mot den: 43 färder av 760 vid 20 bildrutor per sekund mot 7 i cykelns fart. Det är cykelns kod (`bike.js`), inte ändrad.
+- Bildtiden är inte mätt (bara tal och fotens räkning är ändrade). Strömningen är mätt på en raka med strypt nät i en dator, inte på en iPad.
+- Datorn gick på batteri med locket stängt från ungefär 14:20 den 21 december och sov mellan körningarna; se domarraderna för vad det gjorde med dem.
+
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.

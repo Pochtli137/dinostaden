@@ -124,6 +124,13 @@ def main():
         os.makedirs(os.path.dirname(raw), exist_ok=True)
         if os.path.exists(pub) and not packed(pub):   # a fresh export (or the first run): it is the raw copy
             shutil.copy2(pub, raw)
+        elif not os.path.exists(raw):
+            # The packed file came with the repo from another checkout and its raw copy never came here (the raw
+            # copies are not tracked). It is already what goes out and there is nothing to pack it from: kept.
+            print(f'{rel:32s} packed, no raw copy in {RAW}: kept as it is', flush=True)
+            tot0 += os.path.getsize(pub)
+            tot1 += os.path.getsize(pub)
+            continue
         elif not force and os.path.exists(pub) and os.path.getmtime(pub) >= os.path.getmtime(raw):
             tot0 += os.path.getsize(raw)
             tot1 += os.path.getsize(pub)

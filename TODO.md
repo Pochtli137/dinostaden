@@ -1,5 +1,27 @@
 # TODO
 
+## Grenen `spegel`: läge 2026-12-21 sen kväll (steg 1 klart: vattnets spegelbild delar pipelines med scenen och domaren `pipelines` är rättad; tiden inte mätt; inte ihopslagen)
+
+Från `main` `f562698`. Koden är `a97f73d`, webbträd `427a5b711024`. Allt står i `docs/kod.md`, avsnittet Gränsen för pipelines i en bildruta.
+
+**Gjort:**
+- Spegelbildens mål får samma antal prov som scenens mål (4, eller 2 i dubbel täthet), så att de delar pipelines (`water.js` `REFL_SAMPLES`, `game/render.js` `water.samples`). `?vattenprov=0` ger målet som förut.
+- `pipelines.mjs` väntar på varje del inom 145 m innan en ruta räknas (förut 60 m, och husen 60 till 150 m bort saknades i rutan: 73 där spelet ber om 105), har rutorna med spegelbilden i domen, och räknar också backen med kameran norrut.
+
+**Räknat (`pipelines.mjs`):** på `main` `f562698` "FEL  pipelines: 0 frames without the mirror image over 94; 2 with it over 94" (96 vid Skeppsbron mot 125 grader, 105 i Slussens backe mot 61). På grenen genom `domare.sh` (träd `427a5b711024`) "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94" (57 och 62). Med `?vattenprov=0` på grenen samma 96 och 105 som `main`, nyckel för nyckel.
+
+**Sett i bild:** bladet `blender/cache/artefakter/spegel/blad_spegel_fore_efter.png` i grenens worktree, nu ritat av spelets egen kod (FÖRE är målet som förut, EFTER grenen). Konturerna i spegelbilden blir mjukare, annars lika. I enkel täthet skiljer 14 till 74 % av vattnets bildpunkter (samma tal som det första bladet, inom en tiondels procentenhet), i dubbel täthet 8 till 50 %.
+
+**Rättelse av det första bladet:** dess EFTER i dubbel täthet visade 4 prov. Scenens mål har 2 prov där (`look.js`), så för att dela pipelines får spegelbilden 2. Det första bladet ligger kvar i `blender/cache/artefakter/spegel/forsta/`.
+
+**Minnet (räknat ur målets mått):** 1,4 till 6,3 MB vid 1280 × 720 och 5,4 till 14,5 MB vid 2560 × 1440.
+
+**Den vanliga rutan:** 91 till 93 pipelines i de tyngsta vyerna (94 i backen norrut i en annan följd av platser). Husen är hälften, och hälften av husens finns för att samma program ritas med flera hörnformat. `aLiftFix` på varje husnät eller inget skulle ge 73 till 78 (räknat, inte byggt).
+
+**Inte kört:** tiden på grenen (väntar på steg 2, ensam på nätström); skyddsnätet, `farja_dack`, Kastellholmen och väktaren på grenen.
+**Overifierat:** ingen iPad och ingen Safari; att bilden i vattnet håller med ett mindre mål (`REFL_SCALE` har ingen växel); dinosaurier är inte med i domarens räkning; varför backen norrut ger 91 i en följd av platser och 94 i en annan.
+**Nästa steg:** när hörnkameran ligger i `main`: ta in `main`, döm på det trädet genom `domare.sh` och mät tiden växelvis mot `main` vid Skeppsbron mot 125 grader och i backen mot 61 grader.
+
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 16 (`d5b98b1`, 2026-12-21; förut deploy 15, `db801ac`).

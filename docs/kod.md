@@ -278,17 +278,54 @@ Anropen: 32 till 49 färre vid Stortorget, Västerlånggatan och Skeppsbron, 12 
 
 **Inte gjort.** Ytan och kanten i ett nät per triangel (ett anrop mindre per triangel i bild för det ogenomskinliga paret, utan synlig skillnad; det genomskinliga paret går inte utan att bilden ändras där två trianglar överlappar). Uppdragens fyrar (`beacons.js`) har kvar `frustumCulled = false` på partiklar, ljuskäglor och pappersspåret: 3 anrop per bildruta med ett uppdrag igång.
 
-### Gränsen för pipelines i en bildruta (2026-12-21, gren `skyltar`)
+### Gränsen för pipelines i en bildruta (2026-12-21, grenarna `skyltar` och `spegel`)
 
 Chrome och Safari ritar WebGL genom ANGLE:s Metal-lager, som håller en kontexts pipelines i en cache: den rymmer 128, och vid en miss med 96 eller fler i den kastas alla utom de 64 senast använda (`mtl_pipeline_cache.h`, `SizedMRUCache.h` `TrimCache`; läst i ANGLE:s och WebKits källkod 2026-12-21). En pipeline är ett program i ett mål (format och antal prov) med ett hörnformat, ett blandningsläge och en färgmask. Kullning, djuptest, texturer och uniformer ingår inte. En bildruta som ber om för många gör om de flesta i varje ruta, i webbläsarens grafikprocess. Det syns i `serieMs` och inte i den strypta CPU-tiden.
 
-`web/scripts/pipelines.mjs` räknar en rutas pipelines som ANGLE nycklar dem, på åtta platser i Gamla stan i åtta riktningar var, och simulerar cachen. En räkning, ingen tid: den går på batteri. Som domare: `zsh scripts/domare.sh pipelines node scripts/pipelines.mjs`, slutkod 1 när en ruta utan vattnets spegelbild är över `MAX`. Växlar: `VY`, `VRID`, `RIKTNING`, `EXTRA`, `FOLK`, `MAX`, `TAG`, `SKUGGA=0`, `SPEGEL=1`.
+`web/scripts/pipelines.mjs` räknar en rutas pipelines som ANGLE nycklar dem, på åtta platser i Gamla stan i åtta riktningar var och i den tyngsta kända vyn (Slussens backe med kameran ensam vänd norrut), och simulerar cachen. En räkning, ingen tid: den går på batteri. Som domare: `zsh scripts/domare.sh pipelines node scripts/pipelines.mjs`, slutkod 1 när en ruta är över `MAX`, med eller utan vattnets spegelbild, eller när en vy inte hunnit strömmas in. Växlar: `VY`, `VRID`, `RIKTNING`, `EXTRA`, `FOLK`, `MAX`, `TAG`, `SKUGGA=0`, `SPEGEL=0`, `NARA`.
+
+**Domaren räknar vyn när allt har kommit in** (gren `spegel`). Den väntade förut bara på delarna inom 60 m (`ready(60)`), men strömningen visar delar ut till 150 m (`LOAD_R`), och från en öppen plats står husen 60 till 150 m bort i bild. Räknad för tidigt var backen mot 61 grader 73 pipelines med spegelbilden där spelet ber om 105: 17 pipelines för husens material saknades i rutan, och domaren gick igenom på det spelet inte klarar. Nu väntar den på varje del inom 145 m, och en vy som inte kommit in på en minut fäller körningen. Inte med i räkningen: dinosaurier (de tas bort före räkningen), så rutan i spel kan be om fler.
 
 **Gränsen efter räknaren är 94** (mätt på nätström, Slussens backe norrut med en pipeline till i taget): 93 och 94 ger 7,3 ms per bildruta, 95 ger 9,5, och varje till därefter 0,1 ms. Cachen håller alltså två som räknaren inte ser. Mätt i en vy; att de två är lika många överallt är antaget.
 
-**Läget på `main` (`e67a564`), hela folket runt henne:** flest 91 (Västerlånggatan), 90 (Munkbroleden), 88 (Skeppsbron, Slussens backe). I backen norrut med kameran ställd för hand (inte en av domarens vyer) har `main` 93 och grenen `skyltar` 94. Marginalen är alltså 1 på `main`, och talet rör sig med 3 mellan körningar efter vilka som går förbi och med upp till 18 efter vad som står i bild (i backen mot 16 grader 72 i en följd av platser och 90 i en annan). Det som lägger till pipelines: ett material med en ny kombination av shaderväxlar, ett nät med ett annat hörnformat ritat av samma program, ett program ritat i ett mål till, och material som fått sina program vid olika tider (three behåller programmet från första rutan, och ljusens antal ingår i nyckeln).
+**Läget på `main` (`f562698`), hela folket runt henne, den vanliga rutan:** flest 93 (Munkbroleden mot 125 grader), 92 (Västerlånggatan mot 65), 88 (Skeppsbron, Trångsund), 86 till 87 (Stortorget, backen i varvet). Backen med kameran norrut gav 91 i domarens följd av åtta platser och 94 i en följd av två: talet rör sig med 3 efter vilka material som fått sina program tidigare under körningen (three behåller programmet från första rutan, och ljusens antal ingår i nyckeln). Marginalen till 94 är alltså 0 till 3.
 
-**Vattnets spegelbild går över gränsen i några vyer på `main`.** Den ritas varannan ruta i ett eget mål utan prov, så scenens program blir pipelines en gång till: i stadigt läge 96 vid Skeppsbron mot 125 grader och 105 i Slussens backe mot 61 grader. Mätt: 2,3 till 2,8 ms i varje sådan ruta, 1,45 till 1,66 ms per bildruta i medel. Med spegelbildens mål på 4 prov som scenens delar de pipelines (58 och 62) och kostnaden är borta; det ändrar bilden i vattnet. Inte rättat. Historien, räkningarna och tiderna står i `docs/skyltar-figurer.md`.
+**Vad den vanliga rutan består av** (domarens körning på grenen `spegel`, `a97f73d`):
+
+| | Västerlånggatan mot 65 | Munkbroleden mot 125 | Backen, kameran norrut |
+|---|---|---|---|
+| Hela rutan | 92 | 93 | 91 |
+| Skuggkartan | 4 | 5 | 5 |
+| Efterbehandlingen och skärmen | 8 | 8 | 8 |
+| Scenens mål | 80 | 80 | 78 |
+| därav husen (stadens delar) | 50 | 44 | 49 |
+| därav husens program | 26 | 23 | 22 |
+| därav samma program ritat med ett annat hörnformat | 24 | 21 | 27 |
+| därav mark och annat som lyfts | 10 | 11 | 9 |
+| därav figurerna (skinnade) | 6 | 6 | 6 |
+| därav fasta saker som rider | 1 | 4 | 2 |
+| därav utan lyft (himmel, vatten, kuliss, markörer) och instansat | 13 | 15 | 12 |
+
+Husen är hälften av rutan, och hälften av husens pipelines finns för att samma program ritas med flera hörnformat. Ett husmaterial (`frame`) är åtta pipelines i en ruta: två program (det ena läser ett attribut till om två tal; vilket är inte utrett), gånger två sätt att lagra lägen och färger (16 bitars heltal eller flyttal; varifrån näten med flyttal kommer är inte utrett), gånger med och utan attributet `aLiftFix` (husens nivåer, `terrain.js`), som bara de nät har som behöver rättas.
+
+**Vad som skulle ge marginal** (räknat ur samma körning genom att slå ihop nycklarna, inte byggt):
+
+| Åtgärd | Västerlånggatan | Munkbroleden | Backen norrut |
+|---|---|---|---|
+| I dag | 92 | 93 | 91 |
+| `aLiftFix` som ett fält på varje husnät, eller på inget (i dag en konstant där det saknas, och ANGLE nycklar konstant och fält olika) | 77 | 78 | 73 |
+| Samma lagring av lägen och färger i alla husnät | 82 | 86 | 79 |
+| Båda | 69 | 73 | 65 |
+
+Billigast är `aLiftFix`: en ändring i `terrain.js` där attributet sätts, 15 till 18 färre pipelines, till priset av 8 byte per hörn i de husnät som saknar det i dag (minnet är inte räknat). Samma lagring kräver att delarna byggs om eller packas om vid laddningen.
+
+**Vattnets spegelbild delar pipelines med scenen** (gren `spegel`, 2026-12-21). Spegelbilden ritas varannan ruta i ett eget mål. Målet hade inga prov, och antalet prov ingår i en pipelines nyckel, så scenens program blev pipelines en gång till: i stadigt läge 96 vid Skeppsbron mot 125 grader och 105 i Slussens backe mot 61 grader, över gränsen. Mätt på `main`: 2,3 till 2,8 ms i varje sådan ruta, 1,45 till 1,66 ms per bildruta i medel. Nu får målet samma antal prov som scenens mål (`look.js`: 4, eller 2 när pixeltätheten är 1,5 eller mer; `water.js` `REFL_SAMPLES`, `game/render.js` `water.samples`), och rutan med spegelbilden ber om 58 och 62. `?vattenprov=0` ger målet som förut, `?vattenprov=<n>` ett fast antal. Med växeln ber rutan om samma 96 och 105 pipelines som `main`, nyckel för nyckel.
+
+Bilden i vattnet blir mjukare i konturerna och är annars lik. Mätt i tre vyer, samma stillbild ritad av spelets kod med målet som förut och som nu: i enkel täthet (4 prov) skiljer 14 till 74 % av vattnets bildpunkter, medel 1,3 till 7,4 steg av 255; i dubbel täthet (2 prov) 8 till 50 %, medel 0,8 till 5,1 steg. Utanför vattnet skiljer 1 till 19 bildpunkter per bild, alla i vattnets kant. Bladet: `blender/cache/artefakter/spegel/blad_spegel_fore_efter.png` i grenens worktree.
+
+Minnet, räknat ur målets mått (0,35 av ritbufferten; färg 16 bitars flyttal 8 byte, djup 4 byte per bildpunkt och prov, och en upplöst textur på 8 byte): vid 1280 × 720 är målet 448 × 252 och går från 1,4 till 6,3 MB (4 prov); vid 2560 × 1440 är det 896 × 504 och går från 5,4 till 14,5 MB (2 prov). Scenens eget mål är 52 och 118 MB i samma lägen. Tiden på grenen är inte mätt än, och inget är mätt på en iPad.
+
+Historien, räkningarna och tiderna från `skyltar` står i `docs/skyltar-figurer.md`.
 
 ## Förberäknad synlighet (2026-11-22, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30)
 

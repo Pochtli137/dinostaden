@@ -10,6 +10,12 @@
 // time, so it shows in the series time and not in the throttled CPU time of fart.mjs). On Slussen's hill
 // looking north that was 85 pipelines made per frame and 2.3 to 3.1 ms (skyltar, docs/skyltar-figurer.md).
 //
+// The limit by THIS count is 94, not 96 (measured 2026-12-21 on mains power, three page loads, main and the
+// branch: the hill looking north with one more pipeline at a time is 7.3 ms a frame at 93 and 94 and 9.5 at
+// 95, and 0.1 ms more for each after that). The cache holds two that this counter does not see (not
+// identified; ANGLE's own for clears and blits is a guess). So MAX is 94 and the simulation counts two unseen.
+// Measured at that one view: that the two are the same everywhere is assumed.
+//
 // The key (ContextMtl::checkIfPipelineChanged, VertexArrayMtl::setupDraw,
 // RenderPassDesc::populateRenderPipelineOutputDesc): the program; for each attribute the program reads, its
 // format, stride and divisor (or the constant one where no array is on); the target's formats and sample
@@ -21,16 +27,19 @@
 // pipelines, by target, and what ANGLE's cache would make anew per frame once it has settled (simulated over
 // frames that repeat).
 //
-// The water's mirror image (water.js, every other frame where the water is near and the scene is light) draws
-// the scene once more into a target of its own, so each of its programs is one more pipeline: a frame with it
-// is counted apart from the frame without, and the two are simulated in turn as the game draws them. On main
-// (2026-12-21) such a frame asks for 100 to 150 pipelines, every one made anew, each time. That is the game as
-// it stands and not this script's verdict: exit 1 when a frame WITHOUT the mirror image is over MAX, and with
-// SPEGEL=1 when one with it is too.
+// The water's mirror image (water.js, every other frame where the water is near and the scene has at most
+// WATER.PLAN_CALLS draw calls) draws the scene once more into a target of its own, so each of its programs is
+// one more pipeline: a frame with it is counted apart from the frame without, and the two are simulated in
+// turn as the game draws them. The count is taken a second after she is turned, when the mirror image has
+// faded out (0.6 s) where the scene is too heavy for it: while it fades there, its frames ask for 100 to 150.
+// Where it stays, the most on main (2026-12-21) is 94 to 96, at Skeppsbron towards 125 degrees, and over the
+// limit it costs 2.3 ms in each of its frames (docs/skyltar-figurer.md). That is the game as it stands and not
+// this script's verdict: exit 1 when a frame WITHOUT the mirror image is over MAX, and with SPEGEL=1 when one
+// with it is too.
 //   URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/pipelines.mjs            (from web/)
 //   scripts/domare.sh pipelines node scripts/pipelines.mjs                          (as a judge: URL is given)
 //   VY=slussbacken,stortorget   EXTRA='&rid=0'   FOLK=nara (default: the whole crowd round her, as fart.mjs) | spelets
-//   VRID=8 (headings per place)   RIKTNING=0 (one camera heading instead of the turn)   MAX=96
+//   VRID=8 (headings per place)   RIKTNING=0 (one camera heading instead of the turn)   MAX=94
 //   TAG=nu (blender/cache/fart/pipelines_<TAG>.json, with every key, for comparing two runs)   SKUGGA=0 (her
 //   meshes cast no shadow)   SPEGEL=1 (frames with the mirror image count in the verdict)
 import { createRequire } from 'module';
@@ -41,7 +50,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : null; };
 const BASE = arg('url') || process.env.URL || 'http://127.0.0.1:5195';
-const MAX = +(process.env.MAX || 96), TURNS = +(process.env.VRID || 8);
+const MAX = +(process.env.MAX || 94), TURNS = +(process.env.VRID || 8);
 const FIXED = process.env.RIKTNING != null && process.env.RIKTNING !== '' ? +process.env.RIKTNING : null;
 const TAG = process.env.TAG || 'nu';
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../blender/cache/fart');
@@ -151,6 +160,8 @@ await g(() => {
     return d;
   };
   // ANGLE's cache over frames that repeat in turn: the pipelines made anew in each once it has settled
+  // (with the two the cache holds that this counter does not see: the header)
+  const UNSEEN = 2;
   const simulate = (seqs, rounds = 12) => {
     let lru = [];   // the last used last
     const made = seqs.map(() => 0);
@@ -159,9 +170,9 @@ await g(() => {
       for (const k of seq) {
         const i = lru.indexOf(k);
         if (i >= 0) { lru.splice(i, 1); lru.push(k); continue; }
-        if (lru.length >= 96) lru = lru.slice(lru.length - 64);
+        if (lru.length + UNSEEN >= 96) lru = lru.slice(lru.length - (64 - UNSEEN));
         lru.push(k); made[n]++;
-        if (lru.length > 128) lru.shift();
+        if (lru.length + UNSEEN > 128) lru.shift();
       }
     });
     return made;
@@ -197,7 +208,7 @@ const turnTo = async (want) => {
     await g((d) => { window.__game.look(d, 0); window.__game.step(2); }, d);
   }
   await settle();
-  await g(() => { for (let i = 0; i < 20; i++) window.__game.step(1, 0); });
+  await g(() => { for (let i = 0; i < 60; i++) window.__game.step(1, 0); });   // (past the mirror image's fade)
 };
 
 const result = { tag: TAG, extra: process.env.EXTRA || '', max: MAX, places: [] };
@@ -220,7 +231,7 @@ for (const [name, x, z, h] of PLACES) {
   const place = { name, headings: [] };
   for (const want of wants) {
     if (want == null) await turnTo(FIXED);
-    else { await g(([x, z, w]) => { window.__game.teleport(x, z, w); window.__game.step(30); }, [x, z, want]); await settle(); await g(() => { for (let i = 0; i < 20; i++) window.__game.step(1, 0); }); }
+    else { await g(([x, z, w]) => { window.__game.teleport(x, z, w); window.__game.step(30); }, [x, z, want]); await settle(); await g(() => { for (let i = 0; i < 60; i++) window.__game.step(1, 0); }); }
     const f = await g(() => window.__pipelines.pair());
     place.headings.push({ heading: Math.round(await heading()), plain: f.plain, mirror: f.mirror });
   }

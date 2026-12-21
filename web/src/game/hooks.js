@@ -18,7 +18,7 @@ import { laser } from './combat.js';
 import { removeDino, spawnDino } from './animals.js';
 import { crossTo } from './ferryflow.js';
 import { enterRegion } from './area.js';
-import { groundAt } from '../terrain.js';
+import { groundAt, fixStats } from '../terrain.js';
 import { updateCameraOld } from './camera/old.js';
 
 // ---------------------------------------------------------------- fast mode
@@ -359,4 +359,4 @@ window.__game = {
   },
 };
 
-if (params.get("debug")) window.__dbg = { scene, renderer, camera, post, occlusion, pvs, THREE, get level() { return A.level; }, get hero() { return W.hero; }, get audio() { return W.sound && W.sound.e; }, get dinos() { return W.dinos; }, get crowd() { return A.crowd; }, get hide() { return A.hide; }, get director() { return A.director; }, get missions() { return A.missions; }, get farm() { return A.farm; }, get ferry() { return W.ferry; }, get beacons() { return W.beacons; }, get dusk() { return A.dusk; }, get pool() { return dinoPool; }, get G() { return G; }, boomLimit, boomLimitWide, houseCell, proxyNear, camClearance, R, C, RE };
+if (params.get("debug")) window.__dbg = { scene, renderer, camera, post, occlusion, pvs, THREE, get level() { return A.level; }, get hero() { return W.hero; }, get audio() { return W.sound && W.sound.e; }, get dinos() { return W.dinos; }, get crowd() { return A.crowd; }, get hide() { return A.hide; }, get director() { return A.director; }, get missions() { return A.missions; }, get farm() { return A.farm; }, get ferry() { return W.ferry; }, get beacons() { return W.beacons; }, get dusk() { return A.dusk; }, get pool() { return dinoPool; }, get G() { return G; }, boomLimit, boomLimitWide, houseCell, proxyNear, camClearance, fixStats, R, C, RE };

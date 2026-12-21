@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, liftBounds, setFlatZone, houseFix, WHOLE_PIECES } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, liftBounds, setFlatZone, houseFix, evenFix, WHOLE_PIECES } from './terrain.js';
 
 export { THREE };   // for test pages that must share this three.js instance (web/tests/level.html)
 
@@ -573,7 +573,7 @@ export class CityLevel extends Level {
       addDitherHole(mat);
       this.silMat = mat;
       g.scene.traverse((o) => {
-        if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); }
+        if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); evenFix(o.geometry); }
       });
       g.scene.updateMatrixWorld(true);
       const by = new Map();
@@ -855,6 +855,7 @@ export class CityLevel extends Level {
     // (a roof hangs out over its footprint and a room's cut lies level in it: they ride in whole pieces)
     const tf = performance.now();
     if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
+    else evenFix(o.geometry);   // (zeros from the shared array: one vertex format for every city mesh, terrain.js)
     const fm = performance.now() - tf;   // (its share of the time below, for scripts/husniva_tid.mjs)
     this.stats.fixMs = (this.stats.fixMs || 0) + fm;
     this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);

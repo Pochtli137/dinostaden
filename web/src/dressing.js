@@ -16,7 +16,7 @@
 // first shown (one tile a frame), shown and hidden with the tile.
 import * as THREE from 'three';
 import { addDitherHole } from './level.js';
-import { liftBounds, loadCurb, curbAt, topRef, topFix } from './terrain.js';
+import { liftBounds, loadCurb, curbAt, topRef, topFix, evenFix } from './terrain.js';
 import { lanternUniforms, DUSK } from './dusk.js';
 import { thingsOf } from './obstacles.js';
 
@@ -201,6 +201,7 @@ class Builder {
     let far = 0;
     for (let i = 1; i < this.f.length; i += 2) far = Math.max(far, Math.abs(this.f[i]));
     if (far > 0) { g.setAttribute('aLiftFix', new THREE.Float32BufferAttribute(this.f, 2)); g.userData.liftFix = far; }
+    else evenFix(g);   // (zeros from the shared array: one vertex format, terrain.js)
     g.computeBoundingSphere();
     return g;
   }
@@ -354,6 +355,7 @@ export class Dressing {
     for (const [kind, mk] of [['top', 'paveTop'], ['kerb', 'paveKerb']]) {
       if (!SW || !SW[kind]) continue;
       const m = new THREE.Mesh(this._pave(SW[kind], kind), this.mat[mk]);
+      evenFix(m.geometry);
       m.name = 'pavement_' + id + '_' + kind;
       m.userData.cameraIgnore = true;
       m.matrixAutoUpdate = false;

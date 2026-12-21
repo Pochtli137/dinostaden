@@ -34,6 +34,14 @@
 // 105 (Slussen's hill towards 61 degrees, 2026-12-21: the judge passed what the game does not pass). A view
 // that does not settle in a minute fails the run. Still not in the count: dinosaurs (they are cleared).
 //
+// The ferry lies at the area's pier in every count. She sails by the game's clock (ferry.js, the timetable),
+// and how far the clock has come at a view depends on how many views came before it and on how long the parts
+// took to load, so her three programs (the hull, her glass and her lamps: three pipelines in the scene's
+// target) were in a frame in one run and not in another: Slussen's hill with the camera north was 91 after
+// seven places and 94 after one (2026-12-21). At the pier she is where the timetable holds her 30 s of every
+// turn, and as near as she comes. FARJA=fri leaves the timetable alone (as before), FARJA=gomd hides her. A
+// view that has her in it only while she is under way is counted without her three.
+//
 // The water's mirror image (water.js, every other frame where the water is near and the scene has at most
 // WATER.PLAN_CALLS draw calls) draws the scene once more into a target of its own. With the samples of the
 // scene's target it shares the scene's pipelines (water.js REFL_SAMPLES); without samples, as before
@@ -48,7 +56,7 @@
 //   VRID=8 (headings per place)   RIKTNING=0 (one camera heading instead of the turn)   MAX=94
 //   TAG=nu (blender/cache/fart/pipelines_<TAG>.json, with every key, for comparing two runs)   SKUGGA=0 (her
 //   meshes cast no shadow)   SPEGEL=0 (frames with the mirror image are not in the verdict)   NARA=145 (m: the
-//   parts within this of her are shown before a count)
+//   parts within this of her are shown before a count)   FARJA=kaj (default) | fri | gomd (the ferry: above)
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
@@ -60,6 +68,7 @@ const BASE = arg('url') || process.env.URL || 'http://127.0.0.1:5195';
 const MAX = +(process.env.MAX || 94), TURNS = +(process.env.VRID || 8);
 const FIXED = process.env.RIKTNING != null && process.env.RIKTNING !== '' ? +process.env.RIKTNING : null;
 const TAG = process.env.TAG || 'nu';
+const FERRY = process.env.FARJA || 'kaj';
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../blender/cache/fart');
 // (fart.mjs's places in Gamla stan, and Slussen's hill where the count first went over)
 const PLACES = [
@@ -190,19 +199,32 @@ await g(() => {
     });
     return made;
   };
+  // (the ferry: where she is for the count, and whether a frame drew her in the scene)
+  let ferrySeen = false;
+  const hooked = new WeakSet();
+  const ferry = (mode) => {
+    const f = D.ferry;
+    if (!f || !f.root) return null;
+    if (mode === 'kaj' && f.here && !f.carrying) f.place(f.here, true);
+    if (mode === 'gomd') f.root.visible = false;
+    f.root.traverse((o) => { if (!o.isMesh || hooked.has(o)) return; hooked.add(o); const was = o.onBeforeRender; o.onBeforeRender = function (...a) { ferrySeen = true; return was.apply(this, a); }; });
+    return { phase: f.phase, at: f.at, shown: f.root.visible };
+  };
   const one = () => {
     const before = window.__water ? window.__water.stats.reflections : 0;
+    ferrySeen = false;
     read(); rec = []; window.__game.step(1, 0); const out = rec; rec = null;
     const seq = out.map((q) => idOf(q.prog) + ' | ' + q.target + ' | ' + q.rest);
     const keys = new Map();
     out.forEach((q, i) => { if (!keys.has(seq[i])) { const d = describe(q.prog); keys.set(seq[i], { what: d.what, source: d.source, id: d.id, target: q.target, rest: q.rest }); } });
     const byTarget = {}; for (const k of keys.values()) byTarget[k.target] = (byTarget[k.target] || 0) + 1;
-    return { seq, mirror: (window.__water ? window.__water.stats.reflections : 0) > before, draws: out.length, pipelines: keys.size, programs: new Set(out.map((q) => q.prog)).size, byTarget, keys: [...keys.values()] };
+    return { seq, mirror: (window.__water ? window.__water.stats.reflections : 0) > before, ferry: ferrySeen, draws: out.length, pipelines: keys.size, programs: new Set(out.map((q) => q.prog)).size, byTarget, keys: [...keys.values()] };
   };
   window.__pipelines = {
     // two frames in a row: { plain, mirror } (mirror null where the mirror image is not drawn), each with what
     // the cache makes anew in it when the two come in turn
-    pair() {
+    pair(mode) {
+      ferry(mode);
       const a = one(), b = one();
       const mirror = a.mirror ? a : b.mirror ? b : null, plain = !a.mirror ? a : !b.mirror ? b : null;
       const made = simulate([a.seq, b.seq]);
@@ -224,7 +246,7 @@ const turnTo = async (want) => {
   await g(() => { for (let i = 0; i < 60; i++) window.__game.step(1, 0); });   // (past the mirror image's fade)
 };
 
-const result = { tag: TAG, extra: process.env.EXTRA || '', max: MAX, places: [] };
+const result = { tag: TAG, extra: process.env.EXTRA || '', max: MAX, ferry: FERRY, places: [] };
 let over = 0, overMirror = 0;
 for (const [name, x, z, h, cams] of PLACES) {
   if (ONLY && !ONLY.includes(name)) continue;
@@ -246,7 +268,7 @@ for (const [name, x, z, h, cams] of PLACES) {
     if (want == null) await turnTo(FIXED);
     else if (want.cam != null) { await g(([x, z, w]) => { window.__game.teleport(x, z, w); window.__game.step(30); }, [x, z, h]); await settle(); await turnTo(want.cam); }
     else { await g(([x, z, w]) => { window.__game.teleport(x, z, w); window.__game.step(30); }, [x, z, want]); await settle(); await g(() => { for (let i = 0; i < 60; i++) window.__game.step(1, 0); }); }
-    const f = await g(() => window.__pipelines.pair());
+    const f = await g((m) => window.__pipelines.pair(m), FERRY);
     place.headings.push({ heading: Math.round(await heading()), camera: !!(want && want.cam != null), plain: f.plain, mirror: f.mirror });
   }
   const cell = (q) => (q ? String(q.pipelines).padStart(3) : '  -');
@@ -255,6 +277,8 @@ for (const [name, x, z, h, cams] of PLACES) {
   over += overHere; overMirror += overMirrorHere;
   const worst = plains.reduce((a, b) => (!a || b.plain.pipelines > a.plain.pipelines ? b : a), null);
   console.log(`${overHere ? 'OVER' : 'ok  '}  ${name.padEnd(16)} pipelines ${place.headings.map((q) => cell(q.plain)).join(' ')}` + (worst ? `   most ${worst.plain.pipelines} at heading ${worst.heading} (draws ${worst.plain.draws}, programs ${worst.plain.programs}, made anew per frame ${worst.plain.madePerFrame}; ${Object.entries(worst.plain.byTarget).map(([k, v]) => v + ' in ' + k).join(', ')})` : ''));
+  const withFerry = place.headings.filter((q) => (q.plain && q.plain.ferry) || (q.mirror && q.mirror.ferry)).map((q) => q.heading + (q.camera ? ' (camera)' : ''));
+  if (withFerry.length) console.log(`        the ferry is in the frame at heading ${withFerry.join(', ')}`);
   if (mirrors.length) {
     const w = mirrors.reduce((a, b) => (b.mirror.pipelines > a.mirror.pipelines ? b : a));
     console.log(`${overMirrorHere ? 'over' : 'ok  '}    with the mirror image    ${place.headings.map((q) => cell(q.mirror)).join(' ')}   most ${w.mirror.pipelines} at heading ${w.heading} (draws ${w.mirror.draws}; made anew in that frame ${w.mirror.madePerFrame}, in the frame between ${w.plain ? w.plain.madePerFrame : '-'})`);
@@ -265,7 +289,12 @@ fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, `pipelines_${TAG}.json`), JSON.stringify(result));
 if (errors.length) console.log('page errors: ' + errors.slice(0, 3).join(' | '));
 if (unsettled) console.log(`not settled: ${unsettled} views were counted before every part within ${NEAR} m was shown`);
-const fail = over || errors.length || unsettled || (process.env.SPEGEL !== '0' && overMirror);
+// The shared zeros for aLiftFix (terrain.js evenFix) go to the graphics card once. More than once and a geometry
+// that reads them was disposed by a way that did not take them off first, and three.js freed them under the others.
+const zeros = await g(() => (window.__dbg.fixStats ? { ...window.__dbg.fixStats } : null));
+const zerosAgain = zeros && zeros.uploads > 1;
+if (zeros) console.log(`${zerosAgain ? 'FEL ' : 'ok  '}  the shared zeros: read by ${zeros.shared} geometries now, ${zeros.own} with zeros of their own, sent to the graphics card ${zeros.uploads} time(s)`);
+const fail = over || errors.length || unsettled || zerosAgain || (process.env.SPEGEL !== '0' && overMirror);
 console.log(`${fail ? 'FEL' : 'ok'}  pipelines: ${over} frames without the mirror image over ${MAX}; ${overMirror} with it over ${MAX}${overMirror && process.env.SPEGEL === '0' ? ' (not in the verdict: SPEGEL=0)' : ''} (${path.join(OUT, `pipelines_${TAG}.json`)})`);
 await browser.close();
 process.exit(fail ? 1 : 0);

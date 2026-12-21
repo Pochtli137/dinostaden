@@ -1,14 +1,21 @@
 # TODO
 
-## Grenen `spegel`: läge 2026-12-21 sen kväll (steg 1 klart: vattnets spegelbild delar pipelines med scenen och domaren `pipelines` är rättad; tiden inte mätt; inte ihopslagen)
+## Grenen `spegel`: läge 2026-12-21 natt (vattnets spegelbild delar pipelines med scenen; husnäten har samma hörnformat, den vanliga rutan högst 78 pipelines mot gränsen 94, förut 94; domaren `pipelines` rättad två gånger; tiden inte mätt; inte ihopslagen)
 
-Från `main` `f562698`. Koden är `a97f73d`, webbträd `427a5b711024`. Allt står i `docs/kod.md`, avsnittet Gränsen för pipelines i en bildruta.
+Från `main` `f562698`. Två steg: spegelbilden (`a97f73d`, webbträd `427a5b711024`) och husnätens hörnformat (committen efter, webbträd `5b597b94a01c`). Allt står i `docs/kod.md`, avsnittet Gränsen för pipelines i en bildruta.
 
 **Gjort:**
 - Spegelbildens mål får samma antal prov som scenens mål (4, eller 2 i dubbel täthet), så att de delar pipelines (`water.js` `REFL_SAMPLES`, `game/render.js` `water.samples`). `?vattenprov=0` ger målet som förut.
 - `pipelines.mjs` väntar på varje del inom 145 m innan en ruta räknas (förut 60 m, och husen 60 till 150 m bort saknades i rutan: 73 där spelet ber om 105), har rutorna med spegelbilden i domen, och räknar också backen med kameran norrut.
 
-**Räknat (`pipelines.mjs`):** på `main` `f562698` "FEL  pipelines: 0 frames without the mirror image over 94; 2 with it over 94" (96 vid Skeppsbron mot 125 grader, 105 i Slussens backe mot 61). På grenen genom `domare.sh` (träd `427a5b711024`) "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94" (57 och 62). Med `?vattenprov=0` på grenen samma 96 och 105 som `main`, nyckel för nyckel.
+- Husnäten har samma hörnformat i fråga om `aLiftFix`: ett nät utan egen rättning läser nollor ur ett fält som alla sådana nät delar (`terrain.js` `evenFix`; stadens delar, silhuetterna, skyltarna, gatans saker och trottoarerna). 2,1 MB grafikminne en gång, mot 3,6 till 10,1 MB för egna nollor på varje nät. `?nollor=0` ger näten som förut.
+- `pipelines.mjs` lägger färjan vid kajen före varje räkning (`FARJA=kaj`) och fäller en körning där de delade nollorna skickats till grafikkortet mer än en gång.
+
+**Husnätens hörnformat, räknat och sett:** genom `domare.sh` på träd `5b597b94a01c` "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94": flest 78 (Munkbroleden mot 125 grader), 77 (Västerlånggatan mot 65) och 76 (backen med kameran norrut, färjan i bild). Samma domare med `?nollor=0` på samma träd: 93, 92 och 94. Bilden är oförändrad: 0 bildpunkter skiljer i fem vyer i enkel och dubbel täthet, samma stillbild med och utan nollorna inom en sidladdning, och två kontroller i samma körning ser skillnad (egna rättningar av: 0,1 till 34 %; näten med nollorna gömda: 23 till 53 %).
+
+**Varför backen norrut gav 91 och 94:** färjan. Hennes tre program är tre pipelines, och hon går efter spelets klocka, så hon var i bild i den ena körningen och inte i den andra. Samma vy ger 73 med färjan gömd och 76 med färjan vid kajen. Förklaringen som stod i `docs/kod.md` efter steg 1 (material som fått sina program tidigare) var en gissning och fel, och är rättad där.
+
+**Räknat i steg 1 (`pipelines.mjs`):** på `main` `f562698` "FEL  pipelines: 0 frames without the mirror image over 94; 2 with it over 94" (96 vid Skeppsbron mot 125 grader, 105 i Slussens backe mot 61). På grenen genom `domare.sh` (träd `427a5b711024`) "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94" (57 och 62). Med `?vattenprov=0` på grenen samma 96 och 105 som `main`, nyckel för nyckel.
 
 **Sett i bild:** bladet `blender/cache/artefakter/spegel/blad_spegel_fore_efter.png` i grenens worktree, nu ritat av spelets egen kod (FÖRE är målet som förut, EFTER grenen). Konturerna i spegelbilden blir mjukare, annars lika. I enkel täthet skiljer 14 till 74 % av vattnets bildpunkter (samma tal som det första bladet, inom en tiondels procentenhet), i dubbel täthet 8 till 50 %.
 
@@ -16,10 +23,10 @@ Från `main` `f562698`. Koden är `a97f73d`, webbträd `427a5b711024`. Allt stå
 
 **Minnet (räknat ur målets mått):** 1,4 till 6,3 MB vid 1280 × 720 och 5,4 till 14,5 MB vid 2560 × 1440.
 
-**Den vanliga rutan:** 91 till 93 pipelines i de tyngsta vyerna (94 i backen norrut i en annan följd av platser). Husen är hälften, och hälften av husens finns för att samma program ritas med flera hörnformat. `aLiftFix` på varje husnät eller inget skulle ge 73 till 78 (räknat, inte byggt).
+**Den vanliga rutan före husnätens hörnformat:** 92 till 94 pipelines i de tyngsta vyerna. Husen är hälften, och hälften av husens fanns för att samma program ritas med flera hörnformat. Kvar att hämta: samma lagring av lägen och färger i alla husnät (räknat till 65 till 73, inte byggt).
 
-**Inte kört:** tiden på grenen (väntar på steg 2, ensam på nätström); skyddsnätet, `farja_dack`, Kastellholmen och väktaren på grenen.
-**Overifierat:** ingen iPad och ingen Safari; att bilden i vattnet håller med ett mindre mål (`REFL_SCALE` har ingen växel); dinosaurier är inte med i domarens räkning; varför backen norrut ger 91 i en följd av platser och 94 i en annan.
+**Inte kört:** tiden på grenen (väntar på steg 2, ensam på nätström); `farja_dack`, Kastellholmen och väktaren på grenen. Körda på `5b597b94a01c` genom `domare.sh`: skyddsnätet 6 av 6, `fasader_sok` (28 072 skeva av 11 632 980, som förut) och `skyltar_sok` (0 skeva, formfel 1, som förut).
+**Overifierat:** ingen iPad och ingen Safari; att bilden i vattnet håller med ett mindre mål (`REFL_SCALE` har ingen växel); dinosaurier är inte med i domarens räkning; en vy som bara har färjan i bild medan hon är på väg räknas utan hennes tre pipelines; att de delade nollorna håller över en lång spelstund är prövat med domarens åtta platser och inte längre än så. Att räkna minnet visade också att de rättningar som redan finns (`aLiftFix` med värden) är 54 till 86 MB grafikminne i Gamla stan, och lika mycket i sidans minne: inte ändrat, och värt ett eget beslut.
 **Nästa steg:** när hörnkameran ligger i `main`: ta in `main`, döm på det trädet genom `domare.sh` och mät tiden växelvis mot `main` vid Skeppsbron mot 125 grader och i backen mot 61 grader.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)

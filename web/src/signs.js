@@ -20,7 +20,7 @@
 // uses (manifest lightmaps.albedo_scale 1.38), then the renderer's tone mapping and the scene's fog like the tiles.
 
 import * as THREE from 'three';
-import { topRef, topAt, topFix, groundFix } from './terrain.js';
+import { topRef, topAt, topFix, groundFix, evenFix } from './terrain.js';
 import { assignSigns } from './houselevels.js';
 
 const VERT = /* glsl */`
@@ -171,6 +171,7 @@ export class Signs {
     g.setIndex(new THREE.BufferAttribute(view(Uint16Array, t.index), 1));
     const fix = this._topFix(id, g.attributes.position.array);
     if (fix) g.setAttribute('aLiftFix', new THREE.BufferAttribute(fix, 2));
+    else evenFix(g);   // (zeros from the shared array: one vertex format, terrain.js)
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, this.material);
     m.name = 'signs_' + id;

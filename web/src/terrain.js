@@ -170,14 +170,14 @@ function rideUniform(mat) {
 }
 // Mark a material with a figure's measures (R as RIDE_PERSON above). Its program changes once, the first
 // time it is marked (userData.terrRideOn); after that only the uniform does, so a rider's measures change
-// without a compile. A mesh that casts a shadow gets the material's own depth material, which reads the
-// same measures.
+// without a compile. A mesh that casts a shadow gets the depth material of those measures (depthFor below).
 function setRide(mat, mesh, R) {
   if (!mat || isCity(mat)) return;
   const was = mat.userData.terrRide;
   if (!was || was[0] !== R[0] || was[1] !== R[1] || was[2] !== R[2] || was[3] !== R[3]) {
     mat.userData.terrRide = R.slice();
     rideUniform(mat).value.fromArray(R);
+    rideDepth.delete(mat);   // (its meshes cast with the old measures' depth material until castWith() sees them)
   }
   if (!mat.userData.terrRideOn) { mat.userData.terrRideOn = true; mat.needsUpdate = true; }
   if (mesh && mesh.customDepthMaterial && ownDepth.has(mesh.customDepthMaterial)) mesh.customDepthMaterial = depthFor(mat);
@@ -240,22 +240,39 @@ export function terrainize(mat) {
 
 // Shadow casters draw their depth with a lifted depth material (three's own
 // is internal and would cast from the flat island).
+// A marked material casts with the depth material of its measures: one per set of measures (a person's, a
+// vehicle's, a kind of dinosaur's), shared by every figure with them, as the unmarked share one. It was one
+// per material (2026-12-21), and three keeps a material's program from the frame it first drew: people who
+// came into view at different times held different program objects of the same shader (the lights' count is
+// in three's key), each its own Metal pipeline, and the hero's shadow took the frame on Slussen's hill from
+// 93 pipelines to 97, past the 96 ANGLE keeps: 84 pipelines made anew every frame, 2.3 to 3.1 ms
+// (scripts/pipelines.mjs, docs/skyltar-figurer.md).
 const depthMats = new Map(), ownDepth = new WeakSet();
+// (the depth material a marked material casts with now, so the frame's walk can tell without building the key)
+const rideDepth = new WeakMap();
 function depthFor(m) {
-  // (a marked material has its own depth material with the same uRide object, so the shadow follows when
-  // the measures change; they share one program)
-  const cut = m && m.alphaTest > 0 && m.map ? m.uuid : '', R = m && m.userData.terrRide;
-  const key = R ? 'r' + m.uuid : cut;
+  const R = m && m.userData.terrRide;
+  if (R) { const had = rideDepth.get(m); if (had) return had; }
+  const cut = m && m.alphaTest > 0 && m.map ? m.uuid : '';
+  const key = R ? 'r' + R.join(',') + '|' + cut : cut;
   let d = depthMats.get(key);
   if (!d) {
     d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     if (cut) { d.map = m.map; d.alphaTest = m.alphaTest; }
-    if (R) { d.userData.terrRide = R.slice(); d.userData.terrRideOn = true; rideU.set(d, rideUniform(m)); }
+    if (R) { d.userData.terrRide = R.slice(); d.userData.terrRideOn = true; }   // (its own uRide, made from these: rideUniform)
     terrainize(d);
     depthMats.set(key, d);
     ownDepth.add(d);
   }
+  if (R) rideDepth.set(m, d);
   return d;
+}
+// A shadow caster's depth material: given once, and given again when its marked material's measures have
+// changed since (a material shared by meshes that rideAs() did not walk).
+function castWith(o, m) {
+  const d = o.customDepthMaterial;
+  if (!d) o.customDepthMaterial = depthFor(m);
+  else if (m.userData.terrRide && d !== rideDepth.get(m) && ownDepth.has(d)) o.customDepthMaterial = depthFor(m);
 }
 
 // Every material in the scene onto the hills. Subtrees marked
@@ -269,7 +286,7 @@ export function sweep(o, R = null) {
   if (m) {
     if (R && o.isMesh && !o.isSkinnedMesh) { const W = wholeOf(R); if (Array.isArray(m)) { for (const q of m) if (!q.userData.terrRide) setRide(q, o, W); } else if (!m.userData.terrRide) setRide(m, o, W); }
     if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
-    if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
+    if (o.castShadow && (o.isMesh || o.isSkinnedMesh)) castWith(o, Array.isArray(m) ? m[0] : m);
   }
   const c = o.children;
   for (let i = 0; i < c.length; i++) sweep(c[i], R);
@@ -284,7 +301,7 @@ export function sweepShown(o) {
   const m = o.material;
   if (m) {
     if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
-    if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
+    if (o.castShadow && (o.isMesh || o.isSkinnedMesh)) castWith(o, Array.isArray(m) ? m[0] : m);
   }
   const c = o.children;
   for (let i = 0; i < c.length; i++) sweepShown(c[i]);

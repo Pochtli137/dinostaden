@@ -219,7 +219,7 @@ Passen i ordning: skuggkartan (55 anrop), scenen i sitt mål med 4 prov (453), 1
 | utan skuggor | 89 (0) | 88 (0) |
 | utan efterbehandling | 88 (0) | 84 (0) |
 
-Det är samma mönster som tiderna hade: dyrt bara med hennes skugga, skuggorna på, efterbehandlingen på och regeln på. De fyra extra på grenen: två dubbletter av det skinnade djupprogrammet, en variant för fasta nät i skuggpasset och en regelvariant av ett fast material i scenens pass. **Belägget är räkningen och källkoden. Att de 2,3 till 3,1 ms är borta är inte mätt** (batteri); det står under Kvar till nätström.
+Det är samma mönster som tiderna hade: dyrt bara med hennes skugga, skuggorna på, efterbehandlingen på och regeln på. De fyra extra på grenen: två dubbletter av det skinnade djupprogrammet, en variant för fasta nät i skuggpasset och en regelvariant av ett fast material i scenens pass. Belägget var räkningen och källkoden när detta skrevs. Tiden är mätt efteråt på nätström (avsnittet Mätt på nätström nedan): skillnaden är borta.
 
 **Rättningen (`6cb7e9c`, `web/src/terrain.js`).** Alla figurer med samma mått delar ett djupmaterial (en persons, ett fordons, en sorts dinosauries), som de omärkta delar ett. Förut ett per material. `castWith()` ger en skuggkastare rätt djupmaterial också när materialets mått ändrats sedan sist (cyklisten som tar cykelns mått).
 
@@ -245,11 +245,11 @@ Det är samma mönster som tiderna hade: dyrt bara med hennes skugga, skuggorna 
 | Trångsund | 89 | 86 | 85 |
 | Slussens backe, hela varvet | 82 | 79 | 80 |
 
-Före låg grenen 3 till 5 över efter i varje riktning. Talet rör sig med vilka som går förbi: Munkbroleden gav 90 i en körning och 93 i nästa, med 463 och 521 ritanrop. Marginalen till 96 är alltså tunn, 3 på grenen och 5 på `main`.
+Före låg grenen 3 till 5 över efter i varje riktning. Talet rör sig med vilka som går förbi: Munkbroleden gav 90 i en körning och 93 i nästa, med 463 och 521 ritanrop. Gränsen efter räknaren visade sig sedan vara 94, inte 96 (mätt, avsnittet Mätt på nätström nedan): marginalen i de här vyerna är 1 på grenen och 3 på `main`, och i backen norrut 0 och 1.
 
 **Samma bild.** Skuggkartan (2048 x 2048, 112 888 täckta texlar) och den färdiga rutan lästes tillbaka i samma stillastående ruta, med djupmaterialen som nu (5) och som förut (35): 0 texlar och 0 bildpunkter skiljer. Samma ruta ritad två gånger: 0 och 0. Kontrollen, folkets skuggor med en saks mått: 30 027 texlar och 1 132 bildpunkter skiljer, så jämförelsen ser ett fel när det finns. Bladet från backen är taget om med rättningen (`blender/cache/artefakter/skyltar/blad_figurer_slussens_backe_fore_efter_delat_djup.png`) och lagt bredvid det sparade: hjälten stilla, i steget och i brantaste slänten ser likadan ut (sett). `figurer_bilder.mjs` är inte upprepbar mellan körningar: ingen bild är lika bit för bit ens mellan två körningar av samma kod, och skriptet väljer den närmaste vuxna i folket, som blev en annan person i körningarna med rättningen. Bladets rutor med folket visar därför samma kvinna i en annan pose, och 14 av de 65 bilderna går inte att jämföra med den förra uppsättningen. Därför den exakta jämförelsen ovan.
 
-**Fynd på `main`, inte rättat: vattnets spegelbild.** Spegelbilden ritas varannan ruta i ett eget mål utan prov, så varje program som ritar i den blir en pipeline till. Vid Skeppsbron mot vattnet (riktning 170) ber en sådan ruta om 155 pipelines på `main` (154 på grenen), och enligt cachens regel görs alla om, varannan ruta. I Slussens backe mot vattnet (riktning 241) 103. Rutorna däremellan klarar sig (0 till 6 nya). Räknat mot `main` `3e5da1d`; vad det kostar i tid är inte mätt. Av backens tal (84 nya per ruta gav 2,3 till 3,1 ms) följer ungefär lika mycket per ruta i medel vid Skeppsbron; det är en extrapolation. `pipelines.mjs` skriver spegelbildens rutor på en egen rad och dömer bara rutorna utan (`SPEGEL=1` tar med dem). Ett sätt att pröva: ge spegelbildens mål samma format och antal prov som scenens, så delar de pipelines. Det ändrar bilden i vattnet och är inte gjort.
+**Fynd på `main`, inte rättat: vattnets spegelbild** (rättat i sak efter mätningen på nätström, se nedan). Spegelbilden ritas varannan ruta i ett eget mål utan prov, så varje program som ritar i den blir en pipeline till. Här stod först att en sådan ruta ber om 155 pipelines vid Skeppsbron mot vattnet (riktning 170) och 103 i Slussens backe (riktning 241). Det var bildrutor under spegelbildens uttoning: där har scenen över 250 ritanrop, spegelbilden tonar ut på 0,6 s och ritas sedan inte, och räknaren tog sina rutor för tidigt. I stadigt läge är det andra vyer som går över: Skeppsbron mot 125 grader (96) och Slussens backe mot 61 grader (105). Talen, tiden det kostar och ett sätt att få bort det står i avsnittet Mätt på nätström.
 
 **Domarna** mot fryst kod. `main` (`3e5da1d`, med `husniva-404` ihopslagen) är inslagen i grenen (`4990096`); under `web/` ändrade inslagningen ingenting. Det slutliga webbträdet är `2efc6ddb820c` (commit `b1afc20`). Mot `f4d6d8d79f88`, där de förra domarna gick, skiljer `web/src/terrain.js` (djupmaterialen) och den nya `web/scripts/pipelines.mjs`.
 
@@ -265,9 +265,9 @@ Före låg grenen 3 till 5 över efter i varje riktning. Talet rör sig med vilk
 
 Profilkontrollen föll en gång på `page.reload: Timeout 30000ms exceeded` (`profil.mjs:76`), efter att profilen skapats och molnet svarat, medan andra agenters domare gick i andra platser. Träden `1ca8797a9dc3` och `2efc6ddb820c` skiljer bara i `scripts/pipelines.mjs`, som kontrollen inte kör. Båda loggarna ligger kvar (`skyddsnat.1.log`, `skyddsnat.2.log`). Orsaken är inte utredd; en körning av två föll. På `1ca8797a9dc3` ligger också en fälld `pipelines.1.log`: räknaren tog då en ruta per riktning och föll på spegelbildens rutor, vilket rättades i `b1afc20`.
 
-Inte körda om på `2efc6ddb820c` (körningarna pausades för batteriets skull): motorcykeln, sparkcykeln, `farja_dack.mjs`, Kastellholmen, väktaren, `skyltar_sok.mjs`, `fasader_sok.mjs`. De står på `f4d6d8d79f88`.
+Inte körda om på `2efc6ddb820c` (körningarna pausades för batteriets skull): motorcykeln, sparkcykeln, `farja_dack.mjs`, Kastellholmen, väktaren, `skyltar_sok.mjs`, `fasader_sok.mjs`. De stod på `f4d6d8d79f88`; alla tolv är sedan körda på slutträdet `bc92008d2205` (nedan).
 
-**Kvar till nätström.** Kommandona står i `blender/cache/skyltar_verktyg/natstrom.sh` i grenens worktree (gitignorerad, vägrar gå på batteri). `pmset -g batt` ensamt före varje steg, och inget annat i maskinen under tidsmätningarna.
+**Kvar till nätström** (kört samma kväll, nästa avsnitt). Kommandona står i `blender/cache/skyltar_verktyg/natstrom.sh` i grenens worktree (gitignorerad, vägrar gå på batteri). `pmset -g batt` ensamt före varje steg, och inget annat i maskinen under tidsmätningarna.
 
 1. Servrarna: `zsh natstrom.sh servrar` startar testservern för grenen ur dess worktree och för `main` ur huvudkatalogen (bara läsning; vägrar om något är ocommittat under `web/` där), båda på 127.0.0.1, och skriver portar och PID.
 2. `serieMs` i backen med kameran norrut, fem körningar var, `main` och grenen omväxlande (`zsh natstrom.sh serie`), från `web/`:
@@ -279,6 +279,105 @@ Inte körda om på `2efc6ddb820c` (körningarna pausades för batteriets skull):
    `SLOT_EXCLUSIVE=1 zsh scripts/slot.sh node scripts/husniva_tid.mjs --url http://127.0.0.1:<port> --strypt 4 --json ../blender/cache/fart/husniva_tid_gren.json`
 5. De domare som inte körts om på `2efc6ddb820c`, från `web/`: `zsh scripts/domare.sh moto_tangent env FORDON=moto node scripts/fordon_spel.mjs`, `zsh scripts/domare.sh spark_pek env PEK=1 node scripts/spark_spel.mjs`, `zsh scripts/domare.sh farja_dack node scripts/farja_dack.mjs`, `zsh scripts/domare.sh kastell_pek env PEK=1 node scripts/kastell_spel.mjs`, `zsh scripts/domare.sh vaktare_pek env PEK=1 node scripts/vaktare_spel.mjs`, `EGEN=1 zsh scripts/domare.sh skyltar_sok node scripts/skyltar_sok.mjs`, `EGEN=1 zsh scripts/domare.sh fasader_sok node scripts/fasader_sok.mjs`.
 6. `zsh natstrom.sh stopp` stoppar de två servrarna på sina PID.
+
+### Mätt på nätström: tiden, gränsen, spegelbilden och slutdomen (2026-12-21 kväll)
+
+`main` (`e67a564`, med sparkcykeln dubbelt så fort) är inslagen i grenen (`af6ac5b`). Slutträdet är `bc92008d2205` (commit `c6f1fc2`). Allt nedan är mätt på nätström med `SLOT_EXCLUSIVE=1`, grenen ur sitt worktree och `main` ur huvudkatalogen på var sin testserver, omväxlande. Datorn var inte ostörd: systemets egna processer (bildanalys, Spotlight, Meddelanden) tog två till fyra kärnor under de första mätningarna (last 3,3 till 7,5). Inget annat av projektets gick.
+
+**De 2,3 till 3,1 ms är borta.** Slussens backe med kameran rakt norrut, hela folket runt henne, fem körningar var (`fart.mjs` med vyn tillagd, `THROTTLE=4 GPUTID=0 FOLK=nara SEK=10`):
+
+| | körning 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `main`, `serieMs` | 7,5 | 7,6 | 8,1 | 7,5 | 7,5 |
+| grenen, `serieMs` | 7,5 | 7,6 | 7,5 | 7,4 | 7,5 |
+| grenen med djupmaterialen som före rättningen, `serieMs` | 9,8 | 9,9 | 10,0 | | |
+| `main`, CPU p50 strypt fyra gånger | 19,7 | 19,7 | 20,7 | 20,1 | 19,7 |
+| grenen, CPU p50 strypt fyra gånger | 19,5 | 19,1 | 19,7 | 19,5 | 19,7 |
+| grenen med djupmaterialen som förut, CPU p50 | 19,7 | 20,5 | 19,7 | | |
+
+Kontrollen är tagen i samma sittning: rättningen `6cb7e9c` tillbakalagd i arbetsträdet (bara `terrain.js`), tre körningar, och sedan återställd. Rättningen tar alltså bort 2,3 till 2,5 ms, och grenen är som `main`.
+
+**`fart.mjs` strypt fyra gånger** på skriptets egna platser, två körningar var, CPU p50 i ms (`serieMs` inom parentes):
+
+| plats | `main` | grenen |
+|---|---|---|
+| Stortorget | 20,0 och 20,3 (7,5 och 7,6) | 19,5 och 19,3 (7,5 och 7,6) |
+| Västerlånggatan | 20,5 och 20,9 (8,3 och 8,3) | 20,4 och 20,8 (8,3 och 8,2) |
+| Järntorget | 20,3 och 19,7 (7,6 och 7,8) | 20,1 och 19,4 (7,6 och 7,3) |
+| Skeppsbron | 19,9 och 19,6 (7,9 och 7,7) | 19,5 och 19,4 (7,8 och 7,6) |
+
+Grenen är inte långsammare någonstans; skillnaderna (0,1 till 0,7 ms åt grenens håll) är mindre än vad två körningar av samma kod skiljer.
+
+**Gränsen ligger vid 94 efter räknaren, inte 96.** Backen norrut med en pipeline till i taget: ett av hjältens skuggkastande nät i taget får ett eget djupmaterial med ett annat blandningsläge, som skriver samma bildpunkter. `serieMs`, median över fem varv (`blender/cache/skyltar_verktyg/troskel_tid.mjs`, utanför repot):
+
+| pipelines efter räknaren | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| grenen, första sidladdningen | | 7,3 | 9,5 | 9,6 | 9,6 | 9,8 | 10,0 | 10,0 |
+| grenen, andra | | 7,4 | 9,7 | 9,8 | 9,8 | 9,9 | 10,2 | 10,2 |
+| `main` | 7,3 | | 9,6 | | 9,9 | 9,9 | 10,1 | |
+
+Steget är 2,2 ms och ligger mellan 94 och 95; därefter kostar varje pipeline till 0,1 ms. Cachens regel säger 96, så cachen håller två som räknaren inte ser. Vilka är inte utrett (ANGLE:s egna för rensning och kopiering är en gissning). `pipelines.mjs` har därför `MAX` 94 och räknar med två osedda (`c6f1fc2`). Mätt i den här vyn; att de två är lika många överallt är antaget. Stegets läge är det starkaste belägget för orsaken: tiden följer antalet pipelines och inget annat som ändrades.
+
+Det ändrar marginalerna i räkningen ovan. I den tyngsta kända vyn (backen norrut, kameran ställd för hand, inte en av domarens vyer) har grenen 94 och `main` 93: marginalen är 0 på grenen och 1 på `main`. I domarens 64 vyer har grenen flest 93 (Munkbroleden) och `main` flest 91 (Västerlånggatan). Grenen ligger alltså 0 till 3 pipelines över `main` i de tyngsta vyerna också efter rättningen (i backen norrut är den extra en regelvariant av ett fast material i scenens pass), och en vy som ber om en till kostar 2,2 ms på den här datorn.
+
+**`husniva_tid.mjs` faller på sin egen gräns.** Strypt fyra gånger, grenen två körningar: "FEL husniva_tid: houseFix längsta nät under spel 71.5 ms (gräns 30 ms)" och "75.1 ms".
+
+| | grenen | grenen igen | grenen med `?husniva=0` | `main` |
+|---|---|---|---|---|
+| laddningen: `houseFix` (längsta nät) | 1 113 ms (19,0) | 1 287 ms (25,2) | 7 ms | räknas inte |
+| under spel, 168 delar: `houseFix` (längsta nät) | 4 375 ms (71,5) | 4 220 ms (75,1) | 30 ms | räknas inte |
+| under spel: backarnas arbete (längsta nät) | 12 255 ms (213,3) | 12 956 ms (223,2) | 7 943 ms (159,6) | 13 262 ms (240,3) |
+| längsta bildruta under spel | 266,6 ms | 266,7 ms | 216,7 ms | 266,7 ms |
+| bildrutor över 50 ms | 259 | 219 | 230 | 288 |
+
+`main` gör samma arbete sedan husens nivåer slogs ihop 2026-12-14 men räknar det inte (räknarna `fixMs` och `fixMax` finns bara på grenen), så `main`s "0 ms" är inget mått. Husens nivåer lägger 4,2 till 4,4 s arbete på sträckan och gör den längsta bildrutan 50 ms längre (267 mot 217 ms, strypt fyra gånger). Antalet bildrutor över 50 ms skiljer inte mer än körningarna sinsemellan. Gränsen 30 ms i skriptet sattes utan mätning. Inte rättat: det gäller spelet som det står på `main`, inte regeln om figurerna.
+
+**Vattnets spegelbild i stadigt läge** (`spegel_tid.mjs` på `main`; `pipelines.mjs` efter `c6f1fc2`, som väntar en sekund innan den räknar, gav 96 och 105 på både `main` och grenen i en följd om tre platser):
+
+| vy | spegelbildens ruta, pipelines | rutan däremellan |
+|---|---|---|
+| Skeppsbron mot 125 grader, hela folket runt henne | 96 | 57 |
+| Skeppsbron mot 125 grader, spelets eget folk | 94 | 56 |
+| Slussens backe mot 61 grader, hela folket | 105 | 61 |
+| Slussens backe mot 61 grader, spelets eget folk | 103 | 60 |
+| Skeppsbron mot 35 och 80, backen mot 106, 151 och 196 | 51 till 72 | 33 till 44 |
+| Skeppsbron mot 170, backen mot 241 | ritas inte (scenen har 254 till 492 ritanrop, gränsen är 250) | 59 till 86 |
+
+Talen rör sig med vad som står i bild. I domarens följd om åtta platser gav grenen 94 vid Skeppsbron mot 125 grader och 73 i backen mot 61 grader, mot 96 och 105 i följden om tre. Ritanropen skiljer också (i backen mot 16 grader 294 mot 407, och utan spegelbild 72 mot 90 pipelines), så något står i bild i den ena följden och inte i den andra. Vad är inte utrett; färjan vid kajen är en gissning, den går efter tidtabell och följderna är olika långa. Domaren ser alltså 64 vyer i ett ögonblick var, inte det tyngsta läget i varje vy.
+
+**Vad det kostar** (`blender/cache/skyltar_verktyg/spegel_tid.mjs`, utanför repot; `main`, bildrutor ritade för hand, median över sju varv om 40 rutor). Tre lägen satta från sidan, utan ändring i spelets kod: spelet som det står; spegelbildens mål med 4 prov som scenens, så att de delar pipelines; utan spegelbild (vattnets läge `himmel`).
+
+| vy (pipelines i spegelbildens ruta) | spelet: spegelruta, medel per ruta | delade pipelines: spegelruta, medel per ruta | utan spegelbild, medel per ruta |
+|---|---|---|---|
+| Skeppsbron 125, hela folket (96, över) | 9,0 och 7,50 ms | 6,7 och 6,05 ms | 5,34 ms |
+| Skeppsbron 125, spelets eget folk (94, ryms) | 5,1 och 4,62 ms | 5,2 och 4,67 ms | 4,01 ms |
+| Slussens backe 61, hela folket (105, över) | 9,6 och 7,75 ms | 6,8 och 6,09 ms | 5,33 ms |
+| Slussens backe 61, spelets eget folk (103, över) | 8,2 och 6,53 ms | 5,4 och 4,89 ms | 4,25 ms |
+
+Där spegelbildens ruta är över gränsen kostar det 2,3 till 2,8 ms i varje sådan ruta och 1,45 till 1,66 ms per bildruta i medel. Där den ryms (94) finns ingen skillnad, vilket är kontrollen. Med delade pipelines kostar spegelbilden 0,6 till 0,8 ms per bildruta över ingen spegelbild; som spelet står kostar den 2,2 till 2,4 ms där den är över. Under uttoningen (0,6 s efter att vyn blivit för tung) ber dess rutor om 100 till 155; det är ungefär 18 av dess rutor per gång (egen räkning: 0,6 s i 60 bilder per sekund, varannan ruta).
+
+Sättet som prövades, spegelbildens mål med 4 prov, tar spegelbildens ruta från 96 till 58 och från 105 till 62 pipelines. Det ändrar bilden i vattnet (kanterna i spegelbilden blir mjukare) och är inte sett i bild. Inte gjort: det är Kims beslut.
+
+**Slutdomen** på `bc92008d2205` (commit `c6f1fc2`), alla genom `domare.sh`, en körning var:
+
+| Domare | Slutrad |
+|---|---|
+| skyddsnätet | "6 av 6 kontroller gick igenom på 127 s" (profil "26 av 26") |
+| motorcykeln | "35 av 35 kontroller, 133 s" |
+| sparkcykeln med fingrar | "44 av 44 kontroller, 184 s" |
+| `farja_dack.mjs` | "17 av 17" |
+| Kastellholmen med fingrar | "57 av 57" |
+| väktaren med fingrar | "40 av 40 kontroller, 22 s" |
+| cykeln med fingrar | "32 av 32 kontroller, 140 s" |
+| bilen | "39 av 39 kontroller, 178 s" |
+| `skyltar_sok.mjs` | "ok  skeva som spelet ritar nu: 0, formfel: 1" |
+| `fasader_sok.mjs` | "ok  skeva trianglar nu: 28072 av 11632980" |
+| `figurer_sok.mjs` | "ok  figurer_sok" |
+| `pipelines.mjs` | "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94" |
+
+Profilkontrollen föll inte igen. `husniva_tid.mjs` är ingen av domarna och faller som ovan.
+
+**Inte verifierat:** ingen iPad och ingen Safari (gränsen är läst i WebKits kopia av ANGLE, inte mätt där); att räknarens två osedda är lika många i varje vy; spegelbilden med 4 prov i bild.
 
 ## Husens nivåer frågas bara där området har filen (2026-12-21)
 

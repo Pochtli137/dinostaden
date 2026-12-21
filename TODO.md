@@ -12,7 +12,7 @@
 **Overifierat:** ingen iPad och ingen Safari; bildtiden (regeln lägger två texturläsningar per hörn ovanför knäna för människor och fem för dinosaurier och fordon, lästa ur hörnprogrammet, inte mätta); de flyttade skyltplåtarna (`5b15a43`) är inte sedda i bild; skumpilens start vid pipan i en backe (räknat upp till 13 cm fel, inte sett); äpplet i handen är inte sett i bild; fingret över telefonens skärm på plan mark fanns före steget och är inte rättat. PVS är inte bakad om: grenen har bara byggt om `signs.bin`, som inte ingår i bakningen; delarna och kulissen är `main`s.
 **Nästa steg:** på nätström: bilen, motorcykeln, sparkcykeln en gång till, bildtiden parad mot `main` (gräns 0,3 ms på CPU p50) och `husniva_tid.mjs`. Sedan ihopslagning. Därefter `skyltar-hus` (`7815ba9`).
 
-## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
+## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
 
@@ -26,26 +26,71 @@
 
 **`vaktrod` ihopslagen och pushad (`a6befa7`, samma webbträd `242b7355cfa2` som grenens domare gick på; loggarnas slutrader lästa):** skyddsnätet "6 av 6 kontroller gick igenom på 162 s"; `vaktare_spel.mjs` "40 av 40 kontroller" med tangenter, fingrar och killen; `vaktare_profil` "10 av 10 kontroller"; `kastell_spel.mjs` "55 av 55" med tangenter och "57 av 57" med fingrar, vid både 2,25 och 1,5; `oppet_spel.mjs` "452 av 452 kontroller, 718 s"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden vid 2,25 på nätström (CPU p50, strypt fyra gånger, grenen minus main): bron +0,25, −0,05 och +0,20 ms, Kastellholmen −0,45, +0,05 och −0,70; två körningar av samma kod skiljer 0,6 till 1,2 ms, så mätningen skiljer inte 0,25 från noll. Marschen i Flaggkuppen sedd i bild vid 2,25: den slutar framför väktaren.
 
+**`dyk-ljus2` ihopslagen och pushad 2026-12-21 (Kims val: "nivå 2"; samma webbträd `4988156f35b7` som domarna gick på, med main `28aa78f` i):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter och "36 av 36" med fingrar; inga sidfel; körda på batteri. Under vattnet är det ungefär dubbelt så ljust som förut inom 8 m från henne och 1,5 gånger i hela bilden; lampans fläck är 1,50 gånger ljusare än utan lampan (förut 2,1), och havsödlan syns tydligt på 10 m. `MURK` och lampan är orörda. Bildtiden är inte mätt om (bara färger och ljusstyrkor). Overifierat: iPad.
+
 **Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
 
 | Ordning | Gren | Läge | Kvar |
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
-| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | ljusare under vattnet (Kim: "inte så mörkt tack") i två nivåer som Kim väljer mellan: `dyk-ljus` (nivå 1, `f45aa41`) och `dyk-ljus2` (nivå 2, `8b3f37a`), båda med main `28aa78f` i och dömda där på batteri (skyddsnätet 6 av 6, Vraket 34 av 34 med tangenter och 36 av 36 med fingrar); Kim har fått bladet med tre kolumner (`blender/cache/dyk/ljus/fyra_lagen_1920.png` i dykets worktree); den valda nivån slås ihop, döms om ifall main hunnit ändras, och den andra grenen stryks |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20; ljusare under vattnet, nivå 2 (Kims val 2026-12-21), ihopslagen och pushad 2026-12-21 | ingenting |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 5 | `hornkamera` | main `a6befa7` (vaktrod) intagen i `3de89b6`; alla nio domare går igenom på `3de89b6`; hela sökningen där 15 fynd mot 130; två nya i Storkyrkan rättade i `5e9b127`, som inte är dömd (batteri) | på nätström: alla nio domare, hela sökningen och bildrutorna på `5e9b127`; bildtiden mot `a6befa7`; Kims ja eller nej till vart W leder med kameran framför henne |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
-| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
+| 7 | `skyltar` | main `e557ce8` intagen (`107bcf1`); figurer rider som en bit ovanför knäna där de är märkta (`9f91c1b`, spets `d945284`; `?rid=0` ger spelet som förut): ett huvud lyft över 5 cm snett på 3,78 % av gångbar mark före, 0,00 % efter, underbenen tar upp skillnaden; dömt på batteri på träd `bf32e30d0e01`: skyddsnätet 6 av 6, de tre sökningarna ok, cykeln 32 av 32, färjans däck 17 av 17, väktaren 40 av 40, Kastellholmen 57 av 57, sparkcykeln 37 av 38 och sedan 39 av 39 (kontrollen "fastnade aldrig" ligger på gränsen 1 s); bladet från Slussens backe sett och skickat till Kim | på nätström: bilen, motorcykeln, sparkcykeln en gång till, bildtiden mot main och `houseFix` vid laddning; sedan ihopslagning |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
 
-**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket blir ljusare: två nivåer är framtagna och dömda (`dyk-ljus`, `dyk-ljus2`), och Kim har inte valt än.
+**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket är ljusare: två nivåer togs fram, Kim valde nivå 2 (2026-12-21: "nivå 2") och den ligger i main.
 
-**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack").
+**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack"); nivå 2 gäller (2026-12-21, "nivå 2").
 
 **Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
 
 **Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
+
+## Läge 2026-12-21 (grenen `dyk-ljus2`: nivå 2 av dyket; Kims val, ihopslagen i main och pushad, inte deployad)
+
+Grenen är `dyk-ljus` plus en commit med nivå 2, så att Kim kan välja mellan nivå 1 (`dyk-ljus`) och nivå 2.
+- Samma rattar: `SKY` 13 vid ytan och 9,5 på 12 m, färgen underifrån 0x25695f; `WATER.up` 0x4db3a8 och 0x2e7c75, `WATER.down` 0x0f3c3c och 0x0c2a29. `MURK` och lampan orörda.
+- Mätt i samma nio lägen: inom 8 m 1,90 till 2,08 gånger före nere vid vraket och 1,53 och 1,65 nära ytan, hela bilden 1,41 till 1,71 och 1,11 i läget upp mot ytan. Tabellen i `docs/kastellholmen.md`, stycket Nivå 2.
+- 15 m och längre är fortfarande mörkare än det nära (utom upp mot ytan, som före). Havsödlan syns tydligt på 10 m och bara som en svag skugga på 15 m. Lampans fläck 1,50 gånger, nivå 1 1,76.
+- Dömd med main `28aa78f` i (`8b3f37a`, webbträd `4988156f35b7`, på batteri): skyddsnätet "6 av 6 kontroller gick igenom på 123 s", Vraket "34 av 34" med tangenter och "36 av 36" med fingrar, inga sidfel. Bladen `blender/cache/dyk/ljus/fore_niva1_niva2.png` och `fyra_lagen_1920.png` i arbetsträdet.
+- **Kim 2026-12-21:** "nivå 2". Ihopslagen i main. Overifierat: iPad; under havsödlans passage över henne är det inte fotograferat.
+
+## Läge 2026-12-20 (grenen `dyk-ljus`: dyket ljusare under vattnet, nivå 1; ersatt av nivå 2 ovan, som Kim valde)
+
+**Kim 2026-12-20:** "inte så mörkt tack". Mörkret står kvar men är ljusare.
+
+**Gjort:**
+- Ljuset uppifrån (hemisfärljuset) är en ratt, `SKY` i `DYK` i `web/src/dyk/scen.js`, och lyft: styrkan 2,6 till 5,4 vid ytan och 1,1 till 3,6 på 12 m, färgen underifrån 0x031412 till 0x16463f (`de299d7`).
+- Vattnets färg på djupet är lite lyft: `WATER.up[1]` 0x1d5550 till 0x2a6e66, `WATER.down` 0x072727 och 0x000203 till 0x0b3331 och 0x061c1b.
+- `MURK`, lampan och shadrarna är orörda. `MURK: 0` stänger fortfarande av dämpningen (provat i bild).
+- Före mättes vattnet långt bort ljusare än vraket nära henne. Nu är vraket nära henne ljusare än vattnet bakom.
+
+**Mätt** i nio fasta lägen (1920x1080, tiden stilla, samma vrak), luma 0 till 255:
+- Hela bilden: 1,03 till 1,32 gånger ljusare.
+- Närmare än 8 m: 1,21 till 1,50 gånger.
+- 15 m och längre: 1,03 till 1,21 gånger.
+- Havsödlan 15 m bort går fortfarande inte att skilja från vattnet (89 mot 90). På 10 m är den en mörk skepnad (84 mot 90).
+- Lampans fläck är 1,76 gånger ljusare än utan lampan, förut 2,1 och 2,3.
+
+Tabellen står i `docs/kastellholmen.md`, avsnittet Dyket, stycket Ljusare. Bladet med före och efter: `blender/cache/dyk/ljus/fore_efter.png` i arbetsträdet (gitignorerat). Verktygen ligger i `blender/cache/dyk/ljus/verktyg/`.
+
+**Domarna** på webbträdet `bef36e90f5dc`:
+- Skyddsnätet: "6 av 6 kontroller gick igenom på 121 s".
+- `kastell_spel.mjs` med `QUESTS=vraket` och tangenter: "34 av 34", "inga sidfel".
+- Samma med fingrar (`PEK=1`): "36 av 36", "inga sidfel".
+
+Loggarna ligger i huvudkatalogens `blender/cache/domare/bef36e90f5dc/`, och alla tre kördes på nätström.
+
+**Bildtid** är inte mätt: bara färger och ljusstyrkor ändrades, inga shadrar och inga nya ljus.
+
+**Utfall:** Kim såg bladet med före, nivå 1 och nivå 2 och valde nivå 2 (2026-12-21).
+
+**Overifierat:**
+- På en riktig iPad är det inte sett.
+- Under havsödlans passage över henne (`shade`) är det inte fotograferat.
 
 ## Läge 2026-12-20 kväll (grenen `vaktrod`: Kim valde 2,25; dömd på `3a07e7a`, bildtiden mätt; ihopslagen i main `a6befa7` och pushad, inte deployad)
 

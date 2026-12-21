@@ -25,23 +25,30 @@
 //
 // At each place she is turned a full turn in steps and two frames in a row are counted at each: the different
 // pipelines, by target, and what ANGLE's cache would make anew per frame once it has settled (simulated over
-// frames that repeat).
+// frames that repeat). A place may name camera headings of its own, turned without her (the heaviest view
+// known, Slussen's hill with the camera north, is one).
+//
+// The count is of the view as it stands when everything has come: every part the streamer wants (within
+// LOAD_R of her, city.js) is shown before a frame is counted, not only those within 60 m. From an open place
+// the houses 60 to 150 m off are in the picture, and counted before they had come a view was 73 where it is
+// 105 (Slussen's hill towards 61 degrees, 2026-12-21: the judge passed what the game does not pass). A view
+// that does not settle in a minute fails the run. Still not in the count: dinosaurs (they are cleared).
 //
 // The water's mirror image (water.js, every other frame where the water is near and the scene has at most
-// WATER.PLAN_CALLS draw calls) draws the scene once more into a target of its own, so each of its programs is
-// one more pipeline: a frame with it is counted apart from the frame without, and the two are simulated in
-// turn as the game draws them. The count is taken a second after she is turned, when the mirror image has
-// faded out (0.6 s) where the scene is too heavy for it: while it fades there, its frames ask for 100 to 150.
-// Where it stays, the most on main (2026-12-21) is 94 to 96, at Skeppsbron towards 125 degrees, and over the
-// limit it costs 2.3 ms in each of its frames (docs/skyltar-figurer.md). That is the game as it stands and not
-// this script's verdict: exit 1 when a frame WITHOUT the mirror image is over MAX, and with SPEGEL=1 when one
-// with it is too.
+// WATER.PLAN_CALLS draw calls) draws the scene once more into a target of its own. With the samples of the
+// scene's target it shares the scene's pipelines (water.js REFL_SAMPLES); without samples, as before
+// (?vattenprov=0), each of its programs was one more pipeline and its frames asked for 96 at Skeppsbron
+// towards 125 degrees and 105 on Slussen's hill towards 61, 2.3 to 2.8 ms in each such frame
+// (docs/kod.md). A frame with it is counted apart from the frame without, the two are simulated in turn as
+// the game draws them, and both are in the verdict: exit 1 when a frame is over MAX. The count is taken a
+// second after she is turned, when the mirror image has faded out (0.6 s) where the scene is too heavy for it.
 //   URL=http://127.0.0.1:5195 scripts/slot.sh node scripts/pipelines.mjs            (from web/)
 //   scripts/domare.sh pipelines node scripts/pipelines.mjs                          (as a judge: URL is given)
 //   VY=slussbacken,stortorget   EXTRA='&rid=0'   FOLK=nara (default: the whole crowd round her, as fart.mjs) | spelets
 //   VRID=8 (headings per place)   RIKTNING=0 (one camera heading instead of the turn)   MAX=94
 //   TAG=nu (blender/cache/fart/pipelines_<TAG>.json, with every key, for comparing two runs)   SKUGGA=0 (her
-//   meshes cast no shadow)   SPEGEL=1 (frames with the mirror image count in the verdict)
+//   meshes cast no shadow)   SPEGEL=0 (frames with the mirror image are not in the verdict)   NARA=145 (m: the
+//   parts within this of her are shown before a count)
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
@@ -63,7 +70,7 @@ const PLACES = [
   ['munkbroleden', -196, 150, 170],
   ['slussen', 160, 378, 200],
   ['trangsund', -57.8, -71.8, 75],
-  ['slussbacken', 226.2, 366.2, 286],
+  ['slussbacken', 226.2, 366.2, 286, [0]],   // (and the camera alone turned north: the heaviest view known)
 ];
 const ONLY = process.env.VY ? process.env.VY.split(',') : null;
 
@@ -74,7 +81,13 @@ page.on('pageerror', (e) => errors.push(e.message));
 const g = (fn, a) => page.evaluate(fn, a);
 await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&uppdrag=0' + (process.env.EXTRA || ''));
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });
-const settle = async () => { for (let i = 0; i < 120; i++) { if (await g(() => window.__game.ready(60))) return; await page.waitForTimeout(250); await g(() => window.__game.step(1)); } };
+// (every part within NARA m shown, and the proxy built from them: hooks.js ready())
+const NEAR = +(process.env.NARA || 145);
+let unsettled = 0;
+const settle = async () => {
+  for (let i = 0; i < 240; i++) { if (await g((r) => window.__game.ready(r), NEAR)) return true; await page.waitForTimeout(250); await g(() => window.__game.step(2)); }
+  unsettled++; return false;
+};
 await g(() => { const D = window.__dbg; const zones = D.level.data.spawn.dino_zones || []; zones.forEach((z, i) => D.G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
 
 // The counter, put in the page once: window.__pipelines.frame() draws one frame by hand and returns its keys.
@@ -213,7 +226,7 @@ const turnTo = async (want) => {
 
 const result = { tag: TAG, extra: process.env.EXTRA || '', max: MAX, places: [] };
 let over = 0, overMirror = 0;
-for (const [name, x, z, h] of PLACES) {
+for (const [name, x, z, h, cams] of PLACES) {
   if (ONLY && !ONLY.includes(name)) continue;
   await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
   await settle();
@@ -227,13 +240,14 @@ for (const [name, x, z, h] of PLACES) {
   if (process.env.SKUGGA === '0') await g(() => window.__dbg.hero.model.traverse((o) => { if (o.isMesh) o.castShadow = false; }));
   // (the camera's own turn is held within some 75 degrees of where she faces, so a full turn turns her:
   // RIKTNING turns the camera only, as fart.mjs's pan does)
-  const wants = FIXED != null ? [null] : Array.from({ length: TURNS }, (_, i) => (h + i * 360 / TURNS) % 360);
+  const wants = FIXED != null ? [null] : Array.from({ length: TURNS }, (_, i) => (h + i * 360 / TURNS) % 360).concat((cams || []).map((c) => ({ cam: c })));
   const place = { name, headings: [] };
   for (const want of wants) {
     if (want == null) await turnTo(FIXED);
+    else if (want.cam != null) { await g(([x, z, w]) => { window.__game.teleport(x, z, w); window.__game.step(30); }, [x, z, h]); await settle(); await turnTo(want.cam); }
     else { await g(([x, z, w]) => { window.__game.teleport(x, z, w); window.__game.step(30); }, [x, z, want]); await settle(); await g(() => { for (let i = 0; i < 60; i++) window.__game.step(1, 0); }); }
     const f = await g(() => window.__pipelines.pair());
-    place.headings.push({ heading: Math.round(await heading()), plain: f.plain, mirror: f.mirror });
+    place.headings.push({ heading: Math.round(await heading()), camera: !!(want && want.cam != null), plain: f.plain, mirror: f.mirror });
   }
   const cell = (q) => (q ? String(q.pipelines).padStart(3) : '  -');
   const plains = place.headings.filter((q) => q.plain), mirrors = place.headings.filter((q) => q.mirror);
@@ -250,7 +264,8 @@ for (const [name, x, z, h] of PLACES) {
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, `pipelines_${TAG}.json`), JSON.stringify(result));
 if (errors.length) console.log('page errors: ' + errors.slice(0, 3).join(' | '));
-const fail = over || errors.length || (process.env.SPEGEL === '1' && overMirror);
-console.log(`${fail ? 'FEL' : 'ok'}  pipelines: ${over} frames without the mirror image over ${MAX}; ${overMirror} with it over ${MAX}${overMirror && process.env.SPEGEL !== '1' ? ' (the game as it stands on main too, not in the verdict: SPEGEL=1)' : ''} (${path.join(OUT, `pipelines_${TAG}.json`)})`);
+if (unsettled) console.log(`not settled: ${unsettled} views were counted before every part within ${NEAR} m was shown`);
+const fail = over || errors.length || unsettled || (process.env.SPEGEL !== '0' && overMirror);
+console.log(`${fail ? 'FEL' : 'ok'}  pipelines: ${over} frames without the mirror image over ${MAX}; ${overMirror} with it over ${MAX}${overMirror && process.env.SPEGEL === '0' ? ' (not in the verdict: SPEGEL=0)' : ''} (${path.join(OUT, `pipelines_${TAG}.json`)})`);
 await browser.close();
 process.exit(fail ? 1 : 0);

@@ -298,6 +298,7 @@ async function install() {
         G.setInput(null);
         o.bumps = v.stats.bumps - o.bumps; o.bells = v.stats.bells - o.bells; o.riding = v.riding;
         o.left = v.riding ? null : (G.events().filter((e) => e.type === 'spark' && e.name === 'dismount').pop() || {}).why || '?';
+        o.phase = G.state().phase;
         return o;
       },
       // an animal met at v0 from the far end of its free line (animalLine): how near the wheels' line came to its
@@ -791,7 +792,7 @@ for (const kind of ['ko', 'får']) {
 // speed from the first frame with W and Shift held for three seconds, every frame looked at.
 {
   const e = await G(async (v0) => {
-    const nav = window.__dbg.level.nav, T = nav.things, out = { runs: 0, frames: 0, off: 0, wheel: 0, through: 0, inThing: 0, inGuard: 0, bumps: 0, where: [], left: {} };
+    const nav = window.__dbg.level.nav, T = nav.things, out = { runs: 0, frames: 0, off: 0, wheel: 0, through: 0, inThing: 0, inGuard: 0, bumps: 0, where: [], left: {}, scenes: [], stuck: null };
     for (let x = 900; x <= 1040; x += 35) for (let z = -60; z <= 150; z += 35) {
       if (!nav.ok(x, z, 1) || (T && T.blocked(x, z, 0.8))) continue;
       for (let k = 0; k < 8; k++) {
@@ -800,12 +801,19 @@ for (const kind of ['ko', 'får']) {
         out.runs++; out.frames += o.frames; out.off += o.off; out.wheel += o.wheel; out.through += o.through; out.inThing += o.inThing; out.inGuard += o.inGuard; out.bumps += o.bumps;
         for (const w of o.where) if (out.where.length < 4) out.where.push([x, z, k * 45 + 11, ...w]);
         if (o.left) out.left[o.left] = (out.left[o.left] || 0) + 1;
+        // (a scene took over where she rode in, the game's phase is its own: wait until the game is hers again, a minute at most)
+        if (o.phase !== 'play') {
+          const h = window.__dbg.hero; let n = 0;
+          while (window.__game.state().phase !== 'play' && n < 60) { window.__game.step(60); n++; }
+          out.scenes.push(`${o.phase} från (${x}, ${z}) åt ${k * 45 + 11} grader, hon vid (${h.pos.x.toFixed(0)}, ${h.pos.z.toFixed(0)}), spelet hennes igen efter ${n} s`);
+          if (window.__game.state().phase !== 'play') { out.stuck = window.__game.state().phase; return out; }
+        }
       }
     }
     return out;
   }, TOP);
-  check('i högsta fart åt alla håll: aldrig utanför marken, aldrig genom en vägg, aldrig i en sak', e.runs >= 40 && e.off === 0 && e.wheel === 0 && e.through === 0 && e.inThing === 0,
-    `${e.runs} färder om 3 s i ${TOP} m/s från start, ${e.frames} bildrutor: utanför marken ${e.off}, ett hjul bortom en vägg ${e.wheel}, steg genom en vägg ${e.through}, i en sak ${e.inThing} (i väktarens kropp, som rör sig: ${e.inGuard}); dunsar ${e.bumps}; spelet tog henne av i ${Object.keys(e.left).length ? Object.entries(e.left).map(([k, n]) => n + ' (' + k + ')').join(', ') : '0'} färder${e.where.length ? ' ' + JSON.stringify(e.where) : ''}`);
+  check('i högsta fart åt alla håll: aldrig utanför marken, aldrig genom en vägg, aldrig i en sak', e.runs >= 40 && e.off === 0 && e.wheel === 0 && e.through === 0 && e.inThing === 0 && !e.stuck,
+    `${e.runs} färder om 3 s i ${TOP} m/s från start, ${e.frames} bildrutor: utanför marken ${e.off}, ett hjul bortom en vägg ${e.wheel}, steg genom en vägg ${e.through}, i en sak ${e.inThing} (i väktarens kropp, som rör sig: ${e.inGuard}); dunsar ${e.bumps}; spelet tog henne av i ${Object.keys(e.left).length ? Object.entries(e.left).map(([k, n]) => n + ' (' + k + ')').join(', ') : '0'} färder${e.scenes.length ? '; en scen tog över: ' + e.scenes.join(' | ') : ''}${e.stuck ? '; AVBRUTEN: spelet stod kvar i ' + e.stuck : ''}${e.where.length ? ' ' + JSON.stringify(e.where) : ''}`);
 }
 // a brontosaur: she rides at its body
 {

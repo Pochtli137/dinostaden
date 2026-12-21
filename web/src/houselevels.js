@@ -133,7 +133,17 @@ export function assignSigns(entries, P) {
   const E = entries.map((e) => {
     const nx = e.normal ? e.normal[0] : 0, nz = e.normal ? e.normal[2] : 0;
     const tx = e.tangent ? e.tangent[0] : -nz, tz = e.tangent ? e.tangent[2] : nx;
-    return { x: e.pos[0], y: e.pos[1], z: e.pos[2], tx, tz, hw: (e.size ? e.size[0] : 0.5) / 2, hh: (e.size ? e.size[1] : 0.4) / 2 };
+    const E0 = { x: e.pos[0], y: e.pos[1], z: e.pos[2], tx, tz, hw: (e.size ? e.size[0] : 0.5) / 2, hh: (e.size ? e.size[1] : 0.4) / 2 };
+    // A hanging sign (it has wall_normal) is more than its board: the arm, its plate on the wall and the brace
+    // reach from the wall to 0.96 m out and up to 3.6 m (tools/signs/build_signs.py, the board's middle 0.51 m
+    // out at 3.08 m). With the board alone, the arm's plate on the wall was nearer a street plate beside it and
+    // was counted as that plate's (Gåsgränd and Yxsmedsgränd, web/scripts/skyltar_sok.mjs `form`).
+    if (e.wall_normal) {
+      const wx = e.wall_normal[0], wz = e.wall_normal[2];
+      E0.x -= wx * 0.03; E0.z -= wz * 0.03; E0.hw = 0.5;
+      E0.y += 0.13; E0.hh = 0.41;
+    }
+    return E0;
   });
   for (let i = 0; i < n; i++) {
     const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2];

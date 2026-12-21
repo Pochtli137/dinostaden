@@ -31,7 +31,7 @@ import { Flyg } from '../flygodla.js';
 import { Bike } from '../bike.js';
 import { Car, Garage, Motorcycle } from '../vehicles.js';
 import { Spark } from '../spark.js';
-import { groundAt, liftAt } from '../terrain.js';
+import { groundAt, liftAt, rideLiftOf } from '../terrain.js';
 import { berthAt, berthGangway } from '../ferry.js';
 import { REGIONS } from '../region.js';
 import { inView } from './camera/common.js';
@@ -131,6 +131,8 @@ export async function boot() {
       teleport: (x, z, hd) => window.__game.teleport(x, z, hd),
       setBody: (hd) => { R.body = hd; R.qt = null; R.pendingTurn = 0; },
       setLine: setGoalLine, groundAt, liftAt, terrLift: () => G.terrLift || 0,
+      // what a thing in her hand is lifted by: as her own parts where she rides the hills as one piece (terrain.js rideAs)
+      heroLift: (x, y, z) => (W.hero && W.hero.model.userData.terrRide ? rideLiftOf(W.hero.model, x, y, z) : liftAt(x, y, z)),
       areaMissions: (id) => W.areaMissions[id],
       gangway: (id) => { if (!A.level || !REGIONS[id] || !REGIONS[id].pier) return null; const b = berthAt(A.level.data, REGIONS[id].pier), g = berthGangway(b); return { x: g.x, z: g.z, nx: b.nx, nz: b.nz }; },
     },

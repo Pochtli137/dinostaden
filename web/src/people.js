@@ -24,6 +24,7 @@ import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { footContacts, crossed } from './anim.js';
 import { BITS } from './nav.js';
 import { solid, standOk } from './obstacles.js';
+import { rideAs } from './terrain.js';
 import { clamp, damp, dampAngle, dist2, headingOf, wrap, yawOfHeading } from './util.js';
 
 const BIT = BITS.hero;
@@ -704,6 +705,7 @@ class Person {
     this.model.scale.setScalar(this.scale);
     this.model.name = 'person_' + variant.id + '_' + this.id;
     this.model.userData.restHidden = true;   // (terrain.js worldMatrices: hidden beyond VISIBLE_FAR, its bones then rest)
+    rideAs(this.model);                      // on the hills a person rides as one piece above the knees (terrain.js)
     this.spine = this.model.getObjectByName('spine_02');
     this.hunch = variant.hunch ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), variant.hunch) : null;
     this.mixer = new THREE.AnimationMixer(this.model);

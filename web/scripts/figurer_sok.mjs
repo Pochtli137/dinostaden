@@ -161,6 +161,10 @@ if (ONLY !== 'nat') {
     const nav = window.__dbg.level.nav;
     const lift = T.figureLift || ((x, y, z) => T.groundAt(x, z) + T.curbAt(x, z));
     const kerb = (x, y, z) => lift(x, y, z) - T.groundAt(x, z);
+    // a figure standing at (ox, oz): the game's rule for a vertex of it (terrain.js rideLift: what is above the
+    // knees rides with the ground under the figure's origin; ?rid=0 and the game before it: each vertex on its own)
+    const ride = T.rideLift ? (ox, oz, x, y, z) => T.rideLift(ox, oz, x, y, z) : (ox, oz, x, y, z) => lift(x, y, z);
+    const legs = { cells: 0, hist: [0, 0, 0, 0], worst: null };   // how far the lower legs are drawn out or pressed together: to 2 cm, to 5, to 10, over
     const W = 0.1, c = nav.cell, full = nav.full, fw = nav.fw, fh = nav.fh;
     const dirs = [0, 1, 2, 3].map((k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]);
     const out = [];
@@ -174,9 +178,20 @@ if (ONLY !== 'nat') {
         cells++;
         let d = 0, dk = 0, dir = null;
         for (const [cx, cz] of dirs) {
-          const a = lift(x + cx * W, H, z + cz * W) - lift(x - cx * W, H, z - cz * W);
-          const k = kerb(x + cx * W, H, z + cz * W) - kerb(x - cx * W, H, z - cz * W);
+          const a0 = lift(x + cx * W, H, z + cz * W) - lift(x - cx * W, H, z - cz * W);
+          const a = ride(x, z, x + cx * W, H, z + cz * W) - ride(x, z, x - cx * W, H, z - cz * W);
+          const k = (kerb(x + cx * W, H, z + cz * W) - kerb(x - cx * W, H, z - cz * W)) * (a0 ? a / a0 : 0);
           if (Math.abs(a) > d) { d = Math.abs(a); dk = Math.abs(k); dir = [cx, cz]; }
+        }
+        if (H === HEIGHTS[HEIGHTS.length - 1] && T.rideLift) {
+          // a foot 0.15 m from the figure's origin stands on its own ground, the body on the origin's: the difference
+          // is taken up between the ankle and the knee
+          const body = T.rideLift(x, z, x, 2, z);
+          let e = 0;
+          for (const [cx, cz] of dirs) e = Math.max(e, Math.abs(lift(x + cx * 0.15, 0, z + cz * 0.15) - body), Math.abs(lift(x - cx * 0.15, 0, z - cz * 0.15) - body));
+          legs.cells++;
+          legs.hist[e < 0.02 ? 0 : e < 0.05 ? 1 : e < 0.1 ? 2 : 3]++;
+          if (!legs.worst || e > legs.worst.d) legs.worst = { d: e, x, z };
         }
         sum += d;
         hist[d < 0.005 ? 0 : d < 0.01 ? 1 : d < 0.02 ? 2 : d < 0.05 ? 3 : 4]++;
@@ -217,10 +232,11 @@ if (ONLY !== 'nat') {
         for (const sg of [1, -1]) if (room(x, z, -d[1] * sg, d[0] * sg)) { step = { d: gl, x, z, dir: d, along: [-d[1] * sg, d[0] * sg] }; break; }
       }
     }
-    return { heights: out, edge, step, soft: T.TERRAIN.uCurbW ? T.TERRAIN.uCurbW.value.toArray() : null };
+    return { heights: out, edge, step, legs, rides: !!T.rideLift && new URLSearchParams(location.search).get('rid') !== '0', soft: T.TERRAIN.uCurbW ? T.TERRAIN.uCurbW.value.toArray() : null };
   }, { SPAN_MAX, HEIGHTS });
   report.mark = scan;
   console.log(`\nbackarna under figurerna (ett huvudbrett spann, 0,2 m, lyft som spelets shader lyfter en figurs hörn; ${scan.heights[0].cells} gångbara rutor om 0,25 m på hela ön)`);
+  console.log(`   figurens regel: ${scan.rides ? 'det över knäna rider som en bit på marken under figurens rot, underbenen följer marken under sig' : 'varje hörn på sin egen mark (spelet som det var, ?rid=0)'}`);
   console.log(`   trottoarkantens bredd i shadern: ${scan.soft ? `${scan.soft[0]} m vid fötterna, ${scan.soft[1]} m från ${scan.soft[3]} m höjd` : 'skarp'}`);
   for (const S of scan.heights) {
     const pc = (n) => ((100 * n) / Math.max(1, S.cells)).toFixed(2) + ' %';
@@ -233,6 +249,10 @@ if (ONLY !== 'nat') {
     const S = scan.heights[scan.heights.length - 1];
     console.log(`   marken ensam över 5 cm på ett huvud (${S.H} m höjd): ${S.steepBlocks} kvarter om 16 m; de med mest:`);
     for (const b of S.steep) console.log(`      ${String(b.n).padStart(5)} rutor (${(b.n * 0.0625).toFixed(0)} m2), värst ${(100 * b.d).toFixed(1)} cm vid (${b.x.toFixed(2)}, ${b.z.toFixed(2)})`);
+  }
+  if (scan.legs && scan.legs.cells) {
+    const L = scan.legs, pc = (n) => ((100 * n) / Math.max(1, L.cells)).toFixed(2) + ' %';
+    console.log(`   underbenen (en fot 0,15 m från roten står på sin mark, kroppen på rotens: skillnaden tas upp mellan vrist och knä): under 2 cm ${pc(L.hist[0])}, till 5 cm ${pc(L.hist[1])}, till 10 cm ${pc(L.hist[2])}, över 10 cm ${pc(L.hist[3])}; värst ${(100 * L.worst.d).toFixed(1)} cm vid (${L.worst.x.toFixed(2)}, ${L.worst.z.toFixed(2)})`);
   }
   // the hero's own head where he stands across a kerb's edge and across a step in the ground: the lift of each
   // of the head's vertices, as the shader gives it
@@ -251,26 +271,31 @@ if (ONLY !== 'nat') {
       const { hero, THREE } = window.__dbg;
       const lift = T.figureLift || ((x, y, z) => T.groundAt(x, z) + T.curbAt(x, z));
       hero.model.updateMatrixWorld(true);
-      let lo = Infinity, hi = -Infinity, n = 0;
+      let lo = Infinity, hi = -Infinity, n = 0, leg = 0;
       const v = new THREE.Vector3();
       hero.model.traverse((o) => {
         if (!o.isSkinnedMesh || !o.visible) return;
+        // the shader's rule for this mesh: its node's place is the figure's origin, its material holds the measures
+        const e = o.matrixWorld.elements, R = (Array.isArray(o.material) ? o.material[0] : o.material).userData.terrRide || undefined;
+        const liftV = T.rideLift ? (x, y, z) => T.rideLift(e[12], e[14], x, y, z, R) : lift;
         const bones = o.skeleton.bones, hiB = bones.findIndex((b) => /^(def[-_.]?)?head$/i.test(b.name));
         if (hiB < 0) return;
         const SI = o.geometry.attributes.skinIndex, SW = o.geometry.attributes.skinWeight;
         for (let i = 0; i < SI.count; i++) {
           let w = 0;
           for (let k = 0; k < 4; k++) if (SI.getComponent(i, k) === hiB) w += SW.getComponent(i, k);
-          if (w < 0.95) continue;
           o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld);
-          const L = lift(v.x, v.y, v.z);
+          // (the soles: how far from the body's lift the ground under them is, what the lower legs take up)
+          if (v.y < 0.06 && T.rideLift) leg = Math.max(leg, Math.abs(lift(v.x, v.y, v.z) - T.rideLift(e[12], e[14], e[12], 2, e[14], R)));
+          if (w < 0.95) continue;
+          const L = liftV(v.x, v.y, v.z);
           lo = Math.min(lo, L); hi = Math.max(hi, L); n++;
         }
       });
-      return { n, spread: hi - lo, pos: [hero.pos.x, hero.pos.z] };
+      return { n, spread: hi - lo, leg, pos: [hero.pos.x, hero.pos.z] };
     });
     report['huvud_' + what] = head;
-    console.log(`   hjältens huvud ${what === 'kant' ? 'tvärs över en trottoarkant' : what === 'mark' ? 'där marken lutar som mest utan kant' : 'på platsen'} (${head.pos.map((v) => v.toFixed(2)).join(', ')}): huvudets ${head.n} hörn lyfts ${(100 * head.spread).toFixed(1)} cm olika  [--plats ${at.x.toFixed(2)},${at.z.toFixed(2)},${at.dir.map((v) => v.toFixed(2)).join(',')}]`);
+    console.log(`   hjältens huvud ${what === 'kant' ? 'tvärs över en trottoarkant' : what === 'mark' ? 'där marken lutar som mest utan kant' : 'på platsen'} (${head.pos.map((v) => v.toFixed(2)).join(', ')}): huvudets ${head.n} hörn lyfts ${(100 * head.spread).toFixed(1)} cm olika, underbenen tar upp ${(100 * (head.leg || 0)).toFixed(1)} cm  [--plats ${at.x.toFixed(2)},${at.z.toFixed(2)},${at.dir.map((v) => v.toFixed(2)).join(',')}]`);
     if (what !== 'mark' && head.spread > SPAN_MAX) fail = true;
     if (what === 'mark' && STRICT && head.spread > SPAN_MAX) fail = true;
     if (NB) {

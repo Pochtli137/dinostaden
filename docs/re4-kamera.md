@@ -407,7 +407,7 @@ De tre nya: två i Storkyrkan (ovan, rättade i `5e9b127`) och en gränd vid sta
 Fynd som finns på `main` och står kvar:
 - Storkyrkan vid (-9,9, -93,4): linsen vid en tegelpelare när hon tittar upp, 73 % i ett läge; på `main` 100 % i samma del av sökningen.
 - Hilda Hilda (192,9, 25,6): 100 %, på `main` 16 % i samma del; rättad efter sökningen (nedan, "Tillbaka genom väggen").
-- Slussens guldbro vid (189,9, 391,6): på de 28 svåra platserna 100 % i elva lägen på `main` (`4ab7cb5`) och 78 % i ett läge på `6ff9697`, i hela sökningen på `3de89b6` 0. Ytan (`lm_ms/gold`) står 0,04 m från linsen där proxyn säger 0,16 m, samma sak som i Storkyrkan; sannolikt rättat i `5e9b127` (0 på de 28 platserna), inte prövat i sökningen.
+- Slussens guldbro vid (189,9, 391,6): på de 28 svåra platserna 100 % i elva lägen på `main` (`4ab7cb5`) och 78 % i ett läge på `6ff9697`, i hela sökningen på `3de89b6` 0. Ytan (`lm_ms/gold`) står 0,04 m från linsen där proxyn säger 0,16 m, samma sak som i Storkyrkan; 0 på de 28 platserna med `5e9b127` och 0 i slutdomens sökning (nedan).
 - Texas Longhorn, Skeppsbars dörr, Café Järntorget, Matrosen, stationens pilastrar och bröstvärnet vid Slottet (nedan) fanns före.
 
 Listor och bilder i `blender/cache/hornkamera/slut_*/` (sökningen delad i flera körningar med `DEL`, platserna räknade en gång var), `d910a66` i `efter_1/` och `efter_2/`, `main` i samma delar i `main_*/`.
@@ -436,6 +436,54 @@ Före stod linsen inne i stationens pilaster, i passagens pelare och i bröstvä
 - Färjans däck: färjans egen kamera (`ferry.js`), som gick hela varvet redan förut. Salongen skymmer henne i några rutor, och kameran tar steg upp till 2,1 m när den dras in förbi salongen; inget av det har ändrats på grenen.
 
 Det orange diset i högra kanten av bilden från Stortorget (`kim_framfor_stortorget.png`) är uppdragets rök, "gå hit" (`beacons.js`): strålar genom bildens högra kant träffar rökens partiklar 23 till 26 m från linsen, och med `beacons` dolt är diset borta. Rökens partiklar tonas bort inom 3,5 m från linsen, så det är ingen sak vid linsen, och kameran har ingen del i det.
+
+### Slutdomen (2026-12-21)
+
+Slutträdet är commit `1179eae`, webbträd `7c16bff0b66a`: grenen med Hilda Hilda rättad (`137609b`) och `main` `f562698` intagen (`skyltar`, figurer som rider i backar). Allt nedan är kört på det trädet på nätström.
+
+**Domarna** (`domare.sh`, resultaten i huvudkatalogens `blender/cache/domare/7c16bff0b66a/`):
+
+| Domare | Slutrad |
+|---|---|
+| `kamera` | "alla 121 körningar gick igenom" (`kamera.2.log`) |
+| `skyddsnat` (EGEN=1) | "6 av 6 kontroller gick igenom på 230 s" |
+| `farja_dack` | "17 av 17" |
+| `cykel` | "32 av 32 kontroller, 103 s" |
+| `fordon_bil` | "39 av 39 kontroller, 190 s" |
+| `fordon_motorcykel` | "35 av 35 kontroller, 136 s" |
+| `spark` | "43 av 43 kontroller, 176 s" |
+| `kastell_pek` | "57 av 57" |
+| `vaktare_pek` | "40 av 40 kontroller, 24 s" |
+| `pipelines` | "pipelines: 0 frames without the mirror image over 94; 0 with it over 94" |
+
+Kamerans första körning (`kamera.1.log`) slutade efter 40 körningar utan att någon kontroll föll: sidan navigerade ("page.evaluate: Execution context was destroyed, most likely because of a navigation", `kamera.mjs:362`). Den kördes om med `OM=1` och gick igenom. Två delar av sökningen (4 och 12) föll samma minut på samma sätt (sidan navigerade, 14 och 4 platser utan svar) och kördes om hela; talen nedan är omkörningarna. Orsaken är inte belagd. Varje ny testserver skriver om vites delade cache (`web/node_modules/.vite/deps`, genom länken, "Re-optimizing dependencies because vite config has changed"), och cachen skrevs om 21:27:21, samma minut som de tre sidorna navigerade; att det är orsaken är en gissning.
+
+**Hela sökningen** (2 317 platser, `DEL=k/16`; före som ovan, `3de89b6` som ovan):
+
+| Slag | Prövade | Fynd före | `3de89b6` | Slut | Minst 20 % före | `3de89b6` | Slut |
+|---|---|---|---|---|---|---|---|
+| Mot en vägg | 419 | 12 | 2 | 2 | 8 | 2 | 2 |
+| Inåtgående hörn | 243 (244 efter) | 43 | 4 | 4 | 42 | 4 | 3 |
+| Gränd | 207 | 9 | 1 | 1 | 8 | 0 | 0 |
+| Rum | 1 144 | 65 | 7 | 4 | 51 | 7 | 4 |
+| Dörr | 303 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Alla | 2 316 (2 317) | 130 | 15 | 12 | 110 | 14 | 10 |
+
+Mot `3de89b6` är fyra borta: de två i Storkyrkan och pilastern vid stationen (-251,9, 181,4) med `5e9b127`, Hilda Hilda med `137609b`. Ett har kommit tillbaka: hörnet vid Slottets bröstvärn (-45,4, -229,1), 100 % när hon tittar ner, 0 på `3de89b6` i samma del av sökningen, 100 % före och 100 % på `main` (`4ab7cb5`, samma del). Linsen hamnar ovanpå täckstenen och hon står under den, som vid bröstvärnets andra två platser. I en återgivning med de tre platserna före ger slutkoden 100 %, utan `137609b` 100 % och utan både `137609b` och `5e9b127` 0: det är knuffen ut ur proxyn i `5e9b127` som lyfter linsen över stenen. Rättas där navets kant följer täckstenen (ovan), eller i knuffen; inte gjort. Av de 130 fynden före finns 11 kvar.
+
+Hela sökningen tog 31 minuter på nätström (21:12 till 21:43), i två kedjor om åtta delar medan domarna gick; en del 172 till 270 s, omkörningarna 195 och 250 s.
+
+**Bildrutorna** på slutträdet är desamma som på `3de89b6`: stationens hörn 0 (2), passagen vid Slussen 0 (0), rummet 0 (0), bröstvärnet vid Slottet 7 (0), Skeppsbars dörr 0 (0); varvet i hörnet 0 (9), i gränden 0 (8), på Stortorget 0 (0), på däcket 0 (51), på cykeln 0 (0) (`blender/cache/hornkamera/rutor_final_*`, `rutor_varvfinal_*`). W med kameran framför henne, ruta för ruta: `blender/cache/hornkamera/w_framfor_stortorget.png`.
+
+**Bildtiden** mot `main` `f562698` (`fart.mjs`, `THROTTLE=4 GPUTID=0 SLOT_EXCLUSIVE=1`, `main` ur huvudkatalogen och grenen ur arbetsträdet, växelvis med `main` först i varje par; CPU-tid per ruta, p50 i ms):
+
+| Vy | `main` | Grenen | Grenen minus `main`, par för par | Median `main` och grenen |
+|---|---|---|---|---|
+| Stortorget, sex par | 16,7 17,2 16,6 16,5 15,6 16,8 | 17,0 18,0 17,5 17,1 18,1 17,2 | +0,3 +0,8 +0,9 +0,6 +2,5 +0,4 | 16,65 och 17,35 (+0,7) |
+| Mårten Trotzigs gränd, tre par | 16,4 16,6 16,9 | 17,0 16,7 17,0 | +0,6 +0,1 +0,1 | 16,6 och 17,0 (+0,4) |
+| Färjans däck, tre par | 10,6 10,5 10,3 | 10,5 10,7 10,8 | -0,1 +0,2 +0,5 | 10,5 och 10,7 (+0,2) |
+
+Gränsen 0,3 ms p50 håller på däcket men inte på Stortorget, där grenen är långsammare i alla sex paren, och inte i gränden räknat på medianerna. `update()` har samma p50 på båda sidor i alla vyer (2,1 till 2,4 ms), så det som skiljer ligger i `render()`, inte i kamerans egen kod, som körs i `update()`. En CPU-profil per sida på Stortorget (`PROF=1`, en körning var) har samma funktioner överst (`terrain.js` för figurerna som rider i backar, three.js ritning) och ingen kamerafunktion bland dem; orsaken är inte hittad. Dessutom har grenen en lång `update()` per körning på Stortorget, 22,6 till 24,6 ms mot 6,8 till 11,0 på `main` i alla sex; sannolikt (gissning) proxyns lådor per ruta i `proxy.js` (`tileBox`, `Box3.setFromObject` över rutans meshar första gången). Talen i `blender/cache/fart/hkslut_*.json` och `hkprof_*.json`.
 
 **Köra** (från `web/`, mot testservern):
 

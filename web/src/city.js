@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, WHOLE_PIECES } from './terrain.js';
 import { afterFrame } from './util.js';
 import { RYCK, note } from './ryck.js';
 
@@ -900,6 +900,13 @@ export class CityLevel extends Level {
     o.userData.onHills = true;
     const ts = performance.now();
     if (subdivideLong(o)) this.stats.split = (this.stats.split || 0) + 1;
+    // near a party wall each vertex stands on its own house's level, not on a blend of two (terrain.js)
+    // (a roof hangs out over its footprint and a room's cut lies level in it: they ride in whole pieces)
+    const tf = performance.now();
+    if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
+    const fm = performance.now() - tf;   // (its share of the time below, for scripts/husniva_tid.mjs)
+    this.stats.fixMs = (this.stats.fixMs || 0) + fm;
+    this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);
     liftBounds(o);
     const ms = performance.now() - ts;
     this.stats.splitMs = (this.stats.splitMs || 0) + ms;
@@ -926,6 +933,12 @@ export class CityLevel extends Level {
           t0 = performance.now();
         }
       }
+      // (the houses' own levels as in _onHills, after the split and before the bounds)
+      const tf = performance.now();
+      if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
+      const fm = performance.now() - tf;
+      this.stats.fixMs = (this.stats.fixMs || 0) + fm;
+      this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);
       liftBounds(o);
       o.userData.onHills = true;
     }

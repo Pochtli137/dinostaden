@@ -216,7 +216,8 @@ export function update(dt) {
   const aimHeading = G.target ? headingOf(G.target.pos.x - W.hero.pos.x, G.target.pos.z - W.hero.pos.z) : G.camHeading;
   const bodies = A.crowd ? W.dinos.concat(A.crowd.bodies()) : W.dinos;
   // (on foot she walks round the bicycles; riding, the bicycle moves her)
-  const steps = riding ? bike.ride(dt, G.t, playing ? input : {}, { nav: A.level.nav, bodies, noRide, touch: IN.touch }) : W.hero.update(dt, G.t, playing ? input : {}, {
+  // (riding on the farm: its animals are bodies too, the kick scooter does not go through them; farm.js bodies)
+  const steps = riding ? bike.ride(dt, G.t, playing ? input : {}, { nav: A.level.nav, bodies: A.farm ? bodies.concat(A.farm.bodies()) : bodies, noRide, touch: IN.touch }) : W.hero.update(dt, G.t, playing ? input : {}, {
     nav: A.level.nav, camHeading: G.ctrlHeading, aimHeading, target: G.target, frozen: !playing,
     pickup: G.pickup || (A.missions && A.missions.heroPose === 'pickup'), bodies: bike ? bodies.concat(bike.bodies()) : bodies,
     tank: true, body: R.body, aimMode: R.aim, strafe: AD_STRAFE, crouch: !!(A.hide && A.hide.crouch),
@@ -270,7 +271,8 @@ export function update(dt) {
       $('won-where').textContent = G.starFound ? 'Och stjärnan hittade du, vid ' + G.star.name + '.' : 'Stjärnan ligger kvar någonstans ' + (A.farm ? 'på Skeppsholmen.' : 'i Gamla stan.');
       if (A.farm) $('won').querySelector('h2').textContent = 'Djuren är trygga';
       $('won-hint').textContent = G.starFound && G.star.hint ? G.star.hint + '. Platsen finns på riktigt i Gamla stan.' : '';
-      // after the farm's day: Mormor's word about the ship by Kastellholmen, until that adventure is done (sido/quests/vraket.js)
+      // after the farm's day: Mormor's word about the ship by Kastellholmen, until that adventure is done (sido/quests/vraket.js;
+      // the adventure is there from the start since 2026-12-14, so this is a reminder, no longer the news that it has opened)
       const vr = A.farm && A.side ? A.side.quests.find((q) => q.id === 'vraket') : null;
       if (vr && !A.side.isDone(vr)) $('won-hint').textContent = 'Mormor: Det ligger ett gammalt skepp under vattnet vid Kastellholmen. Gå över bron och fråga Sixten!';
     } else {
@@ -344,7 +346,9 @@ export function update(dt) {
   // People, after the camera (their level of detail needs this frame's
   // frustum) and before the listener.
   updateView();
-  if (A.farm) A.farm.update(dt, { t: G.t, hero: W.hero, camera });
+  // (held: a side quest runs, and Mormor waits with her task as the farm's mission does: farm_talk.js)
+  // (ride: the kick scooter's circles, so the farm's animals step aside from it: farm.js)
+  if (A.farm) A.farm.update(dt, { t: G.t, hero: W.hero, camera, held: !!(A.side && A.side.hold), ride: riding && bike.shell && bike.shell() ? { circles: bike.shell(), fx: Math.sin(bike.heading), fz: -Math.cos(bike.heading) } : null });
   if (A.crowd) {
     A.crowd.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, sound: W.sound, nav: A.level.nav, heard: heard.splice(0), camera, listener: { x: W.hero.pos.x, z: W.hero.pos.z } });
     if (playing && G.t >= (G.recycleT || 0)) { G.recycleT = G.t + 1; A.crowd.recycle(W.hero.pos.x, W.hero.pos.z, (x, z) => inView(x, z, 1.2)); }

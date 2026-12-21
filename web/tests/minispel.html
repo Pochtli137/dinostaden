@@ -25,7 +25,7 @@
 //   ?spel=djur                               the farm's animals and their clips side by side
 //   ?bot=bra|dalig                           a bot plays it (a good one and a bad one)
 //   ?manuell=1                               no own loop: window.__mg.step(n) drives it (headless)
-//   ?w=1280&h=720&seed=1
+//   ?w=1280&h=720&seed=1                     ?hjalte=kille (the games with the heroine in them)
 // window.__mg: ready, state(), step(n, dt), result, game, runner, camera
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -87,7 +87,7 @@ async function start() {
     const again = document.getElementById('again');
     const begin = async () => {
       again.classList.remove('on');
-      runner = new MinigameRunner({ scene, camera, origin: new THREE.Vector3(), heading: 0, full: true, parent: document.body, inputEl: renderer.domElement, bot: q.get('bot'), rng: mulberry32(+(q.get('seed') || 1)) });
+      runner = new MinigameRunner({ scene, camera, origin: new THREE.Vector3(), heading: 0, full: true, parent: document.body, inputEl: renderer.domElement, bot: q.get('bot'), rng: mulberry32(+(q.get('seed') || 1)), heroKind: q.get('hjalte') || 'tjej' });
       api.runner = runner;
       await runner.start(spel);
       api.game = runner.game;
@@ -101,7 +101,13 @@ async function start() {
     api.state = () => ({ t: +T.toFixed(2), runner: runner.state, result: runner.result, game: runner.game && typeof runner.game.state === "function" ? runner.game.state() : null });
   }
 
-  const render = () => renderer.render(scene, camera);
+  // a game with a scene of its own (base.js stage(): the dive) is drawn instead, with the game's tone mapping
+  // (ACES at exposure 1; the bloom, the vignette and the grain of look.js are not on this page)
+  const render = () => {
+    const st = scene.userData.stage;
+    renderer.toneMapping = st ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping; renderer.toneMappingExposure = st ? 1 : 1.15;
+    renderer.render(st ? st.scene : scene, st ? st.camera : camera);
+  };
   api.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { T += dt; frame(dt); } render(); return api.state ? api.state() : null; };
   api.ready = true;
   if (!MANUAL) {

@@ -3,13 +3,16 @@
 //   scripts/slot.sh node scripts/fart.mjs                      (from web/, a server up)
 //   URL=http://127.0.0.1:5196  THROTTLE=4 (CPU slowed 4x while measuring, a stand-in for an iPad)
 //   SEK=8 (s per place)  VY=stortorget,farja  DPR=1  W=1280 H=720  TAG=fore  GPUTID=0 (no GPU timer)
-//   VY names: stortorget vasterlanggatan jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard (missions off) samtal kaj (a second page,
+//   kastell_gl: Kastellholmen's plateau, the camera pinned on Gröna Lund (the backdrop's park, gronalund.js)
+//   VY names: stortorget vasterlanggatan jarntorget skeppsbron munkbroleden slussen lillanygatan lopslinga cykelslinga farja gard kastellet vraket dyket kastell_gl (missions off) samtal kaj (a second page,
 //   missions on: the talk with Bashqim at Munkbron, sido/talk.js; the quiet at the quay in Båten, harbour.js,
 //   with the story's phone; both skipped where the code has neither)
 //   lillanygatan: standing by the bicycles outside Gamla Stans Cykel; lopslinga and cykelslinga: the bot runs,
 //   then rides, the same loop (Kåkbrinken up to Stortorget and back by Yxsmedsgränd, SLINGA_SEK=40 s of it) and the
 //   streaming is watched: the nearest tile not yet shown, frame by frame (docs/cykel.md)
 //   FORDON=moto|car: cykelslinga rides the motorcycle or the car instead of the bicycle (docs/fordon.md)
+//   sparkraka (only when named in VY): on Skeppsholmen the bot rides the kick scooter at top speed back and forth
+//   along the island's longest straight for SLINGA_SEK s, the frames measured while she rides (docs/fordon.md)
 //   PROF=1   the CPU profile of every place: the functions with the most time (self and total)
 //   HEAP=1   the sampled heap profile of the start: where the live JS memory was allocated
 //   ABL=1    each place drawn by hand with gl.finish(), with parts turned off one at a time
@@ -44,6 +47,8 @@ const THROTTLE = +(process.env.THROTTLE || 1);
 const SEK = +(process.env.SEK || 8);
 const ONLY = process.env.VY ? process.env.VY.split(',') : null;
 const want = (n) => !ONLY || ONLY.includes(n);
+// the scooter's straight on Skeppsholmen (151 m along z = -30 past the farm: scripts/spark_fart_prov.mjs "rakor på ön")
+const SPARKRAKA = ONLY && ONLY.includes('sparkraka') ? [[990, -30], [846, -30]] : null;
 
 // [name, x, z, heading]
 const GAMLA = [
@@ -61,6 +66,8 @@ const GARD = ['gard', 992, -22, 270];
 const KASTELL = [['kastellet', 1088, 272, 50], ['vraket', 966, 228, 270]];
 // [name, x, z, heading, camera, target]: the pier on Skeppsholmen, the camera pinned on Djurgården's west end
 const BRYGGA = ['brygga', 1040, 4, 90, [1058, 5, 8], [1500, 10, 220]];
+// Kastellholmen's plateau beside Kastellet, the camera pinned on Gröna Lund across the water (2026-12-14, docs/kulissen.md)
+const KASTELL_GL = ['kastell_gl', 1120, 255, 90, [1440, 45, 205]];
 const FARJA_CAM = [[760, 6, 372], [1500, 12, 520]];
 // GPUTID=0: no GPU timer query round the frames (in Chrome it holds back the occlusion's answers a frame)
 const GPUTID = process.env.GPUTID !== '0';
@@ -147,7 +154,7 @@ const g = (fn, arg) => page.evaluate(fn, arg);
 
 if (process.env.HEAP) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 256 * 1024 }); }
 const t0 = Date.now();
-const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket'].some(want);
+const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want) || !!SPARKRAKA;
 if (FIRST) {
   await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&uppdrag=0' + (process.env.EXTRA || ''));
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });
@@ -372,7 +379,7 @@ for (const name of ['lopslinga', 'cykelslinga']) {
 // after the walk round Gamla stan: the tiles within 150 m of three places streamed in
 if (FIRST) await mem('gamla_stan');
 
-if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket'].some(want)) {
+if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want) || SPARKRAKA) {
   await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(2); }, [GAMLA[0][1], GAMLA[0][2], GAMLA[0][3]]);
   await settle();
   // MBIT=9 LATENCY=60: the crossing over a throttled network (Skeppsholmen loads while the ferry goes)
@@ -418,6 +425,18 @@ if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket'].some(want)) {
     await measure(name);
     await ablate(name, !!process.env.ABL);
   }
+  if (SPARKRAKA) {
+    if (!(await g(() => !!(window.__game.fordon && window.__game.fordon('spark'))))) console.log('sparkraka: ingen sparkcykel i den här koden');
+    else {
+      await g((pts) => { const G = window.__game, v = G.fordon('spark'); G.setInput(null); G.auto(null); if (v.riding) v.dismount('key', true); G.teleport(pts[0][0], pts[0][1], 270); G.step(2); v.park({ x: pts[0][0], z: pts[0][1], heading: 270 * Math.PI / 180 }); G.step(5); v.mount(); G.step(40); }, SPARKRAKA);
+      await settle();
+      await g((pts) => { window.__game.auto([pts[1], pts[0]], { sprint: true, loop: true }); window.__game.step(30); }, SPARKRAKA);
+      const r = await measure('sparkraka', { pan: false, warm: 300, sek: SLINGA_SEK, tiles: true });
+      r.riding = await g(() => window.__game.fordon('spark').riding);
+      console.log(`  sparkraka: ${JSON.stringify(r.stream)} åker: ${r.riding}`);
+      await g(() => { const G = window.__game, v = G.fordon('spark'); G.auto(null); if (v.riding) v.dismount('key', true); G.step(60); });
+    }
+  }
   for (const [name, x, z, h] of KASTELL) {
     if (!want(name)) continue;
     await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
@@ -426,11 +445,38 @@ if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket'].some(want)) {
     await measure(name);
     await ablate(name, !!process.env.ABL);
   }
+  // 'dyket': under the water at the wreck (minigames/dyk.js draws a scene of its own instead of the world):
+  // she lies over the wreck's middle and looks along it, the game's own camera behind her
+  if (want('dyket')) {
+    const [, x, z, h] = KASTELL[1];
+    await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
+    await settle();
+    const ok = await g(() => { const S = window.__game.sido(), q = S && S.quests.find((q) => q.id === 'vraket'); if (!q) return false; S.accept(q); S.active.M._startStep(1); return true; });
+    const under = () => g(() => { const r = window.__game.sido().run; return !!(r && r.state === 'play' && r.game && r.game.under); });
+    // (the dive's file and figures load in wall time: wait for them between the steps)
+    for (let i = 0; ok && i < 200 && !(await under()); i++) { await g(() => window.__game.step(6)); await page.waitForTimeout(100); }
+    if (await under()) {
+      await g(() => { const gm = window.__game.sido().run.game; gm.pos.set(8, -3.4, 0.5); gm.yaw = 0; window.__game.step(60); });
+      await measure('dyket', { pan: false });
+      await g(() => { const r = window.__game.sido().run; if (r) r.leave(); window.__game.step(30); });
+    } else console.log('dyket: kom inte under ytan');
+  }
   if (want('brygga')) {
     const [name, x, z, h, cam, tgt] = BRYGGA;
     await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
     await settle();
     const pin = await g(([c, t]) => (window.__game.pinCam ? window.__game.pinCam(c, t) : false), [cam, tgt]);
+    await g(() => window.__game.step(90));
+    await measure(name, { pan: !pin });
+    await ablate(name, !!process.env.ABL);
+    if (pin) await g(() => window.__game.pinCam(null));
+  }
+  if (want('kastell_gl')) {
+    const [name, x, z, h, tgt] = KASTELL_GL;
+    await g(([x, z, h]) => { window.__game.setInput(null); window.__game.teleport(x, z, h); window.__game.step(2); }, [x, z, h]);
+    await settle();
+    const y = await g(([x, z]) => window.__game.ground(x, z), [x, z]);
+    const pin = await g(([c, t]) => (window.__game.pinCam ? window.__game.pinCam(c, t) : false), [[x, y + 2.4, z], tgt]);
     await g(() => window.__game.step(90));
     await measure(name, { pan: !pin });
     await ablate(name, !!process.env.ABL);

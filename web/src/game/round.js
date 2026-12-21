@@ -246,6 +246,18 @@ function takeShortcut(sc) {
     jumpTo(g.x - g.p.nx * 1.2, g.z - g.p.nz * 1.2, ((Math.atan2(g.p.nx, -g.p.nz) / DEG) + 360) % 360);
     crossTo(W.ferry.other(A.region.id));
   }
+  // a side quest begun at one of its steps, once its people are there (they load after the area)
+  if (sc.side) {
+    const [id, step] = sc.side;
+    let tries = 150;
+    const begin = () => {
+      const S = A.side, q = S && S.ready && S.quests.find((q) => q.id === id);
+      if (!q) { if (tries-- > 0) setTimeout(begin, 200); return; }
+      S.accept(q);
+      if (S.active) S.active.M._startStep(step);
+    };
+    begin();
+  }
 }
 
 // The area the profile continues in, when it is not this one and is open.

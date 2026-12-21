@@ -15,11 +15,34 @@
 // what it was on the flat island and the streets climb away from her.
 import * as THREE from 'three';
 import { versioned } from './versions.js';
+import { HouseLevels } from './houselevels.js';
+import { regionAt } from './region.js';
 
 // The pavements' kerbs (Kim 2026-11-21, tools/utseende/build_sidewalks.py):
 // a signed distance to the pavement's edge, 0.5 m a texel. What rides on the
 // ground (her, the people, the dinosaurs, beacons) steps up uCurbH on it;
 // the city's meshes do not (the pavement is its own mesh in dressing.js).
+// The step is sharp at the feet and wide at the head (Kim 2026-12-14: "ibland blir ansikten distortade"): every
+// vertex is lifted by the kerb under itself, so a figure standing across the edge had the 12 cm step cut
+// straight up through the body and the face. The edge's width now grows with the height over the ground, from
+// CURB_FOOT (the step itself) to CURB_HEAD by CURB_TOP m up: the feet stand on both levels as before and the
+// head glides over the edge. ?kant=skarp gives the old rule (the judge's before).
+const CURB_FOOT = 0.05, CURB_HEAD = 1.2, CURB_LOW = 0.1, CURB_TOP = 0.8;
+// A figure rides the hills as one piece: everything of it above its knees is lifted by the ground (and the
+// kerb, as the head's wide ramp) under its own origin, and only what is below follows the ground under
+// itself, so the feet stand on a slope while the body and the face keep their shape (each vertex on its
+// own ground sheared a figure by the ground's slope: 36,6 cm across her head on the bank at Slussen,
+// docs/skyltar-figurer.md). The rule holds only for what rideAs() below has marked (the heroes, the
+// people, the vehicles): a material with userData.terrRide = [from, to, tilt, max], the zone in metres over
+// the flat ground where the rule goes from the vertex's own ground to the piece's, the half length a
+// wheeled body's slope is read over (0: it stands level) and the steepest slope it tilts with. Everything
+// else is lifted by the ground under each vertex as before: an animal many metres long (the guard on the
+// bridge, the brontosaurs, the tyrannosaur) follows the ground under all of it, and a level one would
+// sink into a slope at one end. A skinned mesh's node must stand at the figure's root (the shader reads
+// the piece's place off the model matrix). ?rid=0: the game as it was, nothing is marked.
+const RIDE_PERSON = [0.12, 0.45, 0, 0], RIDE_WHOLE = [-2, -1, 0, 0], TILT_MAX = 0.25;
+const rideOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('rid') === '0';
+const curbHead = () => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('kant') === 'skarp' ? CURB_FOOT : CURB_HEAD);
 const _curb0 = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
 _curb0.needsUpdate = true;
 export const TERRAIN = {
@@ -28,6 +51,7 @@ export const TERRAIN = {
   uCurb: { value: _curb0 },
   uCurbXf: { value: new THREE.Vector4(0, 0, 1, 1) },
   uCurbH: { value: 0 },
+  uCurbW: { value: new THREE.Vector4(CURB_FOOT, curbHead(), CURB_LOW, CURB_TOP) },
   // One level floor inside a house (setFlatZone below), packed in a matrix so it is one upload per program:
   // column 0 the origin (x, z) and the long axis, 1 the cross axis, the floor's height and 1 / the doorway's
   // ramp (0: no zone), 2 the hall and 3 the doorway as (u0, v0, u1, v1) in that frame.
@@ -42,6 +66,9 @@ _flat.needsUpdate = true;
 TERRAIN.uTerr.value = _flat;
 let data = null;   // { x0, z0, cell, w, h, base: Float32Array, top: Float32Array, max }
 let curb = null;   // { x0, z0, cell, w, h, v: Uint8Array, zero, per, h: kerb height }
+let houses = null; // HouseLevels: the footprints and each house's level (terrain_houses.json), or null
+let amb = null;    // Uint8Array per cell: 1 where the house channel is not one value round the cell (a blended read)
+let fixOff = false; // ?husniva=0: nothing is moved off the texture's read (the game as it was, for comparing)
 
 // ------------------------------------------------------------ the shader side
 const LIFT_GLSL = `
@@ -51,7 +78,18 @@ uniform vec4 uTerrXf;
 uniform sampler2D uCurb;
 uniform vec4 uCurbXf;
 uniform float uCurbH;
+uniform vec4 uCurbW;
 uniform mat4 uFlat;
+#if !defined(TERRAIN_CITY) && defined(TERRAIN_RIDE)
+#define TERRAIN_RIDES
+uniform vec4 uRide;
+#endif
+#ifdef TERRAIN_CITY
+// what to add to the texture's two reads at this vertex (a geometry without the attribute reads 0):
+// y  the house's own level minus the house read, where the read blends two houses' levels (houseFix below)
+// x  for a thing that rides as one piece (a street sign), the ground at its middle minus the ground read
+attribute vec2 aLiftFix;
+#endif
 // How much of the level floor holds at (x, z): 1 in the hall, rising from 0 along the doorway, 0 outside.
 float flatW(vec2 p) {
   if (uFlat[1].w <= 0.0) return 0.0;
@@ -65,14 +103,36 @@ float flatW(vec2 p) {
 float terrainLift(vec3 w) {
   vec2 bt = textureLod(uTerr, (w.xz - uTerrXf.xy) * uTerrXf.zw, 0.0).rg;
 #ifdef TERRAIN_CITY
-  float h = mix(bt.r, bt.g, smoothstep(0.15, 3.5, w.y));
+  float h = mix(bt.r + aLiftFix.x, bt.g + aLiftFix.y, smoothstep(0.15, 3.5, w.y));
 #ifdef TERRAIN_FLAT
   h = mix(h, uFlat[1].z, flatW(w.xz));
 #endif
   return h;
 #else
   float sd = (textureLod(uCurb, (w.xz - uCurbXf.xy) * uCurbXf.zw, 0.0).r * 255.0 - 128.0) / 100.0;
-  return mix(bt.r + uCurbH * smoothstep(-0.05, 0.05, sd), uFlat[1].z, flatW(w.xz));
+  float cw = mix(uCurbW.x, uCurbW.y, smoothstep(uCurbW.z, uCurbW.w, w.y));
+  float own = mix(bt.r + uCurbH * smoothstep(-cw, cw, sd), uFlat[1].z, flatW(w.xz));
+#ifdef TERRAIN_RIDES
+  // the piece's lift: the ground under its origin (for a long body the plane through the ground a half
+  // length to each side of it), the kerb there as the wide ramp, the level floor there
+  float k = smoothstep(uRide.x, uRide.y, w.y);
+  if (k > 0.0) {
+    vec2 o = modelMatrix[3].xz;
+    float g;
+    if (uRide.z > 0.0) {
+      vec2 dx = vec2(uRide.z, 0.0);
+      float xa = textureLod(uTerr, (o + dx - uTerrXf.xy) * uTerrXf.zw, 0.0).r, xb = textureLod(uTerr, (o - dx - uTerrXf.xy) * uTerrXf.zw, 0.0).r;
+      float za = textureLod(uTerr, (o + dx.yx - uTerrXf.xy) * uTerrXf.zw, 0.0).r, zb = textureLod(uTerr, (o - dx.yx - uTerrXf.xy) * uTerrXf.zw, 0.0).r;
+      g = 0.25 * (xa + xb + za + zb) + dot(clamp(vec2(xa - xb, za - zb) / (2.0 * uRide.z), -uRide.w, uRide.w), w.xz - o);
+    } else {
+      g = textureLod(uTerr, (o - uTerrXf.xy) * uTerrXf.zw, 0.0).r;
+    }
+    float so = (textureLod(uCurb, (o - uCurbXf.xy) * uCurbXf.zw, 0.0).r * 255.0 - 128.0) / 100.0;
+    g = mix(g + uCurbH * smoothstep(-uCurbW.y, uCurbW.y, so), uFlat[1].z, flatW(o));
+    own = mix(own, g, k);
+  }
+#endif
+  return own;
 #endif
 }
 #endif
@@ -101,6 +161,52 @@ const isCity = (m) => !!(m.userData.dither || m.userData.terrCity);
 // patches does not matter) and the shared uniforms.
 // (a WeakSet, not userData: a clone copies userData but not the hook)
 const done = new WeakSet();
+// One uRide per material, shared by its programs (the skinned and the plain variant of a depth material).
+const rideU = new WeakMap();
+function rideUniform(mat) {
+  let u = rideU.get(mat);
+  if (!u) { u = { value: new THREE.Vector4().fromArray(mat.userData.terrRide || RIDE_PERSON) }; rideU.set(mat, u); }
+  return u;
+}
+// Mark a material with a figure's measures (R as RIDE_PERSON above). Its program changes once, the first
+// time it is marked (userData.terrRideOn); after that only the uniform does, so a rider's measures change
+// without a compile. A mesh that casts a shadow gets the depth material of those measures (depthFor below).
+function setRide(mat, mesh, R) {
+  if (!mat || isCity(mat)) return;
+  const was = mat.userData.terrRide;
+  if (!was || was[0] !== R[0] || was[1] !== R[1] || was[2] !== R[2] || was[3] !== R[3]) {
+    mat.userData.terrRide = R.slice();
+    rideUniform(mat).value.fromArray(R);
+    rideDepth.delete(mat);   // (its meshes cast with the old measures' depth material until castWith() sees them)
+  }
+  if (!mat.userData.terrRideOn) { mat.userData.terrRideOn = true; mat.needsUpdate = true; }
+  if (mesh && mesh.customDepthMaterial && ownDepth.has(mesh.customDepthMaterial)) mesh.customDepthMaterial = depthFor(mat);
+}
+const wholeOf = (R) => (R[2] > 0 ? [RIDE_WHOLE[0], RIDE_WHOLE[1], R[2], R[3]] : RIDE_WHOLE);
+// A figure that rides the hills as one piece, marked at its root once it is built (and again when its
+// measures change: a rider takes the vehicle's). The default is a person's measures: what is under
+// `from` m over the flat ground follows the ground under itself, what is over `to` rides with the piece.
+// `tilt`: the half length the slope under a wheeled body is read over, so it leans with the hill (0: it
+// stands level). `whole`: all of it rides as the piece (a vehicle, and she on it). Its skinned meshes
+// get the measures; plain meshes under it (what it carries, a vehicle's parts, each with its own origin)
+// ride whole and are moved to the piece's lift each frame (cullLifted below).
+export function rideAs(root, { from = RIDE_PERSON[0], to = RIDE_PERSON[1], tilt = 0, whole = false } = {}) {
+  if (rideOff || !root) return;
+  const R = whole ? [RIDE_WHOLE[0], RIDE_WHOLE[1], tilt, TILT_MAX] : [from, to, tilt, tilt > 0 ? TILT_MAX : 0];
+  root.userData.terrRide = R;
+  const W = wholeOf(R);
+  root.traverse((o) => {
+    const m = o.material;
+    if (!m) return;
+    for (const q of Array.isArray(m) ? m : [m]) setRide(q, o, o.isSkinnedMesh ? R : W);
+  });
+}
+// A thing that is not under a figure in the scene but is held by it (the apple in her hand, put at her
+// palm each frame): it is lifted as the figure's own parts are. rideWith(thing, null) lets it go.
+export function rideWith(thing, root) {
+  if (rideOff || !thing) return;
+  thing.userData.terrRideOf = root || null;
+}
 export function terrainize(mat) {
   if (!mat || done.has(mat)) return;
   done.add(mat);
@@ -112,7 +218,9 @@ export function terrainize(mat) {
     sh.uniforms.uCurb = TERRAIN.uCurb;
     sh.uniforms.uCurbXf = TERRAIN.uCurbXf;
     sh.uniforms.uCurbH = TERRAIN.uCurbH;
+    sh.uniforms.uCurbW = TERRAIN.uCurbW;
     sh.uniforms.uFlat = TERRAIN.uFlat;
+    sh.uniforms.uRide = rideUniform(mat);
     let vs = sh.vertexShader;
     if (mat.isShaderMaterial && !mat.isRawShaderMaterial) {
       // a hand-written shader: its model-view product through the lift
@@ -120,41 +228,68 @@ export function terrainize(mat) {
       vs = vs.replace(/modelViewMatrix\s*\*\s*vec4\(\s*position\s*,\s*1\.0\s*\)/g, 'tLiftMV(position)');
       vs = vs.includes('#include <common>') ? vs.replace('#include <common>', '#include <common>\n' + helper) : LIFT_GLSL + helper + vs;
     }
-    sh.vertexShader = '#define TERRAIN\n' + (isCity(mat) ? '#define TERRAIN_CITY\n' : '') + (mat.userData.terrFlat ? '#define TERRAIN_FLAT\n' : '') + vs;
+    sh.vertexShader = '#define TERRAIN\n' + (isCity(mat) ? '#define TERRAIN_CITY\n' : '') + (mat.userData.terrFlat ? '#define TERRAIN_FLAT\n' : '')
+      + (mat.userData.terrRideOn ? '#define TERRAIN_RIDE\n' : '') + vs;
   };
   if (prev && prev.__dither) hook.__dither = true;
   mat.onBeforeCompile = hook;
   const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  mat.customProgramCacheKey = () => prevKey() + (isCity(mat) ? '|terrC' : '|terr') + (mat.userData.terrFlat ? 'F' : '');
+  mat.customProgramCacheKey = () => prevKey() + (isCity(mat) ? '|terrC' : '|terr') + (mat.userData.terrFlat ? 'F' : '') + (mat.userData.terrRideOn ? 'R' : '');
   mat.needsUpdate = true;
 }
 
 // Shadow casters draw their depth with a lifted depth material (three's own
 // is internal and would cast from the flat island).
-const depthMats = new Map();
+// A marked material casts with the depth material of its measures: one per set of measures (a person's, a
+// vehicle's, a kind of dinosaur's), shared by every figure with them, as the unmarked share one. It was one
+// per material (2026-12-21), and three keeps a material's program from the frame it first drew: people who
+// came into view at different times held different program objects of the same shader (the lights' count is
+// in three's key), each its own Metal pipeline, and the hero's shadow took the frame on Slussen's hill from
+// 93 pipelines to 97, past the 96 ANGLE keeps: 84 pipelines made anew every frame, 2.3 to 3.1 ms
+// (scripts/pipelines.mjs, docs/skyltar-figurer.md).
+const depthMats = new Map(), ownDepth = new WeakSet();
+// (the depth material a marked material casts with now, so the frame's walk can tell without building the key)
+const rideDepth = new WeakMap();
 function depthFor(m) {
-  const key = m && m.alphaTest > 0 && m.map ? m.uuid : '';
+  const R = m && m.userData.terrRide;
+  if (R) { const had = rideDepth.get(m); if (had) return had; }
+  const cut = m && m.alphaTest > 0 && m.map ? m.uuid : '';
+  const key = R ? 'r' + R.join(',') + '|' + cut : cut;
   let d = depthMats.get(key);
   if (!d) {
     d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    if (key) { d.map = m.map; d.alphaTest = m.alphaTest; }
+    if (cut) { d.map = m.map; d.alphaTest = m.alphaTest; }
+    if (R) { d.userData.terrRide = R.slice(); d.userData.terrRideOn = true; }   // (its own uRide, made from these: rideUniform)
     terrainize(d);
     depthMats.set(key, d);
+    ownDepth.add(d);
   }
+  if (R) rideDepth.set(m, d);
   return d;
+}
+// A shadow caster's depth material: given once, and given again when its marked material's measures have
+// changed since (a material shared by meshes that rideAs() did not walk).
+function castWith(o, m) {
+  const d = o.customDepthMaterial;
+  if (!d) o.customDepthMaterial = depthFor(m);
+  else if (m.userData.terrRide && d !== rideDepth.get(m) && ownDepth.has(d)) o.customDepthMaterial = depthFor(m);
 }
 
 // Every material in the scene onto the hills. Subtrees marked
 // userData.terrSkip (the city's tiles, patched as they load) are passed by.
-export function sweep(o) {
+// (R: the measures of the marked figure o stands under, rideAs above. A plain mesh put under a figure after
+// it was marked, a thing in her hand, is marked here, so the warm-ups compile the program it is drawn with.)
+export function sweep(o, R = null) {
   if (!data || o.userData.terrSkip) return;   // flat island (?backar=0, no terrain.json): materials untouched
+  if (o.userData.terrRide) R = o.userData.terrRide;
   const m = o.material;
   if (m) {
+    if (R && o.isMesh && !o.isSkinnedMesh) { const W = wholeOf(R); if (Array.isArray(m)) { for (const q of m) if (!q.userData.terrRide) setRide(q, o, W); } else if (!m.userData.terrRide) setRide(m, o, W); }
     if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
-    if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
+    if (o.castShadow && (o.isMesh || o.isSkinnedMesh)) castWith(o, Array.isArray(m) ? m[0] : m);
   }
   const c = o.children;
-  for (let i = 0; i < c.length; i++) sweep(c[i]);
+  for (let i = 0; i < c.length; i++) sweep(c[i], R);
 }
 
 // The same each frame (game/render.js), past what is not shown: a hidden thing's materials are not
@@ -166,7 +301,7 @@ export function sweepShown(o) {
   const m = o.material;
   if (m) {
     if (Array.isArray(m)) m.forEach(terrainize); else terrainize(m);
-    if (o.castShadow && !o.customDepthMaterial && (o.isMesh || o.isSkinnedMesh)) o.customDepthMaterial = depthFor(Array.isArray(m) ? m[0] : m);
+    if (o.castShadow && (o.isMesh || o.isSkinnedMesh)) castWith(o, Array.isArray(m) ? m[0] : m);
   }
   const c = o.children;
   for (let i = 0; i < c.length; i++) sweepShown(c[i]);
@@ -188,6 +323,8 @@ export function resetTerrain() {
   setFlatZone(null);
   data = null;
   curb = null;
+  houses = null;
+  amb = null;
 }
 
 // A level floor inside one house (Storkyrkan, docs/storkyrkan.md): the ground model slopes 3 m under the church
@@ -242,6 +379,30 @@ export async function loadTerrain(base) {
   TERRAIN.uTerr.value = tex;
   TERRAIN.uTerrXf.value.set(meta.x0, meta.z0, 1 / W, 1 / H);
   data = { x0: meta.x0, z0: meta.z0, cell: meta.cell, w: meta.w, h: meta.h, base: base_, top, max, source: meta.source };
+  // the houses' footprints and levels (an area without the file keeps the texture's blended read; ?husniva=0 too).
+  // Asked for only where the area says the file is there (region.js houseLevels): asking and getting a 404 is an
+  // error in the console on every load of the area.
+  fixOff = new URLSearchParams(location.search).get('husniva') === '0';
+  const area = regionAt(base);
+  const hm = fixOff || !(area && area.houseLevels) ? null
+    : await fetch(base + 'terrain_houses.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (hm && hm.houses) {
+    houses = new HouseLevels(hm);
+    // where a read of the house channel can blend: the 3 x 3 cells round a cell do not hold one value
+    const w = meta.w, h = meta.h;
+    amb = new Uint8Array(n);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const c = top[j * w + i];
+        let on = 0;
+        for (let dj = -1; dj <= 1 && !on; dj++) {
+          const jj = Math.max(0, Math.min(h - 1, j + dj));
+          for (let di = -1; di <= 1; di++) { if (Math.abs(top[jj * w + Math.max(0, Math.min(w - 1, i + di))] - c) > 0.01) { on = 1; break; } }
+        }
+        amb[j * w + i] = on;
+      }
+    }
+  }
   return data;
 }
 
@@ -290,8 +451,9 @@ export async function loadCurb(base, meta, kerbH) {
   TERRAIN.uCurbH.value = kerbH;
   return curb;
 }
-// How far what walks at (x, z) is lifted by a kerb (0 off the pavements).
-export function curbAt(x, z) {
+// How far what walks at (x, z) is lifted by a kerb (0 off the pavements); y is the height over the ground of the
+// point asked for (0: the feet, the game's own rule; the shader's rule for a vertex y m up).
+export function curbAt(x, z, y = 0) {
   const c = curb;
   if (!c) return 0;
   const fx = (x - c.x0) / c.cell - 0.5, fz = (z - c.z0) / c.cell - 0.5;
@@ -299,8 +461,48 @@ export function curbAt(x, z) {
   if (i0 < 0 || j0 < 0 || i0 + 1 >= c.w || j0 + 1 >= c.h) return 0;
   const tx = fx - i0, tz = fz - j0, w = c.w, v = c.v;
   const a = (v[j0 * w + i0] * (1 - tx) + v[j0 * w + i0 + 1] * tx) * (1 - tz) + (v[(j0 + 1) * w + i0] * (1 - tx) + v[(j0 + 1) * w + i0 + 1] * tx) * tz;
-  const sd = (a - c.zero) / c.per, k = Math.max(0, Math.min(1, (sd + 0.05) / 0.1));
+  const W = TERRAIN.uCurbW.value, s = Math.max(0, Math.min(1, (y - W.z) / (W.w - W.z)));
+  const cw = W.x + (W.y - W.x) * s * s * (3 - 2 * s);
+  const sd = (a - c.zero) / c.per, k = Math.max(0, Math.min(1, (sd + cw) / (2 * cw)));
   return c.kh * k * k * (3 - 2 * k);
+}
+// What a vertex of a figure (anything that is not the city's) at flat height y is lifted by: the shader's rule.
+export function figureLift(x, y, z) {
+  if (!data) return 0;
+  const g = bilinear(data.base, x, z) + curbAt(x, z, y);
+  if (!flat) return g;
+  const w = flatW(x, z);
+  return w > 0 ? g + (flat.y - g) * w : g;
+}
+// What a piece standing at (ox, oz) is lifted by at (x, z): the shader's rule for what rides (R as RIDE_PERSON).
+function rigidAt(ox, oz, x, z, R) {
+  let g;
+  if (R[2] > 0) {
+    const L = R[2], xa = bilinear(data.base, ox + L, oz), xb = bilinear(data.base, ox - L, oz), za = bilinear(data.base, ox, oz + L), zb = bilinear(data.base, ox, oz - L);
+    const gx = Math.max(-R[3], Math.min(R[3], (xa - xb) / (2 * L))), gz = Math.max(-R[3], Math.min(R[3], (za - zb) / (2 * L)));
+    g = 0.25 * (xa + xb + za + zb) + gx * (x - ox) + gz * (z - oz);
+  } else g = bilinear(data.base, ox, oz);
+  g += curbAt(ox, oz, CURB_TOP);
+  if (!flat) return g;
+  const w = flatW(ox, oz);
+  return w > 0 ? g + (flat.y - g) * w : g;
+}
+// What a vertex at (x, y, z) of a figure whose origin stands at (ox, oz) is lifted by (the shader's rule).
+export function rideLift(ox, oz, x, y, z, R = RIDE_PERSON) {
+  if (!data) return 0;
+  const own = figureLift(x, y, z);
+  if (rideOff) return own;
+  const s = Math.max(0, Math.min(1, (y - R[0]) / (R[1] - R[0]))), k = s * s * (3 - 2 * s);
+  return k > 0 ? own + (rigidAt(ox, oz, x, z, R) - own) * k : own;
+}
+export const ridePerson = () => RIDE_PERSON.slice();
+// What a point (x, y, z) of a marked figure, or of a thing it holds, is lifted by: for what is put in a
+// figure's hand by hand (the story's phone). A figure that is not marked: each point on its own ground.
+export function rideLiftOf(root, x, y, z) {
+  const R = !rideOff && root && root.userData.terrRide;
+  if (!R) return figureLift(x, y, z);
+  const e = root.matrixWorld.elements;
+  return rideLift(e[12], e[14], x, y, z, R);
 }
 // What a city vertex at flat height y is lifted by (the shader's rule).
 export function liftAt(x, y, z) {
@@ -310,6 +512,132 @@ export function liftAt(x, y, z) {
   return b + (t - b) * k * k * (3 - 2 * k);
 }
 
+// ------------------------------------------------------------ the houses' own levels
+// The texture's house read near a party wall is a blend of two houses' levels (houselevels.js). These give a
+// vertex the level of the house it is part of: the attribute aLiftFix, added to the texture's reads in the shader.
+const _ambAt = (x, z) => {
+  const i = Math.floor((x - data.x0) / data.cell), j = Math.floor((z - data.z0) / data.cell);
+  return i >= 0 && j >= 0 && i < data.w && j < data.h && amb[j * data.w + i] === 1;
+};
+
+// A city mesh (a tile's): every vertex where the read blends gets its house's level. Which house: the one under
+// a point a little way from the vertex towards the middle of a triangle it is part of and in behind that
+// triangle's face, so a facade's corner vertex on the party wall falls in its own house and not the neighbour's.
+// (IN metres in: a gable on the party wall itself lies on the line between the two footprints, and belongs to the
+// house behind it.) Returns true when the mesh got the attribute.
+//
+// whole (the roofs): a roof hangs out over its footprint, over the neighbour's too, so the point under a vertex
+// of its edge is in the wrong house. A roof's connected piece (one plane of it) rides as one instead: on the
+// house under the piece's middle, when the piece's triangles near the party walls agree that it is theirs.
+const IN = 0.25, WHOLE_AGREE = 0.7, WHOLE_REACH = 2.0;
+// the tiles' materials whose meshes ride in whole pieces: the roofs, and the level cut through a house's rooms
+export const WHOLE_PIECES = /^(roof|int_cut)/;
+export function houseFix(mesh, whole = false) {
+  if (!data || !houses) return false;
+  const g = mesh.geometry, pos = g.attributes.position;
+  if (!pos || g.morphAttributes.position) return false;
+  const n = pos.count, e = mesh.matrixWorld.elements;
+  const W = new Float32Array(n * 3), need = new Uint8Array(n);
+  let any = 0;
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    W[3 * i] = wx; W[3 * i + 1] = wy; W[3 * i + 2] = wz;
+    if (wy > 0.15 && _ambAt(wx, wz)) { need[i] = 1; any++; }
+  }
+  if (!any) return false;
+  const idx = g.index ? g.index.array : null;
+  const nt = idx ? idx.length / 3 : n / 3;
+  const fix = new Float32Array(2 * n);
+  let set = 0;
+  if (whole && idx) {
+    // the connected pieces (vertices joined by triangles), each one's middle by area and its house
+    const par = new Int32Array(n);
+    for (let i = 0; i < n; i++) par[i] = i;
+    const find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    for (let t = 0; t < nt; t++) {
+      const a = find(idx[3 * t]), b = find(idx[3 * t + 1]);
+      if (b !== a) par[b] = a;
+      const c = find(idx[3 * t + 2]);
+      if (c !== a) par[c] = a;
+    }
+    const S = new Float64Array(3 * n);              // per root: area, x * area, z * area
+    const house = new Int32Array(n).fill(-2);       // per root: its house (-2 not asked yet, -1 none)
+    const votes = new Int32Array(2 * n);            // per root: triangles near a party wall, and those in its house
+    for (let t = 0; t < nt; t++) {
+      const a = idx[3 * t], b = idx[3 * t + 1], c = idx[3 * t + 2], r = 3 * find(a);
+      const ux = W[3 * b] - W[3 * a], uy = W[3 * b + 1] - W[3 * a + 1], uz = W[3 * b + 2] - W[3 * a + 2], vx = W[3 * c] - W[3 * a], vy = W[3 * c + 1] - W[3 * a + 1], vz = W[3 * c + 2] - W[3 * a + 2];
+      const ar = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+      S[r] += ar; S[r + 1] += ar * (W[3 * a] + W[3 * b] + W[3 * c]) / 3; S[r + 2] += ar * (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3;
+    }
+    for (let t = 0; t < nt; t++) {
+      const a = idx[3 * t], b = idx[3 * t + 1], c = idx[3 * t + 2];
+      if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
+      const r = find(a);
+      if (house[r] === -2) house[r] = S[3 * r] > 0 ? houses.pick(S[3 * r + 1] / S[3 * r], S[3 * r + 2] / S[3 * r], 1) : -1;
+      votes[2 * r]++;
+      if (house[r] >= 0 && houses.pick((W[3 * a] + W[3 * b] + W[3 * c]) / 3, (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3, 1) === house[r]) votes[2 * r + 1]++;
+    }
+    for (let i = 0; i < n; i++) {
+      if (need[i] !== 1) continue;
+      const r = find(i), k = house[r];
+      if (k < 0 || votes[2 * r + 1] < WHOLE_AGREE * votes[2 * r]) continue;   // not one house's piece: vertex by vertex below
+      const x = W[3 * i], z = W[3 * i + 2], h = houses.houses[k];
+      if (!houses._in(h, x, z) && houses._dist2(h, x, z) > WHOLE_REACH * WHOLE_REACH) continue;
+      need[i] = 2;
+      const f = houses.fix(k, bilinear(data.top, x, z));
+      if (f !== 0) { fix[2 * i + 1] = f; set++; }
+    }
+  }
+  for (let t = 0; t < nt; t++) {
+    const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2;
+    if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
+    const ax = W[3 * a], ay = W[3 * a + 1], az = W[3 * a + 2], bx = W[3 * b], by = W[3 * b + 1], bz = W[3 * b + 2], cx = W[3 * c], cy = W[3 * c + 1], cz = W[3 * c + 2];
+    // the face's normal, flat on the ground (a roof's or a floor's has none: the point stays over the vertex)
+    let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const nl = Math.hypot(nx, nz), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    if (nl > 0.3 * Math.abs(ny) && nl > 0) { nx /= nl; nz /= nl; } else { nx = 0; nz = 0; }
+    const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
+    for (const v of [a, b, c]) {
+      if (need[v] !== 1) continue;
+      need[v] = 2;
+      const x = W[3 * v], z = W[3 * v + 2];
+      let dx = mx - x, dz = mz - z;
+      const dl = Math.hypot(dx, dz);
+      if (dl > 0.15) { dx *= 0.15 / dl; dz *= 0.15 / dl; }
+      const f = houses.fix(houses.pick(x + dx - nx * IN, z + dz - nz * IN, 1), bilinear(data.top, x, z));
+      if (f !== 0) { fix[2 * v + 1] = f; set++; }
+    }
+  }
+  if (!set) return false;
+  g.setAttribute('aLiftFix', new THREE.BufferAttribute(fix, 2));
+  // (how far a vertex is moved off the texture's read: liftBounds grows the mesh's sphere by it)
+  let far = 0;
+  for (let i = 1; i < fix.length; i += 2) { const a = Math.abs(fix[i]); if (a > far) far = a; }
+  g.userData.liftFix = far;
+  return true;
+}
+
+// A thing on a wall (a sign, a flower box, a lantern, a drainpipe) rides as one piece: the level it hangs by is
+// its house's, found behind it along the wall's outward normal (nx, nz), or off the houses the texture's read at
+// its own middle. null on the flat island.
+export function topRef(x, z, nx = 0, nz = 0) {
+  if (!data) return null;
+  const tex = bilinear(data.top, x, z);
+  if (houses) {
+    const k = houses.behind(x, z, nx, nz);
+    if (k >= 0 && houses.blended(k, tex)) return houses.houses[k].y;
+  }
+  return tex;
+}
+// aLiftFix.y for a vertex at (x, z) of a thing that hangs by `ref` (topRef).
+export const topFix = (ref, x, z) => (ref == null || !data || fixOff ? 0 : ref - bilinear(data.top, x, z));
+// aLiftFix.x for a vertex at (x, z) of a thing whose foot is the ground at (ax, az): all of it rides on that.
+export const groundFix = (ax, az, x, z) => (data && !fixOff ? bilinear(data.base, ax, az) - bilinear(data.base, x, z) : 0);
+// The texture's house read at (x, z): what a thing off the houses (a sign on a pole) hangs by.
+export const topAt = (x, z) => (data ? bilinear(data.top, x, z) : null);
+export const houseLevels = () => houses;
+
 // ------------------------------------------------------------ render time
 // Lift the camera by `by` (the ground under her, smoothed) and every light by
 // the ground under it; unlift() puts them back so the game's logic keeps the
@@ -317,10 +645,34 @@ export function liftAt(x, y, z) {
 // lie under the lifted camera's view (the floodlight by Storkyrkan vanished,
 // 2026-10-31): every object outside the city's tiles is tested here with its
 // bounds lifted, and one in view is drawn without three's own test.
-const saved = [], unculled = [];
+// A plain mesh under a marked figure (the blaster in her hand, a vehicle's wheel) or held by one (rideWith) has
+// its own origin, and the shader lifts it by the ground there: its world matrix is moved here by the difference
+// to the figure's lift where it stands, so it stays in the hand, and unlift() puts it back.
+const saved = [], unculled = [], moved = [];
+const armCtx = new WeakMap();
+let frameNo = 0;
+function rideCtx(root, R) {
+  let c = armCtx.get(root);
+  if (!c) { c = { x: 0, z: 0, R, n: -1 }; armCtx.set(root, c); }
+  if (c.n !== frameNo) { const e = root.matrixWorld.elements; c.x = e[12]; c.z = e[14]; c.R = R; c.n = frameNo; }
+  return c;
+}
 const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sphere = new THREE.Sphere();
-function cullLifted(o) {
+function cullLifted(o, fig) {
   if (!o.visible || o.userData.terrSkip) return;
+  if (!rideOff) {
+    const u = o.userData;
+    if (u.terrRide) fig = rideCtx(o, u.terrRide);
+    else if (u.terrRideOf) fig = u.terrRideOf.userData.terrRide ? rideCtx(u.terrRideOf, u.terrRideOf.userData.terrRide) : null;
+    if (fig && o.isMesh && !o.isSkinnedMesh && o.material) {
+      const W = wholeOf(fig.R);
+      const m = o.material;
+      if (Array.isArray(m)) for (let i = 0; i < m.length; i++) { if (!m[i].userData.terrRide) setRide(m[i], o, W); } else if (!m.userData.terrRide) setRide(m, o, W);
+      // (the figure's lift at the thing's own height: one held under the knees follows the ground as the shins do)
+      const e = o.matrixWorld.elements, d = rideLift(fig.x, fig.z, e[12], e[13], e[14], fig.R) - rigidAt(e[12], e[14], e[12], e[14], (Array.isArray(m) ? m[0] : m).userData.terrRide || W);
+      if (d !== 0) { e[13] += d; moved.push(o, d); }
+    }
+  }
   if (o.isLight && !o.isHemisphereLight && !o.isAmbientLight) {
     const d = o.isDirectionalLight ? saved[0][1] : groundAt(o.position.x, o.position.z);
     o.position.y += d;
@@ -336,7 +688,7 @@ function cullLifted(o) {
     if (_frustum.intersectsSphere(_sphere)) { o.frustumCulled = false; unculled.push(o); }
   }
   const c = o.children;
-  for (let i = 0; i < c.length; i++) cullLifted(c[i]);
+  for (let i = 0; i < c.length; i++) cullLifted(c[i], fig);
 }
 // The scene's matrices as scene.updateMatrixWorld() makes them, but past what stands still:
 // - a city tile (city.js marks its root matrixWorldAutoUpdate false once its matrices are made, "static").
@@ -370,20 +722,24 @@ function worldMatrices(o, force) {
 export function lift(scene, camera, by) {
   saved.length = 0;
   unculled.length = 0;
+  moved.length = 0;
+  frameNo++;
   if (!data) return false;
   camera.position.y += by;
   camera.updateMatrixWorld();
   saved.push([camera, by]);
   worldMatrices(scene, false);
   _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  cullLifted(scene);
+  cullLifted(scene, null);
   return true;
 }
 export function unlift() {
   for (const [o, d] of saved) { o.position.y -= d; o.updateMatrixWorld(); }
   for (const o of unculled) o.frustumCulled = true;
+  for (let i = 0; i < moved.length; i += 2) moved[i].matrixWorld.elements[13] -= moved[i + 1];
   saved.length = 0;
   unculled.length = 0;
+  moved.length = 0;
 }
 
 // ------------------------------------------------------------ city geometry
@@ -493,5 +849,5 @@ export function liftBounds(mesh) {
   const e = mesh.matrixWorld.elements;
   const scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
   g.boundingSphere.center.copy(c);
-  g.boundingSphere.radius = (r + (hi - lo) / 2 + 0.5) / scale;
+  g.boundingSphere.radius = (r + (hi - lo) / 2 + 0.5 + ((g.userData && g.userData.liftFix) || 0)) / scale;
 }

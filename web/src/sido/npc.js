@@ -22,7 +22,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { addProps } from './props.js';
 import { clamp, damp, headingOf, wrap, yawOfHeading } from '../util.js';
-import { groundAt } from '../terrain.js';
+import { groundAt, rideAs } from '../terrain.js';
 
 const DEG = Math.PI / 180;
 export const NPC = {
@@ -71,6 +71,7 @@ export class Npc {
     this.scale = scale || V.scale || 1;
     this.model = skClone(V.gltf.scene);
     this.model.name = 'npc_' + name;
+    rideAs(this.model);   // on the hills a person rides as one piece above the knees (terrain.js); what addProps hangs on it too
     this.model.scale.setScalar(this.scale);
     this.model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     this.mixer = new THREE.AnimationMixer(this.model);

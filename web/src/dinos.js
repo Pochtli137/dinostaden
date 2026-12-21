@@ -18,6 +18,7 @@
 // walls, and gives her position away.
 
 import * as THREE from 'three';
+import { rideAs } from './terrain.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { footContacts, crossed } from './anim.js';
 import { BITS } from './nav.js';
@@ -188,6 +189,9 @@ export class Dino {
         this.mats.push(o.material);
       }
     });
+    // on the hills it rides as one piece (terrain.js), leaning with the slope under it as it did before: held level
+    // its tail is drawn into the hill behind it (12 cm on the hill at Slussen, measured), leaning it never is
+    rideAs(this.model, { from: 0.08 * kind.height, to: 0.3 * kind.height, tilt: kind.length * 0.22 });
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};
     for (const [n, c] of Object.entries(kind.clips)) {

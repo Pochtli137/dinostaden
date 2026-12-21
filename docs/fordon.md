@@ -344,3 +344,288 @@ Vad som skiljer före och efter i känslan (**mätt**, inte bedömt i spelets ka
 - **Mot main efter `9fad95d`** (dubbelt så mycket folk, fler dinosaurier, Storkyrkan, plöjningen) är ingenting kört.
 - **Modellerna** är mina egna. Sketchfabs bilar under CC BY 4.0 prövades inte: de egna håller i bilderna, och nedladdningen kräver inloggning.
 - Arbetet fördes över till `fordon-main` innan det var klart i den gamla worktreen, i strid med ordningen i överföringsanvisningen.
+
+# Sparkcykeln vid mormors hus (2026-12-14)
+
+Kim 2026-12-14: "det ska också finnas en spark på skeppsholmen vid mormors hus, den ska gå lika snabbt som cykeln. det är en mekanisk spark, inte en elspark."
+
+Kim 2026-12-21: "har vi sparken på skeppsholmen? den ska gå dubbelt så fort som att springa och finnas utanför mormors hus". Sedan dess går den dubbelt så fort som hon springer. Avsnitten Farten, Sparken, Gårdens djur och Domarna är skrivna om för det (grenen `spark-fart` från main `80ffa3b`); det som mättes 2026-12-14 i cykelns fart står kvar där det är märkt med datum.
+
+Märkningen är dokumentets: **mätt**, **sett**, **val**, **inte prövat**. Grenen `spark` från main `3050d82`.
+
+## Vad som finns
+
+- **Sparkcykeln** står vid mormors hus (boningshuset på gården), mot väggen med köksdörren, tre meter från dörren och 0,75 m ut från väggen, nosen mot dörren (`SPARK.HOME`, 1001,57, -30,83, riktning 80,4 grader). Orange, på sitt stöd. Ingen motor, inget batteri.
+- **Ta den.** Som cykeln: E inom 2,1 m, ett tryck på den, eller pekknappen som då heter Åk och har en sparkcykels bild. Gratis, inget uppdrag, från start.
+- **Åka.** W sparkar (10 m/s, dubbelt så fort som hon joggar), Shift eller spaken långt ut ger högsta fart (15 m/s, dubbelt så fort som hon springer), A och D eller spaken svänger, S bromsar. Hon står på plattan med vänster fot och håller i styret; höger ben sparkar mot marken.
+- **Lämna.** E igen, eller knappen Kliv av. I fart bromsar den först. Sparkcykeln står kvar där hon lämnade den.
+- **Plinga.** Skjutknappen plingar med cykelns klocka (pekknappen heter Plinga). Det finns ingen blaster på Skeppsholmen att stoppa undan.
+- **Hem igen.** Motorcykelns regel (`HOME_BACK`, 70 m): lämnar hon den långt bort och kommer inom 70 m från mormors hus medan den står mer än 70 m från henne, står den vid väggen igen. Profilen sparar inte var den står.
+- **Bara på ön.** Den finns på Skeppsholmen och Kastellholmen (ett och samma område i spelet), inte i Gamla stan; cykeln, motorcykeln och bilen finns inte på ön. Genvägen `?shortcut=sparken` ställer henne två meter från den, vänd mot den (2026-12-21; förut stod hon med ryggen mot den och såg gårdsplanen, så att sparkcykeln inte var i bild).
+
+Inga nya paneler, rutor eller skyltar: E-rutan och pekknapparna är cykelns.
+
+## Farten (2026-12-21: dubbelt så fort som hon springer)
+
+Till fots joggar hon 5,0 m/s och springer 7,5 (`hero.js` `JOG` och `SPRINT`). Sparkcykeln går det dubbla: 10 m/s med W eller spaken en bit ut, 15 m/s (54 km/h) med W och Shift eller spaken långt ut. Vilken av hennes två farter som dubblas av vilken knapp är en tolkning, inte Kims egna tal (**val**). Cykeln, motorcykeln, bilen och hennes löpfarter är orörda.
+
+`SPARK` börjar med `...BIKE` och skriver över de tal som farten kräver. Regeln för det som följer med farten (**val**): cykeln går 10 som mest och sparkcykeln 15, så varje takt är cykelns gånger 1,5 och varje sak tar lika många sekunder som förut.
+
+| Tal i `SPARK` | Cykelns | Sparkcykelns | Varför |
+|---|---|---|---|
+| `TOP` | 10,0 | 15,0 | dubbla sprinten |
+| `CRUISE` | 7,5 | 10,0 | dubbla joggen |
+| `ACCEL` | 4,2 | 6,3 | gånger 1,5: från stilla till högsta fart på tre sekunder, som förut |
+| `BRAKE` | 11 | 16,5 | gånger 1,5: S stannar den på en sekund, som förut |
+| `ROLL` | 0,6 | 0,9 | gånger 1,5: så fort tappar den fart när hon slutar sparka |
+| `ROLL_TOUCH` | 2,6 | 5,5 | med fingrar finns ingen broms på skärmen: den stannar på 16 till 18 m när tummen släpper spaken i högsta fart (cykeln 14 till 17 m från sin) |
+| `GRIP` | 8,5 | 12,75 | gånger 1,5: lika många grader per sekund i högsta fart som förut |
+| `PEOPLE_DECEL`, `PEOPLE_GAP`, `PEOPLE_BRAKE` | finns inte | 8, 2,6 och 13 | motorcykelns tre tal: hon ser folk och djur så långt fram som hon behöver för att hinna sakta in, se Gårdens djur |
+
+De övriga sjutton talen för sväng och hjälp är cykelns (domaren jämför dem: `DRAG`, `REVERSE`, `HILL`, `TURN_MAX`, `TURN_STILL`, `STEER_EASE`, `LEAN_MAX`, `UTURN`, `WALL_BRAKE`, `WALL_GAP`, `WALL_SLOW`, `PEOPLE_R`, `PEOPLE_W`, `PEOPLE_SLOW`, `PEOPLE_ASIDE`, `OFF_SPEED`, `BITE_SLOW`). Hjälpen före väggar behövde inget eget tal: hur långt fram den bromsar räknas ur farten (`bike.js` `ride`).
+
+**Mätt** med `web/scripts/spark_fart_prov.mjs` på öns minst branta raka över 110 m (114 m från (938, -54), stiger 1,9 procent, brantaste tio metrarna 3,9 procent), åt båda håll, samma tangenter hållna, farten hon håller:
+
+| | Åt ena hållet | Åt andra | Medel | Kvot mot till fots |
+|---|---|---|---|---|
+| Hon joggar (W) | 5,00 | 5,00 | 5,00 | |
+| Hon springer (W och Shift) | 7,50 | 7,50 | 7,50 | |
+| Sparkcykeln, W | 9,25 | 10,72 | 9,98 | 2,00 gånger joggen |
+| Sparkcykeln, W och Shift | 13,59 | 16,27 | 14,93 | 1,99 gånger sprinten |
+
+Backen ger åt ena hållet vad den tar åt andra (`HILL`, cykelns tal: uppför 3,9 procent går den 13,5, nerför högst 16,5), så dubbla farten gäller på plan mark och som medel av de två hållen. Hon själv går lika fort uppför som nerför.
+
+**Mätt** från stilla med W och Shift, farten var halv sekund åt hållet som inte är uppför: 3,0 5,8 8,4 10,7 12,9 14,0 och sedan 13,5 till 14,7. Till 95 procent av högsta fart (14,25 m/s) på 2,85 s och fyra sparkar; åt hållet uppför nås 14,25 först när backen planar ut (6,25 s). Före ändringen, cykelns tal: 2,85 s till 95 procent av 10 m/s. Med bara `TOP` och `CRUISE` höjda tog det 4,3 s nerför och 6,9 s uppför, därför följer `ACCEL` med.
+
+**Mätt** från högsta fart (14,6 m/s) till stilla, åt båda håll:
+
+| | Sträcka | Tid | Cykelns tal i 9,8 m/s |
+|---|---|---|---|
+| S (bromsen) | 6,3 och 6,7 m | 0,9 s | 4,3 och 4,4 m, 0,9 s |
+| E i fart (bromsar och kliver av) | 6,7 och 7,1 m | 0,8 s | 4,6 och 4,8 m |
+| Tummen släpper spaken (fingrar) | 16,3 och 18,2 m | 2,3 och 2,5 s | 14,4 och 16,5 m, 3,0 och 3,5 s |
+| Tangenterna släpps (hon rullar) | 50,6 och 90,0 m | 7,4 och 14,7 s | 32 och 68 m, 6,6 och 23,8 s |
+
+**Mätt** i övrigt i högsta fart:
+
+- **Sväng** (A hållen på öns öppnaste plana plats): 53,8 grader per sekund i 13,9 m/s, cirkelns radie 14,8 m, lutar 24 grader. Ur talen: 48,7 grader per sekund och 17,6 m radie i 15 m/s; cykeln 48,7 grader per sekund och 11,8 m i 10 m/s. Hon svänger alltså lika fort som förut men i en vidare båge.
+- **Väggar** (rakt mot en vägg från 50 m): den börjar sakta in 13,2 m före väggen, däcket når väggen i 3,1 m/s, inga dunsar. Cykelns tal: 5,9 m före, 2,9 till 3,1 m/s.
+- **Öns kanter** (760 färder om 3,5 s i högsta fart åt åtta håll från var fyrtionde meter av hela ön, varje bildruta sedd): aldrig utanför marken hon kan stå på, aldrig ett steg genom en vägg, aldrig i en sak, vid 60, 30 och 20 bildrutor per sekund. Framhjulets mitt var som mest 8 cm bortom en vägg medan hon stod med nosen snett mot den: i 2 färder vid 60 bildrutor per sekund, 21 vid 30 och 43 vid 20. I cykelns fart (10 m/s) över samma färder: 1 färd vid 60 bildrutor per sekund och 7 vid 20, lika djupt. Det finns alltså redan i cykelns kod (`bike.js`) och blir vanligare i 15 m/s; inget är ändrat för det.
+- **Färjans landgång** (rakt mot den i högsta fart från 30 m och från 12 m, färjan vid kajen): hon bromsar in och kliver av 6,2 och 5,3 m från landgången med farten under 0,4 m/s, och sparkcykeln står kvar på kajen. Håller hon tangenterna nere går hon sedan ombord till fots, som alltid vid landgången. I cykelns fart stannade den 6,3 m från landgången (domaren, med W). Är färjan borta finns ingen spärr vid platsen där landgången landar (`update.js` `noRide` frågar var färjan är): hon kan åka ända fram, och lägger färjan sedan till med öppen grind tas hon ombord från sparkcykeln, som blir stående på kajen. **Mätt** stillastående på sparkcykeln (`PROV=farjankommer`), alltså oberoende av farten; `update.js`, `ferry.js` och `bike.js` är orörda. Domarens färder i högsta fart håller därför färjans ombordstigning stilla så länge de pågår.
+- **Folk vid vägkanten.** Tre personer som stod stilla 1,1 till 1,7 m vid sidan av hennes linje på öns raka: hon plingade 17 m före dem i 15,3 m/s och saktade in till omkring 11 m/s förbi dem (W: från 10 till omkring 6). Det är cykelns regel med längre syn; den som åker fort längs en väg där folk står får alltså fartdippar.
+- **Väktaren med fingrar.** I domarens färd med fingrar kommer hon in på bron i 14,9 m/s och hamnar 2,1 till 2,6 m vid sidan av brons mittlinje (bågarna är vidare i 15 m/s än i 10: radien 17,6 m mot 11,8). Där släpper väktarens huvud in henne längs dess sida till 14,6 m ut, i höjd med dess mitt, och där står hon stilla. I cykelns fart stoppade huvudet henne 8,9 m ut, och med tangenter stoppar det henne 9,0 m ut också i 15 m/s. Hon kommer inte förbi (förbi är 19,1 m; till fots når hon 16,1 m längs samma sida). Kontrollen krävde att hon stannade minst en meter före väktarens mitt, ett tal ur cykelns fart, och föll därför med fingrar. Den är omskriven 2026-12-21 till det spelet lovar, se Domaren i dubbla farten.
+- **Kameran** hinner med: 2,6 m bakom henne stilla, 3,9 m i högsta fart, och hon ligger kvar mitt i bilden (**mätt** och **sett**).
+- **Strömningen.** Ön laddas i delar efter var hon är (inom 150 m, två åt gången, `city.js`), så dubbla farten kunde ge delar som dyker upp sent. **Mätt** i realtid på öns längsta raka (138 m på 8,5 s, 16,2 m/s nerför) från ett läge där delarna runt rakans slut var borta: närmaste del som inte visades var aldrig närmare henne än 145 m, med nätet strypt till 20 och till 5 megabit per sekund och ostrypt; 2 till 4 delar och 0,1 till 0,5 MB laddades under färden. Motorcykelns försprång (`STREAM_LEAD`) gav 151 m i stället för 146 och är inte infört. **Inte prövat**: en iPad, ett riktigt nät, andra vägar över ön. Bildtiden är inte mätt (bara tal är ändrade, och sparkens fot räknas på samma sätt som förut).
+
+Det som skiljer från cykeln i övrigt är måtten (`SPARK_GEO`): hjulbasen 0,83 m mot cykelns 1,06, hjul med 10 cm radie, och fyra cirklar på 0,22 m längs hjulen som djur hålls utanför (cykeln har sex på 0,25 m).
+
+### Farten 2026-12-14 (cykelns, gäller inte längre)
+
+Då var varje tal cykelns (`TOP` 10, `CRUISE` 7,5, `ACCEL` 4,2, `BRAKE` 11, `GRIP` 8,5) och domaren jämförde 24 tal. **Mätt** då (W och Shift från stillastående, var halv sekund): sparkcykeln 2,0 3,9 5,6 7,1 8,6 9,9 och sedan 10,8 till 11,0 på en raka på ön; cykeln på Västerlånggatan samma tal de första tre sekunderna.
+
+## Hur den är knuten till ön
+
+- `Bike.on` frågade förut efter området `gamla_stan`. Nu läser den `C.REGION` (utelämnat betyder Gamla stan, så cykeln, motorcykeln och bilen är som förut); sparkcykeln har `REGION: 'skeppsholmen'`. Där den inte är `on` syns den inte, erbjuds inte och har inget fotavtryck.
+- Den är ett fjärde fordon i `Garage` (`boot.js`), så bildrutan, pekknappen, kameran och krokarna (`rides()`, `fordon('spark')`) får den utan egna rader.
+- Parkerad anmäler den sitt fotavtryck i `obstacles.js` som cykeln (ägare `spark:own`), och tar bort det medan hon åker.
+- Klassen `Spark` (`web/src/spark.js`) ärver `Motor` i `vehicles.js` för platsen hemma och regeln hem igen, och skriver själv modellens delar, ljuden, sparken och posen. Cykelns armar (`bike.js` `_hands`, utbruten ur `_pose` utan ändring) används som de är.
+
+## Sparken
+
+Hon har inget sparkcykelklipp. Stående klippet är grunden, och varje bildruta ställs höfterna över plattan, vänster fot på plattan, händerna på handtagen och höger fot där sparken har den (`_kick`):
+
+| Skede | Tid | Vad foten gör |
+|---|---|---|
+| plattan | | står bakom den vänstra, snett utåt |
+| ner | 0,16 s | ut 16 cm till höger om plattan och ner i marken, 10 cm framför sparkcykelns mitt |
+| i marken | 0,30 s från stilla, 0,025 s i 15 m/s | står still mot marken medan sparkcykeln rullar förbi (foten går bakåt under henne lika fort som marken), hälen lyfter mot slutet, och foten lämnar marken när steget på 0,38 m är slut; ljudet av ett steg när den sätts i |
+| efter | 0,14 s | svingar ut bakåt, 20 cm upp |
+| tillbaka | 0,24 s | upp på plattan igen |
+
+Medan farten ökar kommer nästa spark efter 0,04 s; när hon håller farten står hon 1,0 s på plattan mellan sparkarna (`KICK_GAP_START`, `KICK_GAP_CRUISE`, styrt av hur fort farten ökar). **Mätt** 2026-12-21: 4 sparkar på 2,85 s från stilla upp till 14,25 m/s (1,4 per sekund), sedan 3 på 4,6 s i fart (0,7 per sekund). (2026-12-14, i cykelns fart: 4 sparkar på 2,9 s upp till 9,5 m/s, sedan 4 på 6,7 s i fart.) Släpper hon gasen, bromsar hon eller står hon stilla står båda fötterna på plattan. Lutar sparkcykeln mer än 10 grader i en sväng börjar hon ingen spark, hon rullar genom svängen (`KICK_LEAN`); annars nådde foten inte marken (5,4 cm ifrån i 24 graders lutning, **mätt** före regeln).
+
+Kroppen: benet hon står på böjs i sparken (`LEG_KICK`), överkroppen lutar 8 grader framåt och 11 till i sparken, höften vrids lite med benet. Styrstången skjuts ut efter hennes längd så att handtagen är 10 cm över höften (`BAR_OVER_HIP`; modellens rör glider i ytterröret).
+
+**Mätt** hela färden i domaren (397 m, 882 lägen var 0,05 s, 26 sparkar): foten på plattan och sparkfoten i marken som mest 1,2 cm från sin plats, händerna 0,0 cm från handtagen.
+
+**Foten mot marken (2026-12-21).** Förut gick foten bakåt högst 4,2 m/s (benets egen takt) och var i marken minst 0,09 s. **Mätt** med det: foten gled 0,44 m över marken i varje spark i 10 m/s och 0,87 m i 15. Nu följer foten marken och lämnar den när steget är slut: **mätt** 0,00 m glidning i alla sparkar från stilla till högsta fart, foten i marken 13 bildrutor i den första sparken och 2 bildrutor i högsta fart (`state().kick.slide` bär måttet, och domaren har en kontroll på det).
+
+### Sett i bildrutor i dubbla farten (2026-12-21)
+
+`PROV=bilder` i `web/scripts/spark_fart_prov.mjs`: spelets egen kamera, kameran fäst vid hennes sida och bakom henne, och en kamera som står still i världen vid fotens plats, vid en ko och vid en människa; var 0,1 s, och en hel spark bildruta för bildruta. Bladen görs med `python3 -I tools/figures/spark_fart_blad.py fart_bilder` (`blender/cache/spark/fart_bilder/`, bladet till Kim är `blad_kim.png`, 1920 bildpunkter brett).
+
+- **Från stilla** läses sparkarna som förut: foten i marken bredvid plattan, hon skjuter ifrån, benet svingar bakåt, tre till fyra sparkar på tre sekunder.
+- **I högsta fart** är sparken ett snabbt tramp: foten ner (0,16 s), två bildrutor i marken, benet ut bakåt och upp på plattan igen. Från kameran som står still i världen ligger foten kvar på samma fläck i de två bildrutorna medan sparkcykeln flyttar sig 25 cm per bildruta. Det ser ut som en spark, men ingen sparkar på riktigt i 54 km/h: farten är Kims val och sparken följer den så gott den kan.
+- **Spelets kamera** håller henne mitt i bilden i högsta fart, lite längre bakom än stilla. Hon döljer fortfarande det mesta av sparkcykeln rakt bakifrån.
+- **Svängen i högsta fart** lutar 24 grader som cykelns, och i 15 m/s ser det mycket ut; hon glider åt sidan i bilden medan kameran svänger efter, men lämnar den inte.
+- **Bromsen** stannar henne från 15 m/s på under en sekund. Hon står rak på plattan hela vägen, ingen tyngd bakåt i kroppen; kameran kommer ikapp och hon växer i bilden.
+- **En ko** i vägen: hon saktar in från 14 till under 5 m/s, kon går undan, hon rullar förbi och tar fart igen. **En människa**: samma sak, mannen vänder och går åt sidan, hon passerar nära bakom honom.
+- **Det som inte är bra.** Sparken i högsta fart är så kort i marken att den i spelets kamera, bakifrån, knappt syns som en spark; benet ser mest ut att vifta ut åt höger. Lutningen i svängen och den raka kroppen i bromsen är cykelns och är inte ändrade.
+
+### Sett i bildrutor 2026-12-14 (cykelns fart)
+
+Var 0,1 s från sidan och bakifrån (påstigningen, de första sparkarna, sparkar i fart, rullandet, avstigningen) och spelets egen kamera var halv sekund längs färden, för tjejen och för killen; närbilder var 0,05 s av första sparken i 1920 x 1080. Bladen görs med `python3 -I tools/figures/spark_blad.py <körning>`.
+
+- Det läses som en sparkcykel från sidan: hon står upprätt på plattan, sjunker ner på vänster ben, sätter höger fot i marken bredvid plattan, skjuter ifrån och svingar benet bakåt. Ingen bild ser ut som en osynlig cykel: det finns ingen sadel att sitta på och benen går aldrig runt.
+- Killen är längre och står mer framåtlutad än tjejen; styret följer hans höft men ryggen är rundad.
+- **Det som inte är bra.** I spelets kamera, rakt bakifrån, döljer hon nästan hela sparkcykeln: man ser hjulen under fötterna och benet som sparkar ut åt höger, inte plattan och knappt styret. I en tvär sväng lutar hon 24 grader som på cykeln, och det är mycket för en sparkcykel. I högsta fart är foten i marken 0,09 s och går bakåt högst 4,2 m/s medan marken går 10 m/s, så den glider mot marken; det syns inte i 0,1 s-rutorna men stämmer inte (rättat 2026-12-21, se Foten mot marken). Backar hon (S stilla, 1,3 m/s) står hon på plattan medan sparkcykeln rullar bakåt, ingen fot i marken. Påstigningen är cykelns övertoning: i en till två rutor glider fötterna in på plattan.
+
+## Ljudet
+
+Befintliga ljud, inget nytt och ingen motor: cykelns rullande däck (`bike_roll`, en slinga vars styrka följer farten), hennes eget fotsteg (`step_hero_jog`) varje gång sparkfoten sätts i marken, cykelns klocka (`bike_bell`) på skjutknappen och när någon står i vägen. Cykelns frihjul (tickandet) används inte: en sparkcykel har inget. **Mätt** i domaren: rullandet startat en gång, 26 sparkljud på 26 sparkar, inget av motorcykelns eller bilens ljud och inget frihjul. **Inte prövat**: ingen har lyssnat.
+
+## Öns regler
+
+| Vad | Vad som händer | Hur det är prövat |
+|---|---|---|
+| Väktaren på Kastellholmsbron | Stoppar sparkcykeln som den stoppar henne, också i högsta fart (**mätt** 2026-12-21, sex gånger från vart och ett av tre lägen i 15 m/s från början: som längst 14,6 m ut på bron, förbi är 19,1 m; till fots som längst 16,1 m). Väktarens kropp är en låda i `obstacles.js`, och sparkcykelns hjul och mitt prövas mot den som mot allt annat i gatan. `vaktare.js` är inte rörd | **Mätt**: med W och Shift i 7 s från samma plats, mitt på bron och 2,4 m åt var sida: till fots kommer hon 12,9 m ut på bron, på sparkcykeln 12,6 m (mitten; framhjulets spets 0,53 m längre), väktarens mitt ligger 15,0 m ut; inget läge med ett hjul i väktaren; väktaren står kvar på sin post |
+| Vattnet | Hon kommer inte utanför marken, varken från bron eller från kajen | **Mätt**: tvärs över bron åt båda håll i 4 s, inget läge med mitten eller ett hjul utanför; hela färden 0 lägen utanför |
+| Brontosaurierna | Kroppen är en låda i `obstacles.js`: sparkcykeln stannar mot den | **Mätt**: 5 s med gasen i mot en, inget läge i kroppen |
+| Gårdens djur | Nytt, se nedan | **Mätt**: en ko, ett får och en höna |
+| Folket på ön | Cykelns regel med motorcykelns syn (`PEOPLE_DECEL`): plingar, saktar in i tid, de kliver undan | **Mätt** 2026-12-21 i provet, en människa mött i högsta fart från 34 m: däcket en meter från personen i 2,0 m/s, närmast 0,81 m mellan hjulens linje och personen, personen flyttad som fortast 1,5 m/s. Med cykelns fasta 7 m i 15 m/s: en meter från personen i 10,8 m/s, närmast 0,22 m, personen knuffad i 4,3 m/s |
+| Dörrar (köket, ladan, hönshuset) | Cykelns regel: rakt mot en öppen dörr bromsar den, och hon kliver av utanför. Sparkcykeln kommer inte in | **Mätt** vid köksdörren: av med skälet `door`, sparkcykeln 0,3 m utanför |
+| Gårdens uppdrag, samtal och minispel | Cykelns regel (`guard`): hon är av i samma bildruta som en scen tar över, och sparkcykeln går inte att ta medan gården äger scenen (`A.farm.owns`). E inom 2,1 m från sparkcykeln tar sparkcykeln; längre bort går E till mormor, djuren och styrlådan som förut (läst i koden: cykelns lyssnare tar E bara när ett fordon erbjuds eller hon åker) | **Mätt** med väktarens skärm (av med skälet `phase`). Gårdens domare går som förut, se Domarna |
+| Skymningen (djuren in i ladan) | Djuren följer henne som till fots; vid ladans dörr kliver hon av | **Inte prövat** |
+| Färjan | Cykelns regel: inom 5 m från landgången kliver hon av, sparkcykeln stannar på kajen och följer inte med. När hon kommer tillbaka till gården står den hemma igen (regeln ovan) | **Mätt**: av med skälet `ferry`, 6,2 m från landgången, spelet kvar i `play` |
+| Dinosaurier och blaster | Inget ändrat: inga jagande dinosaurier och ingen blaster på ön | |
+
+### Gårdens djur
+
+Till fots kliver djuren undan för henne (`farm.js` `_separate`), och hon hålls aldrig. Med sparkcykeln i 10 m/s räcker inte det: den hade gått igenom ett djur som inte hann undan. Därför tre regler (**val**):
+
+1. **Som folk i Gamla stan för motorcykeln** (`spark.js` `_people`): det närmaste djuret rakt fram och inom sparkcykelns bredd får en plingning och kliver åt sidan med 1,5 m/s, och sparkcykeln saktar själv in till 2 m/s närmast djuret. Hur långt fram hon ser djuret följer farten sedan 2026-12-21 (`PEOPLE_DECEL` 8 och `PEOPLE_GAP` 2,6, motorcykelns tal: 7 m upp till 8 m/s, 16,7 m i 15 m/s); förut var det cykelns fasta 7 m.
+2. **Vid hjulen** kliver ett djur i sidled ut ur hjulens linje, 12 cm utanför cirklarna (`FARM.RIDE_GAP`, `RIDE_STEP`).
+3. **Kan djuret inte kliva undan** (ett staket bakom) hålls sparkcykeln utanför det: djuren är kroppar för den som åker (`farm.js` `bodies`), med hjulens cirklar som för en dinosaurie. Hon kan alltid kliva av.
+
+**Mätt** (domaren med tangenter): en ko (radie 0,9 m) rakt i vägen från 7 m: hon plingar, kon går 2,1 m åt sidan, närmast 1,23 m mellan hjulens linje och kons kropp, förbi på 2,6 s, lägsta fart framför kon 3,2 m/s. Ett får: 2,2 m åt sidan, förbi på 2,3 s. En höna: 2,9 m, 2,4 s. Samma ko utan någonstans att gå (gårdens mark stängd för den i provet): 4 s med gasen i, närmast 0,10 m, kon står kvar, sparkcykeln går inte igenom.
+
+**Mätt i högsta fart 2026-12-21** (provet, djuret mött i 15 m/s från 30 m, grisen från 18 m, djurets eget strövande hållet stilla under provet): hon plingar varje gång, inga dunsar.
+
+| Djur | Närmast mellan hjulens linje och kroppen | Djuret flyttade sig | Farten med däcket en meter från där djuret stod | Med cykelns 7 m i 15 m/s |
+|---|---|---|---|---|
+| Ko | 1,26 m | 2,2 m | 5,1 m/s | 0,17 m, 1,4 m, 10,6 m/s |
+| Häst | 1,25 m | 2,2 m | 6,1 m/s | 0,15 m och en duns, 13,2 m/s |
+| Får | 1,23 m | 1,7 m | 9,2 m/s | 0,87 m, 10,0 m/s |
+| Gris | 1,26 m | 1,7 m | 9,9 m/s | 0,75 m i cykelns fart |
+| Hund | 1,27 m | 1,7 m | 6,5 m/s | 0,52 m |
+
+**Hönan** har ingen fri väg på 14 m där hönorna står (hönsgården), så en höna ställdes på en fri raka (`PROV=hona`, 2026-12-21), på tre platser där gården låter den gå och kliva åt sidan och på en där den inte har någon mark att kliva på:
+
+| Hönan | Närmast mellan hjulens linje och kroppen | Hönan flyttade sig | Farten | Plingade, dunsar |
+|---|---|---|---|---|
+| Med mark åt sidan, tre platser, 15 m/s | 1,25 till 1,27 m | 1,55 till 1,57 m | från 15,0 ner till 9,6, 7,0 och 7,4 m/s, förbi på 2,0 till 2,3 s | 1, 0 |
+| Samma, W från stilla | 1,23 till 1,27 m | 1,53 till 1,57 m | förbi på 3,9 till 4,3 s | 1, 0 |
+| Utan mark att kliva på, 15 m/s | 0,10 m, hjulen går inte in i den | 0 m | hon står stilla framför den och kommer inte förbi utan att styra | 2, 0 |
+
+Sparkcykeln går inte igenom hönan (**mätt**). Hönan börjar kliva när hon är 17,7 m bort och står 1,55 m vid sidan när hon är 5,7 m bort (**mätt**, var tionde sekund). **Sett** i fyra bildrutor från en plats på rakan (`blender/cache/spark/fart_hona/blad_hona_fyra.png`): hönan står vid sidan av hennes linje, närmare husväggen, och hon åker förbi med hönan en dryg meter från hjulen. Hon saktar mindre för hönan än för kon (däcket en meter från där hönan stod i 12,3 m/s mot 5,1 för kon): hönan är liten och hinner undan tidigare. Domaren ställer nu en höna på samma sätt när ingen har fri väg.
+
+Uppdragen är inte ändrade. Det som är nytt för dem: ett djur som hon åker mot flyttar sig upp till ett par meter åt sidan, som det gör en bit när hon går in i det.
+
+## Modellen
+
+`blender/spark.py`, byggd med delarna i `blender/cykel.py` och `blender/fordon.py` (`make`), eget arbete utan tredjepartskällor. `web/public/assets/spark.glb`: 95 440 byte, 3 140 trianglar, sex delar (ram med platta, griptejp och bakskärm; stöd; bakhjul; framhjul; gaffel med ytterrör som vrids; innerrör med T-styre, handtag och klocka som glider). Två hjul med 10 cm radie, ingen sadel, inga pedaler, ingen kedja, ingen motor. Lacken är vit i filen och färgas orange i spelet (`SPARK.COLOURS`, 0xe2531a), vald för att synas mot grus och gräs. Punkterna för fötter och händer ligger i filen som cykelns.
+
+## Bildtiden på gården
+
+`VY=gard THROTTLE=4 GPUTID=0` i `web/scripts/fart.mjs`, ensam i platserna (`SLOT_EXCLUSIVE=1`), två körningar av main `3050d82` och två av grenen, växelvis (före, efter, före, efter), last 3,2 till 4,2. Hon står på gårdsplanen 13 m från sparkcykeln, till fots, och kameran panorerar. **Mätt**:
+
+| | Före 1 | Före 2 | Efter 1 | Efter 2 |
+|---|---|---|---|---|
+| CPU per bildruta, p50 (ms, strypt fyra gånger) | 12,9 | 12,7 | 13,1 | 13,2 |
+| CPU p95 | 16,9 | 16,1 | 17,1 | 16,5 |
+| `update()` p50 | 1,9 | 1,8 | 1,9 | 2,0 |
+| Ritat, p50 | 212 | 208 | 209 | 209 |
+| Rutor över 33 ms | 0 | 0 | 0 | 0 |
+| En ruta ritad för hand (`serieMs`) | 5,7 | 5,7 | 5,7 | 5,5 |
+
+Medianen är 0,3 till 0,4 ms högre efter (strypt fyra gånger, alltså under 0,1 ms ostrypt), p95 överlappar, det ritade är lika och ingen ruta går över 33 ms. Skillnaden är större än spridningen mellan mina två körningar av samma kod (0,2 och 0,1 ms), men det är två körningar per sida på en delad maskin; jag kan inte säga att kostnaden är noll. Det som tillkommer på gården till fots är den parkerade sparkcykelns bildruta (cykelns kod för en parkerad cykel: platsen, fotavtrycket, E-rutan) och två villkor per djur i `farm.js`. Bildtiden medan hon åker är inte mätt.
+
+## Domarna
+
+`web/scripts/spark_spel.mjs` spelar den som ett barn: från gårdsplanen till fots fram till sparkcykeln, på, över ön till Kastellholmsbron, ut till väktaren, tillbaka, av, bort och tillbaka, på igen; med riktiga tangenter eller fingrar (`PEK=1`), `HJALTE=kille`. Efter färden prövas reglerna en i taget med spelets krokar.
+
+Mot fryst kod genom `web/scripts/domare.sh` (träd `a4eaa55b5dc9`, commit `e979b2b`), slutraderna ordagrant:
+
+| Domare | Kommando | Slutrad |
+|---|---|---|
+| Sparkcykeln, tangenter | `node scripts/spark_spel.mjs` | "38 av 38 kontroller, 89 s", "ok   inga sidfel" |
+| Sparkcykeln, fingrar | `env PEK=1 node scripts/spark_spel.mjs` | "38 av 38 kontroller, 113 s", "ok   inga sidfel" (hönan hade ingen fri väg och prövades inte; knappens ord Plinga är kontrollen som tillkommer) |
+| Sparkcykeln, killen | `env HJALTE=kille node scripts/spark_spel.mjs` | "37 av 37 kontroller, 93 s", "ok   inga sidfel" (hönan inte prövad) |
+| Cykeln | `node scripts/cykel_spel.mjs` | INTE KÖRD ÄN |
+| Motorcykeln | `env FORDON=motorcykel node scripts/fordon_spel.mjs` | INTE KÖRD ÄN |
+| Bilen | `env FORDON=bil node scripts/fordon_spel.mjs` | INTE KÖRD ÄN |
+| Gården | `node scripts/gard_spel.mjs` | INTE KÖRD ÄN |
+| Väktaren | `node scripts/vaktare_spel.mjs` | INTE KÖRD ÄN |
+| Skyddsnätet | `EGEN=1 ... node scripts/skyddsnat.mjs --url {URL}` | INTE KÖRD ÄN |
+
+De sex sista stod i kö från 23:42 den 14 december bakom andra agenters mätningar (en ensam `fart.mjs` väntade på en bakning av synligheten, och då startar inget nytt). Raderna fylls i när de har gått.
+
+### Domaren i dubbla farten (2026-12-21)
+
+Kontroller i `web/scripts/spark_spel.mjs` som blev fel i sak när farten blev sparkcykelns egen, och vad de är nu:
+
+| Förut | Nu | Varför |
+|---|---|---|
+| "farten, svängen och hjälpen är cykelns tal" (24 tal lika cykelns) | "det som följer farten har följt med, resten av svängen och hjälpen är cykelns tal": `ACCEL`, `BRAKE`, `ROLL`, `ROLL_TOUCH` och `GRIP` är minst cykelns gånger kvoten mellan toppfarterna (1,5), och 17 övriga tal är cykelns | Farten är inte cykelns längre. Det som måste följa farten får inte bli kvar på cykelns tal |
+| "toppfarten är cykelns" (som mest `BIKE.TOP` gånger 1,1, över 94 procent på rakorna) | "toppfarten är sparkcykelns egen": samma kvoter mot `SPARK.TOP` | Samma mening, eget tal |
+| "täta sparkar när hon tar fart, glesare i fart" med trösklarna 9,3 och 9,5 m/s | samma kontroll och samma villkor (minst tre sekunder i fart, 1,4 gånger tätare från stilla), trösklarna 93 och 95 procent av `SPARK.TOP` | Trösklarna var 93 och 95 procent av cykelns toppfart |
+| "mätt på en raka: sparkcykeln går som cykeln" (85 m, mot cykeln på Västerlånggatan) | "mätt på en raka: W och Shift ger dubbla sprinten, W ger dubbla joggen": på öns minst branta raka över 110 m, åt båda håll, till fots och på sparkcykeln, tiden mellan 35 och 80 procent av rakan; båda kvoterna mellan 1,9 och 2,1 | Kims ord är måttet. Rakan väljs på nytt för var och en av de fyra, där ingen människa och inget djur är inom 4 m just då. Har hon ändå plingat på någon som kom i vägen mäter färden hur hon saktar in, inte farten: båda hållen åks om på en raka vald på nytt, högst tre gånger, och kontrollen faller om någon fortfarande var i vägen |
+| avståndet där boten slutar gasa före en plats (5,2 och 20, cykelns bromsar) | räknat ur sparkcykelns `ROLL_TOUCH` och `BRAKE` | Boten bromsade för sent i 15 m/s |
+
+| "väktaren stoppar sparkcykeln på bron": hon stannar minst en meter före väktarens mitt | "på färden kommer hon inte förbi väktaren, och inte längre ut än en som går längs samma sida": hon är kvar på sparkcykeln, kom aldrig förbi (19,1 m, `postT + narrow`), kom inte längre ut än en som går längs samma sida plus 0,5 m, och väktaren står på sin post | Spelet lovar att ingen kommer förbi väktaren. Metern före dess mitt var ett tal ur cykelns fart: med fingrar i 15 m/s hamnar hon 2,6 m vid sidan av mittlinjen och släpps in till 14,6 m längs väktarens sida, där en som går når 16,1 m. Gångarens räckvidd är ett tal i domaren (`WALKER`): 16,1 m till höger om brons mittlinje, 9,7 m på mittlinjen och till vänster om den, **mätt** 2026-12-21 med provet (`PROV=vaktfot`, sex gångar från vart och ett av fem lägen, W och Shift från sex meter före bron). Gångaren mäts också i samma körning (nio gångar längs samma sida) och höjer gränsen om någon kommer längre än talet, men de nio räcker inte som enda mått: räckvidden kommer i steg (9,7, 14,8, 16,1 m) efter var väktarens huvud är när hon kommer, och i den dömda körningen på trädet `b24996d7a0f3` kom en gångare av nio 16,1 m och de övriga 9,7. Utskriften säger hur långt ut hon kom, var väktarens mitt ligger, vad förbi är, gångarens tal och de nio i körningen, gränsen och vad väktaren visade |
+| "fastnade aldrig": ingen stund stilla över 1 s med gasen i | samma gräns, men stunder där det som håller henne är väktaren räknas inte | Väktaren är till för att stoppa henne, se nedan |
+
+Nya kontroller: "foten står still mot marken när den sparkar, från stilla till högsta fart" (under 3 cm), "i högsta fart kommer hon inte förbi väktaren" (15 m/s från början, mitt på bron och 2,4 m åt var sida), "en ko", "ett får" och "en höna i vägen i högsta fart" (hon plingar, djuret hinner undan, inga dunsar; hönan ställs på en fri raka där gården låter den gå, när ingen höna har fri väg där den står), och "i högsta fart åt alla håll: aldrig utanför marken, aldrig genom en vägg, aldrig i en sak" (160 färder om 3 s från ett rutnät över gården och vägen till bron, varje bildruta sedd; en färd slutar när spelet tar henne av vid en dörr eller landgången).
+
+**"Fastnade aldrig" och väktaren** (2026-12-21). Stoppet som fällde kontrollen mot produktionen den 21 december (stilla 1,00 s vid (960,7, 139,5) på bron) är nosen mot en låda i väktarens huvud, som rör sig när den ryter och inte är stämplad i navet: boten styr rakt tillbaka genom den, hon kryper 0,06 till 0,1 m/s och vrider sig fri efter 0,07 till 2,35 s beroende på var i rytandet väktaren är. Det beror inte på farten och finns på `main`, och kontrollen låg på gränsen i varje körning (0,90 till 1,00 s). Kontrollen räknade alltså väktarens stopp som att hon fastnat.
+
+Gränsen på 1 s är orörd. En stund stilla räknas inte när allt detta gäller, och annars som förut:
+
+- hon är på bron mellan landfästet och där man är förbi väktaren (0 till 19,1 m ut),
+- väktaren står på sin post och vägen är stängd,
+- det fordonet står mot är väktarens egen kropp och inget annat. Fordonet säger inte själv vad det stöter mot (`stats.bumps` räknar bara), så domaren frågar sakerna i gatan på samma sätt som `bike.js` gör (`held()` i domaren): närmaste sak rakt fram inom det ett stillastående fordon ser (2,13 m) är en låda med ägaren `vaktare` och ingen vägg är närmare, eller bara väktarens lådor ligger mot hjulen; ingen annan sak ligger mot hjulen.
+
+Utskriften säger hur många stunder som togs undan, varför och var, och var de räknade stoppen var och mot vad. Raden om en stund stilla i loggen säger vad som står vid framhjulet och vilket av villkoren som avgjorde.
+
+**Visat med en körning** (`env HINDER=sak,vaktare node scripts/spark_spel.mjs`, bara för att visa vad kontrollen räknar): `vaktare` låter henne trycka på mot väktaren med gasen i sex sekunder till, `sak` ställer en låda utan ägare bland spelets saker tvärs över hennes väg en gång på vägen hem, långt från väktaren. Utfallet: "FEL  fastnade aldrig  1 gånger stilla över 1 s med gasen i (vid (1006.98, 46.16) mot prov:hinder), längsta stund stilla 1.00 s, dunsar 2; undantagna: 5 stunder där det som höll henne var väktaren", de fem vid 8,8 till 9,0 m ut på bron med väktarens låda 0,45 m framför däcket. Ett stopp mot något annat än väktaren fäller alltså kontrollen som förut.
+
+Domarnas slutrader mot fryst kod genom `web/scripts/domare.sh` står i grenens läge överst i `TODO.md`.
+
+## Egna val som går att ändra
+
+| Val | Ratt |
+|---|---|
+| Vilken knapp som ger vilken dubbel fart: W dubbla joggen, W och Shift dubbla sprinten | `SPARK.CRUISE`, `SPARK.TOP` |
+| Det som följer farten tar lika många sekunder som på cykeln | `ACCEL`, `BRAKE`, `ROLL`, `GRIP` i `SPARK` |
+| Med fingrar stannar den på 16 till 18 m när tummen släpper | `ROLL_TOUCH` |
+| Hon ser djur och folk så långt fram som motorcykeln ser folk | `PEOPLE_DECEL`, `PEOPLE_GAP`, `PEOPLE_BRAKE` |
+| Backarna ger och tar som på cykeln (13,5 uppför 3,9 procent, högst 16,5 nerför) | skriv `HILL` i `SPARK` |
+| Platsen: vid väggen intill köksdörren, inte mitt på gårdsplanen | `SPARK.HOME` |
+| Färgen orange | `SPARK.COLOURS` |
+| Hon sparkar med höger ben | fast i koden (`_kick`, `_pose`) |
+| Sparkarnas takt och längd | `KICK_*` |
+| Styrets höjd | `BAR_OVER_HIP` |
+| Ingen spark i sväng över 10 grader | `KICK_LEAN` |
+| Lutningen i sväng är cykelns (24 grader) | skriv `LEAN_MAX` i `SPARK` |
+| Djuren kliver undan och får en plingning | `spark.js` `_people`, `FARM.RIDE_GAP`, `RIDE_STEP` |
+| Den följer inte med på färjan | cykelns regel i `update.js` `noRide` |
+| Knappens ord: Åk, Kliv av, Plinga | `WORD_ON`, `WORD_OFF`, `FIRE_WORD` |
+
+## Inte prövat
+
+- Ingen iPad, ingen Safari, inget barn. Fingrarna är Chromes pekhändelser i iPad-storlek.
+- Ingen har lyssnat på ljudet.
+- Kastellholmen själv: backarna, kanonerna, vraket och de tre äventyren med sparkcykeln. Väktaren släpper inte över den i domaren, så ingen körning har åkt där.
+- Skymningen och de sju gårdsuppdragen spelade med sparkcykeln mellan platserna. Gårdens domare går till fots.
+- Flera djur på en gång; ett djur mellan sparkcykeln och ett staket i en verklig hage (provet stänger marken konstgjort). Hunden, grisen och hästen är prövade i högsta fart i provet 2026-12-21, inte i domaren. Hönan är prövad på en raka dit provet ställde den, inte i hönsgården, där sparkcykeln inte har 14 m fri väg.
+- Ladans och hönshusets dörrar (köksdörren är prövad; regeln är densamma).
+- Svanödlan vid färjan och bryggans grind med sparkcykeln.
+- Dubbla farten med ett barn vid en iPad: om 15 m/s går att styra med tummen på öns smala vägar. Domarens bot kör den, ingen människa har gjort det.
+- **Bildtiden på Skeppsholmen med sparkcykeln i fart är inte mätt mot `main`.** Datorn gick på batteri den 21 december, och bildtid mäts inte på batteri. `web/scripts/fart.mjs` har fått vyn `sparkraka` för det (bara när den nämns i `VY`): boten åker sparkcykeln i högsta fart fram och tillbaka på öns längsta raka (151 m längs z = -30 förbi gården) i `SLINGA_SEK` sekunder, och bildrutorna mäts medan hon åker. Vyn är provkörd på batteri bara för att se att hon åker (det gör hon), talen därifrån används inte. Kommandot, på nätström, ensam i platserna, två gånger per sida och växelvis (före, efter, före, efter), med grenens skript mot en testserver ur `main` och en ur grenen:
+
+  ```
+  cd web && SLOT_EXCLUSIVE=1 zsh scripts/slot.sh env URL=http://127.0.0.1:<port> VY=sparkraka THROTTLE=4 SLINGA_SEK=24 GPUTID=0 TAG=spark_fore node scripts/fart.mjs
+  ```
+
+  (`TAG=spark_efter` mot grenens server.) Jämför raden `sparkraka`: CPU per bildruta p50 och p95, `update()` p50, ritat p50 och rutor över 33 ms, som i tabellen under Bildtiden på gården.
+- Strömningen på ett riktigt nät.

@@ -19,9 +19,9 @@
 - Tre ställen där geometrin går in över rutor hon får stå på: pilastrarna vid stationen på Munkbroleden, trädet i Junotäppan, bröstvärnet vid Slottets västra sida. Rättas i bakningen eller navet, inte i kameran.
 - Kim avgör om W med kameran framför henne ska gå mot kameran i stället.
 
-## Läge 2026-12-20 (återupptaget efter pausen 16 till 20 december; en gren i taget)
+## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
-**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
+**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 16 (`d5b98b1`, 2026-12-21; förut deploy 15, `db801ac`).
 
 **`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
 
@@ -33,26 +33,139 @@
 
 **`vaktrod` ihopslagen och pushad (`a6befa7`, samma webbträd `242b7355cfa2` som grenens domare gick på; loggarnas slutrader lästa):** skyddsnätet "6 av 6 kontroller gick igenom på 162 s"; `vaktare_spel.mjs` "40 av 40 kontroller" med tangenter, fingrar och killen; `vaktare_profil` "10 av 10 kontroller"; `kastell_spel.mjs` "55 av 55" med tangenter och "57 av 57" med fingrar, vid både 2,25 och 1,5; `oppet_spel.mjs` "452 av 452 kontroller, 718 s"; `farja_dack.mjs` "17 av 17"; inga sidfel. Bildtiden vid 2,25 på nätström (CPU p50, strypt fyra gånger, grenen minus main): bron +0,25, −0,05 och +0,20 ms, Kastellholmen −0,45, +0,05 och −0,70; två körningar av samma kod skiljer 0,6 till 1,2 ms, så mätningen skiljer inte 0,25 från noll. Marschen i Flaggkuppen sedd i bild vid 2,25: den slutar framför väktaren.
 
+**`dyk-ljus2` ihopslagen och pushad 2026-12-21 (Kims val: "nivå 2"; samma webbträd `4988156f35b7` som domarna gick på, med main `28aa78f` i):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter och "36 av 36" med fingrar; inga sidfel; körda på batteri. Under vattnet är det ungefär dubbelt så ljust som förut inom 8 m från henne och 1,5 gånger i hela bilden; lampans fläck är 1,50 gånger ljusare än utan lampan (förut 2,1), och havsödlan syns tydligt på 10 m. `MURK` och lampan är orörda. Bildtiden är inte mätt om (bara färger och ljusstyrkor). Overifierat: iPad.
+
+**Deploy 14 (`66a9b80`) 2026-12-21 på https://dinostaden.vercel.app, på Kims "deploya allting":** allt i `main`: allt spelbart från början, sparkcykeln, dyket med ljusnivå 2, Gröna Lund i kulissen, väktaren 2,25 gånger, skyltarnas första del. Mot produktionen: smoke "alla 16 kontroller gick igenom", "inga konsolfel", "404: []"; Vraket "34 av 34"; `farja_dack.mjs` "17 av 17"; sparkcykeln med tangenter "35 av 37 kontroller"; väktaren "39 av 40 kontroller". De tre felen är två saker:
+- **404 på `/assets/regions/skeppsholmen/terrain_houses.json`** (föll "inga sidfel" i sparkcykeln och väktaren, och står som sidfel i Vraket och färjans däck). `web/src/terrain.js` frågar efter husens nivåer i varje område, och Skeppsholmen har ingen sådan fil. Utfallet i spelet är detsamma som lokalt (inga rättade husnivåer där), men varje laddning av Skeppsholmen ger ett konsolfel. Testservern döljer felet, eftersom den svarar 200 med `index.html` på okända sökvägar. Rättat i `husniva-404` (nedan).
+- **Sparkcykelns "fastnade aldrig"**: "2 gånger stilla över 1 s med gasen i, längsta stund stilla 1.00 s, dunsar 1", bland annat vid (960,71, 139,51). Samma kontroll låg på gränsen lokalt (0,90 till 1,00 s). Utrett på `spark-fart`: stoppet är nosen mot en låda i väktarens rörliga huvud, alltså väktaren som stoppar henne; kontrollen räknar inte längre det stoppet.
+- Två saker stoppade deployen först: `to_m4a.py --check` föll på dykets elva ljud (AAC-kopiorna var rätt men hade äldre tidsstämpel än sina WAV-filer efter en utcheckning), och `pack_figures.py` saknade väktarens råfil i `src_assets/figures_raw/` (kopierad dit ur väktargrenens `blender/cache/figures_raw/`). `pack_figures.py` föll alltså när en packad figur saknade råfil; rättat 2026-12-21: en packad figur utan råfil behålls som den är och skriptet säger det (prövat med en tom råmapp: alla behålls, "figures 15.6 MB -> 15.6 MB", inga filer ändrade; som vanligt "figures 30.5 MB -> 15.6 MB").
+
+**`husniva-404` ihopslagen och pushad 2026-12-21 (rättningen av 404-felet, utbruten ur `skyltar`: `ab3c54f` och `e54af23` lagda på main som `3557132` och `c30ed18`; samma webbträd `1f59b0d6fbff` som domarna gick på, slutraderna lästa, körda på batteri):** spelet frågar efter `terrain_houses.json` bara i ett område märkt `houseLevels: true` i `web/src/region.js` (Gamla stan), och röktestet håller märkena mot mapparna på disk åt båda håll; testservern svarar 404 på filer som inte finns (`appType: 'mpa'`), som produktionen. Skyddsnätet "6 av 6 kontroller gick igenom på 124 s" med röktestet "17 av 17"; väktaren med fingrar "40 av 40 kontroller"; `farja_dack.mjs` "17 av 17"; Vraket "34 av 34"; cykeln med fingrar "32 av 32 kontroller"; sparkcykeln med tangenter "36 av 37 kontroller" (FEL "fastnade aldrig  3 gånger stilla över 1 s med gasen i, längsta stund stilla 1.00 s, dunsar 1": samma kontroll som faller på main och i produktionen och utreds på `spark-fart`; "inga sidfel" går igenom). Eget prov, två starter med alla svar avlyssnade: produktionen före (deploy 14) frågar på Skeppsholmen efter `/assets/regions/skeppsholmen/terrain_houses.json` och får 404; grenen frågar bara efter Gamla stans fil (200), inga 404 och inga konsolfel, och spelets terrängmodul håller 443 hus i Gamla stan och 0 på Skeppsholmen. Figurerna som rider i backar är inte med; de står kvar på `skyltar`.
+
+**Deploy 15 (`db801ac`) 2026-12-21 på https://dinostaden.vercel.app, på Kims "deplpya":** `husniva-404`, inget annat nytt i spelet. Mot produktionen efter deployen: röktestet "alla 17 kontroller gick igenom", "inga konsolfel", "404: []"; väktaren med tangenter "40 av 40 kontroller" (deploy 14: 39 av 40); Vraket "34 av 34" och `farja_dack.mjs` "17 av 17", båda med "inga sidfel"; sparkcykeln med tangenter "36 av 37 kontroller" (deploy 14: 35 av 37): "inga sidfel" går igenom, kvar är FEL "fastnade aldrig  1 gånger stilla över 1 s med gasen i, längsta stund stilla 1.00 s, dunsar 0", som utreds på `spark-fart`. Eget prov mot produktionen, två starter med alla svar avlyssnade: före frågade Skeppsholmen efter sin `terrain_houses.json` och fick 404, efter frågas bara Gamla stans fil (200), inga 404 och inga konsolfel. Overifierat: iPad.
+
+**`spark-fart` ihopslagen och pushad 2026-12-21 (Kim: "den ska gå dubbelt så fort som att springa och finnas utanför mormors hus"; samma webbträd `da66b3592a6c` som slutdomen gick på, slutraderna lästa, allt på batteri):** sparkcykeln går 10 m/s med W och 15 m/s med W och Shift (mätt 9,98 och 14,97 mot 5,00 och 7,50 till fots); vilken knapp som dubblar vilken fart är min tolkning. Den står vid mormors hus som förut. Sparkdomaren på `da66b3592a6c`: "44 av 44 kontroller, 152 s" med tangenter och "44 av 44 kontroller, 200 s" med fingrar, inga sidfel. Skyddsnätet "6 av 6 kontroller gick igenom på 122 s", gården "7 av 7 gårdsuppdrag spelade med tangenterna", cykeln "32 av 32 kontroller" och väktaren med fingrar "40 av 40 kontroller" gick på `f2c6e388fcfc`: `web/src` är oförändrad därifrån till slutträdet (bara `web/scripts/spark_spel.mjs`, `spark_fart_prov.mjs` och `fart.mjs` skiljer), och de kördes inte om eftersom batteriet inte räckte. Två kontroller skrevs om på mitt beslut: väktarkontrollen mäter att hon aldrig kommer förbi (19,1 m) och inte längre ut än en som går längs samma sida, och "fastnade aldrig" räknar inte väktarens stopp (tröskeln 1 s orörd; visat att ett stopp mot något annat fortfarande fäller den). En höna i vägen i 15 m/s hinner undan (närmast 1,25 m). Bladet sett och skickat till Kim. Overifierat: bildtiden med sparkcykeln i fart (nätström), iPad, och Kims besked efter bladet om farten, lutningen 24 grader i svängen och sparken som bara syns två bildrutor i högsta fart. Grenens eget läge står längre ner.
+
+**Deploy 16 (`d5b98b1`) 2026-12-21 på https://dinostaden.vercel.app, på Kims "deploya allting" och "är du redo för deploy":** `spark-fart`, inget annat nytt i spelet. Mot produktionen efter deployen: röktestet "alla 17 kontroller gick igenom", "inga konsolfel", "404: []"; sparkdomaren med tangenter "43 av 43 kontroller, 154 s" (en kontroll färre än lokalt: "en höna: ingen med fri väg fram och förbi, inte prövad"; hönan i högsta fart gick igenom), med "fastnade aldrig  0 gånger stilla över 1 s med gasen i, längsta stund stilla 0.80 s" och farten mätt i produktionen: "sparkcykeln med W och Shift 15.04 och 14.90, medel 14.97, kvot 2.00" och "med W 10.03 och 9.94, medel 9.98, kvot 2.00"; väktaren med tangenter "40 av 40 kontroller". Vraket och färjans däck kördes inte om (batteri; ändringen rör dem inte). Overifierat: iPad. Bildtiden med sparkcykeln i fart mättes på nätström samma kväll (läget `spark-fart` nedan).
+
 **Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
 
 | Ordning | Gren | Läge | Kvar |
 |---|---|---|---|
 | 1 | `spark` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
-| 3 | `dyk` | ihopslagen och pushad 2026-12-20 | ljusare under vattnet på grenen `dyk-ljus` (Kim: "inte så mörkt tack"), domarna går; Kim ser bladet före och efter innan den slås ihop |
+| 3 | `dyk` | ihopslagen och pushad 2026-12-20; ljusare under vattnet, nivå 2 (Kims val 2026-12-21), ihopslagen och pushad 2026-12-21 | ingenting |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
 | 5 | `hornkamera` | main `a6befa7` (vaktrod) intagen i `3de89b6`; alla nio domare går igenom på `3de89b6`; hela sökningen där 15 fynd mot 130; två nya i Storkyrkan rättade i `5e9b127`, som inte är dömd (batteri) | på nätström: alla nio domare, hela sökningen och bildrutorna på `5e9b127`; bildtiden mot `a6befa7`; Kims ja eller nej till vart W leder med kameran framför henne |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
-| 7 | `skyltar` | figurer rider som en bit i backar, påbörjat (`94170b8`), okört | prova och döm; bilder från Slussens backe före och efter |
+| 7 | `skyltar` | spets `cfa85bc`, webbträd `2efc6ddb820c`, main `3e5da1d` intagen (inte `d5b98b1`); figurer rider som en bit ovanför knäna där de är märkta (`?rid=0` ger spelet som förut): ett huvud lyft över 5 cm snett på 3,78 % av gångbar mark före, 0,00 % efter. Den dyrare bildrutan i Slussens backe (2,3 till 3,1 ms) har en orsak i räkning: regeln gav varje märkt material ett eget djupmaterial, bildrutan bad om 97 olika pipelines, och ANGLE:s Metal-lager håller 96 (läst i källkoden); rättat i `6cb7e9c` (ett djupmaterial per mått: 94 pipelines mot mains 93, skuggkartan och rutan lika bit för bit). Att tiden är borta är inte mätt (batteri). Dömt på `2efc6ddb820c`: skyddsnätet 5 av 6 och sedan 6 av 6 (profilkontrollen föll en gång på `page.reload: Timeout`, outrett), `pipelines.mjs` ok, `figurer_sok` ok, cykeln 32 av 32, bilen 39 av 39; övriga domare står på `f4d6d8d79f88`. **Fynd på main, inte rättat:** rutor med vattnets spegelbild ber om 155 pipelines vid Skeppsbron och 103 i Slussens backe, över samma gräns; tiden är inte mätt | på nätström, efter att `d5b98b1` tagits in: `blender/cache/skyltar_verktyg/natstrom.sh` i grenens worktree (serietiden fem körningar var, `fart.mjs`, `husniva_tid.mjs`), alla domare om på slutträdet; sedan ihopslagning. Eget beslut: spegelbildens pipelines |
+| 9 | `spark-fart` | ihopslagen och pushad 2026-12-21: 10 m/s med W och 15 m/s med W och Shift (dubbla joggen och dubbla sprinten, min tolkning), står vid mormors hus; deployad (deploy 16) 2026-12-21 | Kims besked efter bladet. Bildtiden mätt på nätström 2026-12-21: mittbildrutan lika, fler långa bildrutor per sekund och lika många per meter (läget `spark-fart` nedan) |
+| 10 | `husniva-404` | rättningen av 404 på Skeppsholmens `terrain_houses.json` och testserverns 404, utbruten ur `skyltar`; ihopslagen, pushad och deployad (deploy 15) 2026-12-21 | ingenting |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
 
-**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket blir ljusare på grenen `dyk-ljus`.
+**Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket är ljusare: två nivåer togs fram, Kim valde nivå 2 (2026-12-21: "nivå 2") och den ligger i main.
 
-**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack").
+**Mörkret under vattnet:** Kim vill ha det kvar men ljusare (2026-12-20, "inte så mörkt tack"); nivå 2 gäller (2026-12-21, "nivå 2").
 
 **Avbeställt:** egen musik på färjan (Kim: "strunt i låten").
 
 **Att tänka på:** datorn på nätström innan bildtid mäts. Starta `caffeinate -i -s` när agenter går.
+
+## Läge `spark-fart` 2026-12-21 (sparkcykeln dubbelt så fort som hon springer; ihopslagen i main och pushad 2026-12-21)
+
+**Kim 2026-12-21:** "har vi sparken på skeppsholmen? den ska gå dubbelt så fort som att springa och finnas utanför mormors hus".
+
+**Gjort (grenen `spark-fart`, main `3e5da1d` intagen i `cf473ac`; allt i `docs/fordon.md` Sparkcykeln):**
+
+- `SPARK` i `web/src/spark.js`: `TOP` 10 till 15 (dubbla sprinten 7,5), `CRUISE` 7,5 till 10 (dubbla joggen 5,0). Det som följer farten: `ACCEL` 4,2 till 6,3, `BRAKE` 11 till 16,5, `ROLL` 0,6 till 0,9, `GRIP` 8,5 till 12,75 (alla gånger 1,5: lika många sekunder som förut), `ROLL_TOUCH` 2,6 till 5,5, och motorcykelns syn på folk och djur (`PEOPLE_DECEL` 8, `PEOPLE_GAP` 2,6, `PEOPLE_BRAKE` 13). Vilken knapp som dubblar vilken fart är en tolkning, inte Kims tal. `BIKE`, motorcykeln, bilen och `hero.js` är orörda; `bike.js` är orörd.
+- Sparkens fot följer marken och lämnar den när steget är slut (`_kick`): mätt 0,00 m glidning; förut gled den 0,44 m i 10 m/s och hade glidit 0,87 m i 15.
+- Mätt på öns raka åt båda håll: till fots 5,00 och 7,50 m/s; sparkcykeln 9,98 med W (2,00 gånger joggen) och 14,93 till 14,97 med W och Shift (1,99 till 2,00 gånger sprinten). Från stilla till 95 procent av 15 m/s på 2,85 s. S stannar den på 6,3 till 6,7 m.
+- Den står rätt vid mormors hus och är inte flyttad. Genvägen `?shortcut=sparken` vände henne med ryggen mot den; nu står hon två meter från den, vänd mot den (`web/src/game/shortcut.js`, en rad).
+- Domaren `web/scripts/spark_spel.mjs`: fem kontroller skrivna om för egen fart och fem nya i högsta fart (tabellen i `docs/fordon.md`, Domaren i dubbla farten). Provet `web/scripts/spark_fart_prov.mjs` mäter allt ovan; bladet till Kim görs med `tools/figures/spark_fart_blad.py` (`blender/cache/spark/fart_bilder/blad_kim.png`, 1920 bildpunkter brett).
+
+**Andra steget 2026-12-21, efter samordnarens beslut (kontrollerna i `web/scripts/spark_spel.mjs`, ingen ändring i spelets kod):**
+
+- Kontrollen "väktaren stoppar sparkcykeln på bron" (en meter före väktarens mitt, ett tal ur cykelns fart) heter nu "på färden kommer hon inte förbi väktaren, och inte längre ut än en som går längs samma sida". Villkoret: hon är kvar på sparkcykeln, kom aldrig förbi (19,1 m), kom inte längre ut än en som går längs samma sida plus 0,5 m, och väktaren står på sin post. Gångarens räckvidd är ett tal i domaren med källan i en kommentar (16,1 m till höger om brons mittlinje, 9,7 m på den och till vänster, mätt med `PROV=vaktfot`); nio gångar i samma körning skrivs ut och höjer gränsen om någon kommer längre. Att bara mäta i samma körning höll inte: i en dömd körning kom en gångare av nio 16,1 m och de övriga 9,7. Utskriften säger hur långt ut hon kom, var väktarens mitt ligger, vad förbi är, gångarens tal, gränsen och vad väktaren visade.
+- "Fastnade aldrig": gränsen 1 s är orörd. En stund stilla räknas inte när hon är på bron innanför väktaren (0 till 19,1 m ut), väktaren står på sin post med vägen stängd, och det fordonet står mot är väktarens egen kropp och inget annat (frågat som `bike.js` frågar sakerna i gatan; fordonet säger inte själv vad det stöter mot). Utskriften säger hur många stunder som togs undan, varför och var. Visat med `HINDER=sak,vaktare`: en låda ställd i vägen på vägen hem fäller kontrollen ("1 gånger stilla över 1 s med gasen i (vid (1006.98, 46.16) mot prov:hinder)"), fem stunder mot väktaren togs undan.
+- Hönan i 15 m/s, ställd på en fri raka (`PROV=hona` i provet, och som kontroll i domaren): sparkcykeln går inte igenom den. Med mark åt sidan kliver hönan 1,55 till 1,57 m, närmast 1,25 till 1,27 m mellan hjulens linje och kroppen, farten från 15,0 ner till 7,0 till 9,6 m/s, ett pling, inga dunsar; utan mark att kliva på står hon stilla 0,10 m framför den. Fyra bildrutor sedda: `blender/cache/spark/fart_hona/blad_hona_fyra.png`.
+- `web/scripts/fart.mjs` har vyn `sparkraka` (bara när den nämns i `VY`): bildtiden medan boten åker sparkcykeln i högsta fart på öns längsta raka. Provkörd på batteri bara för att se att hon åker; talen kommer från nätström samma kväll (tabellen nedan).
+
+**Första stegets domare mot fryst kod genom `domare.sh`, på trädet med main `db801ac` i (träd `f2c6e388fcfc`, commit `6acfded`), på batteri (81 till 72 procent) med locket stängt, ingen tid mätt:** `spark_spel.mjs` med tangenter "42 av 42 kontroller, 141 s" (en höna hade ingen fri väg, inte prövad); med fingrar "42 av 43 kontroller, 155 s", FEL "väktaren stoppar sparkcykeln på bron  hon kom 14.6 m ut på bron, väktarens mitt ligger 14.5 m ut, -0.1 m från dess mitt; väktaren post, ryt"; skyddsnätet "6 av 6 kontroller gick igenom på 122 s" (röktestet 17 av 17); `gard_spel.mjs` "7 av 7 gårdsuppdrag spelade med tangenterna"; `cykel_spel.mjs` "32 av 32 kontroller, 92 s"; `vaktare_spel.mjs` med fingrar "40 av 40 kontroller, 21 s"; "inga sidfel" i alla sex. "Fastnade aldrig" höll med längsta stund stilla 0,90 s med tangenter och 0,55 s med fingrar (gränsen 1 s är orörd; på `main` föll den i dag med 1,00 s). Före `db801ac` (träd `645d2156270d`) gav samma sex 43 av 43, 42 av 43 med samma FEL, 6 av 6, 7 av 7, 32 av 32 och 40 av 40. Två tidigare träd har en sparkdomare med fingrar som föll på domarens eget fel (hon togs ombord på färjan mitt i färderna i högsta fart): `96abdebd8f66` "40 av 44" och `5137b0b0d608`, där skriptet stannade; de är inte flyttade och gäller inte den dömda koden.
+
+**Slutdomen genom `domare.sh` på slutträdet `da66b3592a6c` (commit `f14ee79`), på batteri (49 till 42 procent), ingen tid mätt:** `spark_spel.mjs` med tangenter "44 av 44 kontroller, 152 s", "ok   inga sidfel"; med fingrar "44 av 44 kontroller, 200 s", "ok   inga sidfel". Ur "fastnade aldrig" togs 0 stunder undan i båda (längsta stund stilla 0,55 och 0,90 s). På trädet före den sista ändringen av gångarens tal (`b24996d7a0f3`, commit `4c732bf`): tangenter "43 av 43 kontroller, 156 s" och "43 av 43 kontroller, 165 s", fingrar "44 av 44 kontroller, 191 s", alla utan sidfel och med 0 stunder undantagna. Slutdomen kortades av samordnaren för batteriets skull: skyddsnätet, gården, cykeln och väktaren är inte körda om, de gick igenom på `f2c6e388fcfc` (ovan), och under `web/` skiljer slutträdet från det bara i `scripts/fart.mjs`, `scripts/spark_fart_prov.mjs` och `scripts/spark_spel.mjs` (`web/src` är oförändrad).
+
+**Bildtiden med sparkcykeln i fart, mätt 2026-12-21 kl. 19.45 till 19.55 på nätström (samordnaren; `VY=sparkraka THROTTLE=4 SLINGA_SEK=24 GPUTID=0`, ensam i platserna, tre gånger per sida och växelvis; före = webbträd `1f59b0d6fbff`, main före sammanslagningen med `TOP` 10, efter = `da66b3592a6c`, main med `TOP` 15; `blender/cache/fart/sparktid_{fore,efter}_r{1,2,3}.json`):**
+
+| Mått (tre körningar) | före | efter |
+|---|---|---|
+| sträcka på 24 s | 172 till 173 m (7,2 m/s i medel, som högst 11) | 305 till 307 m (12,7 till 12,8 m/s i medel, som högst 16,5) |
+| CPU p50, ms | 16,8, 16,7, 16,8 | 16,7, 17,0, 17,2 |
+| CPU p95, ms | 23,1, 23,4, 23,8 | 24,4, 25,2, 25,3 |
+| CPU p99, ms | 35,5, 34,4, 35,4 | 36,6, 37,6, 36,6 |
+| CPU som mest, ms | 59,0, 58,2, 59,7 | 57,8, 56,9, 57,2 |
+| `update` p95, ms | 9,7, 9,8, 10,0 | 11,2, 11,2, 11,1 |
+| bildrutor | 1199, 1208, 1197 | 1130, 1110, 1094 |
+| bildrutor över 33 ms | 52, 35, 57 | 70, 69, 76 |
+| bildrutor över 50 ms | 14, 10, 17 | 22, 28, 35 |
+| närmaste del som inte visades, m | 134,8, 142,1, 142,6 | 134,3, 134,1, 134,4 |
+
+Läst: mittbildrutan är densamma (0,2 ms skillnad i medel, lika med spridningen mellan körningarna). De långa bildrutorna är fler per sekund: över 33 ms 4,0 procent av bildrutorna före och 6,5 efter, över 50 ms 1,1 procent före och 2,6 efter. Räknat per meter (samordnarens uträkning) är de lika många: över 33 ms 0,28 före och 0,23 efter, över 50 ms 0,08 före och 0,09 efter. De följer alltså marken hon passerar, och hon passerar 1,8 gånger så mycket på samma tid. Den längsta bildrutan är lika lång (57 till 60 ms). Ingen del närmare än 134 m saknades i någon körning. Mätt i en Mac strypt fyra gånger, inte i en iPad. Vad de långa bildrutorna gör är inte utrett; det är grenen `ryck`s fråga, och `sparkraka` mäts där före och efter.
+
+**Nästa steg:** bladet är skickat till Kim 2026-12-21; Kim säger om 15 m/s är rätt fart på ön, och om W ska vara dubbla joggen. Ihopslagen av samordnaren 2026-12-21.
+
+**Overifierat:**
+
+- Ingen människa har åkt den i 15 m/s, och inte på en iPad. Bildrutorna är sedda av agenten: sparken i högsta fart är två bildrutor i marken och syns knappt som en spark bakifrån.
+- Bildtiden med sparkcykeln i fart är mätt i en Mac strypt fyra gånger (tabellen ovan), inte i en iPad. Orsaken till de långa bildrutorna är inte utredd.
+- Gångarens räckvidd vid väktaren kommer i steg efter var väktarens huvud är (9,7, 14,8 och 16,1 m ut till höger om mittlinjen, 9,7 m till vänster, mätt i provet `PROV=vaktfot`, 30 gångar). Talen står i domaren och gäller väktaren som den är i dag (2,25 gånger, på sin post): ändras väktarens kropp eller huvud ska provet köras om och talen rättas.
+- Hönan är prövad på en raka dit den ställts, inte i hönsgården (där har sparkcykeln inte 14 m fri väg).
+- Framhjulets mitt hamnar som mest 8 cm bortom en vägg när hon står snett mot den: 43 färder av 760 vid 20 bildrutor per sekund mot 7 i cykelns fart. Det är cykelns kod (`bike.js`), inte ändrad.
+- Strömningen är mätt på en raka med strypt nät i en dator, inte på en iPad.
+- Datorn gick på batteri med locket stängt från ungefär 14:20 den 21 december och sov mellan körningarna. En provkörning av domaren (inte genom `domare.sh`) tog då 7331 s på klockan och fick svaret 400 på nätanrop; domarna gick sedan på 21 till 155 s var utan sidfel. Ingen bildtid och ingen annan tid är mätt på batteri.
+- Är färjan borta kan hon åka ända fram till platsen där landgången landar, och lägger färjan sedan till tas hon ombord från sparkcykeln, som blir stående på kajen. Mätt stillastående, så det beror inte på farten och finns i kod som grenen inte rör (`update.js`, `ferry.js`); om det är önskat är inte bestämt.
+
+## Läge 2026-12-21 (grenen `dyk-ljus2`: nivå 2 av dyket; Kims val, ihopslagen i main och pushad, inte deployad)
+
+Grenen är `dyk-ljus` plus en commit med nivå 2, så att Kim kan välja mellan nivå 1 (`dyk-ljus`) och nivå 2.
+- Samma rattar: `SKY` 13 vid ytan och 9,5 på 12 m, färgen underifrån 0x25695f; `WATER.up` 0x4db3a8 och 0x2e7c75, `WATER.down` 0x0f3c3c och 0x0c2a29. `MURK` och lampan orörda.
+- Mätt i samma nio lägen: inom 8 m 1,90 till 2,08 gånger före nere vid vraket och 1,53 och 1,65 nära ytan, hela bilden 1,41 till 1,71 och 1,11 i läget upp mot ytan. Tabellen i `docs/kastellholmen.md`, stycket Nivå 2.
+- 15 m och längre är fortfarande mörkare än det nära (utom upp mot ytan, som före). Havsödlan syns tydligt på 10 m och bara som en svag skugga på 15 m. Lampans fläck 1,50 gånger, nivå 1 1,76.
+- Dömd med main `28aa78f` i (`8b3f37a`, webbträd `4988156f35b7`, på batteri): skyddsnätet "6 av 6 kontroller gick igenom på 123 s", Vraket "34 av 34" med tangenter och "36 av 36" med fingrar, inga sidfel. Bladen `blender/cache/dyk/ljus/fore_niva1_niva2.png` och `fyra_lagen_1920.png` i arbetsträdet.
+- **Kim 2026-12-21:** "nivå 2". Ihopslagen i main. Overifierat: iPad; under havsödlans passage över henne är det inte fotograferat.
+
+## Läge 2026-12-20 (grenen `dyk-ljus`: dyket ljusare under vattnet, nivå 1; ersatt av nivå 2 ovan, som Kim valde)
+
+**Kim 2026-12-20:** "inte så mörkt tack". Mörkret står kvar men är ljusare.
+
+**Gjort:**
+- Ljuset uppifrån (hemisfärljuset) är en ratt, `SKY` i `DYK` i `web/src/dyk/scen.js`, och lyft: styrkan 2,6 till 5,4 vid ytan och 1,1 till 3,6 på 12 m, färgen underifrån 0x031412 till 0x16463f (`de299d7`).
+- Vattnets färg på djupet är lite lyft: `WATER.up[1]` 0x1d5550 till 0x2a6e66, `WATER.down` 0x072727 och 0x000203 till 0x0b3331 och 0x061c1b.
+- `MURK`, lampan och shadrarna är orörda. `MURK: 0` stänger fortfarande av dämpningen (provat i bild).
+- Före mättes vattnet långt bort ljusare än vraket nära henne. Nu är vraket nära henne ljusare än vattnet bakom.
+
+**Mätt** i nio fasta lägen (1920x1080, tiden stilla, samma vrak), luma 0 till 255:
+- Hela bilden: 1,03 till 1,32 gånger ljusare.
+- Närmare än 8 m: 1,21 till 1,50 gånger.
+- 15 m och längre: 1,03 till 1,21 gånger.
+- Havsödlan 15 m bort går fortfarande inte att skilja från vattnet (89 mot 90). På 10 m är den en mörk skepnad (84 mot 90).
+- Lampans fläck är 1,76 gånger ljusare än utan lampan, förut 2,1 och 2,3.
+
+Tabellen står i `docs/kastellholmen.md`, avsnittet Dyket, stycket Ljusare. Bladet med före och efter: `blender/cache/dyk/ljus/fore_efter.png` i arbetsträdet (gitignorerat). Verktygen ligger i `blender/cache/dyk/ljus/verktyg/`.
+
+**Domarna** på webbträdet `bef36e90f5dc`:
+- Skyddsnätet: "6 av 6 kontroller gick igenom på 121 s".
+- `kastell_spel.mjs` med `QUESTS=vraket` och tangenter: "34 av 34", "inga sidfel".
+- Samma med fingrar (`PEK=1`): "36 av 36", "inga sidfel".
+
+Loggarna ligger i huvudkatalogens `blender/cache/domare/bef36e90f5dc/`, och alla tre kördes på nätström.
+
+**Bildtid** är inte mätt: bara färger och ljusstyrkor ändrades, inga shadrar och inga nya ljus.
+
+**Utfall:** Kim såg bladet med före, nivå 1 och nivå 2 och valde nivå 2 (2026-12-21).
+
+**Overifierat:**
+- På en riktig iPad är det inte sett.
+- Under havsödlans passage över henne (`shade`) är det inte fotograferat.
 
 ## Läge 2026-12-20 kväll (grenen `vaktrod`: Kim valde 2,25; dömd på `3a07e7a`, bildtiden mätt; ihopslagen i main `a6befa7` och pushad, inte deployad)
 

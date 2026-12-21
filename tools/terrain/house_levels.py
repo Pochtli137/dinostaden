@@ -17,6 +17,8 @@ Out: web/public/assets/city/terrain_houses.json
        { cell_note, houses: [{ id, y, p: [x0, z0, x1, z1, ...] }] }   game frame (x east, z south), metres, cm precision
      A house whose cells do not hold one level (the station's roof, a carved yard) is left out: the game keeps the
      texture there.
+     The game asks for the file only in an area marked houseLevels: true in web/src/region.js; the smoke test fails
+     where the mark and the file disagree.
 """
 import json
 import os
@@ -71,6 +73,7 @@ def main():
     print('%s: %d houses, %d left out, %d bytes' % (os.path.relpath(path, ROOT), len(out), len(skipped), os.path.getsize(path)))
     for s in skipped:
         print('  left out', s[0], s[1])
+    print('the game reads it only where the area is marked houseLevels: true in web/src/region.js')
 
 
 if __name__ == '__main__':

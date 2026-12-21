@@ -5,9 +5,11 @@
 // It is the bicycle's class (bike.js) with its own model, measures and pose: taken with E, the tap
 // or the touch button, steered in an arc, braked by itself before walls and people, left with E
 // where she stops; home again by Mormor's house as the motorcycle is at Mynttorget (vehicles.js
-// Motor, HOME_BACK). Every speed is the bicycle's (SPARK spreads BIKE). What is its own: it lives
-// on Skeppsholmen and Kastellholmen (REGION), she stands on the deck and kicks, there is no motor
-// and no sound of one, only the tyres on the gravel and her foot against the ground.
+// Motor, HOME_BACK). It goes twice as fast as she runs (Kim 2026-12-21: "den ska gå dubbelt så
+// fort som att springa"): its speeds and what follows from them are its own numbers in SPARK, the
+// rest is the bicycle's (SPARK spreads BIKE). What else is its own: it lives on Skeppsholmen and
+// Kastellholmen (REGION), she stands on the deck and kicks, there is no motor and no sound of one,
+// only the tyres on the gravel and her foot against the ground.
 //
 //   new Spark({ scene, sound, log, env })      (game/boot.js, one of the garage's: vehicles.js Garage)
 //
@@ -24,14 +26,29 @@ import { DEG, clamp, damp, yawOfHeading } from './util.js';
 // ---------------------------------------------------------------- rattarna: sparkcykeln
 // Everything about how the kick scooter feels. Change a number, save, and try it.
 export const SPARK = {
-  // ---- fart, sväng och hjälpen: cykelns, tal för tal (bike.js BIKE). Skriv ett eget värde här för att skilja dem åt ----
+  // ---- det som inte står här nedanför är cykelns, tal för tal (bike.js BIKE) ----
   ...BIKE,
+  // ---- fart (meter per sekund): dubbelt så fort som hon springer (Kim 2026-12-21). Till fots joggar hon 5,0 och
+  // springer 7,5 (hero.js JOG och SPRINT); talen här är de dubbla, skrivna för hand: ändras hennes löpfarter ändras de här
+  CRUISE: 10.0,         // W, eller spaken en bit ut: dubbla joggen
+  TOP: 15.0,            // W + Shift, eller spaken långt ut: dubbla sprinten (54 km/h)
+  // ---- det som följer med farten. Cykeln går 10 som mest; där det står "gånger 1,5" tar det lika många sekunder som på cykeln ----
+  ACCEL: 6.3,           // hur fort hon kommer upp i fart: cykelns 4,2 gånger 1,5 (tre sekunder från stilla till högsta fart, som förut)
+  BRAKE: 16.5,          // S bromsar: cykelns 11 gånger 1,5 (en sekund från högsta fart till stilla, som förut)
+  ROLL: 0.9,            // hur fort den tappar fart när hon slutar sparka: cykelns 0,6 gånger 1,5
+  ROLL_TOUCH: 5.5,      // med fingrar (ingen broms på skärmen): så fort stannar den när tummen släpper spaken (cykelns 2,6 gav 16 m från 10 m/s; det här ger 18 m från 15)
+  GRIP: 12.75,          // hur tvärt hon kan svänga i fart: cykelns 8,5 gånger 1,5 (lika många grader per sekund i högsta fart som förut)
+  // folk och djur i vägen: hon ser dem så långt fram som hon behöver för att hinna sakta in (motorcykelns tre tal,
+  // bike.js _people). Cykelns fasta 7 m räckte till 10 m/s; i 15 var däcket en meter från en ko i 10,6 m/s
+  PEOPLE_DECEL: 8,      // så hårt saktar den in för någon i vägen (m/s per sekund): därav hur långt fram hon ser dem
+  PEOPLE_GAP: 2.6,      // meter från sparkcykelns mitt där den har saktat in klart
+  PEOPLE_BRAKE: 13,     // så hårt bromsar den som mest för någon i vägen
   // ---- sparken (benet som sparkar är det högra; det vänstra står på plattan) ----
   KICK_GAP_START: 0.04, // sekunder mellan två sparkar när hon tar fart (täta sparkar)
   KICK_GAP_CRUISE: 1.0,  // sekunder mellan två sparkar när hon håller farten (glesa)
   KICK_ACC: 2.0,        // m/s per sekund: så fort farten ska öka för att sparkarna ska vara som tätast
   KICK_REACH_S: 0.16,   // sekunder från plattan till marken
-  KICK_STANCE_S: [0.09, 0.30], // sekunder som foten är i marken, kortast (i fart) och längst (från stilla)
+  KICK_STANCE_S: 0.30,  // sekunder som foten är i marken som längst (från stilla). I fart står foten still mot marken och lämnar den när steget är slut: 0,025 s i 15 m/s
   KICK_STRIDE: 0.38,    // meter som foten går bakåt längs marken, som längst
   KICK_FOLLOW_S: 0.14,  // sekunder som foten svingar ut bakåt efter frånskjutet
   KICK_BACK_S: 0.24,    // sekunder tillbaka till plattan
@@ -81,7 +98,8 @@ export class Spark extends Motor {
     super(o, SPARK, SPARK_GEO);
     // the kick: ph 'deck' (the foot stands on the deck), 'reach', 'stance', 'follow', 'back'; f, s, y: the kicking
     // foot's ankle ahead of the scooter's middle, to her right of it and over the ground (m); pitch: toes down (rad)
-    this.kick = { ph: 'deck', t: 0, gap: 0, n: 0, w: 0, acc: 0, v0: 0, f: 0, s: 0, y: 0, pitch: 0, from: null, air: 0 };
+    // (slide: the furthest the foot has moved over the ground while it was down, m; down: where it landed)
+    this.kick = { ph: 'deck', t: 0, gap: 0, n: 0, w: 0, acc: 0, v0: 0, f: 0, s: 0, y: 0, pitch: 0, from: null, air: 0, slide: 0, down: null };
     this.stats.kicks = 0;
   }
 
@@ -133,22 +151,26 @@ export class Spark extends Motor {
   }
 
   // ---------------------------------------------------------------- the farm's animals in her way
-  // As the bicycle with people in Gamla stan (bike.js _people), with its numbers: the nearest animal ahead inside
+  // As a vehicle with people in Gamla stan (bike.js _people), with the same numbers: the nearest animal ahead inside
   // the scooter's width sets a speed she can pass at, hears the bell and steps aside (farm.js _separate). One that
   // cannot step aside holds the scooter (farm.js bodies): she does not ride through it.
+  // She sees them as far ahead as she needs to slow down in (PEOPLE_DECEL, as the motorcycle sees people): 16.7 m at
+  // 15 m/s. With the bicycle's fixed 7 m the tyre was a metre from a cow at 10.6 m/s, and the cow had stepped 1.4 m.
   _people(dt, t, A, fx, fz, bodies) {
     let cap = super._people(dt, t, A, fx, fz, bodies);
     const farm = A.farm, C = this.C;
     if (!farm || !farm.animals || this.v < 0.8) return cap;
     const rx = -fz, rz = fx;
+    const far = Math.max(C.PEOPLE_R, (this.v * this.v) / (2 * C.PEOPLE_DECEL) + C.PEOPLE_GAP);
     for (const a of farm.animals) {
       if (a.hidden) continue;
       const dx = a.pos.x - this.pos.x, dz = a.pos.z - this.pos.z, r = a.S.r;
       const ahead = dx * fx + dz * fz, lat = dx * rx + dz * rz;
-      if (ahead < 0.2 || ahead > C.PEOPLE_R + r || Math.abs(lat) > C.PEOPLE_W + r) continue;
+      if (ahead < 0.2 || ahead > far + r || Math.abs(lat) > C.PEOPLE_W + r) continue;
       const sg = lat >= 0 ? 1 : -1;
       a.aside = { x: rx * sg * C.PEOPLE_ASIDE, z: rz * sg * C.PEOPLE_ASIDE, until: t + 0.2 };
-      const c = C.PEOPLE_SLOW + Math.max(0, ahead - r - 2.2) * 1.5;
+      // (down to PEOPLE_SLOW at PEOPLE_GAP from the animal's near side, slowing PEOPLE_DECEL on the way there)
+      const c = Math.sqrt(C.PEOPLE_SLOW * C.PEOPLE_SLOW + 2 * C.PEOPLE_DECEL * Math.max(0, ahead - r - C.PEOPLE_GAP));
       if (cap == null || c < cap) { cap = c; this._blockLat = lat; }
       if (t - (this._bellT || -9) > 2.2) this._bell(t);
     }
@@ -159,8 +181,10 @@ export class Spark extends Motor {
   // The kicking foot's ankle for this frame. While she takes speed the kicks follow each other at
   // once; holding her speed she kicks now and then and stands on the deck between; rolling without
   // the gas, braking or standing still both feet are on the deck. In the ground the foot goes back
-  // along it as fast as the ground does under her (no faster than the leg can follow: at speed the
-  // contact is short).
+  // under her exactly as fast as the ground does, so it stands still on the ground, and it leaves
+  // the ground when the stride is used up: at speed the contact is short (15 m/s: 0.025 s, two
+  // frames). Held to the leg's own pace (4.2 m/s at most, 0.09 s in the ground) it slid 0.44 m over
+  // the ground in each kick at 10 m/s and 0.87 m at 15 (scripts/spark_fart_prov.mjs).
   _kick(dt, r) {
     const C = this.C, K = this.kick, v = Math.abs(this.v);
     const deck = { f: this._deckB.f, s: this._deckB.s, y: this.G.DECK + r.ankleY, pitch: 0 };
@@ -185,19 +209,24 @@ export class Spark extends Motor {
         to({ f: C.KICK_AHEAD, s: C.KICK_OUT, y: r.ankleY + 0.015, pitch: 4 * DEG }, K.t / C.KICK_REACH_S, 0.035);
         if (K.t >= C.KICK_REACH_S) {
           go('stance'); K.n++; this.stats.kicks++;
-          K.T = clamp(C.KICK_STRIDE / Math.max(v, 0.3), C.KICK_STANCE_S[0], C.KICK_STANCE_S[1]);
+          K.T = Math.min(C.KICK_STRIDE / Math.max(v, 0.3), C.KICK_STANCE_S);
           if (this.sound) this.sound.play('step_hero_jog', { x: this.pos.x, y: 0, z: this.pos.z }, { gain: 0.75 });
         }
       }
     } else if (K.ph === 'stance') {
-      const u = clamp(K.t / K.T, 0, 1);
-      K.f -= Math.min(v, C.KICK_STRIDE / C.KICK_STANCE_S[0]) * dt;
-      K.f = Math.max(K.f, C.KICK_AHEAD - C.KICK_STRIDE);
-      // the heel lifts through the push: she leaves the ground off her toes
-      K.pitch = lerp(4, 38, u * u) * DEG;
-      K.y = r.ankleY + 0.015 + 0.075 * u * u;
-      if (u >= 1 || Math.abs(this.lean) > C.KICK_LEAN * 1.5 * DEG) go('follow');
-    } else if (K.ph === 'follow') {
+      const step = v * dt;      // what the ground went under her this frame
+      // (its time is up, the stride is used up, or she leans into a turn: off the ground now, and this frame is
+      // the swing's first, not one more on the ground: the foot would be dragged what the ground went)
+      if (K.t >= K.T || K.f - step < C.KICK_AHEAD - C.KICK_STRIDE || Math.abs(this.lean) > C.KICK_LEAN * 1.5 * DEG) { go('follow'); K.t = dt; }
+      else {
+        K.f -= step;
+        // the heel lifts through the push: she leaves the ground off her toes
+        const u = Math.max(clamp(K.t / K.T, 0, 1), clamp((C.KICK_AHEAD - K.f) / C.KICK_STRIDE, 0, 1));
+        K.pitch = lerp(4, 38, u * u) * DEG;
+        K.y = r.ankleY + 0.015 + 0.075 * u * u;
+      }
+    }
+    if (K.ph === 'follow') {
       to({ f: K.from.f - 0.16, s: C.KICK_OUT - 0.03, y: r.ankleY + C.KICK_LIFT, pitch: 55 * DEG }, K.t / C.KICK_FOLLOW_S);
       if (K.t >= C.KICK_FOLLOW_S) go('back');
     } else if (K.ph === 'back') {
@@ -274,6 +303,10 @@ export class Spark extends Motor {
         const inFrame = at(K.f, K.s, K.y);
         const fx = Math.sin(this.heading), fz = -Math.cos(this.heading);
         const flatAt = V().set(this.pos.x + fx * K.f + Math.cos(this.heading) * K.s, K.y, this.pos.z + fz * K.f + Math.sin(this.heading) * K.s);
+        // (in the ground it stands where it landed: how far from there it is now)
+        if (K.ph !== 'stance') K.down = null;
+        else if (!K.down) K.down = { x: flatAt.x, z: flatAt.z };
+        else K.slide = Math.max(K.slide, Math.hypot(flatAt.x - K.down.x, flatAt.z - K.down.z));
         ankle = inFrame.lerp(flatAt, out);
         const yawOut = lerp(-24, -6, out) * DEG;                    // on the deck the foot stands turned out behind the other
         const base = bq.clone().slerp(Q().setFromAxisAngle(Y, yawOfHeading(this.heading)), out);
@@ -297,6 +330,6 @@ export class Spark extends Motor {
 
   state() {
     const K = this.kick, r3 = (x) => +x.toFixed(3);
-    return { ...super.state(), bar: r3(this.bar || 0), kick: { ph: K.ph, n: K.n, w: r3(K.w), f: r3(K.f), s: r3(K.s), y: r3(K.y), air: r3(K.air), acc: r3(K.acc) } };
+    return { ...super.state(), bar: r3(this.bar || 0), kick: { ph: K.ph, n: K.n, w: r3(K.w), f: r3(K.f), s: r3(K.s), y: r3(K.y), air: r3(K.air), acc: r3(K.acc), slide: r3(K.slide) } };
   }
 }

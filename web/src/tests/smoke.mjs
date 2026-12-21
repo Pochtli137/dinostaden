@@ -13,8 +13,10 @@
 // it up. Fails on any console error. Screenshots go to blender/cache/spel_*.png (gitignored).
 
 import { createRequire } from 'module';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { REGIONS, OPTIONAL_FILES } from '../region.js';
 
 const require = createRequire(import.meta.url);
 const PW = 'playwright';
@@ -227,6 +229,23 @@ ev = await g(() => window.__game.events());
 s = await g(() => window.__game.state());
 console.log('renderer', JSON.stringify(s.renderer), 'nivå', JSON.stringify(s.level), 'ljudmotor', s.audioEngine);
 console.log('ljudmotorns state', JSON.stringify(s.audio));
+// What each area is marked to hold (region.js) against what lies in its folder on disk, both ways: a mark without
+// its file is a 404 on every load of the area (the test server answers 404 as the host does, but only a test that
+// goes to the area sees it), and a file without its mark is never read.
+{
+  const pub = path.resolve(here, '../../public');
+  const off = [], seen = [];
+  for (const r of Object.values(REGIONS)) {
+    for (const [mark, files] of Object.entries(OPTIONAL_FILES)) {
+      for (const f of files) {
+        const there = fs.existsSync(path.join(pub, r.base, f));
+        if (there) seen.push(r.id + ' ' + f);
+        if (there !== !!r[mark]) off.push(`${r.id}: ${f} ${there ? 'finns, men området saknar märket' : 'saknas, men området har märket'} ${mark}`);
+      }
+    }
+  }
+  check('områdenas valfria filer stämmer med region.js', off.length === 0, off.length ? off.join(' | ') : `${seen.length} filer frågas efter: ${seen.join(', ')}`);
+}
 const optional404 = missing.filter((u) => OPTIONAL.some((re) => re.test(u)));
 const other404 = missing.filter((u) => !OPTIONAL.some((re) => re.test(u)));
 let budget = optional404.length;

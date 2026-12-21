@@ -135,6 +135,65 @@ Varje klipp hos hjälten (36) och en ur folket (8) i 13 lägen, uppför, nedför
 - I berättelsens bild av telefonen ligger ett finger över skärmen (killen). Det gör det på plan mark också, med regeln och med `?rid=0`; i backen doldes det förut av att bilden skjuvades. Felet hör till telefonens grepp (`story.js` `_openFingers`) och fanns före steget; `main` självt är inte prövat (`rid/efter_telefon_berattelsen_2.png`, `rid/plan_mark/`).
 - Skumpilen startar vid pipan i den platta världen och lyfts sedan av marken under pilen. I en backe på 27 % med pipan en halv meter framför henne blir det upp till 13 cm fel i höjd i första bildrutan. Räknat, inte sett.
 
+### Domarna och bildtiden på det slutliga trädet (2026-12-21, nätström)
+
+`main` (`80ffa3b`) är inslagen. Trädet är `f4d6d8d79f88` (commit `e54af23`), med rättningen av `terrain_houses.json` och testserverns 404 nedan. Mot trädet `bf32e30d0e01`, där sökningarna först gick, skiljer under `web/` fem filer (`src/dyk/scen.js`, `src/region.js`, `src/terrain.js`, `src/tests/smoke.mjs`, `src/tests/vite.test.config.mjs`), så de tre sökningarna är körda om. De ger samma tal som förut.
+
+| Domare | Slutrad |
+|---|---|
+| skyddsnätet | "6 av 6 kontroller gick igenom på 122 s" (röktestet 17 av 17, en kontroll till, se nedan) |
+| cykeln med fingrar | "32 av 32 kontroller, 130 s" |
+| bilen | "39 av 39 kontroller, 171 s" |
+| motorcykeln | "35 av 35 kontroller, 130 s" |
+| sparkcykeln med fingrar, tre körningar | "36 av 38 kontroller, 116 s", "38 av 38 kontroller, 105 s", "37 av 38 kontroller, 113 s" |
+| `farja_dack.mjs` | "17 av 17" |
+| Kastellholmen med fingrar (går in i dyket) | "57 av 57" |
+| väktaren med fingrar | "40 av 40 kontroller, 22 s" |
+| `figurer_sok.mjs` | "ok  figurer_sok" |
+| `skyltar_sok.mjs` | "ok  skeva som spelet ritar nu: 0, formfel: 1" |
+| `fasader_sok.mjs` | "ok  skeva trianglar nu: 28072 av 11632980" |
+
+**Sparkcykelns "fastnade aldrig" är marginell på `main` också.** En körning med fingrar på en ögonblicksbild av `main` (`3b00d98`, träd `242b7355cfa2`) gav "37 av 38 kontroller, 110 s" med "FEL  fastnade aldrig  2 gånger stilla över 1 s med gasen i, längsta stund stilla 1.00 s, dunsar 3", vid (960,6, 139,8), samma plats som på grenen. Av grenens åtta körningar (tre träd) faller kontrollen i de sex där väktaren stoppar henne 8,9 m ut på bron och går igenom i de två där hon stoppas 6,1 m ut (0,90 s). Steget ändrar bara hur figurerna ritas och gör henne varken långsammare eller mer stillastående. Kontrollen utreds på `spark-fart`.
+
+**En gång av åtta föll "aldrig i en sak"** (första körningen på det slutliga trädet: "1 lägen med ett hjul eller mitten i en sak [[960.47,139.97]]", vid väktaren, 21 cm från platsen där hon brukar stå stilla). Det har inte hänt i någon annan körning. Grenen ändrar ingen spellogik på Skeppsholmen, så sambandet är inte visat åt något håll. Hör till samma stopp vid väktaren som `spark-fart` utreder.
+
+**Bildtiden** (`fart.mjs` med `SLOT_EXCLUSIVE=1 THROTTLE=4 GPUTID=0 FOLK=nara SEK=10`, grenen `f4d6d8d79f88` mot `main` `4988156f35b7`, omväxlande, hela folket på 36 inom 24 m från henne). Slussens backe (226,2, 366,2) finns inte bland skriptets vyer; den är mätt med en kopia av skriptet utanför repot med en vy till.
+
+| Vy | `main`, CPU p50 | grenen, CPU p50 | grenen minus `main` | två körningar av samma kod skiljer |
+|---|---|---|---|---|
+| Slussens backe | 24,9 och 24,2 ms | 23,8 och 24,2 ms | −0,55 ms | 0,7 och 0,4 ms |
+| Stortorget | 24,5 och 23,4 ms | 24,1 och 23,2 ms | −0,30 ms | 1,1 och 0,9 ms |
+| Slussens backe, två körningar till | 24,0 och 23,1 ms | 24,4 och 23,6 ms | +0,45 ms | 0,9 och 0,8 ms |
+
+Över fyra körningar var i backen: `main` 24,05 ms, grenen 24,00. Gränsen 0,3 ms är inte passerad, men två körningar av samma kod skiljer 0,4 till 1,1 ms, så mätningen skiljer inte 0,3 ms från noll. Med spelets eget folk i backen (ingen inom 40 m): 16,0 och 16,1 mot 16,0 och 15,9.
+
+**Ett fynd som CPU-måttet inte ser, olöst.** `fart.mjs` mäter också `serieMs`: bildrutor ritade för hand och stängda med `gl.finish`, ostrypt, alltså CPU och GPU i följd. I Slussens backe, med kameran där panoreringen slutar (rakt norrut, 2,6 m bakom henne), är grenen 2,3 till 3,1 ms dyrare:
+
+| | `main` | grenen | grenen med `?rid=0` |
+|---|---|---|---|
+| Slussens backe, kameran norrut, folket runt henne | 8,5, 8,1, 8,2, 7,9 och 8,3 ms | 10,6, 11,0, 10,7, 10,8 och 10,6 ms | 8,0 och 8,4 ms |
+| samma, spelets eget folk | 6,7 och 6,8 | 9,3 och 6,9 | |
+| Slussens backe, kameran bakom henne uppför (286°) och nedför (106°) | 7,8 och 6,1 | 8,0 och 6,3 | |
+| Stortorget | 8,9 och 8,7 | 8,9 och 8,6 | |
+
+Med `?rid=0` försvinner skillnaden, så den kommer ur regeln. Med en del av i taget, på grenen i backen med kameran norrut: utan hjälten 7,8 ms (i stället för 10,6), när figurerna inte kastar skugga 7,8, utan skuggor 7,6, utan efterbehandling 7,0. Utan folket 10,7 och med regeln avslagen i uniformen 10,8, alltså ingen ändring. Det räcker att ett enda av hjältens nät kastar skugga (9,5 ms mot 7,4 när inget gör det), också med ett djupmaterial utan lyft och utan regeln. På `main` ger samma av och på 7,1 till 7,4 ms. Bilden i vyn är densamma på grenen och på `main` (sedd). JS-tiden skiljer inte, så tiden går åt på grafikkortets sida eller i webbläsarens grafikprocess. **Orsaken är inte hittad.** Nästa prov, som inte hanns med: räkna en bildrutas GL-anrop, byten av bildbuffert och uppladdade byte med och utan hjältens skugga, på grenen och på `main`. Inte mätt på iPad, och det går inte att säga härifrån vad 2,5 ms på den här datorn blir där.
+
+Datorn var inte ostörd under mätningen: en flik i Kims egen Chrome tog 45 till 49 % av en kärna, och en annan agent (`spark-fart`) körde headless-jobb genom `slot.sh` mellan serierna (inte under dem: serierna höll alla platser).
+
+**Inte kört:** `husniva_tid.mjs` (vad `houseFix` kostar vid laddning, strypt fyra gånger). Datorn gick över på batteri innan det hanns med.
+
+## Husens nivåer frågas bara där området har filen (2026-12-21)
+
+Deploy 14: varje laddning av Skeppsholmen gav 404 i konsolen på `/assets/regions/skeppsholmen/terrain_houses.json`. `terrain.js` hämtade filen i varje område, och Skeppsholmen har ingen. Utfallet i spelet var rätt (inga rättade husnivåer där), men domarnas "inga sidfel" föll mot produktionen.
+
+**Rättningen.** Området märks i `web/src/region.js`: `houseLevels: true` på Gamla stan, samma mönster som `dressing: true` för `dressing.json` och `sidewalks.json`. `loadTerrain` frågar bara där märket står (`regionAt(base)`). Spelet ritar som förut: Gamla stan rättar 955 nät vid start och Skeppsholmen 0 (mätt efter rättningen; före den gav hämtningen på Skeppsholmen ingen fil, läst ur koden), och `skyltar_sok.mjs` och `fasader_sok.mjs` ger samma tal som före.
+
+**Varför märket ligger i koden.** `build_terrain.py` skriver `terrain.json` från början vid varje ombyggnad, så en nyckel där hade försvunnit tyst nästa gång terrängen byggs. En tom fil med noll hus är en väg `houseFix` aldrig har gått. Märket i `region.js` rörs inte av en ombyggnad. Det ett märke kan göra fel är att säga något annat än mappen, och det fäller en kontroll åt båda håll: röktestet (`src/tests/smoke.mjs`, i skyddsnätet) håller varje områdes märken mot filerna på disk (`OPTIONAL_FILES` i `region.js`). Ett märke utan fil och en fil utan märke ger båda FAIL, utan att testet går till området. `house_levels.py` säger i sin utskrift att spelet bara läser filen där området är märkt. När `skyltar-hus` bygger filen för Skeppsholmen sätts märket i samma steg; glöms det faller röktestet.
+
+**Testservern svarar 404 på filer som inte finns** (`appType: 'mpa'` i `web/src/tests/vite.test.config.mjs`). Förut svarade den `index.html` med 200 på varje okänd sökväg, så felet syntes inte lokalt. `/`, `index.html`, `krediter.html`, `/krediter` och `tests/*.html` svarar 200 som förut (prövat med curl), och skyddsnätet och alla domare ovan gick mot den nya servern. Före rättningen, mot den nya servern (träd `4288ef693d66`): väktaren med fingrar "39 av 40 kontroller, 20 s" med "FEL  inga sidfel  Failed to load resource: the server responded with a status of 404 (Not Found)", samma som mot produktionen. Efter (träd `f4d6d8d79f88`): "40 av 40 kontroller, 22 s". `vite.fore.config.mjs` (servern över en annan public-katalog) är orörd.
+
+**Fler dolda 404.** Inga i domarna: skyddsnätets sex loggar, cykeln, bilen, motorcykeln, sparkcykeln, färjans däck, Kastellholmen och väktaren har inga 404 på det slutliga trädet, och röktestet skriver "404: []". Utanför domarna: `krediter.html` ger 404 på `/favicon.ico`, eftersom sidan saknar den ikonlänk `index.html` har. Inte rättat.
+
 ## Kvar: kräver beslut eller ombygge
 
 Rangordnat efter hur mycket som syns.
@@ -145,7 +204,7 @@ Rangordnat efter hur mycket som syns.
 4. **Samma butik skyltad två gånger (`dubbel` 219).** Gatulivets hängskylt (`dressing.json`) och skyltarnas butiksbräda (`signs.json`) vet inte om varandra, och sitter upp till 4,67 m isär ("Gamla stans bokhandel" vid (-164,53, -10,42)). Syns i `skylt_efter_01.png` (Frövi) och `fynd_hojd_original.png`. Ett beslut: en av dem, eller båda med avsikt.
 5. **Två plåtar i varandra: rättat** (`5b15a43`, `skylt` 2 till 0 i `skyltar_sok.mjs`). `build_signs.py` jämför nu höjderna som spelet ritar dem mot plåtar på en annan vägg; "Högvaktstrappan" flyttar 0,2 m från "Mynttorget", "Nail Houze" 1,5 m från "Jordnära", tolv butiksbrädor till 0,1 till 3,4 m. De 13 berörda delarna i `signs.bin` är ombyggda med `tools/signs/transplant_tiles.py`. Inte sett i bild.
 6. **Nätet större än datan säger (`form` 1 nu).** Kvar är "STÄNGT" vid tunnelbanan (-179,04, 223,06), som lutar med avsikt och är inget fel.
-7. **Skeppsholmen** har ingen `terrain_houses.json` (planen saknas i cachen), så husen där läser den blandade nivån som förut. Inte räknat hur många brandväggar det gäller.
+7. **Skeppsholmen** har ingen `terrain_houses.json` (planen saknas i cachen), så husen där läser den blandade nivån som förut. Inte räknat hur många brandväggar det gäller. Sedan 2026-12-21 frågar spelet inte efter filen där (märket `houseLevels` i `region.js`, avsnittet ovan); när filen byggs sätts märket i samma steg.
 
 ## Inte sökt
 

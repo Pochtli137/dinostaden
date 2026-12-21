@@ -2,7 +2,7 @@
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
-**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 13 (`d756ec1`). Skyltarnas första del är i `main` och pushad (`0e41150`), inte deployad.
+**Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 14 (`66a9b80`, 2026-12-21; förut deploy 13, `d756ec1`).
 
 **`oppet` ihopslagen och pushad (`0b4fbd9`), domarna på det ihopslagna (träd `db3cbe43a441`):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `oppet_spel.mjs` "452 av 452 kontroller, 701 s", inga sidfel; `vaktare_spel.mjs` "25 av 25" med tangenter och med fingrar; `kastell_spel.mjs` "44 av 44" med tangenter och med fingrar. (En körning av `oppet` som avbröts av mig 16/12 hade sparats av domaren som 43 av 49; den ligger som `avbruten_oppet_2026-12-16.txt` och räknas inte.)
 
@@ -16,6 +16,11 @@
 
 **`dyk-ljus2` ihopslagen och pushad 2026-12-21 (Kims val: "nivå 2"; samma webbträd `4988156f35b7` som domarna gick på, med main `28aa78f` i):** skyddsnätet "6 av 6 kontroller gick igenom på 123 s"; `kastell_spel.mjs` Vraket "34 av 34" med tangenter och "36 av 36" med fingrar; inga sidfel; körda på batteri. Under vattnet är det ungefär dubbelt så ljust som förut inom 8 m från henne och 1,5 gånger i hela bilden; lampans fläck är 1,50 gånger ljusare än utan lampan (förut 2,1), och havsödlan syns tydligt på 10 m. `MURK` och lampan är orörda. Bildtiden är inte mätt om (bara färger och ljusstyrkor). Overifierat: iPad.
 
+**Deploy 14 (`66a9b80`) 2026-12-21 på https://dinostaden.vercel.app, på Kims "deploya allting":** allt i `main`: allt spelbart från början, sparkcykeln, dyket med ljusnivå 2, Gröna Lund i kulissen, väktaren 2,25 gånger, skyltarnas första del. Mot produktionen: smoke "alla 16 kontroller gick igenom", "inga konsolfel", "404: []"; Vraket "34 av 34"; `farja_dack.mjs` "17 av 17"; sparkcykeln med tangenter "35 av 37 kontroller"; väktaren "39 av 40 kontroller". De tre felen är två saker:
+- **404 på `/assets/regions/skeppsholmen/terrain_houses.json`** (föll "inga sidfel" i sparkcykeln och väktaren, och står som sidfel i Vraket och färjans däck). `web/src/terrain.js` frågar efter husens nivåer i varje område, och Skeppsholmen har ingen sådan fil. Utfallet i spelet är detsamma som lokalt (inga rättade husnivåer där), men varje laddning av Skeppsholmen ger ett konsolfel. Testservern döljer felet, eftersom den svarar 200 med `index.html` på okända sökvägar. Inte rättat; ligger hos agenten på `skyltar`.
+- **Sparkcykelns "fastnade aldrig"**: "2 gånger stilla över 1 s med gasen i, längsta stund stilla 1.00 s, dunsar 1", bland annat vid (960,71, 139,51). Samma kontroll låg på gränsen lokalt (0,90 till 1,00 s). Utreds på `spark-fart`.
+- Två saker stoppade deployen först: `to_m4a.py --check` föll på dykets elva ljud (AAC-kopiorna var rätt men hade äldre tidsstämpel än sina WAV-filer efter en utcheckning), och `pack_figures.py` saknade väktarens råfil i `src_assets/figures_raw/` (kopierad dit ur väktargrenens `blender/cache/figures_raw/`). `pack_figures.py` faller alltså när en packad figur saknar råfil; inte rättat.
+
 **Sedan en gren i taget, inte åtta samtidigt.** Varje gren har sitt eget läge överst i sin `TODO.md` (`git show <gren>:TODO.md`). Agenterna från den 14 går inte att väcka från en ny session; starta nya på grenarna.
 
 | Ordning | Gren | Läge | Kvar |
@@ -27,6 +32,7 @@
 | 5 | `hornkamera` | main `a6befa7` (vaktrod) intagen i `3de89b6`; alla nio domare går igenom på `3de89b6`; hela sökningen där 15 fynd mot 130; två nya i Storkyrkan rättade i `5e9b127`, som inte är dömd (batteri) | på nätström: alla nio domare, hela sökningen och bildrutorna på `5e9b127`; bildtiden mot `a6befa7`; Kims ja eller nej till vart W leder med kameran framför henne |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | main `e557ce8` intagen (`107bcf1`); figurer rider som en bit ovanför knäna där de är märkta (`9f91c1b`, spets `d945284`; `?rid=0` ger spelet som förut): ett huvud lyft över 5 cm snett på 3,78 % av gångbar mark före, 0,00 % efter, underbenen tar upp skillnaden; dömt på batteri på träd `bf32e30d0e01`: skyddsnätet 6 av 6, de tre sökningarna ok, cykeln 32 av 32, färjans däck 17 av 17, väktaren 40 av 40, Kastellholmen 57 av 57, sparkcykeln 37 av 38 och sedan 39 av 39 (kontrollen "fastnade aldrig" ligger på gränsen 1 s); bladet från Slussens backe sett och skickat till Kim | på nätström: bilen, motorcykeln, sparkcykeln en gång till, bildtiden mot main och `houseFix` vid laddning; sedan ihopslagning |
+| 9 | `spark-fart` | Kim 2026-12-21: "den ska gå dubbelt så fort som att springa och finnas utanför mormors hus". Den står redan vid mormors hus (`SPARK.HOME`); farten är cykelns (7,5 och 10 m/s mot hennes 5,0 och 7,5 till fots). En agent ändrar till 10 och 15 m/s (min tolkning: dubbla joggen och dubbla sprinten) | ändringen, bildrutor, domarna, ihopslagning; deployas sedan som del av Kims "deploya allting" |
 | 8 | `skyltar-hus` | husens nivåer, påbörjat (`7815ba9`), okört; utgår från `6c5df98` och ska in i `skyltar` | allt |
 
 **Kim 2026-12-20:** "2.25 gånger större. inte så mörkt tack." Väktaren är 2,25 gånger tyrannosaurien (20,7 m) och ligger i main. Dyket är ljusare: två nivåer togs fram, Kim valde nivå 2 (2026-12-21: "nivå 2") och den ligger i main.

@@ -11,6 +11,8 @@
 //   then rides, the same loop (Kåkbrinken up to Stortorget and back by Yxsmedsgränd, SLINGA_SEK=40 s of it) and the
 //   streaming is watched: the nearest tile not yet shown, frame by frame (docs/cykel.md)
 //   FORDON=moto|car: cykelslinga rides the motorcycle or the car instead of the bicycle (docs/fordon.md)
+//   sparkraka (only when named in VY): on Skeppsholmen the bot rides the kick scooter at top speed back and forth
+//   along the island's longest straight for SLINGA_SEK s, the frames measured while she rides (docs/fordon.md)
 //   PROF=1   the CPU profile of every place: the functions with the most time (self and total)
 //   HEAP=1   the sampled heap profile of the start: where the live JS memory was allocated
 //   ABL=1    each place drawn by hand with gl.finish(), with parts turned off one at a time
@@ -45,6 +47,8 @@ const THROTTLE = +(process.env.THROTTLE || 1);
 const SEK = +(process.env.SEK || 8);
 const ONLY = process.env.VY ? process.env.VY.split(',') : null;
 const want = (n) => !ONLY || ONLY.includes(n);
+// the scooter's straight on Skeppsholmen (151 m along z = -30 past the farm: scripts/spark_fart_prov.mjs "rakor på ön")
+const SPARKRAKA = ONLY && ONLY.includes('sparkraka') ? [[990, -30], [846, -30]] : null;
 
 // [name, x, z, heading]
 const GAMLA = [
@@ -150,7 +154,7 @@ const g = (fn, arg) => page.evaluate(fn, arg);
 
 if (process.env.HEAP) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 256 * 1024 }); }
 const t0 = Date.now();
-const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want);
+const FIRST = ['stortorget', 'vasterlanggatan', 'skeppsbron', 'lillanygatan', 'lopslinga', 'cykelslinga', 'farja', 'gard', 'dack', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want) || !!SPARKRAKA;
 if (FIRST) {
   await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&uppdrag=0' + (process.env.EXTRA || ''));
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });
@@ -375,7 +379,7 @@ for (const name of ['lopslinga', 'cykelslinga']) {
 // after the walk round Gamla stan: the tiles within 150 m of three places streamed in
 if (FIRST) await mem('gamla_stan');
 
-if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want)) {
+if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell_gl'].some(want) || SPARKRAKA) {
   await g(([x, z, h]) => { window.__game.teleport(x, z, h); window.__game.step(2); }, [GAMLA[0][1], GAMLA[0][2], GAMLA[0][3]]);
   await settle();
   // MBIT=9 LATENCY=60: the crossing over a throttled network (Skeppsholmen loads while the ferry goes)
@@ -420,6 +424,18 @@ if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell
     await g(() => window.__game.step(90));
     await measure(name);
     await ablate(name, !!process.env.ABL);
+  }
+  if (SPARKRAKA) {
+    if (!(await g(() => !!(window.__game.fordon && window.__game.fordon('spark'))))) console.log('sparkraka: ingen sparkcykel i den här koden');
+    else {
+      await g((pts) => { const G = window.__game, v = G.fordon('spark'); G.setInput(null); G.auto(null); if (v.riding) v.dismount('key', true); G.teleport(pts[0][0], pts[0][1], 270); G.step(2); v.park({ x: pts[0][0], z: pts[0][1], heading: 270 * Math.PI / 180 }); G.step(5); v.mount(); G.step(40); }, SPARKRAKA);
+      await settle();
+      await g((pts) => { window.__game.auto([pts[1], pts[0]], { sprint: true, loop: true }); window.__game.step(30); }, SPARKRAKA);
+      const r = await measure('sparkraka', { pan: false, warm: 300, sek: SLINGA_SEK, tiles: true });
+      r.riding = await g(() => window.__game.fordon('spark').riding);
+      console.log(`  sparkraka: ${JSON.stringify(r.stream)} åker: ${r.riding}`);
+      await g(() => { const G = window.__game, v = G.fordon('spark'); G.auto(null); if (v.riding) v.dismount('key', true); G.step(60); });
+    }
   }
   for (const [name, x, z, h] of KASTELL) {
     if (!want(name)) continue;

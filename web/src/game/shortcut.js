@@ -27,7 +27,7 @@ export const SHORTCUTS = {
   // Skeppsholmen and Kastellholmen
   skeppsholmen: [S, null, null, null],        // the pier, where the ferry lands
   garden: [S, 992, -22, 270],
-  sparken: [S, 1001.2, -28.9, 170],           // by Mormor's house, beside the kick scooter (spark.js SPARK.HOME)
+  sparken: [S, 1001.2, -28.9, 11],            // by Mormor's house, facing the kick scooter two metres off (spark.js SPARK.HOME; she had her back to it)
   bron: [S, 949.5, 124.1, 153],               // Kastellholmsbron, the Skeppsholmen end, the guard ahead
   kastellholmen: [S, 1088, 272, 50],          // the terrace below Kastellet, past the guard
   kastellet: [S, 1088, 272, 50],

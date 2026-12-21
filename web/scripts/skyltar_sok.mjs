@@ -20,11 +20,6 @@
 //   scripts/slot.sh node scripts/skyltar_sok.mjs --bilder 12 --url http://127.0.0.1:5195 [--ut dir] [--tagg fore]
 //                                                        pictures of the worst findings, taken in the game
 //                                                        (--slag skev,hojd and --vad gatuskylt,butik choose which)
-//   scripts/slot.sh node scripts/skyltar_sok.mjs --scen --url ...
-//                                                        also against the scene's geometry: a ray from in front of
-//                                                        each plate's corners into the built tiles says whether a
-//                                                        wall is behind it (luft: nothing within 0.6 m; hal: an
-//                                                        opening, the wall more than 0.25 m further in at a corner)
 //   --area regions/skeppsholmen   another area's files;  --husniva 0  measure `nu` without terrain_houses.json
 // Exit code 1 when a thing is still twisted as the game draws it now (skev nu).
 import fs from 'fs';
@@ -238,7 +233,7 @@ if (houses) {
   sunk.sort((a, b) => Math.max(b.under, b.over) - Math.max(a.under, a.over));
 }
 
-// ------------------------------------------------------------ the scene's geometry (--scen) and pictures (--bilder)
+// ------------------------------------------------------------ the game, for the pictures (--bilder)
 const URLB = arg('url', process.env.URL || 'http://127.0.0.1:5195');
 const OUT = path.resolve(arg('ut', path.resolve(here, '../../blender/cache/artefakter/skyltar')));
 const TAG = arg('tagg', 'nu');
@@ -257,63 +252,12 @@ async function game() {
   return { browser, page, g, settle, errors };
 }
 
-if (arg('scen')) {
-  // a ray from 0.35 m in front of each wall plate's four corners and its middle, into the tiles as built
-  const G = await game();
-  const byTile = new Map();
-  for (const p of plates) { if (p.pole || p.hang) continue; if (!byTile.has(p.tile)) byTile.set(p.tile, []); byTile.get(p.tile).push(p); }
-  let n = 0;
-  for (const [id, L] of byTile) {
-    const c = L[0];
-    await G.g(([x, z]) => window.__game.teleport(x, z, 0), [c.x + c.nx * 1.5, c.z + c.nz * 1.5]);
-    await G.settle();
-    const res = await G.g((L) => {
-      const { THREE, level } = window.__dbg;
-      const ray = new THREE.Raycaster();
-      ray.far = 1.6;
-      const meshes = [];
-      (level.group || level.root || window.__dbg.scene).traverse((o) => { if (o.isMesh && o.visible && !o.userData.cameraIgnore && o.geometry && o.geometry.attributes.position && /^(?!signs|dressing|pavement)/.test(o.name || '')) { let p = o, tile = false; while (p) { if (/^tile_/.test(p.name || '')) tile = true; p = p.parent; } if (tile) meshes.push(o); } });
-      const o3 = new THREE.Vector3(), d3 = new THREE.Vector3();
-      return L.map((p) => {
-        const out = [];
-        for (const [su, sv] of [[0, 0], [-0.45, -0.4], [0.45, -0.4], [-0.45, 0.4], [0.45, 0.4]]) {
-          o3.set(p.x + p.tx * p.w * su + p.nx * 0.35, p.y + p.h * sv, p.z + p.tz * p.w * su + p.nz * 0.35);
-          d3.set(-p.nx, 0, -p.nz);
-          ray.set(o3, d3);
-          let best = null;
-          for (const m of meshes) {
-            if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-            const hits = ray.intersectObject(m, false);
-            if (hits.length && (!best || hits[0].distance < best.d)) best = { d: hits[0].distance, m: (m.material && m.material.name) || m.name };
-          }
-          out.push(best ? [Math.round(best.d * 1000) / 1000, best.m] : null);
-        }
-        return out;
-      });
-    }, L.map((p) => ({ x: p.x, y: p.y, z: p.z, nx: p.nx, nz: p.nz, tx: p.tx, tz: p.tz, w: p.w, h: p.h })));
-    L.forEach((p, i) => {
-      const R = res[i], com = { vad: p.what, text: p.text, id: p.e.id || null, tile: p.tile, pos: [r2(p.x), r2(p.y), r2(p.z)], normal: [p.nx, p.nz], at: stand(p.x, p.z, p.nx, p.nz) };
-      const miss = R.filter((h) => !h).length;
-      const ds = R.filter(Boolean).map((h) => h[0]);
-      // the plate's face is 0.35 m from the ray's start: a wall right behind it is hit at about 0.35 to 0.45 m
-      if (miss >= 3) add({ ...com, slag: 'luft', matt: miss, not: `ingen vägg inom 1,25 m bakom ${miss} av 5 punkter på plåten` });
-      else if (miss || Math.max(...ds) - Math.min(...ds) > 0.25) add({ ...com, slag: 'hal', matt: r2(miss ? 1.25 : Math.max(...ds) - Math.min(...ds)), not: `väggen bakom plåten ligger olika djupt (${R.map((h) => (h ? r2(h[0] - 0.35) : 'ingen')).join(', ')} m; mitt, fyra hörn): en öppning, ett fönster eller en list` + (R.some((h) => h && /glas|glass|window/i.test(h[1])) ? ', glas' : '') });
-      else if (Math.min(...ds) < 0.2) add({ ...com, slag: 'vagg', matt: r2(0.35 - Math.min(...ds)), not: `något står ${r2(0.35 - Math.min(...ds))} m framför plåten` });
-    });
-    n += L.length;
-    process.stderr.write(`\rscen: ${n} plåtar`);
-  }
-  process.stderr.write('\n');
-  if (G.errors.length) console.log('sidfel: ' + G.errors.slice(0, 3).join(' | '));
-  await G.browser.close();
-}
-
 // ------------------------------------------------------------ the report
-const RANK = { skev: 0, form: 1, luft: 2, vagg: 3, hal: 4, skylt: 5, stupror: 6, hojd: 7, dubbel: 8 };
+const RANK = { skev: 0, form: 1, skylt: 2, stupror: 3, hojd: 4, dubbel: 5 };
 finds.sort((a, b) => (RANK[a.slag] - RANK[b.slag]) || (b.matt - a.matt));
 const by = {};
 for (const f of finds) (by[f.slag] = by[f.slag] || []).push(f);
-const NAME = { skev: 'skev på backarna (ändarna lyfts olika)', form: 'formen (inte plan, fel mått, orimlig storlek)', luft: 'ingen vägg bakom', vagg: 'inte an mot väggen', hal: 'över en öppning eller ett fönster', skylt: 'två plåtar i varandra', stupror: 'stuprör över plåten', hojd: 'höjden över gatan', dubbel: 'samma butik skyltad två gånger' };
+const NAME = { skev: 'skev på backarna (ändarna lyfts olika)', form: 'formen (inte plan, fel mått, orimlig storlek)', skylt: 'två plåtar i varandra', stupror: 'stuprör över plåten', hojd: 'höjden över gatan', dubbel: 'samma butik skyltad två gånger' };
 console.log(`sökt: ${count.skyltar} skyltar (gatuskyltar, husnummer, butiksbrädor, tunnelbana) och ${count.gatuliv} saker ur gatulivet (blomlådor, hängskyltar, lyktor, stuprör) i ${path.relative(path.resolve(here, '..'), AREA)}`);
 console.log(houses ? `husens nivåer: ${houses.houses.length} hus (terrain_houses.json)` : 'husens nivåer: saknas (terrain_houses.json), `nu` är läst utan dem');
 const TOPN = +(arg('rader', 8));

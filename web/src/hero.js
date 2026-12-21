@@ -8,6 +8,7 @@
 // reference in speeds.json (docs/slice-animationer.md) so the gun stays level.
 
 import * as THREE from 'three';
+import { rideAs } from './terrain.js';
 import { footContacts, crossed } from './anim.js';
 import { BITS } from './nav.js';
 import { solid, standOk, OBST } from './obstacles.js';
@@ -43,6 +44,9 @@ export class Hero {
         o.frustumCulled = false;
       }
     });
+    // on the hills she rides as one piece above her knees (terrain.js): marked from the start, so her programs and
+    // her own depth materials are built in the warm-up and a vehicle changes her measures (bike.js) without a compile
+    rideAs(this.model);
     this.pelvis = this.model.getObjectByName('pelvis');
     this.spine = this.model.getObjectByName('spine_01');
     this.muzzle = this.model.getObjectByName('Muzzle');

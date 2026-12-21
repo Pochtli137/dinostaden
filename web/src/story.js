@@ -615,7 +615,7 @@ export class Story {
       const pp = V().fromArray(STORY.GRIP).negate().applyQuaternion(pq).add(hp);
       if (shake) { pp.x += (Math.random() - 0.5) * 0.002; pp.y += (Math.random() - 0.5) * 0.002; }
       // the props are not lifted by the hills per vertex (terrain.js: a coarse triangle of the glass and the fine screen
-      // were lifted apart and the glass came through); the whole phone is lifted where it is, as her hand there
+      // were lifted apart and the glass came through); the whole phone is lifted as her hand is (env.heroLift)
       this.phone.position.copy(pp); this.phone.position.y += this._lift(pp); this.phone.quaternion.copy(pq);
       this.phone.visible = wPhone > 0.04;
       this.phone.scale.setScalar(0.6 + 0.4 * Math.min(1, wPhone * 3));
@@ -705,7 +705,9 @@ export class Story {
   }
 
   // ------------------------------------------------------------ the ice cream falls
-  _lift(p) { return this.env.liftAt ? this.env.liftAt(p.x, p.y, p.z) : 0; }
+  // (as her own parts are lifted, env.heroLift: she rides the hills as one piece, so her hand stands on the ground
+  // under her and not on the ground under the hand; without it the city's rule at the point, as before)
+  _lift(p) { const L = this.env.heroLift || this.env.liftAt; return L ? L(p.x, p.y, p.z) : 0; }
   _dropIce() {
     if (!this.ice || !this.ice.visible) return;
     const h = this.env.hero(), f = this._fwd(h);
@@ -810,7 +812,7 @@ export class Story {
     const S = this.cam.shot;
     // the hills (terrain.js): the camera is lifted by the ground under her when drawn, a figure by the
     // ground under each vertex at its height; the shot is put where the lifted phone and faces are
-    const d = this.env.liftAt && this.env.terrLift ? this.env.liftAt(S.look.x, S.look.y, S.look.z) - this.env.terrLift() : 0;
+    const d = (this.env.heroLift || this.env.liftAt) && this.env.terrLift ? this._lift(S.look) - this.env.terrLift() : 0;
     if (d) { S.pos = S.pos.clone(); S.pos.y += d; S.look = S.look.clone(); S.look.y += d; }
     const fwd = cam.getWorldDirection(V());
     const look0 = V().copy(cam.position).addScaledVector(fwd, S.look.distanceTo(cam.position) || 5);

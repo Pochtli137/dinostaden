@@ -790,8 +790,16 @@ for (const kind of ['ko', 'får']) {
 }
 // The island's edges at top speed: from every place of a grid she can ride, toward eight directions, rolling at top
 // speed from the first frame with W and Shift held for three seconds, every frame looked at.
+// (The ferry's boarding is held meanwhile. While the ferry is away nothing keeps a scooter from the place where the
+// gangway lands, one of the stretches ends there, and when the ferry came in right then she was taken aboard off the
+// scooter and sailed away from the checks that follow; standing still does the same, scripts/spark_fart_prov.mjs
+// PROV=farjankommer. The gangway has its own check further down.)
 {
   const e = await G(async (v0) => {
+    const F = window.__dbg.ferry;
+    if (F) F.atGangway = () => false;
+    try { return await sweep(); } finally { if (F) delete F.atGangway; }
+    async function sweep() {
     const nav = window.__dbg.level.nav, T = nav.things, out = { runs: 0, frames: 0, off: 0, wheel: 0, through: 0, inThing: 0, inGuard: 0, bumps: 0, where: [], left: {}, scenes: [], stuck: null };
     for (let x = 900; x <= 1040; x += 35) for (let z = -60; z <= 150; z += 35) {
       if (!nav.ok(x, z, 1) || (T && T.blocked(x, z, 0.8))) continue;
@@ -811,6 +819,7 @@ for (const kind of ['ko', 'får']) {
       }
     }
     return out;
+    }
   }, TOP);
   check('i högsta fart åt alla håll: aldrig utanför marken, aldrig genom en vägg, aldrig i en sak', e.runs >= 40 && e.off === 0 && e.wheel === 0 && e.through === 0 && e.inThing === 0 && !e.stuck,
     `${e.runs} färder om 3 s i ${TOP} m/s från start, ${e.frames} bildrutor: utanför marken ${e.off}, ett hjul bortom en vägg ${e.wheel}, steg genom en vägg ${e.through}, i en sak ${e.inThing} (i väktarens kropp, som rör sig: ${e.inGuard}); dunsar ${e.bumps}; spelet tog henne av i ${Object.keys(e.left).length ? Object.entries(e.left).map(([k, n]) => n + ' (' + k + ')').join(', ') : '0'} färder${e.scenes.length ? '; en scen tog över: ' + e.scenes.join(' | ') : ''}${e.stuck ? '; AVBRUTEN: spelet stod kvar i ' + e.stuck : ''}${e.where.length ? ' ' + JSON.stringify(e.where) : ''}`);

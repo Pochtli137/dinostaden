@@ -540,6 +540,45 @@ if (PROV.has('landgang')) {
   }
 }
 
+// ---------------------------------------------------------------- at the gangway when the ferry comes in
+// While the ferry is away there is no place by the gangway where a scooter does not go (update.js noRide asks where
+// the ferry is). She rides at top speed at the place where the gangway lands, from 30 m, and stays on the scooter
+// with the keys let go until the ferry lies there: how near the gangway's place she came, and what the ferry's
+// coming in does to her (ferry.js atGangway boards whoever is within 2.2 m when it lies open).
+if (PROV.has('farjankommer')) {
+  const o = await g(async (v0) => {
+    const G = window.__game, D = window.__dbg, F = D.ferry, v = G.fordon('spark'), nav = D.level.nav, h = D.hero, id = G.region().id;
+    const st = () => `${F.at} ${F.phase}${F.open ? ' öppen' : ''}`;
+    const out = { log: [] };
+    // (wait until she has left this quay)
+    let n = 0;
+    while (F.at === id && n++ < 600) G.step(60);
+    out.log.push(`färjan borta efter ${n} s: ${st()}`);
+    const w = F.gangway(id), sg = nav.ok(w.x - w.p.nx * 12, w.z - w.p.nz * 12, 1) ? 1 : -1, ux = w.p.nx * sg, uz = w.p.nz * sg;
+    if (v.riding) v.dismount('test', true);
+    G.setInput(null);
+    const x = w.x - ux * 30, z = w.z - uz * 30, hd = Math.atan2(ux, -uz);
+    v.park({ x, z, heading: hd }); G.teleport(x, z, hd * 180 / Math.PI); G.step(3); v.mount(); G.step(40);
+    G.events();
+    if (!v.riding) { out.log.push('kom inte upp'); return out; }
+    v.v = v0;
+    G.setInput({ forward: true, sprint: true });
+    let near = 99;
+    await G.run(5, { state: false, until: () => { near = Math.min(near, Math.hypot(v.pos.x - w.x, v.pos.z - w.z)); return !v.riding; } });
+    G.setInput(null);
+    out.rode = { riding: v.riding, near, d: Math.hypot(v.pos.x - w.x, v.pos.z - w.z), ferry: st(), why: G.events().filter((e) => e.type === 'spark' && e.name === 'dismount').map((e) => e.why) };
+    if (!v.riding) return out;
+    // (on the scooter, standing still, until the ferry lies here and a little longer)
+    n = 0;
+    while (v.riding && G.state().phase === 'play' && n++ < 900) G.step(60);
+    out.wait = { sec: n, riding: v.riding, phase: G.state().phase, ferry: st(), why: G.events().filter((e) => e.type === 'spark' && e.name === 'dismount').map((e) => e.why), bike: Math.hypot(v.pos.x - w.x, v.pos.z - w.z), her: Math.hypot(h.pos.x - w.x, h.pos.z - w.z) };
+    return out;
+  }, C.TOP);
+  log(`färjan kommer in medan hon står vid landgångens plats: ${o.log.join('; ')}`);
+  if (o.rode) log(`      i högsta fart mot platsen från 30 m, färjan ${o.rode.ferry}: ${o.rode.riding ? 'kvar på sparkcykeln' : 'av (' + o.rode.why.join(', ') + ')'}, som närmast ${f1(o.rode.near)} m från landgångens plats, står ${f1(o.rode.d)} m från den`);
+  if (o.wait) log(`      stilla på sparkcykeln i ${o.wait.sec} s: ${o.wait.riding ? 'kvar på den' : 'av (' + o.wait.why.join(', ') + ')'}, spelets fas ${o.wait.phase}, färjan ${o.wait.ferry}; sparkcykeln ${f1(o.wait.bike)} m från landgången, hon ${f1(o.wait.her)} m`);
+}
+
 // ---------------------------------------------------------------- who is in the way on a line
 // VEM="x,z,heading,length": the people and the farm's animals within 3 m of that line, every two seconds of a minute,
 // and one ride along it with W and Shift: who she rang at, where, and how fast she was. (The judge's measuring

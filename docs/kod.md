@@ -36,7 +36,7 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 
 ## Skyddsnätet
 
-Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`:
+Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades):
 
 ```
 node scripts/skyddsnat.mjs --url http://127.0.0.1:5195          # allt, botarna i snabbläge, parallellt

@@ -1,6 +1,7 @@
 // The areas of the archipelago (docs/skargarden.md): each is a folder laid
 // out like assets/city/ (city.json, nav.png, manifest.json, tiles/, and
-// optionally terrain.json, dressing.json, sidewalks.json, signs), and they
+// optionally terrain.json, terrain_houses.json, dressing.json, sidewalks.json,
+// signs), and they
 // all share one frame: metres, x east, z south, origin the centre of
 // Stortorget. Gamla stan stays where it is; another area lives in
 // assets/regions/<id>/. main.js enterRegion() tears one down and builds the
@@ -17,6 +18,11 @@ export const REGIONS = {
     id: 'gamla_stan', name: 'Gamla stan', base: '/assets/city/',
     missions: true, weapons: true,
     dressing: true,   // dressing.json and sidewalks.json lie in the folder (dressing.js); an area without them is not asked
+    // terrain_houses.json lies in the folder (tools/terrain/house_levels.py; terrain.js houseFix). An area without the
+    // mark is not asked for the file: a file that is not there is a 404 in the console on every load of the area
+    // (Skeppsholmen, deploy 14). The mark and the file are checked against each other on disk by OPTIONAL_FILES below
+    // (src/tests/smoke.mjs), both ways, so neither can go missing without a judge saying so.
+    houseLevels: true,
     // the quay at Djurgårdsfärjan's stop Slussen (OSM node 7161105018 lies
     // 9 m out at (303, 226)): the point on city.json's quay edge nearest
     // (294, 226), the normal out over the water, as missions.js quay() finds it
@@ -48,3 +54,11 @@ export const FERRY_ROUTE = {
 export const DEFAULT_REGION = 'gamla_stan';
 
 export function regionOf(id) { return REGIONS[id] || REGIONS[DEFAULT_REGION]; }
+// The area whose folder `base` is, or null (a folder outside the list is asked for nothing optional).
+export function regionAt(base) { return Object.values(REGIONS).find((r) => r.base === base) || null; }
+// The files an area holds only where its mark above says so: mark -> the files in its folder. The game asks for
+// them only where the mark is set; the smoke test holds the marks against the folders on disk.
+export const OPTIONAL_FILES = {
+  dressing: ['dressing.json', 'sidewalks.json'],
+  houseLevels: ['terrain_houses.json'],
+};

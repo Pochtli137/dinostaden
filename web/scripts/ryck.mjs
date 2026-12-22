@@ -9,7 +9,8 @@
 //   DUMP=1  the heaviest call stacks of every long frame as they are (to write new rules in CAUSES below)
 // Routes (RUTT): start (the title, the start and the first walk), fot (on foot through Gamla stan, sprinting),
 //   hus (in and out of four houses), cykel, moto, bil, strid (Stortorget with dinosaurs, shooting),
-//   farja (on board, across, ashore, to the farm and the bridge), kastell (Kastellholmen and the wreck).
+//   farja (on board, across, ashore, to the farm and the bridge), kastell (Kastellholmen and the wreck),
+//   spark (the kick scooter at top speed back and forth along Skeppsholmen's longest straight).
 // Out: one line per long frame (route, where, when, how long, cause), a table per cause, the jumps in
 //   motion, and <TAG>/<route>.json with every frame (t, gap, the callbacks' ms, positions).
 //
@@ -239,12 +240,14 @@ const go = (page, pts, o = {}) => g(page, ([pts, o]) => { window.__ryck.reach = 
 async function ride(page, kind, at) {
   await g(page, ([kind, at]) => {
     const G = window.__game, v = G.fordon(kind), h = at[2] * Math.PI / 180;
-    for (const o of ['bike', 'moto', 'car']) { const q = G.fordon(o); if (q && q.riding) q.dismount('key', true); }
+    for (const o of ['bike', 'moto', 'car', 'spark']) { const q = G.fordon(o); if (q && q.riding) q.dismount('key', true); }
     v.park({ x: at[0], z: at[1], heading: h }); G.teleport(at[0] + Math.cos(h) * 1.6, at[1] + Math.sin(h) * 1.6, at[2]); G.step(5); v.mount(); G.step(45);
   }, [kind, at]);
   return g(page, (kind) => !!window.__game.fordon(kind).riding, kind);
 }
 
+// the scooter's straight on Skeppsholmen (fart.mjs SPARKRAKA, spark_fart_prov.mjs "rakor på ön")
+const SPARK_RAKA = [[990, -30], [846, -30]];
 const ROUTES = {
   // the title, the start as a player presses it, the story's opening as it plays, then a walk down Västerlånggatan
   start: {
@@ -340,6 +343,30 @@ const ROUTES = {
       return { ferry: went };
     },
   },
+  // the kick scooter at top speed (15 m/s, twice her sprint) back and forth along Skeppsholmen's longest straight, 151 m
+  // past the farm: the same ride as fart.mjs VY=sparkraka (22 to 35 frames over 50 ms in 24 s there with the CPU
+  // slowed four times, as many per metre as at the old speed: they follow the ground she passes)
+  spark: {
+    sek: 40, url: GAME + '&hjalte=tjej&shortcut=garden',
+    async prep(page) {
+      await g(page, () => { window.__game.immortal(true); window.__game.step(30); });
+      await settle(page);
+      await g(page, (at) => {
+        const G = window.__game, v = G.fordon('spark');
+        if (!v) return;
+        G.setInput(null); G.auto(null);
+        if (v.riding) v.dismount('key', true);
+        G.teleport(at[0], at[1], 270); G.step(2);
+        v.park({ x: at[0], z: at[1], heading: 270 * Math.PI / 180 }); G.step(5); v.mount(); G.step(40);
+      }, SPARK_RAKA[0]);
+      await settle(page);
+    },
+    async run(page) {
+      const ok = await g(page, () => !!(window.__game.fordon('spark') && window.__game.fordon('spark').riding));
+      await go(page, [SPARK_RAKA[1], SPARK_RAKA[0]], { loop: true });
+      return { riding: ok };
+    },
+  },
   // Kastellholmen straight from a cold start (not how a player gets there, but its tiles come in cold): the terrace, the wreck, the farm
   kastell: {
     sek: 70, url: GAME + '&hjalte=tjej&shortcut=kastellholmen',
@@ -356,6 +383,7 @@ const CAUSES = [
   ['shaderprogram kompileras', /(getProgram|acquireProgram|WebGLProgram|onFirstUse|getProgramInfoLog|fetchAttributeLocations|getUniformList|WebGLShader|compileAsync|linkStatus) /],
   ['textur laddas upp', /(uploadTexture|initTexture|setTexture2D|setTextureCube|texImage2D|generateMipmap|texStorage2D|setTextureParams|updateRenderTargetMipmap) /],
   ['geometri laddas upp', /(createBuffer|bufferData|WebGLAttributes|WebGLBindingStates|setupVertexAttributes|WebGLGeometries|WebGLObjects) /],
+  ['del: husens nivåer', /(houseFix|houseFixSteps) /],
   ['del: backarnas delning', /(subdivideLong|subdivideSteps|liftBounds|_onHills|_hillsAhead) /],
   ['del: glTF tolkas', /GLTFLoader|meshopt_decoder|BufferGeometryUtils/],
   ['del: material och nät förbereds', /(_prepareMesh|_convertMat|addDitherHole|_loadTile|_applyFacade|_lightmap|buildCeilings|plasterMap|_shown|_dispose|_drop) /],
@@ -366,7 +394,7 @@ const CAUSES = [
   ['ocklusionsfrågor', /occlusion\.js/],
   ['vattnets spegelbild', /(reflect|waterReflect) /],
   ['områdesbyte', /(enterRegion|attachLevel|loadFirstLevel|regionDrama|buildCrowd|applyBackdrop|dispose) (area|city|region|backdrop|round)\.js/],
-  ['kulissen', /backdrop\.js/],
+  ['kulissen', /backdrop\.js|gronalund\.js/],
   ['folket', /people\.js|follow\.js/],
   ['gatulivet', /dressing\.js|signs\.js/],
   ['ljudmotorn', /\/audio\/|sound\.js|voices\.js/],
@@ -374,7 +402,8 @@ const CAUSES = [
   ['uppdragen och fyrarna', /missions\.js|beacons\.js|gamla_missions|farm_missions/],
   ['berättelsen', /story\.js|announce\.js/],
   ['regissören och djuren', /director\.js|dinos\.js|animals\.js|breakin\.js|foam\.js/],
-  ['fordonen', /bike\.js|vehicles\.js/],
+  ['fordonen', /bike\.js|vehicles\.js|spark\.js/],
+  ['minispelen och dyket', /\/minigames\/|\/dyk\//],
   ['färjan', /ferry\.js|ferryflow\.js|svanodla\.js|flygodla\.js|hairwind\.js/],
   ['gården', /farm\.js|farm_talk\.js|bronto\.js|kastellholmen\.js|vaktare\.js/],
   ['backarna (svep, lyft)', /terrain\.js/],

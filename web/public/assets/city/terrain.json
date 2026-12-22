@@ -48,5 +48,11 @@
    "up_m": 3.4
   },
   "source": "tools/slice/munkbro_slussen.py (blender/cache/munkbro_slussen.json)"
+ },
+ "tilted": {
+  "houses": 138,
+  "over_m": 1.2,
+  "undo": "terrain_level.bin",
+  "source": "tools/terrain/house_levels.py --tilt"
  }
 }

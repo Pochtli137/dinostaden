@@ -13,7 +13,8 @@
 //   skylt      two plates overlap on the same wall
 //   dubbel     a hanging sign of the dressing and a shop board of the signs carry the same shop's name within 6 m
 // and, for the facades themselves, how many party walls step between two houses' levels (trappsteg) and how many
-// houses stand far from the level of a street beside them (sjunkna).
+// houses stand far from the level of a street beside them (sjunkna). A tilted house (house_levels.py --tilt) is
+// read by its level where the thing or the facade is.
 //
 //   node scripts/skyltar_sok.mjs                         the table, worst first (from web/)
 //   node scripts/skyltar_sok.mjs --json out.json         every finding as data
@@ -21,11 +22,12 @@
 //                                                        pictures of the worst findings, taken in the game
 //                                                        (--slag skev,hojd and --vad gatuskylt,butik choose which)
 //   --area regions/skeppsholmen   another area's files;  --husniva 0  measure `nu` without terrain_houses.json
+//   --lutning 0   every house on its one level, as before house_levels.py --tilt (the game's ?lutning=0)
 // Exit code 1 when a thing is still twisted as the game draws it now (skev nu).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { HouseLevels, assignSigns } from '../src/houselevels.js';
+import { HouseLevels, assignSigns, untilt } from '../src/houselevels.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d = null) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
@@ -38,6 +40,8 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const tm = readJson('terrain.json');
 if (!tm) { console.error('ingen terrain.json i ' + AREA + ': området är platt, inget kan vridas av backarna'); process.exit(0); }
 const raw = new Uint16Array(fs.readFileSync(path.join(AREA, tm.bin)).buffer.slice(0));
+const TILT = arg('lutning') !== '0';
+if (!TILT && tm.tilted && tm.tilted.undo) untilt(raw, new Uint8Array(fs.readFileSync(path.join(AREA, tm.tilted.undo))));
 const N = tm.w * tm.h, base = new Float32Array(N), top = new Float32Array(N);
 for (let i = 0; i < N; i++) { base[i] = raw[2 * i] * tm.scale + tm.offset; top[i] = raw[2 * i + 1] * tm.scale + tm.offset; }
 function bil(a, x, z) {
@@ -49,13 +53,13 @@ function bil(a, x, z) {
 }
 const sm = (y) => { const k = Math.max(0, Math.min(1, (y - 0.15) / 3.35)); return k * k * (3 - 2 * k); };
 const hm = arg('husniva') === '0' ? null : readJson('terrain_houses.json');
-const houses = hm ? new HouseLevels(hm) : null;
+const houses = hm ? new HouseLevels(hm, { tilt: TILT }) : null;
 // the lift of a city vertex: per vertex as before (ref null), or riding on `ref` (terrain.js topRef / topFix),
 // and for a sign with the ground read at its middle g (terrain.js groundFix)
 const lift = (x, y, z, ref = null, g = null) => { const b = g ? bil(base, g[0], g[1]) : bil(base, x, z), t = ref == null ? bil(top, x, z) : ref; return b + (t - b) * sm(y); };
 function topRef(x, z, nx, nz) {
   const tex = bil(top, x, z);
-  if (houses) { const k = houses.behind(x, z, nx, nz); if (k >= 0 && houses.blended(k, tex)) return houses.houses[k].y; }
+  if (houses) { const k = houses.behind(x, z, nx, nz); if (k >= 0 && houses.blended(k, tex)) return houses.levelAt(k, x, z); }
   return tex;
 }
 
@@ -199,19 +203,27 @@ if (houses) {
     let len = 0, ends = null;
     for (const p of on) for (const q of on) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > len) { len = d; ends = [p, q]; } }
     if (len < 0.5) continue;
-    steps.push({ step: Math.abs(A.y - B.y), len, a: A.id, b: B.id, ends });
+    // (the step where it is largest along the shared stretch: a tilted house's level varies along it)
+    const stepAt = (p) => Math.abs(houses.levelAt(a, p[0], p[1]) - houses.levelAt(b, p[0], p[1]));
+    steps.push({ step: Math.max(stepAt(ends[0]), stepAt(ends[1])), len, a: A.id, b: B.id, ends });
   }
   steps.sort((p, q) => q.step - p.step);
 }
 
 // ------------------------------------------------------------ the houses against their streets
 // One level per house (the median street round it): a house between two streets at different heights is sunk on
-// the high side and stands on a stretched ground floor on the low side. Per house, the street 1.2 m outside its
-// outline (walkable ground only, read from the ground model) against its level.
+// the high side and stands on a stretched ground floor on the low side. Per house, where its outline faces a
+// street (open ground 1.2 m out, no house within 0.9 m of that point): the ground at the foot of the facade
+// against the house's level there (its one level, or a tilted house's plane). That difference is what the
+// ground floor is squeezed or drawn out by, and it is what house_levels.py --tilt fits a tilted house's plane to.
+// (Until 2026-12-22 the ground was read 1.2 m out in the street, which adds the street's cross fall: `out` below
+// counts the houses that way too, against the same level.)
 const sunk = [];
+let sunkOut = 0;
 if (houses) {
-  for (const H of houses.houses) {
-    let lo = Infinity, hi = -Infinity, at = null, n = 0;
+  for (let hk = 0; hk < houses.houses.length; hk++) {
+    const H = houses.houses[hk];
+    let lo = Infinity, hi = -Infinity, at = null, n = 0, olo = Infinity, ohi = -Infinity;
     const p = H.p;
     for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
       const dx = p[i] - p[j], dz = p[i + 1] - p[j + 1], L = Math.hypot(dx, dz);
@@ -221,14 +233,17 @@ if (houses) {
         for (const sgn of [1, -1]) {
           const ox = x + (sgn * dz * 1.2) / L, oz = z - (sgn * dx * 1.2) / L;
           if (houses.inside(ox, oz) >= 0 || houses.near(ox, oz, 0.9) >= 0) continue;   // another house, or a gap too narrow to be a street
-          const d = bil(base, ox, oz) - H.y;
+          const lev = houses.levelAt(hk, x, z), d = bil(base, x, z) - lev, od = bil(base, ox, oz) - lev;
           n++;
           if (d < lo) lo = d;
           if (d > hi) { hi = d; at = [ox, oz, (sgn * dz) / L, (-sgn * dx) / L]; }
+          if (od < olo) olo = od;
+          if (od > ohi) ohi = od;
         }
       }
     }
-    if (n && (hi > 1.2 || lo < -1.2)) sunk.push({ id: H.id, under: r2(hi), over: r2(-lo), at });
+    if (n && (hi > 1.2 || lo < -1.2)) sunk.push({ id: H.id, under: r2(hi), over: r2(-lo), at, lutar: H.tilted });
+    if (n && (ohi > 1.2 || olo < -1.2)) sunkOut++;
   }
   sunk.sort((a, b) => Math.max(b.under, b.over) - Math.max(a.under, a.over));
 }
@@ -244,7 +259,7 @@ async function game() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(URLB.replace(/\/$/, '') + '/?seed=1&debug=1&hjalte=kille&uppdrag=0' + (arg('husniva') === '0' ? '&husniva=0' : ''));
+  await page.goto(URLB.replace(/\/$/, '') + '/?seed=1&debug=1&hjalte=kille&uppdrag=0' + (arg('husniva') === '0' ? '&husniva=0' : '') + (TILT ? '' : '&lutning=0'));
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
   const g = (fn, a) => page.evaluate(fn, a);
   await g(() => { const G = window.__dbg.G, zones = window.__dbg.level.data.spawn.dino_zones || []; zones.forEach((z, i) => G.zoneDead.add(i)); window.__game.quiet(true); window.__game.clearDinos(); });
@@ -278,10 +293,11 @@ if (steps.length) {
   console.log('         (inom en dryg meter från en sådan vägg lästes en blandning av de två husens nivåer: fasadens sista meter, fönster och lister där var skeva; terrain.js houseFix ger varje hörn sitt hus nivå)');
   for (const s of steps.slice(0, 5)) console.log(`   ${r2(s.step).toFixed(2).padStart(5)}  hus ${s.a} | ${s.b}, ${r2(s.len)} m brandvägg från (${r2(s.ends[0][0])}, ${r2(s.ends[0][1])}) till (${r2(s.ends[1][0])}, ${r2(s.ends[1][1])})`);
 }
-if (sunk.length) {
-  console.log(`\nsjunkna  ${String(sunk.length).padStart(4)}  hus vars nivå ligger mer än 1,2 m från gatan utanför någon sida (ett hus har en nivå; gatorna runt det ligger olika högt): bottenvåningen är nedsänkt i gatan på den höga sidan och utdragen på den låga`);
-  console.log(`         över 2 m: ${sunk.filter((h) => Math.max(h.under, h.over) > 2).length}, över 4 m: ${sunk.filter((h) => Math.max(h.under, h.over) > 4).length}`);
-  for (const h of sunk.slice(0, TOPN)) console.log(`   ${String(Math.max(h.under, h.over)).padStart(5)}  hus ${h.id}: gatan ${h.under} m över husets nivå vid (${r2(h.at[0])}, ${r2(h.at[1])}), ${h.over} m under på andra sidan  teleport(${r2(h.at[0] + h.at[2] * 2)}, ${r2(h.at[1] + h.at[3] * 2)}, ${Math.round(((Math.atan2(-h.at[2], h.at[3]) * 180) / Math.PI + 360) % 360)})`);
+if (houses) {
+  const nt = houses.houses.filter((h) => h.tilted).length;
+  console.log(`\nsjunkna  ${String(sunk.length).padStart(4)}  hus vars nivå ligger mer än 1,2 m från gatan vid foten av någon fasad: bottenvåningen är nedsänkt i gatan på den höga sidan och utdragen på den låga (${nt} av ${houses.houses.length} hus lutar med gatorna runt sig, de andra har en nivå)`);
+  console.log(`         över 2 m: ${sunk.filter((h) => Math.max(h.under, h.over) > 2).length}, över 4 m: ${sunk.filter((h) => Math.max(h.under, h.over) > 4).length}; mätt 1,2 m ut i gatan, som före 2026-12-22: ${sunkOut} hus`);
+  for (const h of sunk.slice(0, TOPN)) console.log(`   ${String(Math.max(h.under, h.over)).padStart(5)}  hus ${h.id}${h.lutar ? ' (lutar)' : ''}: gatan ${h.under} m över husets nivå vid (${r2(h.at[0])}, ${r2(h.at[1])}), ${h.over} m under på andra sidan  teleport(${r2(h.at[0] + h.at[2] * 2)}, ${r2(h.at[1] + h.at[3] * 2)}, ${Math.round(((Math.atan2(-h.at[2], h.at[3]) * 180) / Math.PI + 360) % 360)})`);
 }
 if (arg('json')) fs.writeFileSync(path.resolve(arg('json')), JSON.stringify({ area: AREA, count, finds, steps, sunk }, null, 1));
 

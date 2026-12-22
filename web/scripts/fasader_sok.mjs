@@ -4,11 +4,17 @@
 // triangles the hills shear: a triangle of a house, above the foot of the wall, whose corners are lifted by
 // different house levels. A house has one level; the texture read near a party wall blends two houses' levels
 // (houselevels.js), so before houseFix the corners of a triangle there got different levels.
+// A tilted house (house_levels.py --tilt: one between a high street and a low one) is sheared as a whole, by
+// its own plane; its triangles are measured against that plane, so what counts there too is a corner off its
+// house's level. Which house a triangle on a party wall is part of the footprints do not say (a gable stands on
+// the line between two), so a triangle counts when it lies on no nearby house's level. What the tilt itself does
+// to facades and roofs is measured by scripts/hus_sok.mjs.
 // Two corners at one place on different levels do not count: that is the step between two houses.
 //
 //   node scripts/fasader_sok.mjs                    every tile of Gamla stan: sheared triangles before and now
 //   node scripts/fasader_sok.mjs --del t-1_0        one tile, with the worst places
 //   node scripts/fasader_sok.mjs --area regions/skeppsholmen
+//   node scripts/fasader_sok.mjs --lutning 0        every house on its one level (the game's ?lutning=0)
 // Exit code 1 when more than 1 % of the houses' triangles are still sheared as the game draws them now (what is
 // left is mostly roofs and mouldings built across two footprints: a triangle with corners in two houses).
 import fs from 'fs';
@@ -25,7 +31,7 @@ const LIMIT = 0.05;      // m: a triangle's corners on house levels this far apa
 const FOOT = 1.2;        // m: under this the wall follows the street (the blend to the house's level is under a third)
 
 // the game's terrain.js on files: fetch reads public/, the page's address has no switches
-globalThis.location = { search: '', origin: 'http://local', href: 'http://local/' };
+globalThis.location = { search: arg('lutning') === '0' ? '?lutning=0' : '', origin: 'http://local', href: 'http://local/' };
 globalThis.fetch = async (u) => {
   const f = path.join(PUB, String(u).split('?')[0]);
   if (!fs.existsSync(f)) return { ok: false, json: async () => null, arrayBuffer: async () => new ArrayBuffer(0) };
@@ -107,11 +113,20 @@ function measure(mesh, fixed, acc) {
     if (Math.min(W[3 * a + 1], W[3 * b + 1], W[3 * c + 1]) < FOOT) continue;
     // a house's triangle: its middle in a house, or within a metre of one
     const mx = (W[3 * a] + W[3 * b] + W[3 * c]) / 3, mz = (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3;
-    if (houses && houses.pick(mx, mz, 1) < 0) continue;
+    const hk = houses ? houses.pick(mx, mz, 1) : -1;
+    if (houses && hk < 0) continue;
     acc.tris++;
+    // each corner's level against a house's own there (a tilted house's plane; nothing to take off one level):
+    // the house at the triangle's middle, and where one near it is tilted every house within a metre
     // (two corners at one place on different levels is a step between two houses, not a slope: the seam's slivers)
-    let d = 0;
-    for (const [p, q] of [[a, b], [b, c], [c, a]]) if (Math.hypot(W[3 * p] - W[3 * q], W[3 * p + 2] - W[3 * q + 2]) > 0.12) d = Math.max(d, Math.abs(lev[p] - lev[q]));
+    const spread = (k) => {
+      const off = (i) => lev[i] - (k >= 0 ? houses.levelAt(k, W[3 * i], W[3 * i + 2]) : 0);
+      let m = 0;
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) if (Math.hypot(W[3 * p] - W[3 * q], W[3 * p + 2] - W[3 * q + 2]) > 0.12) m = Math.max(m, Math.abs(off(p) - off(q)));
+      return m;
+    };
+    let d = spread(hk);
+    if (d > LIMIT && houses) for (const k of houses.around(mx, mz, 1)) if (k !== hk && (houses.houses[k].tilted || houses.houses[hk].tilted)) d = Math.min(d, spread(k));
     if (d > LIMIT) {
       acc.skew++;
       const ux = W[3 * b] - W[3 * a], uy = W[3 * b + 1] - W[3 * a + 1], uz = W[3 * b + 2] - W[3 * a + 2], vx = W[3 * c] - W[3 * a], vy = W[3 * c + 1] - W[3 * a + 1], vz = W[3 * c + 2] - W[3 * a + 2];

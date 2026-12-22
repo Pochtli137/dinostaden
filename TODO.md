@@ -1,5 +1,35 @@
 # TODO
 
+## Grenen `hus-nivaer` (2026-12-22, inte ihopslagen, inte deployad)
+
+**Uppgiften:** hus som står nedsänkta i gatan eller utdragna, och skyltar som därför hamnar fel i höjd (`docs/skyltar-figurer.md`, punkt 1 under Kvar). Ett hus har en nivå i höjdmodellen, men gatorna runt det ligger olika högt. Förslaget som prövas är ett lutat plan per hus; det är ett förslag och inget beslut.
+
+**Gjort (steg 1 och 2, allt räknat i Node, inget sett i bild än):**
+- `tools/terrain/house_levels.py --tilt` ger 138 av 443 hus ett plan passat mot marken vid foten av gatufasaderna. Filens skala och markens kanal rörs inte, de ändrade rutornas gamla värden ligger i `terrain_level.bin`, och `terrain_houses.json` behåller husets enda nivå som `y` och får planet som `t` och `c`. Storkyrkan (rum med eget plant golv) och hus `-4080953` (planet går 0,05 m över filens högsta värde) behåller sin enda nivå.
+- Växeln `?lutning=0` ger spelet som på `main` på de nya filerna. Mätt i Node över alla 112 delar, 5 716 nät och 18 412 430 hörn: "ok  ?lutning=0 mot main, nät för nät (delningen, aLiftFix, slag, liftFix, gränsernas klot, byte för byte): 0 nät skiljer".
+- Olutade hus mot `main` med lutningen på (mätt): av 305 olutade hus flyttas inget hörn i 212; i 93 flyttas 22 875 hörn, som är grannens tak och gavel över fotavtrycket eller ringen 2 till 4 m runt ett lutat hus, och 1 426 hörn i 15 nät får ett annat hus än på `main` (som mest 2,84 m, en lykta vid (0,74, 91,31)). Inga oförklarade hörn.
+- Sökningarna läser ett lutat hus plan (`skyltar_sok.mjs`, `fasader_sok.mjs`, båda med `--lutning 0`), och `web/scripts/hus_sok.mjs` är ny: gatan vid fasadens fot, fasadens lutning, takets fall, rummens höjd, dörrarna, sakerna på väggarna och brandväggarnas kil, före och nu.
+
+**Mätt före och nu (Node, `main` är före):**
+
+| Mått | Före | Nu |
+|---|---|---|
+| `sjunkna` (hus över 1,2 m från gatan vid fasadens fot) | 140 | 10 |
+| samma, mätt 1,2 m ut i gatan som `main` gör | 146 | 20 |
+| över 2 m / över 4 m | 71 / 20 | 1 / 0 |
+| `hojd` (skyltar fel i höjd över gatan) | 159 | 25 |
+| `skev` nu, `form` | 0, 1 | 0, 1 |
+| skeva trianglar nu | 28 072 (0,24 %) | 27 082 (0,23 %) |
+| gatufasadsträckor som lutar över 5 % / 10 % / 20 % | 0 | 393 / 126 / 24 |
+| tak som faller över 2 m / 4 m / 6 m över huset | 0 | 107 / 36 / 14 |
+| rum med höjd under 2,0 m någonstans / tak under golvet | 36 / 9 | 7 / 2 |
+| dörrar ritade högre än 3,0 m (byggda 2,4) | 15 | 1 |
+| brandväggar där steget ändras över 1 m längs väggen (kil) | 0 | 55 |
+
+**Nästa steg:** bilder före och efter i samma vyer (de två platserna, fyra hus till, taklandskapet från Skeppsbron och från färjan, ett rum i ett lutat hus), blad sida vid sida i `blender/cache/artefakter/hus/`, sedan omdömet om lutningen mot alternativen, och domarna.
+
+**Overifierat:** allt som syns: inget är sett i bild. Den bakade synligheten (PVS) är bakad på den lyfta bilden med husen på en nivå och är troligen inaktuell med lutningen. Bildtid och minne inte mätta.
+
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 16 (`d5b98b1`, 2026-12-21; förut deploy 15, `db801ac`).

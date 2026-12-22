@@ -8,6 +8,12 @@
 // in terrain_houses.json (tools/terrain/house_levels.py) say which house a vertex is part of, so terrain.js can
 // give it that house's level exactly (the vertex attribute aLiftFix: the house's level minus the texture's read).
 //
+// A house between a high street and a low one has a tilted level (house_levels.py --tilt): yc + gx (x - cx) +
+// gz (z - cz), so that each of its facades stands on its own street. levelAt(k, x, z) is the level of house k at
+// a point, and the texture holds the same plane inside the house. The file keeps the house's one level as well
+// (y, what build_terrain.py gave it): with { tilt: false } every house is read on its one level, as before the
+// tilt (terrain.js ?lutning=0, together with untilt() below for the texture).
+//
 // No three.js here: the game (terrain.js) and the search (scripts/skyltar_sok.mjs) share it.
 
 const CELL = 8;        // m, the index's cells
@@ -15,13 +21,25 @@ const NEAR = 2.5;      // m: houses this close count as neighbours (their levels
 const SLACK = 0.05;    // m: a read this far outside the neighbours' levels is something else (a carved yard, the station)
 
 export class HouseLevels {
-  // meta: terrain_houses.json { houses: [{ id, y, p: [x0, z0, x1, z1, ...] }] }
-  constructor(meta) {
+  // meta: terrain_houses.json { houses: [{ id, y, p: [x0, z0, x1, z1, ...], t?: [yc, gx, gz], c?: [cx, cz] }] }
+  //   y: the house's one level; t and c: a tilted house's plane, yc at (cx, cz) with the slopes gx and gz
+  // tilt false: every house on its one level (the tilt is not read)
+  constructor(meta, { tilt = true } = {}) {
     this.houses = meta.houses.map((h) => {
       const p = Float64Array.from(h.p);
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
       for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
-      return { id: h.id, y: h.y, p, x0, z0, x1, z1, lo: h.y, hi: h.y };
+      const on = !!(tilt && h.t && h.c && (h.t[1] || h.t[2]));
+      const y = on ? h.t[0] : h.y, gx = on ? h.t[1] : 0, gz = on ? h.t[2] : 0, cx = on ? h.c[0] : 0, cz = on ? h.c[1] : 0;
+      // the levels it holds: over its outline, and as far out as a blended read reaches (a tilted house's plane goes on)
+      let y0 = y, y1 = y;
+      if (on) {
+        y0 = Infinity; y1 = -Infinity;
+        for (let i = 0; i < p.length; i += 2) { const v = y + gx * (p[i] - cx) + gz * (p[i + 1] - cz); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+        const out = Math.hypot(gx, gz) * NEAR;
+        y0 -= out; y1 += out;
+      }
+      return { id: h.id, y, one: h.y, gx, gz, cx, cz, tilted: on, p, x0, z0, x1, z1, y0, y1, lo: y0, hi: y1 };
     });
     this.grid = new Map();
     this.houses.forEach((h, k) => {
@@ -41,8 +59,8 @@ export class HouseLevels {
         const A = H[a], B = H[b];
         if (A.x1 + NEAR < B.x0 || B.x1 + NEAR < A.x0 || A.z1 + NEAR < B.z0 || B.z1 + NEAR < A.z0) continue;
         if (!this._close(A, B) && !this._close(B, A)) continue;
-        A.lo = Math.min(A.lo, B.y); A.hi = Math.max(A.hi, B.y);
-        B.lo = Math.min(B.lo, A.y); B.hi = Math.max(B.hi, A.y);
+        A.lo = Math.min(A.lo, B.y0); A.hi = Math.max(A.hi, B.y1);
+        B.lo = Math.min(B.lo, A.y0); B.hi = Math.max(B.hi, A.y1);
       }
     }
   }
@@ -100,9 +118,27 @@ export class HouseLevels {
     return k;
   }
 
+  // every house that holds (x, z) or has its outline within maxD metres of it (a point on a party wall: both)
+  around(x, z, maxD = 1) {
+    const out = [], a = this.grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL));
+    if (!a) return out;
+    for (const q of a) {
+      const h = this.houses[q];
+      if (x < h.x0 - maxD || x > h.x1 + maxD || z < h.z0 - maxD || z > h.z1 + maxD) continue;
+      if (this._in(h, x, z) || this._dist2(h, x, z) < maxD * maxD) out.push(q);
+    }
+    return out;
+  }
+
   pick(x, z, maxD = 1) {
     const k = this.inside(x, z);
     return k >= 0 ? k : this.near(x, z, maxD);
+  }
+
+  // House k's level at (x, z): its one level, or a tilted house's plane there.
+  levelAt(k, x, z) {
+    const h = this.houses[k];
+    return h.tilted ? h.y + h.gx * (x - h.cx) + h.gz * (z - h.cz) : h.y;
   }
 
   // Is `tex`, the texture's house read somewhere at house k, a blend of k's level and its neighbours'?
@@ -112,10 +148,11 @@ export class HouseLevels {
     return tex >= h.lo - SLACK && tex <= h.hi + SLACK;
   }
 
-  // What to add to the texture's read `tex` so that a vertex of house k stands on k's level (0: leave it).
-  fix(k, tex) {
+  // What to add to the texture's read `tex` at (x, z) so that a vertex of house k there stands on k's level
+  // (0: leave it).
+  fix(k, tex, x, z) {
     if (k < 0 || !this.blended(k, tex)) return 0;
-    return this.houses[k].y - tex;
+    return this.levelAt(k, x, z) - tex;
   }
 
   // The house behind a thing on a wall at (x, z) with the wall's outward normal (nx, nz), or -1.
@@ -123,6 +160,16 @@ export class HouseLevels {
     if (nx || nz) for (const d of [0.3, 0.6, 0.9, 1.2]) { const k = this.inside(x - nx * d, z - nz * d); if (k >= 0) return k; }
     return this.pick(x, z, 1);
   }
+}
+
+// The house channel as build_terrain.py wrote it, before house_levels.py --tilt: `raw` is terrain.bin's cells
+// (Uint16 pairs: ground, house) and `undo` the bytes of terrain.json's tilted.undo file, n cells' indices
+// (Uint32) and then their house values before the tilt (Uint16). Changes raw in place; returns how many cells.
+export function untilt(raw, undo) {
+  const n = Math.floor(undo.byteLength / 6);
+  const dv = new DataView(undo.buffer || undo, undo.byteOffset || 0, undo.byteLength);
+  for (let i = 0; i < n; i++) raw[2 * dv.getUint32(4 * i, true) + 1] = dv.getUint16(4 * n + 2 * i, true);
+  return n;
 }
 
 // The city's street signs as the game draws them (signs.js): which sign each vertex of a tile's mesh belongs to.

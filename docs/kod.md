@@ -36,7 +36,7 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 
 ## Skyddsnätet
 
-Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades):
+Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades). Den har en egen cache för förpaketerade beroenden i varje utcheckning (`cacheDir`, `web/.vite-test/`, gitignorerad, 2026-12-22). Förut delade alla utcheckningar `web/node_modules/.vite` genom länken, och en server vars cache en annan utchecknings server byggde om under den gav då sidan three.js i två kopior (807 av 1 919 nät var av sidans egen `THREE.Mesh`, 0 av 72 skinnade av dess `SkinnedMesh`; det byggda spelet har en kopia; vilken server som drabbades berodde på startordningen, se sist i Domare mot fryst kod). Samma kod var cirka 0,75 ms långsammare per bildruta (CPU p50 strypt fyra gånger, Stortorget) ur ett worktree än ur huvudkatalogen, så en tidigare jämförelse mellan en gren ur ett worktree och `main` ur huvudkatalogen kan bära det felet, åt det håll som startordningen gav; att de två kopiorna är orsaken är inte mätt (mot det talar att `skyltar` ur ett worktree inte var långsammare än `main` 2026-12-21). Jämför tid bara mellan sidor ur samma slags server:
 
 ```
 node scripts/skyddsnat.mjs --url http://127.0.0.1:5195          # allt, botarna i snabbläge, parallellt
@@ -354,6 +354,24 @@ Bilden i vattnet blir mjukare i konturerna och är annars lik. Mätt i tre vyer,
 
 Minnet, räknat ur målets mått (0,35 av ritbufferten; färg 16 bitars flyttal 8 byte, djup 4 byte per bildpunkt och prov, och en upplöst textur på 8 byte): vid 1280 × 720 är målet 448 × 252 och går från 1,4 till 6,3 MB (4 prov); vid 2560 × 1440 är det 896 × 504 och går från 5,4 till 14,5 MB (2 prov). Scenens eget mål är 52 och 118 MB i samma lägen. Tiden på grenen är inte mätt än, och inget är mätt på en iPad.
 
+**Tiden med och utan grenens två ändringar (2026-12-22, nätström, träd `c136be0f3c09`).** Samma kod ur en och samma testserver (repots konfiguration, en kopia av three.js i varje sida, räknat per körning), växlarna `?vattenprov=0&nollor=0` (som `main`) mot inga växlar (grenen), fyra körningar per sida om vartannat, Chrome på utvecklingsdatorn. `serieMs` är en ruta ritad för hand och stängd med `gl.finish`, ostrypt; CPU p50 är `update` och `render` i sidans tråd, strypt fyra gånger. Medianer i ms:
+
+| Vy, folk | `serieMs` med spegelbild, som `main` | grenen | `serieMs` rutan emellan, som `main` | grenen | CPU p50 strypt, som `main` | grenen |
+|---|---|---|---|---|---|---|
+| Skeppsbron mot 125, spelets folk | 5,35 | 5,35 | 4,45 | 4,25 | 10,7 | 10,6 |
+| Backen mot 61, spelets folk | 8,0 | 5,5 | 4,55 | 4,55 | 11,15 | 10,85 |
+| Backen, kameran norrut, spelets folk | ingen | ingen | 6,35 | 6,7 | 15,3 | 16,05 |
+| Skeppsbron mot 125, hela folket | 9,15 | 6,9 | 6,1 | 5,55 | 17,65 | 18,25 |
+| Backen mot 61, hela folket | 9,4 | 6,8 | 5,7 | 5,5 | 17,0 | 17,05 |
+| Backen, kameran norrut, hela folket | ingen | ingen | 7,65 | 7,7 | 20,55 | 20,7 |
+
+- Där rutan med spegelbilden gick över gränsen på `main` (backen mot 61 grader, och Skeppsbron mot 125 med hela folket) är den 2,3 till 2,6 ms kortare på grenen, cirka 1,3 ms i snitt över alla rutor. Spridningen inom en sida är 0,2 till 1,2 ms.
+- Där `main` låg under gränsen (Skeppsbron med spelets folk) är det 5,35 mot 5,35: målet med fyra prov kostar inget mätbart.
+- På grenen kostar spegelbilden 0,95 till 1,35 ms mer än rutan emellan. Det är priset för att rita den, varannan ruta.
+- Strypt CPU p50 ser inte vinsten (skillnaderna är −0,3 till +0,75 ms, inom spridningen mellan körningar), troligen för att pipelines byggs i webbläsarens grafikprocess och inte i sidans tråd.
+- Backen med kameran norrut, +0,35 ms med spelets folk, prövades i en egen serie med växlarna var för sig (fyra sidor, fyra körningar var): `serieMs` 6,3, 6,3, 6,3 och 6,35, och 7,7, 7,7, 7,7 och 7,75 med hela folket, alltså ingen skillnad. I den första serien ritade grenens sidor fler anrop i vyn (752 till 762 mot 751 till 758). Strypt CPU p50 låg högre på grenen i alla fyra jämförelserna i den vyn (+0,15 till +0,75), inom spridningen; uppdelat 0,3 till 0,4 på de delade nollorna och 0,15 på spegelbildens prov. Det går inte att skilja från noll med fyra körningar.
+- Inte mätt: ingen iPad och ingen Safari. Talen per körning ligger i grenens worktree, `blender/cache/fart/steg2_*.json`; verktygen `blender/cache/skyltar_verktyg/steg2_tid.sh`, `steg2_norr.sh` och `steg2_tid.mjs`.
+
 Historien, räkningarna och tiderna från `skyltar` står i `docs/skyltar-figurer.md`.
 
 ## Förberäknad synlighet (2026-11-22, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30)
@@ -628,14 +646,27 @@ OM=1 SLOT_EXCLUSIVE=1 scripts/domare.sh kollision node scripts/kollision.mjs   #
 - En brusig domare körs flera gånger med `OM=1`; alla körningar ligger kvar bredvid varandra.
 - Arbetsordning: en agent kör de domare som rör ändringen, hela kedjan körs på det ihopslagna.
 
-### Ett worktrees testserver ger sidan två kopior av three.js (2026-12-22, gren `spegel`)
+### En testserver kunde ge sidan två kopior av three.js medan cachen delades (2026-12-22, gren `spegel`)
 
-Hörnkamerans utredning mätte att samma kod är cirka 0,75 ms långsammare i CPU p50 ur ett worktrees testserver än ur huvudkatalogens. Det här är vad sidan faktiskt hämtar från de två servrarna (en lista, ingen tid; `blender/cache/skyltar_verktyg/server_moduler.mjs` och `server_kopior.mjs` i grenens worktree).
+Hörnkamerans utredning mätte att samma kod är cirka 0,75 ms långsammare i CPU p50 ur ett worktrees testserver än ur huvudkatalogens. Det här är vad sidan faktiskt hämtar (listor och räkningar, ingen tid; `blender/cache/skyltar_verktyg/server_moduler.mjs` och `server_kopior.mjs` i grenens worktree).
 
-- **Gissningen att three.js inte paketeras i förväg ur ett worktree stämmer inte.** Båda servrarna ger 114 moduler ur `src/` och 17 filer ur `node_modules/.vite/deps`, 1,6 MB, och den stora biten med three.js (`chunk-4NAQ2R6Y.js`, 1 233 857 byte) är byte för byte lika.
-- **Ur worktreet hämtas den biten under två adresser**, en med `?v=` (från `three.js` och tre tillägg) och en utan (från de mellanliggande bitarna, bland dem GLTF-laddarens). Webbläsaren laddar en modul en gång per adress, så sidan håller två kopior av varje klass i three.js. Ur huvudkatalogen: 17 adresser för 17 filer, en kopia.
-- **Mätt i sidan:** ur worktreet är 807 av scenens 1 919 nät av sidans egen `THREE.Mesh` och 0 av 72 skinnade av dess `SkinnedMesh`. Resten är skapade av den andra kopian (allt som GLTF-laddaren läser: stadens delar och figurerna). Ur huvudkatalogen 1 919 av 1 919 och 72 av 72.
-- **Varför:** `web/node_modules` är en länk till huvudkatalogens, och cachen `.vite/deps` ligger bakom länken. Ur worktreet lägger vite inte versionsfrågan på importerna inuti de mellanliggande bitarna (de är 11 byte kortare per import än ur huvudkatalogen). Varför vite gör så är inte läst i vites källkod; troligen för att filens verkliga sökväg ligger utanför serverns rot.
-- **Följden, en slutsats:** renderarens heta slingor ser två klasshierarkier i stället för en, vilket passar med de 0,75 ms. Tiden med en kopia mot två är inte mätt här.
-- **Vad det betyder för jämförelser:** en gren ur ett worktrees server mot `main` ur huvudkatalogens bär felet, till grenens nackdel. Två sidor ur samma server bär det inte. Domarna ur ett worktree kör med två kopior, det byggda spelet har en.
-- **Rättning, prövad och inte införd:** en egen cachekatalog för servern (`cacheDir`, en riktig katalog i worktreet) ger en kopia ur worktreet (1 919 av 1 919 och 72 av 72), och det gör `resolve: { preserveSymlinks: true }` också (1 925 av 1 925). Den egna cachekatalogen tar dessutom bort att en serverstart ur en annan rot bygger om den delade cachen: "Re-optimizing dependencies because vite config has changed" står i loggen när en server startas ur huvudkatalogen medan ett worktrees går. Om den ombyggnaden ligger bakom sidnavigeringarna som ibland fäller en domare mitt i körningen är en gissning.
+- **Gissningen att three.js inte paketeras i förväg ur ett worktree stämmer inte.** Båda servrarna gav 114 moduler ur `src/` och 17 filer ur `node_modules/.vite/deps`, 1,6 MB, och den stora biten med three.js (`chunk-4NAQ2R6Y.js`, 1 233 857 byte) var byte för byte lika.
+- **Sidan med felet hämtar den biten under två adresser**, en med `?v=` (från `three.js` och tre tillägg) och en utan (från de mellanliggande bitarna, bland dem GLTF-laddarens): 19 adresser för 17 filer. Webbläsaren laddar en modul en gång per adress, så sidan håller två kopior av varje klass i three.js.
+- **Mätt i sidan:** 807 av scenens 1 919 nät är av sidans egen `THREE.Mesh` och 0 av 72 skinnade av dess `SkinnedMesh`. Resten är skapade av den andra kopian (allt som GLTF-laddaren läser: stadens delar och figurerna). Utan felet 1 919 av 1 919 och 72 av 72.
+- **Orsaken är att cachen delades, inte länken i sig** (rättat samma dag; först stod länken som orsak). En server läser listan över förpaketerade bitar ur cachen när den startar. Startar sedan en server ur en annan utcheckning på samma cache, kastar vite cachen (serverns rot ingår i cachens nyckel: "Re-optimizing dependencies because vite config has changed") och bygger den på nytt, med andra namn på bitarna. En server som redan gick men ännu inte läst filerna ger sedan de nya filerna med sin gamla lista. Ingångsfilerna (`three.js`, tilläggen) behåller sin versionsfråga, men importerna mellan bitarna förlorar den: uppslaget i listan missar, och modulen får då ett id utan `?v=` som dess egna importer inte kan ärva (läst i vite 6.4.5: resolve-stegets gren för relativa importer slår upp filen med `optimizedDepInfoFromFile`, och `normalizeUrl` i importanalysen ger modulen det upplösta id:t).
+- **Prövat ur grenens worktree, en sidladdning per rad:**
+
+| Cache | Läge | Kopior |
+|---|---|---|
+| repots konfiguration (`web/.vite-test/`) | första start | 1 (1 919 av 1 919, 72 av 72) |
+| repots konfiguration | andra start, cachen läst från disk | 1 |
+| egen cache bakom en länk utanför serverns rot | första och andra start | 1 |
+| egen cache bakom länken `web/node_modules`, med eget namn | första och andra start | 1 |
+| samma cache, och en server ur huvudkatalogen bygger om den efter att den väntande servern fått en fråga om `/` | första sidan därefter | 1 (vite omvandlar hela sidan i förväg vid första frågan och läser sedan inte filerna igen) |
+| samma cache, och en server ur huvudkatalogen bygger om den innan den väntande servern fått någon fråga | första sidan därefter | 2 (807 av 1 919, 0 av 72, 19 adresser för 17 filer) |
+
+- **Vilken server som drabbades berodde på ordningen**, inte på worktree eller huvudkatalog: den som gick när en annan utchecknings server startade. Huvudkatalogens server drabbas på samma sätt. I den första räkningen startades worktreets server sekunder före huvudkatalogens, därför var det worktreets sida som hade två kopior.
+- **Följden för tiden, mätt 2026-12-22 på nätström** (Stortorget mot 252 grader, samma kod, fyra körningar per sida om vartannat, kopiorna räknade i varje körnings sida: 807 av 1 919 nät vid start mot 1 919 av 1 919): med hela folket är två kopior 0,6 ms långsammare i CPU p50 strypt fyra gånger (19,3 mot 18,7; körningarna 19,3, 19,7, 19,3, 18,8 mot 18,7, 18,4, 18,7, 19,3), med spelets eget folk 0,0 (14,9 mot 14,9). `serieMs` skiljer inte (6,9 mot 6,85 och 7,7 mot 7,7). Det går ihop med de 0,75 ms om den mätningen hade hela folket, men fyra körningar per sida säkrar det inte.
+- **Vad det betyder för jämförelser:** en tidigare jämförelse mellan två servrar som delade cachen kan bära felet åt endera hållet. Två sidor ur samma server bär det inte.
+- **Rättningen i `main` `64905e6`** (en cache per utcheckning, `web/.vite-test/`) tar bort delningen: ingen annan utchecknings server rör cachen. De två ändringar som prövades först (en egen cachekatalog, `resolve: { preserveSymlinks: true }`) gav en kopia av samma skäl, servern byggde en cache som ingen annan sedan rörde, inte för att länken löstes upp.
+- **Gissning:** samma ombyggnad tar bort filerna under en server som går, och en modul som servern inte hunnit läsa saknas då. Det kan vara sidnavigeringarna och sidfelen som ibland fällt en domare mitt i körningen. Inte visat.

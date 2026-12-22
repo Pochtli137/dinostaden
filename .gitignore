@@ -13,3 +13,5 @@ web/public/assets/audio/demo/domare_*.wav
 .claude/worktrees/
 node_modules
 src_assets
+# the test server's own dependency cache (web/src/tests/vite.test.config.mjs)
+web/.vite-test/

@@ -11,8 +11,16 @@ import { fileURLToPath } from 'url';
 // fine to the page's r.ok and to the judges' "inga sidfel" (terrain_houses.json on Skeppsholmen, deploy 14).
 // index.html, krediter.html and tests/*.html are real files and are served as before.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// cacheDir: the test server's own cache of pre-bundled dependencies, inside this checkout. The default is
+// node_modules/.vite, and the agents' worktrees reach web/node_modules through a link: a page served from a
+// worktree then fetched the pre-bundled three.js under two addresses and held two copies of it (807 of 1919
+// meshes were of the page's own THREE.Mesh, the rest of the other copy's; the built game has one copy), and
+// every server started from another checkout rebuilt the one shared cache under the servers already running.
+// The same code measured about 0.75 ms slower per frame, throttled four times, from a worktree's server than
+// from the main checkout's; that the two copies are the cause is not measured (2026-12-22, docs/kod.md Skyddsnätet).
 export default defineConfig({
   root,
+  cacheDir: path.resolve(root, '.vite-test'),
   appType: 'mpa',
   server: { host: '127.0.0.1', strictPort: true, hmr: false, watch: { ignored: ['**/public/**', '**/node_modules/**'] } },
 });

@@ -313,14 +313,25 @@ export class PVS {
   }
 
   // ---- For the upload ahead (city.js _aheadStep): what can be drawn from where she is about to be.
-  // The baked cells within r cells of each point of pts ([x, z, r]), at any height; null when the
-  // bake is not in use on this level (off, none baked, the other facade), 'wait' while its index is on its way.
-  aheadCells(level, pts) {
+  // The baked cells within r cells of each point of pts ([x, z, r]), at any height; [] when none of the
+  // first `own` points stands in a baked cell (off the baked ground: hide() does not decide there);
+  // null when the bake is not in use on this level (off, none baked, the other facade); 'wait' until
+  // hide() has met the level and the index is in.
+  aheadCells(level, pts, own = 2) {
     if (!this.on) return null;
-    this._attach(level);
+    if (this.level !== level) return 'wait';
     const I = this.index;
     if (I === 'wait') return 'wait';
     if (!I || level.facade !== I.facade) return null;
+    const baked = (x, z) => {
+      const i = Math.floor((x - I.x0) / I.cell), j = Math.floor((z - I.z0) / I.cell);
+      if (i < 0 || j < 0 || i >= I.nx || j >= I.nz) return false;
+      const c = j * I.nx + i;
+      return !!((I.bits[c >> 3] >> (c & 7)) & 1);
+    };
+    let on = false;
+    for (let k = 0; k < own && k < pts.length && !on; k++) on = baked(pts[k][0], pts[k][1]);
+    if (!on) return [];
     const out = [];
     for (const [x, z, r] of pts) {
       const ci = Math.floor((x - I.x0) / I.cell), cj = Math.floor((z - I.z0) / I.cell);

@@ -70,14 +70,16 @@ const AHEAD_R = 110, AHEAD_BYTES = 1.5e6;
 // Which meshes: those that can be drawn next, by the baked visibility (pvs.js) from the cells within
 // RING of the camera and of her (in every direction: a turn meets nothing new) and the cells she
 // reaches in LEAD seconds at her speed; a room's meshes when its rooms are on and the bake sees them,
-// and all of them when the camera is within ROOMS m of the tile (she may step in, and inside the bake
-// does not decide). Every shown mesh of the tiles within AHEAD_R, as it was until 2026-12-22, gave the
+// and all of them when the camera is within ROOMS m of the tile (she may step in). Where the bake
+// does not decide, what is in view is drawn, so there every shown mesh goes up as before: off the
+// baked ground (she and the camera both: the ferry, the water) in the tiles within AHEAD_R, and
+// with a house cut open (at its door, in its rooms) in the tiles within OPEN m. Every shown mesh of the tiles within AHEAD_R, as it was until 2026-12-22, gave the
 // GPU 133 to 135 MB of vertex buffers more after a route in Gamla stan (scripts/fart.mjs
 // mem.gamla_stan): most of them meshes behind the houses, never drawn from where she went.
 // ?forladda=alla is that rule; ?forkant=ring,lead,rooms tries others. Counted in Node over the same
 // route (blender/cache/artefakter/ryck/verktyg/forladda_rakna.sh): docs/kod.md Ryckigheter.
-const AHEAD = { RING: 1, LEAD: 1, ROOMS: 12 };
-const AHEAD_WAIT = { key: -1, cells: [] };
+const AHEAD = { RING: 1, LEAD: 1, ROOMS: 12, OPEN: 40 };
+const AHEAD_WAIT = { key: -1, cells: null }, AHEAD_OFF = { key: -2, cells: null };
 const AHEAD_MAPS = ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
 const LABEL_LIVE_MS = 3;      // ms per frame of the island's area labels when an island is loaded during play (labelIslandLive)
 const HILLS_AHEAD_MS = 2.5;   // ms per frame of a streamed tile's splitting, done before the tile is revealed (_hillsAhead)
@@ -1047,8 +1049,8 @@ export class CityLevel extends Level {
     (this._aheadTiles || (this._aheadTiles = new Set())).add(t);
   }
   // The baked cells she can be in next (AHEAD above), with a number that changes when they do; null when
-  // the bake is not in use here, or no baked cell has been met on this level yet (off the ferry: every
-  // shown mesh, as before). Off the baked ground (in a room, on the water) the last cells stand.
+  // the bake is not in use here (every shown mesh, as before), AHEAD_OFF off the baked ground,
+  // AHEAD_WAIT until the bake is in.
   _aheadCells(dt) {
     const pv = this.aheadPvs, f = this.focus || this.camFocus, c = this.camFocus || f;
     if (AHEAD_ALL || !pv || !pv.aheadCells || !f) return null;
@@ -1067,22 +1069,29 @@ export class CityLevel extends Level {
     const cells = pv.aheadCells(this, pts);
     if (cells === 'wait') { a.q = ''; return AHEAD_WAIT; }   // the bake's index is on its way: nothing goes up yet
     if (!cells) a.see = null;
-    else if (cells.length) { const ck = cells.join(','); if (ck !== a.ck) { a.ck = ck; a.see = { key: (a.n = (a.n || 0) + 1), cells }; } }
+    else if (!cells.length) a.see = AHEAD_OFF;
+    else { const ck = cells.join(','); if (ck !== a.ck || !a.see || !a.see.cells) { a.ck = ck; a.see = { key: (a.n = (a.n || 0) + 1), cells }; } }
     return a.see;
   }
   // The tile's waiting meshes that may go up now, moved to t.aheadGo; again only when what decides changed.
   _aheadPick(t, see, c) {
-    const rooms = !!c && this._dist(t, c.x, c.z) < AHEAD.ROOMS;
-    const key = (see ? see.key : 0) * 4 + (t.intOn ? 2 : 0) + (rooms ? 1 : 0);
+    const d = c ? this._dist(t, c.x, c.z) : 1e9, rooms = d < AHEAD.ROOMS;
+    // every shown mesh, as before: where the bake does not decide
+    const all = AHEAD_ALL || !see || (this._cut ? d < AHEAD.OPEN : see === AHEAD_OFF);
+    const key = (see ? see.key : 0) * 8 + (all ? 4 : 0) + (t.intOn ? 2 : 0) + (rooms ? 1 : 0);
     const go = t.aheadGo || (t.aheadGo = []);
     if (t.aheadKey === key || !t.ahead.length || see === AHEAD_WAIT) return go;
     let mask = null;
-    if (see) { mask = this.aheadPvs.aheadMask(t, see.cells); if (mask === 'wait') return go; }
+    if (!all) {
+      if (see === AHEAD_OFF) { t.aheadKey = key; return go; }   // (in a room: the tiles beyond OPEN wait)
+      mask = this.aheadPvs.aheadMask(t, see.cells);
+      if (mask === 'wait') return go;
+    }
     t.aheadKey = key;
     const keep = [];
     for (const o of t.ahead) {
       const seen = !mask || this.aheadPvs.aheadSees(t, mask, o);
-      if (AHEAD_ALL || (o.userData.aheadRoom ? rooms || (t.intOn && seen) : seen)) go.push(o); else keep.push(o);
+      if (all || (o.userData.aheadRoom ? rooms || (t.intOn && seen) : seen)) go.push(o); else keep.push(o);
     }
     t.ahead = keep;
     return go;

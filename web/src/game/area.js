@@ -4,6 +4,7 @@
 // (dropRegion) and builds the next, boot.js builds the first through the same
 // functions.
 
+import { note } from '../ryck.js';
 import * as THREE from 'three';
 import { Dressing } from '../dressing.js';
 import { Crowd } from '../people.js';
@@ -25,7 +26,7 @@ import { Kastellholmen } from '../kastellholmen.js';
 import { Brontos } from '../bronto.js';
 import { Vaktare } from '../vaktare.js';
 import { AIR } from '../look.js';
-import { SKY, camera, envTex, hemi, outdoorEnv, renderer, scene, sun, water } from './render.js';
+import { SKY, camera, envTex, hemi, outdoorEnv, pvs, renderer, scene, sun, water } from './render.js';
 import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast, lockPointer } from './state.js';
 import { applyDirectorCap, removeDino, spawnDino } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
@@ -46,6 +47,7 @@ export function buildHide() {
 export async function attachLevel() {
   A.level.cutCam = camera.position;     // (a facade is cut only with the camera outside it or near it)
   A.level.regionId = A.region.id;
+  A.level.aheadPvs = pvs;               // (what the upload ahead takes: city.js _aheadStep)
   scene.add(A.level.group);
   // the level's own things that stand where she walks (obstacles.js, baked: things.json)
   await loadBaked(A.level).catch((e) => console.warn('things', e));
@@ -173,6 +175,7 @@ function dropRegion() {
 // Tear down the area she is in and build `id` (region.js). at: [x, z] where
 // she comes in (the ferry's stop). Resolves with the ms it took.
 export async function enterRegion(id, { at = null } = {}) {
+  note('områdesbyte');
   const next = regionOf(id);
   const t0 = performance.now();
   const kNow = A.dusk ? A.dusk.k : 0, lanNow = A.dusk ? A.dusk.lanOn : 0;
@@ -187,7 +190,7 @@ export async function enterRegion(id, { at = null } = {}) {
   await breathe();
   const { CityLevel } = await import('../city.js');
   const pier = next.pier;
-  A.level = await new CityLevel(next.base).load(renderer, outdoorEnv, { at: at || (pier ? [pier.x - pier.nx * 3, pier.z - pier.nz * 3] : null) });
+  A.level = await new CityLevel(next.base).load(renderer, outdoorEnv, { live: true, at: at || (pier ? [pier.x - pier.nx * 3, pier.z - pier.nz * 3] : null) });
   await breathe();
   await attachLevel();
   // its tiles darken with the evening from their first frame (the area before's evening until regionDrama())

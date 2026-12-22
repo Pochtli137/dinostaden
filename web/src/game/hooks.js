@@ -10,6 +10,7 @@ import { A, G, IN, W, dinoPool, events, params, saves, seed } from './state.js';
 import { C, CUT, _vf, _vs, boomLimit, boomLimitWide, cameraTail, heroFade, houseCell, updateView } from './camera/common.js';
 import { PROXY, PROXY_CITY, camClearance, proxyNear, proxyTiles } from './camera/proxy.js';
 import { FAST, PERF, update } from './update.js';
+import { WORK } from '../budget.js';
 import { setAcoustics, setMusic, setPaused, toggleFacade } from './input.js';
 import { setTouch, touchState } from './touch.js';
 import { damageHero, highlight, jumpTo, start } from './round.js';
@@ -359,4 +360,4 @@ window.__game = {
   },
 };
 
-if (params.get("debug")) window.__dbg = { scene, renderer, camera, post, occlusion, pvs, THREE, get level() { return A.level; }, get hero() { return W.hero; }, get audio() { return W.sound && W.sound.e; }, get dinos() { return W.dinos; }, get crowd() { return A.crowd; }, get hide() { return A.hide; }, get director() { return A.director; }, get missions() { return A.missions; }, get farm() { return A.farm; }, get ferry() { return W.ferry; }, get beacons() { return W.beacons; }, get dusk() { return A.dusk; }, get pool() { return dinoPool; }, get G() { return G; }, boomLimit, boomLimitWide, houseCell, proxyNear, camClearance, fixStats, R, C, RE };
+if (params.get("debug")) window.__dbg = { scene, renderer, camera, post, occlusion, pvs, THREE, work: WORK, get level() { return A.level; }, get hero() { return W.hero; }, get audio() { return W.sound && W.sound.e; }, get dinos() { return W.dinos; }, get crowd() { return A.crowd; }, get hide() { return A.hide; }, get director() { return A.director; }, get missions() { return A.missions; }, get farm() { return A.farm; }, get ferry() { return W.ferry; }, get beacons() { return W.beacons; }, get dusk() { return A.dusk; }, get pool() { return dinoPool; }, get G() { return G; }, boomLimit, boomLimitWide, houseCell, proxyNear, camClearance, fixStats, R, C, RE };

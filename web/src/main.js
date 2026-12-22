@@ -27,11 +27,15 @@ import './game/touch.js';
 import { frame } from './game/update.js';
 import './game/hooks.js';
 import { boot } from './game/boot.js';
+import { showLog } from './ryck.js';
 
-W.lastFrame = performance.now();
-requestAnimationFrame(frame);
+// (?ryck=visa shows this device's log of long frames instead of the game: ryck.js)
+if (!showLog()) {
+  W.lastFrame = performance.now();
+  requestAnimationFrame(frame);
 
-boot().catch((e) => {
-  console.error(e);
-  loadScreen.fail(e.message);
-});
+  boot().catch((e) => {
+    console.error(e);
+    loadScreen.fail(e.message);
+  });
+}

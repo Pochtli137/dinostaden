@@ -428,6 +428,163 @@ Under färjan och på Skeppsholmens brygga (fästa kameror mot kulissen) är de 
 
 **Overifierat.** Ingen iPad och ingen Safari: bakningens upplösning (256 bildpunkter per 90 grader, 0,35 grader per bildpunkt) är grövre än spelets (0,07 grader på Macen, cirka 0,035 i iPadens buffert), så en mesh som syns bara som en tunn remsa mellan två hus långt bort kan saknas en bildruta; grannrutornas punkter (`MARGIN=1`) tar det mesta, men det är inte bevisat, och domaren ser bara 320 x 180. Skeppsholmen är provad på gården och i kedjan, inte gata för gata. Kameror utanför spelets vanliga (kajscenen, berättelsens telefon) går på bakningen om de står i en bakad ruta och höjd, annars på frågorna; inte provat bild för bild. När delarna eller kulissen byggs om ritas de ändrade delarna hela (antal meshar eller GLB-storlek skiljer) tills `pvs_bake.mjs` körts igen; en ändring som behåller båda märks inte.
 
+## Ryckigheter (2026-12-14, gren `ryck`)
+
+Kim 2026-12-14: "allmänna ryckigheter uppstår. finns det något sätt du kan leta igenom spelet sånt?" Medelbildtiden stillastående på fyra platser (`fart.mjs`, avsnittet Farten) säger inget om ryck: ett ryck är en enstaka bildruta som kommer för sent, eller en rörelse som hoppar fast bildrutorna kommer i tid. Det här avsnittet är sökningen efter båda, vad den fann och vad som rättades.
+
+### Sökningen: `web/scripts/ryck.mjs`
+
+```
+cd web && zsh scripts/slot.sh node scripts/ryck.mjs                    # alla rutter, ostrypt
+RUTT=fot,farja THROTTLE=4 TAG=efter SLOT_EXCLUSIVE=1 zsh scripts/slot.sh node scripts/ryck.mjs
+```
+
+Växlar: `URL` (testservern, 5195), `RUTT` (kommalista, annars alla), `THROTTLE` (CPU-strypning, 1 eller 4), `TAG` (mappen under `blender/cache/artefakter/ryck/`), `SEK` (längd per rutt), `DUMP=1` (de tyngsta anropsstackarna per lång bildruta), `TRACE=0` (utan Chromes spår, då bara sidans egna räknare), `W`, `H`, `DPR`. Ut: en JSON per rutt (`<rutt>_x<strypning>.json` med varje bildrutas tid, händelserna, spåret av lägen, de långa bildrutorna och hoppen) och två tabeller: långa bildrutor per orsak och per rutt.
+
+Skriptet spelar i realtid, inte i snabbläge: spelets egen loop går på `requestAnimationFrame` och en bot styr henne (`window.__game.auto`). Nio rutter:
+
+| Rutt | Vad |
+|---|---|
+| `start` | titeln, tryckningen som startar spelet, första minuten på Västerlånggatan |
+| `fot` | springande genom Gamla stan med uppdragen på: Västerlånggatan, Stortorget, Köpmangatan, Österlånggatan, Järntorget, med kameran som vrider |
+| `hus` | in i och ut ur hus längs gatan |
+| `cykel`, `moto`, `bil` | cykeln, motorcykeln och bilen längs sina gator |
+| `strid` | dinosaurier nära, hon skjuter |
+| `farja` | ombord, över, i land på Skeppsholmen och till gården |
+| `kastell` | Skeppsholmen och Kastellholmen |
+
+**Tiden per bildruta** mäts av ett skript som läggs in före spelets kod och lindar `requestAnimationFrame`: mellanrummet mellan två bildrutors början. Allt över 33,4 ms (en tappad bildruta vid 60 Hz) och över 50 ms märks.
+
+**Orsaken gissas inte ur tiden.** Varje lång bildruta får sin orsak ur tre källor som läggs mot varandra:
+
+1. Chromes spår (CDP Tracing med V8:s provtagare): anropsstackarna i fönstret mellan de två bildrutorna, matchade mot en lista av regler (`CAUSES` i skriptet: funktionsnamn och filer per orsak), skräpsamlingens händelser, och hur länge sidans huvudtråd, GPU-processens tråd (`CrGpuMain`) och kompositorn var upptagna.
+2. Sidans egna räknare, lindade i samma inlagda skript: WebGL-anropen som laddar upp (`texImage2D`, `texSubImage2D`, `bufferData`, i MB), `renderer.info` (texturer, geometrier, program), strömningens steg (del tolkad, del visad, ljuskarta upp, navfönstret flyttat), fas- och områdesbyten, upplösningsbyten, vattnets spegelbild av och på.
+3. För ett nytt shaderprogram: programnyckeln jämförd med närmaste program med samma namn, så att det syns vilket fält som skiljer (till exempel antalet punktljus).
+
+En lång bildruta där huvudtråden var ledig skrivs som det: "GPU-processen upptagen (huvudtråden ledig)" eller "huvudtråden ledig, GPU-processen ledig". Den senare har ingen orsak i spelet som spåret visar.
+
+**Rörelse som hoppar** mäts ur lägena per bildruta: hennes steg mot hennes fart, kamerans avstånd till henne, kamerans riktning mot hennes (så att en sväng inte räknas), kamerans lutning och höjd, och varje persons och djurs steg och vridning. Gränserna står i `JUMP` (0,25 m i bommen, 5 grader runt henne, 3 grader i lutning, 0,12 m i höjd per bildruta, 100 grader i vridning för en figur). Tillfällen inom en halv sekund räknas som ett. Fas- och områdesbyten räknas inte.
+
+### Fynden (första svepet, ostrypt, 850 s, 50 696 bildrutor, nätström, ensam i platserna)
+
+Medianen var 16,7 ms på alla rutter. 62 bildrutor kom över 33 ms, 25 av dem över 50 ms.
+
+| Orsak | Över 33 ms | Över 50 ms | Längst | Var | Hur den fastställdes |
+|---|---|---|---|---|---|
+| Kulissens avspärrningar | 1 | 1 | 933 ms | titeln, en gång per laddning | stackarna: `deckY` i `backdrop.js`, three's strålprov mot varje triangel i kulissen per stråle (cirka 700 ms), plus kulissens texturer (52 MB, 135 ms) och 8 program i samma bildruta |
+| Bildrutan spelet startar | 1 | 1 | 267 till 283 ms | varje start | 12 nya program, nycklarna skilde bara i antalet punktljus (3 mot 4: stjärnans ljus tändes), `getProgramInfoLog` cirka 100 ms; 31 texturer och 106 MB till GPU:n; folket 24 till 28 ms |
+| Navets områden vid områdesbytet | 1 | 1 | 217 ms | mitt i överfarten | stackarna: `labelIsland` i `city.js` (fyra bitar över hela ön) cirka 190 ms |
+| Landstigningen på Skeppsholmen | 3 | 2 | 233 ms | färjan, vid (1036, 2) | stackarna: nya shaderprogram 194 ms i bildrutan fasen byts, sedan voxelkopian 32 ms |
+| Kamerans voxelkopia | 12 | 0 | 34 ms | var 24:e meter till fots | stackarna: `buildProxy` i `camera/proxy.js`; 12 ms-skivor rygg mot rygg genom `setTimeout(0)` höll huvudtråden över nästa bildrutas början |
+| Backarnas delning | 3 | 0 | 50 ms | när en del visas | stackarna: `subdivideLong` i `terrain.js`, upp till 41 ms för ett nät |
+| Nät och texturer vid första anblick | 2 | 1 | 67 ms | till fots, runt hörn | `bufferData`: 544 geometrier och 36 MB i en bildruta vid (-74, 14); three laddar upp en geometri första gången den ritas, så delar som visats utom synhåll går upp hela när hon vänder sig |
+| Ocklusionens lådor | 1 | 1 | 67 ms | till fots | stackarna; samma bildruta som backarnas delning |
+| Uppdragen och fyrarna | 1 | 0 | 50 ms | färjan | stackarna |
+| Huvudtråden ledig | 37 | 12 | 83 ms | hus, cykel, moto, bil, strid | skurar på ungefär en sekund utan händelse i spelet, stillastående. Orsaken är inte funnen: spåret visade ingen i spelets kod. Troligen maskinen (andra agenters webbläsare delar GPU:n); sedan dess mäter skriptet GPU-processens tråd för att kunna skilja |
+
+I det svepet stod fordonen och husrutten still (botens fel, rättat i skriptet sedan), så raderna för hus, cykel, moto och bil är stillastående.
+
+### Rörelsen
+
+Hennes steg följer hennes fart. Ingen person eller dinosaurie hoppar: andelen som går men står stilla en bildruta är 0 %, och ingen figur flyttades utan att gå. Det som hoppar är **kameran**:
+
+| Hopp | Värst | När |
+|---|---|---|
+| Lutningen | 5 till 8 grader per bildruta, en gång från -6 till -36 grader och tillbaka på en halv sekund vid (78, 217) på Västerlånggatan | bommen dras kort mot en vägg och kameran kranar upp |
+| Vridningen runt henne | 9 till 16 grader per bildruta | samma tillfällen, och i hörn |
+| Höjden | 0,12 till 0,13 m per bildruta | trappsteg och backar |
+
+Boten går tätt längs väggar och svänger i steg, så en spelare mitt i gatan ser mindre av det. Kameran är inte ändrad här: den hör till grenen som rättar kameran genom väggar. Talen och bildrutorna ligger i `blender/cache/artefakter/ryck/kamera/`.
+
+### Rättat
+
+Inget av det ska ändra bilden; det flyttar arbete ur bildrutan eller före den.
+
+| Vad | Var | Hur |
+|---|---|---|
+| Kamerans voxelkopia | `game/camera/proxy.js` `PROXY_SLICE`, `hurry` | byggs 3 ms åt gången, efter en ritad bildruta (`afterFrame` i `util.js`: `requestAnimationFrame` och sedan `setTimeout(0)`), i stället för 12 ms rygg mot rygg. I stegat läge (testerna) som förut. Sedan 2026-12-22 går ett bygge rygg mot rygg som förut när den takten inte hinner: ingen kopia där hon står, eller det som är kvar av bygget (det förra byggets arbete eller andelen nät som är gjorda, det större, gånger 1,5) tar längre tid i bildrutornas takt än hon har kvar till kanten av kopians ruta i sin fart. Bygget börjar efter den bildruta som bad om det, så navmaskens kopia inte ligger i den bildrutans `update()` |
+| Backarnas delning | `terrain.js` `subdivideSteps`, `city.js` `_hillsAhead` | delas i steg om 2,5 ms per bildruta innan delen visas, inte i bildrutan den visas |
+| Husens nivåer | `terrain.js` `houseFixSteps`, `city.js` `_hillsAhead` | `aLiftFix` räknas i steg i samma budget som delningen för strömmade delar (2026-12-22). `houseFix` kör samma generator till slutet för delarna före titeln. Utdata byte för byte som `main` (jämförelsen `blender/cache/artefakter/ryck/verktyg/cmp_hills.sh`) |
+| Delens lådor | `city.js` `_boxesAhead` | geometriernas lådor i en strömmad del görs i steg när delen laddas, så att kamerans `tileBox` hittar dem färdiga. `?lador=0` som förut |
+| Navets områden | `city.js` `labelIslandLive` | räknas i steg om 3 ms per bildruta när en ö laddas under spel (områdesbytet). Vid start som förut |
+| Kulissens avspärrningar | `backdrop.js` `barricadeGround`, `warmUp` | marken under varje avspärrning slås upp i ett svep över kulissens trianglar i steg om 4 ms, mot kopior av bara de trianglar som ligger nära; kulissens program kompileras och dess texturer laddas upp en per bildruta innan den visas |
+| Nät och texturer i förväg | `city.js` `_aheadAdd`, `_aheadStep`, `AHEAD_R`, `AHEAD_BYTES` | buffertarna för näten i delar inom 110 m laddas upp 1,5 MB per bildruta genom ställföreträdare med osynligt material (three laddar upp ett näts buffertar innan det prövar om materialet syns), och deras texturer går i samma kö som ljuskartorna. `?forladda=0` stänger av |
+| Figurernas texturer | `city.js` `warmTextures`, `game/boot.js` | folkets och dinosauriernas texturer laddas upp en per bildruta medan titeln står |
+| Stjärnans ljus | `game/render.js` `starGlow`, `game/round.js` | ljuset ligger alltid i scenen med styrkan 0 när stjärnan inte syns, och följer stjärnan när den syns. Antalet ljus är en del av varje programs nyckel, så att tända ett ljus byggde om varje program i bild |
+
+### En budget för arbetet efter bildrutan (2026-12-22)
+
+De stegade arbetena i tabellen ovan tog var sin skiva efter varje ritad bildruta, och summan hade inget tak: voxelkopian 3 ms, backarna och lådorna 2,5 ms per del för högst två delar, navets områden 3 ms, kulissen 4 ms. `web/src/budget.js` ställer dem i en kö:
+
+- Ett arbete är `workJob(namn, egenSkiva, need)`. Mellan stegen frågar det `job.due()`, väntar med `await job.rest()` och säger `job.end()` när det är klart eller ger upp (i `finally`).
+- Efter varje ritad bildruta (`afterFrame`) sorteras de väntande efter `need()`, sekunder tills arbetet behövs, minus tiden arbetet har väntat. Det första får turen och arbetar tills dess egen skiva eller budgeten `WORK.ms` (4 ms) är slut, sedan nästa, så länge budgeten räcker. Den första i kön får alltid minst `WORK.min` (1 ms).
+- Det bildrutan själv gör i steg (`city.js` `_tick`: visningen av nät, ljuskartorna och uppladdningen i förväg) anmäls med `inFrame(ms)` och dras av budgeten efter den bildrutan. Voxelkopian i brådska arbetar som förut 12 ms rygg mot rygg utanför kön och anmäler det med `outOfLine(ms)`, så att de andra ger vika.
+- `?ryck=1` skriver `budgeten spräckt: <arbetet>` när en bildrutas arbete gått över en och en halv budget. Ett arbete läser klockan mellan sina steg, och ett steg kan vara långt (ett näts delning, en stor textur).
+- `?budget=0` ger var sin skiva som förut, `?budget=6` en annan budget. När spelet stegas för hand (testernas snabbläge, `G.manual`) finns inga bildrutor att hålla och allt går som förut (`WORK.stepped`, satt i `game/update.js`).
+- Talen (`frames`, `spent`, `worst`, `over`, `turns` och `by` per arbete) står i `WORK`, i spelet `window.__dbg.work`.
+
+| Arbete | Egen skiva | `need()` |
+|---|---|---|
+| kamerans voxelkopia (`game/camera/proxy.js`) | 3 ms | tiden till rutans kant i hennes fart, minus en och en halv gång tiden för arbetet som är kvar; 0 utan kopia |
+| backar och husnivåer, delens lådor (`city.js`) | 2,5 ms | delens avstånd genom 20 m/s |
+| navets områden (`city.js` `labelIslandLive`) | 3 ms | 5 s |
+| kulissens avspärrningar och texturer (`backdrop.js`) | 4 ms, en textur per tur | 20 s |
+
+Provet `node web/scripts/budget_prov.mjs` kör kön i Node med påhittade bildrutor var 16 ms: fyra arbeten med var sin skiva ger 11,6 ms arbete per bildruta, med kön 4,0 (längsta 4,2 till 4,4); ett arbete ensamt arbetar lika med och utan kön. Att 4 ms är rätt tal är inte mätt i spelet: med kön tar samma arbete fler bildrutor när arbetena sammanfaller.
+
+Ett nytt stegat arbete ska gå genom kön, inte genom en egen `afterFrame`.
+
+### Uppladdningen i förväg efter den bakade synligheten (2026-12-22)
+
+Uppladdningen i förväg (`city.js` `_aheadStep`) tog varje visat nät i delarna inom 110 m: 133 till 135 MB buffertar mer hos grafikkortet efter rutten i Gamla stan (`scripts/fart.mjs`, minnet), mest nät bakom husen som aldrig ritas därifrån hon gick. Nu tar den näten som den bakade synligheten (`pvs.js` `aheadCells`, `aheadMask`) visar från kamerans cell och hennes (allt bakningen visar därifrån, också bakom kameran: en vändning möter inget nytt), från cellerna hon når på `AHEAD.LEAD` (1 s) i sin fart, från cellerna `AHEAD.VIEW` (8 m) framför henne åt det håll kameran ser och från cellerna inom `AHEAD.RING` runt kameran och henne (0: inga); ett rums nät när rummen är på och bakningen ser dem, och alla när kameran är inom `AHEAD.ROOMS` (12 m) från delen. Där bakningen inte avgör ritas allt i vyn, så där går varje visat nät upp som förut: utanför bakad mark (hon och kameran båda: färjan, vattnet) i delarna inom 110 m, och med ett hus uppskuret (vid dess dörr, i dess rum) i delarna inom `AHEAD.OPEN` (40 m). Där bakningen inte används alls (fotofasaden, en del som byggts om sedan bakningen, inget index) går allt som förut. `?forladda=alla` är den gamla regeln, `?forkant=ring,sekunder,rum,vy` prövar andra, `?forladda=0` stänger av.
+
+Räknat i Node över minnesmätningens rutt (geometrins byte, mot de 274 MB som ritas ändå; räkningen ger den gamla regeln 114,6 MB där webbläsaren mätte 133 till 135):
+
+| Regel | Tillskott |
+|---|---|
+| alla visade nät inom 110 m (förut) | 114,6 MB |
+| ring 2, 20 m framför, rum inom 12 m | 41,8 MB |
+| ring 1, rum inom 12 m (`?forkant=1,1,12`) | 35,3 MB |
+| ingen ring, 8 m framför, rum inom 12 m (byggd) | 29,1 MB |
+| bara cellen hon står i | 28,5 MB |
+| bara cellen hon står i, inga rum | 19,6 MB |
+
+Utan ringen är det som blir ritbart när hon kliver åt sidan eller bakåt in i en ny cell inte uppladdat, och laddas upp i den bildrutan; ringen täcker varje granncell för 6,2 MB mer. Mätt i webbläsaren den 22 december (`fart.mjs`, det sidan gett grafikkortet efter rutten i Gamla stan, två körningar var): utan uppladdning i förväg 1 090,5 och 1 095,0 MB, standarden 1 129,3 och 1 130,1, med ringen 1 134,9 och 1 130,2, den gamla regeln 1 225,9 och 1 231,1. Tillägget är alltså 37 MB för standarden, 40 med ringen och 136 för den gamla regeln; webbläsaren ger 27 procent mer än Nodemodellen för standarden. Ringens 3 MB går inte att skilja från spridningen mellan två körningar (upp till 4,7 MB). Hacken vid hörn och vändning är inte mätta för sig (växlarna var för sig blev inte körda, se nästa avsnitt).
+
+### Mätt mot `main` på nätström (2026-12-22)
+
+Grenen `ryck` (träd `88d2ce2b0a51`: stegade backar och husnivåer, voxelkopian per del, uppladdningen i förväg efter den bakade synligheten, budgeten) mot `main` `8d49d39`, processorn strypt fyra gånger, ensam i platserna, två servrar (en per utcheckning, en kopia av three.js i alla körningar), ordningen ABBA ABBA, fyra körningar per sida och rutt. Medianer; CPU är spelets `frame` per bildruta, mellanrummen rymmer också arbetet efter bildrutan.
+
+| Rutt | Sida | Bildrutor | CPU p50 | p95 | p99 | Över 33 ms | Över 50 ms | Längsta mellanrum ms |
+|---|---|---|---|---|---|---|---|---|
+| Sparkcykeln i full fart, Skeppsholmen (`fart.mjs` `VY=sparkraka`, 24 s) | `main` (tre giltiga) | 1 002 | 18,3 | 29,0 | 44,0 | 108 | 50 | 150 |
+| | grenen | 1 142 | 16,8 | 25,2 | 36,3 | 66 | 20 | 83 |
+| Till fots genom Gamla stan (`ryck.mjs` `RUTT=fot`, 150 s) | `main` | 4 220 | 23,6 | 43,2 | 65,4 | 1 533,5 | 445 | 258 |
+| | grenen | 4 733 | 23,1 | 41,1 | 53,1 | 1 232,5 | 241,5 | 125 |
+| Motorcykeln genom Gamla stan (`ryck.mjs` `RUTT=moto`, 80 s) | `main` | 1 968 | 24,5 | 48,4 | 75,8 | 942 | 371,5 | 225 |
+| | grenen | 2 495 | 20,9 | 41,5 | 58,0 | 722,5 | 142,5 | 133 |
+
+Grenens fyra körningar ligger under alla `main`s giltiga i bildrutor över 33 och över 50 ms på alla tre rutterna. Det som försvinner är de långa bildrutorna när en del visas (backarnas delning och husens nivåer, 250 till 317 ms på `main` vid Skeppsbron) och en del av dem där kamerans voxelkopia byggs (532 mot 210 bildrutor över 33 ms till fots). Körningarna var för sig och orsakerna per rutt står i `TODO.md`.
+
+Fällor i mätningen, funna samma dag:
+- En körning där hon står still mäter en stående vy och räknas inte; `fart.mjs` och `ryck.mjs` skriver metrarna. På sparkcykelns raka körde boten in i hagens staket efter vändningen i östra änden i 9 av 22 sondkörningar på 36 till 40 s (2 av 4 på `main`), och klev av vid dörren bortom änden i en. På motorcykelns rutt stannade den vid (−240,5, −56,3) i tre av åtta körningar på eftermiddagen och i ingen av åtta dessförinnan: nosen mot en husvägg 25 m bortom ruttens vändpunkt, en raptor intill, och boten backar inte.
+- `ryck.mjs` räknar bytet till realtid (700 till 870 ms) i sitt längsta mellanrum men inte i listan över långa bildrutor; det längsta mellanrummet ovan är listans.
+- Växlarna var för sig (`budget=0`, `voxeldelar=0`, `forladda=alla`, `budget=6`, `forkant=1,1,12`) är inte mätta: datorn gick över på batteri. Vinsten är mätt som en helhet.
+
+### På en riktig enhet: `?ryck=1`
+
+Headless Chrome på en M3 Max är inte en iPad, och strypningen av CPU:n fyra gånger stryper inte GPU:n. Det som troligen är värre på en iPad: kompileringen av shaderprogram (`compileAsync` lutar på tillägget `KHR_parallel_shader_compile`; saknar Safari det kompileras programmen i bildrutan, vilket inte är kontrollerat), uppladdningen av texturer och nät (delat minne, långsammare buss), och GPU-minnet (Safari laddar om sidan när det tar slut; uppladdningen i förväg håller mer i minnet än förut). Det är extrapolation, inte mätt.
+
+För att mäta där (`web/src/ryck.js`, inget visas i spelet):
+
+| Adress | Vad |
+|---|---|
+| `?ryck=1` | spela som vanligt. Varje bildruta som kom mer än 33 ms efter den förra sparas på enheten (localStorage, de 600 senaste per körning, fem körningar) med vad spelet gjorde just före: del tolkad, del visad, ljuskarta upp, uppladdning i förväg, backarnas delning, navfönstret flyttat, voxelkopian, områdesbyte, nya program, texturer och geometrier |
+| `?ryck=visa` | i stället för spelet: loggen som text med en knapp Kopiera, att klistra in i ett mejl |
+| `?ryck=rensa` | tömmer loggen och spelar med loggningen på |
+
+Utan växeln sparas ingenting och inget räknas.
+
 ## Laddningen (2026-11-22, gren `laddning`)
 
 Kim 2026-11-22: återbesök efter mer än ett dygn ska inte ta 7 s på 4G, "och fixa en loading screen i början".

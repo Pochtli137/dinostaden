@@ -263,5 +263,6 @@ function waterReflect() {
   // Max at 2x), and the area's own tiles stand where its blocks would.
   const bdU = W.backdrop && W.backdrop.mat && W.backdrop.mat.userData.u;
   water.calls = () => G.sceneCalls;
+  water.samples = () => (post ? post.rt.samples : 0);   // (the mirror image shares the scene's pipelines: water.js REFL_SAMPLES)
   water.reflect(renderer, scene, camera, [A.dusk && A.dusk.k > 0.4 ? null : A.dressing && A.dressing.group, A.signs && A.signs.group, W.backdrop && W.backdrop.barricades, A.farm && A.farm.group], [bdU && bdU.uHoleN]);
 }

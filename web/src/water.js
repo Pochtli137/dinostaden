@@ -51,6 +51,12 @@ export const WATER = {
   REFL_EVERY: +(params.get('vattenvar') || 2),   // draw the mirror image every n-th frame (?vattenvar=1 every frame)
   REFL_NEAR: 40,              // m: the camera this far in from the shore or nearer draws the mirror image
   PLAN_CALLS: +(params.get('vattenanrop') || 250),   // and only with the scene under this many draw calls (reflect())
+  // The mirror image's target has the samples of the scene's target (look.js: 4, or 2 at double density), so
+  // the two share their pipelines: a pipeline is a program in a target's formats AND sample count, and with
+  // its own count every program of the mirror image was one more pipeline, which took a frame with it past
+  // what the browser keeps (docs/kod.md, the limit of pipelines). ?vattenprov=0 is the target as before,
+  // without samples; ?vattenprov=<n> any count.
+  REFL_SAMPLES: params.get('vattenprov') != null && params.get('vattenprov') !== '' ? Math.max(0, +params.get('vattenprov') || 0) : null,
   WAVE_TILE: [1.7, 4.6, 14.0],   // m per repeat of waves.png at the three scales
   WAVE_AMP: [0.4, 0.35, 0.3],
   // colours, display sRGB in 0..1
@@ -506,8 +512,11 @@ export class Water {
     const t0 = performance.now();
     const size = renderer.getDrawingBufferSize(_v2);
     const w = Math.max(64, Math.round(size.x * WATER.REFL_SCALE)), h = Math.max(64, Math.round(size.y * WATER.REFL_SCALE));
+    // (samples(): the scene's target's, from game/render.js; a count that changes makes the target anew)
+    const samples = WATER.REFL_SAMPLES != null ? WATER.REFL_SAMPLES : (this.samples ? this.samples() : 0);
+    if (this.rt && this.rt.samples !== samples) { this.rt.samples = samples; this.rt.dispose(); }
     if (!this.rt) {
-      this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 0 });
+      this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
       this.rt.isXRRenderTarget = true;
       this.rt.texture.colorSpace = THREE.SRGBColorSpace;
       this.rt.texture.generateMipmaps = false;

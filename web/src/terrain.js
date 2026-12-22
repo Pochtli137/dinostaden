@@ -670,6 +670,39 @@ export const groundFix = (ax, az, x, z) => (data && !fixOff ? bilinear(data.base
 export const topAt = (x, z) => (data ? bilinear(data.top, x, z) : null);
 export const houseLevels = () => houses;
 
+// ------------------------------------------------------------ one vertex format for aLiftFix
+// A geometry without aLiftFix reads the constant 0. To the graphics pipeline a constant and an array are two vertex
+// formats, so every program of a city material was drawn in two pipelines, one for the meshes with a fix and one
+// for those without, and the ordinary frame stood at 91 to 94 of the 94 it holds (docs/kod.md, Gränsen för
+// pipelines). A city geometry without a fix of its own therefore reads its zeros from an array too: one array that
+// they all share (ZERO_FIX_N vertices of 8 bytes, 2 MB once; zeros of their own on every one of them would be 4 to
+// 10 MB in Gamla stan), and a geometry with more vertices than that gets zeros of its own.
+// ?nollor=0 leaves them without the array, as before (the picture is the same either way).
+const ZERO_FIX_N = 1 << 18;
+const zeroOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('nollor') === '0';
+let zeroFix = null;
+// (uploads: how many times the shared zeros went to the graphics card; more than once and something freed them)
+export const fixStats = { shared: 0, own: 0, uploads: 0 };
+// The shared zeros are not the geometry's own: taken off it when it is disposed, before three.js frees the
+// geometry's buffers (this listener is added before the geometry is first drawn, so it runs before three.js's).
+function dropZeroFix(e) {
+  const g = e.target;
+  g.removeEventListener('dispose', dropZeroFix);
+  if (g.attributes.aLiftFix === zeroFix) { g.deleteAttribute('aLiftFix'); fixStats.shared--; }
+}
+// A geometry drawn with a city material: zeros for aLiftFix when it has no fix of its own. Call it before the
+// geometry is first drawn. True when it got them.
+export function evenFix(g) {
+  if (!data || zeroOff || !g || !g.attributes.position || g.attributes.aLiftFix) return false;
+  const n = g.attributes.position.count;
+  if (n > ZERO_FIX_N) { g.setAttribute('aLiftFix', new THREE.BufferAttribute(new Float32Array(2 * n), 2)); fixStats.own++; return true; }
+  if (!zeroFix) { zeroFix = new THREE.BufferAttribute(new Float32Array(2 * ZERO_FIX_N), 2); zeroFix.onUpload(() => { fixStats.uploads++; }); }
+  g.setAttribute('aLiftFix', zeroFix);
+  g.addEventListener('dispose', dropZeroFix);
+  fixStats.shared++;
+  return true;
+}
+
 // ------------------------------------------------------------ render time
 // Lift the camera by `by` (the ground under her, smoothed) and every light by
 // the ground under it; unlift() puts them back so the game's logic keeps the

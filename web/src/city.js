@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, WHOLE_PIECES } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, evenFix, WHOLE_PIECES } from './terrain.js';
 import { workJob, inFrame } from './budget.js';
 import { RYCK, note } from './ryck.js';
 
@@ -630,7 +630,7 @@ export class CityLevel extends Level {
       addDitherHole(mat);
       this.silMat = mat;
       g.scene.traverse((o) => {
-        if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); }
+        if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); evenFix(o.geometry); }
       });
       g.scene.updateMatrixWorld(true);
       const by = new Map();
@@ -933,6 +933,7 @@ export class CityLevel extends Level {
     // (a roof hangs out over its footprint and a room's cut lies level in it: they ride in whole pieces)
     const tf = performance.now();
     if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
+    else evenFix(o.geometry);   // (zeros from the shared array: one vertex format for every city mesh, terrain.js)
     const fm = performance.now() - tf;   // (its share of the time below, for scripts/husniva_tid.mjs)
     this.stats.fixMs = (this.stats.fixMs || 0) + fm;
     this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);     // the longest stretch in one go: here a whole mesh
@@ -985,6 +986,7 @@ export class CityLevel extends Level {
         r = await run(houseFixSteps(o, WHOLE_PIECES.test((o.material && o.material.name) || '')), 'husens nivåer', own);
         if (!r) return;
         if (r.value) st.houseFix = (st.houseFix || 0) + 1;
+        else evenFix(o.geometry);   // (zeros from the shared array, as _onHills: one vertex format for every city mesh, terrain.js)
         st.fixMs = (st.fixMs || 0) + own.ms;
         st.fixMax = Math.max(st.fixMax || 0, own.max);
         st.fixMesh = Math.max(st.fixMesh || 0, own.ms);
@@ -1123,12 +1125,13 @@ export class CityLevel extends Level {
       if (q.dist < AHEAD_R && this._aheadPick(q, see, cam).length && (!t || q.dist < t.dist)) t = q;
     }
     if (!t) return;
-    const W = this._warm || (this._warm = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(), mat: new THREE.MeshBasicMaterial({ visible: false }), none: new THREE.BufferGeometry(), pool: [] });
+    const W = this._warm || (this._warm = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(), mat: new THREE.MeshBasicMaterial({ visible: false }), none: new THREE.BufferGeometry(), sent: new WeakSet(), pool: [] });
     let bytes = 0, n = 0;
     while (t.aheadGo.length && (n === 0 || bytes < AHEAD_BYTES * fast)) {
       const o = t.aheadGo.shift(), g = o.geometry;
       if (!g || !o.visible) continue;
-      for (const k in g.attributes) { const a = g.attributes[k]; bytes += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; }
+      // (an array is counted the first time it goes up: the zeros every mesh without a level fix shares, terrain.js evenFix, are 2 MB once)
+      for (const k in g.attributes) { const a = g.attributes[k], arr = a.isInterleavedBufferAttribute ? a.data.array : a.array; if (!W.sent.has(arr)) { W.sent.add(arr); bytes += arr.byteLength; } }
       let m = W.pool[n];
       if (!m) { m = W.pool[n] = new THREE.Mesh(g, W.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; W.scene.add(m); }
       m.geometry = g; m.visible = true;

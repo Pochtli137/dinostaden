@@ -2,11 +2,12 @@
 // built in slices round her, and the push that keeps the lens clear of it.
 
 import * as THREE from 'three';
-import { A, G, W, log } from '../state.js';
+import { A, G, W, log, params } from '../state.js';
 import { dist2, afterFrame } from '../../util.js';
 import { cutUniforms } from '../../level.js';
 import { PROXY_R } from './common.js';
 import { RYCK, note } from '../../ryck.js';
+import { tileVoxelSteps, composeTile, keepable } from './voxels.js';
 
 // ---------------------------------------------------------------- camera proxy
 // Voxels of 0.25 m over the nav grid, 0 to 11 m up, set where any level
@@ -60,10 +61,9 @@ export function proxyTiles(rg) {
   });
 }
 
-function proxyMeshes(rg) {
-  const out = [];
-  const roots = rg && rg.city ? proxyTiles(rg).map((t) => t.root) : [A.level.group];
-  for (const root of roots) root.traverse((o) => {
+// the meshes under a root that the proxy is made of
+function rootMeshes(root, out = []) {
+  root.traverse((o) => {
     if (!o.isMesh || o.name === 'shadow_catcher') return;
     for (let p = o; p; p = p.parent) {
       if (p.userData && p.userData.cameraIgnore) return;
@@ -72,6 +72,36 @@ function proxyMeshes(rg) {
     out.push(o);
   });
   return out;
+}
+function proxyMeshes(rg) {
+  const out = [];
+  const roots = rg && rg.city ? proxyTiles(rg).map((t) => t.root) : [A.level.group];
+  for (const root of roots) rootMeshes(root, out);
+  return out;
+}
+
+// On the island a tile's voxels are made once and kept while its root lives (voxels.js): a build lays the
+// kept tiles into the window, and passes triangles only for a tile it has not met. The window comes out
+// the same byte for byte (scripts/voxelkopia.mjs in the game, blender/cache/artefakter/ryck/verktyg/
+// cmp_voxels.sh in Node over every tile). ?voxeldelar=0 builds each window from the triangles, as before.
+export const PROXY_KEPT = { on: params.get('voxeldelar') !== '0' };
+const KEPT = new WeakMap();   // a tile's root -> its voxels (freed with the root)
+// What the window build reads of a tile's meshes, as one number: which meshes, their geometry, vertices
+// and index (by identity, version and count), where they stand and their boxes. A tile's meshes do not
+// change once it is shown (city.js _loadTile: static); were one to, the tile's voxels are made anew.
+const _f64 = new Float64Array(1), _u32 = new Uint32Array(_f64.buffer);
+function meshMark(ms) {
+  let h = ms.length | 0;
+  const add = (x) => { _f64[0] = x; h = (Math.imul(h, 31) + _u32[0]) | 0; h = (Math.imul(h, 31) + _u32[1]) | 0; };
+  for (const m of ms) {
+    const g = m.geometry, p = g && g.attributes.position, ix = g && g.index, b = g && g.boundingBox, e = m.matrixWorld.elements;
+    h = (Math.imul(h, 31) + (g ? g.id : -1)) | 0;
+    h = (Math.imul(h, 31) + (p ? p.version * 131 + p.count : -1)) | 0;
+    h = (Math.imul(h, 31) + (ix ? ix.version * 131 + ix.count : -1)) | 0;
+    for (let i = 0; i < 15; i++) if ((i & 3) !== 3) add(e[i]);
+    if (b) { add(b.min.x); add(b.min.y); add(b.min.z); add(b.max.x); add(b.max.y); add(b.max.z); }
+  }
+  return h;
 }
 
 export const PROXY_SLICE = { play: 3, stepped: 12 };
@@ -94,9 +124,13 @@ function hurry(pace, now) {
   const left = PROXY_CITY.half - Math.max(Math.abs(h.x - PROXY.cx), Math.abs(h.z - PROXY.cz));
   if (left <= 0) return (pace.urgent = true);
   if (pace.v < 0.5) return false;
-  const f = pace.total ? 0.1 + 0.9 * pace.done / pace.total : 0.05;   // (the grid's preparation counted as a tenth)
-  const whole = Math.max(PROXY.work || 0, pace.work / f);
-  const eta = Math.max(0, whole - pace.work) / PROXY_SLICE.play * pace.gap / 1000;   // s, at one slice a frame
+  let rest;   // ms of work left
+  if (pace.kept) rest = (pace.total - pace.done) * (PROXY.perMesh || 1) + 2;   // (the tiles to make, by what a mesh has cost; the laying together)
+  else {
+    const f = pace.total ? 0.1 + 0.9 * pace.done / pace.total : 0.05;   // (the grid's preparation counted as a tenth)
+    rest = Math.max(0, Math.max(PROXY.work || 0, pace.work / f) - pace.work);
+  }
+  const eta = rest / PROXY_SLICE.play * pace.gap / 1000;   // s, at one slice a frame
   return (pace.urgent = eta * 1.5 > left / pace.v);
 }
 
@@ -108,8 +142,9 @@ export async function buildCamProxy() {
   const t0 = performance.now();
   let slice = performance.now();
   const stale = () => (PROXY.gen || 0) !== gen || myLevel !== A.level;   // the area was swapped meanwhile
-  const pace = { work: 0, v: 0, gap: 1000 / 60, done: 0, total: 0, urgent: false, t: 0, x: 0, z: 0 };
+  const pace = { work: 0, v: 0, gap: 1000 / 60, done: 0, total: 0, urgent: false, kept: false, t: 0, x: 0, z: 0 };
   const due = () => performance.now() - slice > (G.manual || pace.urgent ? PROXY_SLICE.stepped : PROXY_SLICE.play);
+  const worked = () => pace.work + performance.now() - slice;   // ms of work so far
   const rest = async () => {
     const now = performance.now();
     pace.work += now - slice;
@@ -152,9 +187,45 @@ export async function buildCamProxy() {
   }
   if (due()) { await rest(); if (stale()) return; }
   const occ = new Uint8Array(nx * nz * ny);
+  let meshes, sig;
+  pace.kept = rg.city && PROXY_KEPT.on && keepable(cs, PROXY_TOP, Math.max(nx, nz) * cs);
+  if (pace.kept) {
+    // The tiles and their signature from the same moment, as the meshes below; then each tile's kept
+    // voxels, made here in slices for a tile that has none (or whose meshes are not the ones kept), and
+    // all of them laid into the window.
+    const tiles = proxyTiles(rg), use = [], todo = [];
+    sig = tiles.map((t) => t.id).sort().join(',');
+    let count = 0, bytes = 0;
+    for (const t of tiles) {
+      const ms = rootMeshes(t.root), k = KEPT.get(t.root);
+      count += ms.length;
+      if (k && k.cs === cs && k.mark === meshMark(ms)) use.push(k);
+      else { todo.push({ t, root: t.root, ms }); pace.total += ms.length; }
+    }
+    meshes = { length: count };
+    for (const d of todo) {
+      if (due()) { await rest(); if (stale()) return; }
+      if (d.t.root !== d.root) continue;   // dropped during a pause
+      const w0 = worked(), it = tileVoxelSteps(d.ms, cs, PROXY_TOP);
+      let r;
+      while (!(r = it.next()).done) { if (r.value) pace.done++; if (due()) { await rest(); if (stale()) return; } }
+      const per = (worked() - w0) / Math.max(1, d.ms.length);
+      PROXY.perMesh = PROXY.perMesh ? PROXY.perMesh * 0.7 + per * 0.3 : per;
+      const k = r.value;
+      k.cs = cs; k.mark = meshMark(d.ms);
+      if (d.t.root === d.root) { KEPT.set(d.root, k); use.push(k); }
+      PROXY.keptMade = (PROXY.keptMade || 0) + 1;
+    }
+    for (const k of use) {
+      if (due()) { await rest(); if (stale()) return; }
+      composeTile(k, occ, near, x0, z0, nx, nz, cs);
+      bytes += k.bytes;
+    }
+    PROXY.keptBytes = bytes;
+  } else {
   // the meshes and the tiles' signature from the same moment (no pause between them)
-  const meshes = proxyMeshes(rg);
-  const sig = rg.city ? proxyTiles(rg).map((t) => t.id).sort().join(',') : null;
+  meshes = proxyMeshes(rg);
+  sig = rg.city ? proxyTiles(rg).map((t) => t.id).sort().join(',') : null;
   const xMin = x0, xMax = x0 + nx * cs, zMin = z0, zMax = z0 + nz * cs, h = cs * 0.5;
   const v = new THREE.Vector3();
   const box = new THREE.Box3();
@@ -208,11 +279,13 @@ export async function buildCamProxy() {
       if ((t & 127) === 0 && due()) { await rest(); if (stale()) return; }
     }
   }
+  }
   if ((PROXY.gen || 0) !== gen || myLevel !== A.level) return;
   Object.assign(PROXY, { occ, nx, nz, ny, x0, z0, cs, state: 'ready', meshes: meshes.length, sig, cx: rg.cx, cz: rg.cz, ms: Math.round(performance.now() - t0), building: false });
   PROXY.builds = (PROXY.builds || 0) + 1;
   if (pace.urgent) PROXY.hurried = (PROXY.hurried || 0) + 1;
-  PROXY.work = pace.work + performance.now() - slice;
+  PROXY.work = worked();
+  PROXY.kept = !!pace.kept;
   log({ type: 'game', name: 'cam_proxy', meshes: meshes.length, ms: PROXY.ms, city: rg.city });
 }
 

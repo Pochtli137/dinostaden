@@ -363,9 +363,12 @@ const ROUTES = {
     },
     async run(page) {
       const ok = await g(page, () => !!(window.__game.fordon('spark') && window.__game.fordon('spark').riding));
-      // by way of the middle: the bot's field to a point reaches about 130 m and the straight is 144.
-      // (Straight back to the far end, as fart.mjs VY=sparkraka goes, she rode the way out, turned,
-      // lost the field three seconds later and stood still for the rest: 2026-12-22.)
+      // by way of the middle: the bot's field to a point reaches 130 m (city.js FIELD_MAX_STEPS) and the
+      // straight is 144, so for the first 14 m of a leg the bot has no field and heads straight for the
+      // point. (In one run here, missions on and the CPU slowed four times, she came out of the turn
+      // 1.65 m beside the line she rode out on, braked from 12 m/s to a stop 130.5 m from the point,
+      // half a metre outside the field, and stood there for the rest. fart.mjs VY=sparkraka, missions
+      // off, rode the whole time in six runs. What stood in her way here is not found. 2026-12-22.)
       const mid = [(SPARK_RAKA[0][0] + SPARK_RAKA[1][0]) / 2, SPARK_RAKA[0][1]];
       await go(page, [mid, SPARK_RAKA[1], mid, SPARK_RAKA[0]], { loop: true, reach: 8 });
       return { riding: ok };

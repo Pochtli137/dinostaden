@@ -9,7 +9,7 @@
 //                out she runs (input.js STICK); its direction steers her off
 //                the camera, pulled back she turns round (re4.js)
 //   right half   drag to look (the RE4 camera, IN.lookDX/DY as the mouse;
-//                past the look's 75 deg she turns with it)
+//                the whole turn round her, to her face, since 2026-12-14)
 //   Skjut        the blaster, held fires (the lock-on as with the keys);
 //                the same finger dragged looks too. Not where the area has
 //                no weapons (Skeppsholmen)

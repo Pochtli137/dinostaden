@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, WHOLE_PIECES } from './terrain.js';
+import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, WHOLE_PIECES } from './terrain.js';
 import { afterFrame } from './util.js';
 import { RYCK, note } from './ryck.js';
 
@@ -906,7 +906,8 @@ export class CityLevel extends Level {
     if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
     const fm = performance.now() - tf;   // (its share of the time below, for scripts/husniva_tid.mjs)
     this.stats.fixMs = (this.stats.fixMs || 0) + fm;
-    this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);
+    this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);     // the longest stretch in one go: here a whole mesh
+    this.stats.fixMesh = Math.max(this.stats.fixMesh || 0, fm);   // the longest mesh, in one go or in steps (_hillsAhead)
     liftBounds(o);
     const ms = performance.now() - ts;
     this.stats.splitMs = (this.stats.splitMs || 0) + ms;
@@ -914,35 +915,53 @@ export class CityLevel extends Level {
   }
 
   // A streamed tile's meshes on the hills before it is revealed, HILLS_AHEAD_MS
-  // of work after each drawn frame. (Done at the reveal, as it was, one large
-  // mesh took a whole frame and more: 40 ms for a street mesh, a 50 ms frame,
-  // scripts/ryck.mjs. What is left when the tile is revealed, _tick does.)
+  // of work after each drawn frame: the long triangles split, then the houses'
+  // own levels, then the bounds, as _onHills does them. (Done at the reveal, as
+  // it was, one large mesh took a whole frame and more: 40 ms for a street
+  // mesh's split, a 50 ms frame, scripts/ryck.mjs; 18 ms for a facade's house
+  // levels, 72 to 75 with the CPU slowed four times, scripts/husniva_tid.mjs.
+  // What is left when the tile is revealed, _tick does.)
   async _hillsAhead(t, root, meshes) {
+    const st = this.stats;
     let t0 = performance.now(), ms = 0;
-    for (const o of meshes) {
-      if (o.userData.onHills) continue;
-      const it = subdivideSteps(o);
+    // one generator run to its end, a pause after each HILLS_AHEAD_MS of work; null when the tile was dropped meanwhile.
+    // own: this generator's share of the time, by mesh (the houses' levels: stats.fixMs and fixMax, the longest stretch in one go)
+    const run = async (it, what, own) => {
+      let o0 = performance.now();
       for (;;) {
         const r = it.next();
-        if (r.done) { if (r.value) this.stats.split = (this.stats.split || 0) + 1; break; }
-        if (performance.now() - t0 > HILLS_AHEAD_MS) {
-          ms += performance.now() - t0;
-          if (RYCK.on) note('backarnas delning', performance.now() - t0);
+        if (r.done) { if (own) { const d = performance.now() - o0; own.ms += d; own.max = Math.max(own.max, d); } return r; }
+        const now = performance.now();
+        if (now - t0 > HILLS_AHEAD_MS) {
+          ms += now - t0;
+          st.splitMax = Math.max(st.splitMax || 0, now - t0);
+          if (own) { own.ms += now - o0; own.max = Math.max(own.max, now - o0); }
+          if (RYCK.on) note(what, now - t0);
           await afterFrame();
-          if (this.disposed || t.root !== root || t.state !== 'loading') return;
-          t0 = performance.now();
+          if (this.disposed || t.root !== root || t.state !== 'loading') return null;
+          t0 = o0 = performance.now();
         }
       }
-      // (the houses' own levels as in _onHills, after the split and before the bounds)
-      const tf = performance.now();
-      if (houseFix(o, WHOLE_PIECES.test((o.material && o.material.name) || ''))) this.stats.houseFix = (this.stats.houseFix || 0) + 1;
-      const fm = performance.now() - tf;
-      this.stats.fixMs = (this.stats.fixMs || 0) + fm;
-      this.stats.fixMax = Math.max(this.stats.fixMax || 0, fm);
+    };
+    for (const o of meshes) {
+      if (o.userData.onHills) continue;
+      let r = await run(subdivideSteps(o), 'backarnas delning', null);
+      if (!r) return;
+      if (r.value) st.split = (st.split || 0) + 1;
+      // near a party wall each vertex stands on its own house's level (terrain.js), in steps too
+      const own = { ms: 0, max: 0 };
+      r = await run(houseFixSteps(o, WHOLE_PIECES.test((o.material && o.material.name) || '')), 'husens nivåer', own);
+      if (!r) return;
+      if (r.value) st.houseFix = (st.houseFix || 0) + 1;
+      st.fixMs = (st.fixMs || 0) + own.ms;
+      st.fixMax = Math.max(st.fixMax || 0, own.max);
+      st.fixMesh = Math.max(st.fixMesh || 0, own.ms);
       liftBounds(o);
       o.userData.onHills = true;
     }
-    this.stats.splitMs = (this.stats.splitMs || 0) + ms + performance.now() - t0;
+    const rest = performance.now() - t0;
+    st.splitMax = Math.max(st.splitMax || 0, rest);
+    st.splitMs = (st.splitMs || 0) + ms + rest;
   }
 
   // A shown mesh's vertex buffers to the GPU before its first draw. three uploads a geometry

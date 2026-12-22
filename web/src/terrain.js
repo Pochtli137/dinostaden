@@ -533,19 +533,34 @@ const IN = 0.25, WHOLE_AGREE = 0.7, WHOLE_REACH = 2.0;
 // the tiles' materials whose meshes ride in whole pieces: the roofs, and the level cut through a house's rooms
 export const WHOLE_PIECES = /^(roof|int_cut)/;
 export function houseFix(mesh, whole = false) {
+  const it = houseFixSteps(mesh, whole);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+// The same in steps: a generator that yields after every FIX_STEP units of work (a vertex or a triangle
+// passed is one, a house looked up is FIX_PICK) and returns what houseFix returns, so the caller can spread
+// one mesh over several frames (city.js _hillsAhead: one mesh in one go was 18 ms on an M3 Max and 72 to 75
+// with the CPU slowed four times, scripts/husniva_tid.mjs). Nothing of the mesh is changed before the very
+// end, where the attribute is set. Each loop is two: the inner one runs a share of the work with no yield
+// in it, the outer one yields between the shares.
+const FIX_STEP = 6000, FIX_PICK = 40;
+export function* houseFixSteps(mesh, whole = false) {
   if (!data || !houses) return false;
   const g = mesh.geometry, pos = g.attributes.position;
   if (!pos || g.morphAttributes.position) return false;
   const n = pos.count, e = mesh.matrixWorld.elements;
   const W = new Float32Array(n * 3), need = new Uint8Array(n);
   let any = 0;
-  for (let i = 0; i < n; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
-    W[3 * i] = wx; W[3 * i + 1] = wy; W[3 * i + 2] = wz;
-    if (wy > 0.15 && _ambAt(wx, wz)) { need[i] = 1; any++; }
+  for (let i = 0; i < n;) {
+    for (const end = Math.min(n, i + FIX_STEP); i < end; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      W[3 * i] = wx; W[3 * i + 1] = wy; W[3 * i + 2] = wz;
+      if (wy > 0.15 && _ambAt(wx, wz)) { need[i] = 1; any++; }
+    }
+    if (i < n) yield;
   }
   if (!any) return false;
+  yield;
   const idx = g.index ? g.index.array : null;
   const nt = idx ? idx.length / 3 : n / 3;
   const fix = new Float32Array(2 * n);
@@ -555,59 +570,76 @@ export function houseFix(mesh, whole = false) {
     const par = new Int32Array(n);
     for (let i = 0; i < n; i++) par[i] = i;
     const find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
-    for (let t = 0; t < nt; t++) {
-      const a = find(idx[3 * t]), b = find(idx[3 * t + 1]);
-      if (b !== a) par[b] = a;
-      const c = find(idx[3 * t + 2]);
-      if (c !== a) par[c] = a;
+    for (let t = 0; t < nt;) {
+      for (const end = Math.min(nt, t + FIX_STEP); t < end; t++) {
+        const a = find(idx[3 * t]), b = find(idx[3 * t + 1]);
+        if (b !== a) par[b] = a;
+        const c = find(idx[3 * t + 2]);
+        if (c !== a) par[c] = a;
+      }
+      yield;
     }
     const S = new Float64Array(3 * n);              // per root: area, x * area, z * area
     const house = new Int32Array(n).fill(-2);       // per root: its house (-2 not asked yet, -1 none)
     const votes = new Int32Array(2 * n);            // per root: triangles near a party wall, and those in its house
-    for (let t = 0; t < nt; t++) {
-      const a = idx[3 * t], b = idx[3 * t + 1], c = idx[3 * t + 2], r = 3 * find(a);
-      const ux = W[3 * b] - W[3 * a], uy = W[3 * b + 1] - W[3 * a + 1], uz = W[3 * b + 2] - W[3 * a + 2], vx = W[3 * c] - W[3 * a], vy = W[3 * c + 1] - W[3 * a + 1], vz = W[3 * c + 2] - W[3 * a + 2];
-      const ar = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
-      S[r] += ar; S[r + 1] += ar * (W[3 * a] + W[3 * b] + W[3 * c]) / 3; S[r + 2] += ar * (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3;
+    for (let t = 0; t < nt;) {
+      for (const end = Math.min(nt, t + FIX_STEP); t < end; t++) {
+        const a = idx[3 * t], b = idx[3 * t + 1], c = idx[3 * t + 2], r = 3 * find(a);
+        const ux = W[3 * b] - W[3 * a], uy = W[3 * b + 1] - W[3 * a + 1], uz = W[3 * b + 2] - W[3 * a + 2], vx = W[3 * c] - W[3 * a], vy = W[3 * c + 1] - W[3 * a + 1], vz = W[3 * c + 2] - W[3 * a + 2];
+        const ar = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+        S[r] += ar; S[r + 1] += ar * (W[3 * a] + W[3 * b] + W[3 * c]) / 3; S[r + 2] += ar * (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3;
+      }
+      yield;
     }
-    for (let t = 0; t < nt; t++) {
-      const a = idx[3 * t], b = idx[3 * t + 1], c = idx[3 * t + 2];
-      if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
-      const r = find(a);
-      if (house[r] === -2) house[r] = S[3 * r] > 0 ? houses.pick(S[3 * r + 1] / S[3 * r], S[3 * r + 2] / S[3 * r], 1) : -1;
-      votes[2 * r]++;
-      if (house[r] >= 0 && houses.pick((W[3 * a] + W[3 * b] + W[3 * c]) / 3, (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3, 1) === house[r]) votes[2 * r + 1]++;
+    for (let t = 0; t < nt;) {
+      for (let work = 0; t < nt && work < FIX_STEP; t++, work++) {
+        const a = idx[3 * t], b = idx[3 * t + 1], c = idx[3 * t + 2];
+        if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
+        const r = find(a);
+        if (house[r] === -2) { house[r] = S[3 * r] > 0 ? houses.pick(S[3 * r + 1] / S[3 * r], S[3 * r + 2] / S[3 * r], 1) : -1; work += FIX_PICK; }
+        votes[2 * r]++;
+        if (house[r] >= 0) { work += FIX_PICK; if (houses.pick((W[3 * a] + W[3 * b] + W[3 * c]) / 3, (W[3 * a + 2] + W[3 * b + 2] + W[3 * c + 2]) / 3, 1) === house[r]) votes[2 * r + 1]++; }
+      }
+      yield;
     }
-    for (let i = 0; i < n; i++) {
-      if (need[i] !== 1) continue;
-      const r = find(i), k = house[r];
-      if (k < 0 || votes[2 * r + 1] < WHOLE_AGREE * votes[2 * r]) continue;   // not one house's piece: vertex by vertex below
-      const x = W[3 * i], z = W[3 * i + 2], h = houses.houses[k];
-      if (!houses._in(h, x, z) && houses._dist2(h, x, z) > WHOLE_REACH * WHOLE_REACH) continue;
-      need[i] = 2;
-      const f = houses.fix(k, bilinear(data.top, x, z));
-      if (f !== 0) { fix[2 * i + 1] = f; set++; }
+    for (let i = 0; i < n;) {
+      for (let work = 0; i < n && work < FIX_STEP; i++, work++) {
+        if (need[i] !== 1) continue;
+        const r = find(i), k = house[r];
+        if (k < 0 || votes[2 * r + 1] < WHOLE_AGREE * votes[2 * r]) continue;   // not one house's piece: vertex by vertex below
+        const x = W[3 * i], z = W[3 * i + 2], h = houses.houses[k];
+        work += FIX_PICK;
+        if (!houses._in(h, x, z) && houses._dist2(h, x, z) > WHOLE_REACH * WHOLE_REACH) continue;
+        need[i] = 2;
+        const f = houses.fix(k, bilinear(data.top, x, z));
+        if (f !== 0) { fix[2 * i + 1] = f; set++; }
+      }
+      yield;
     }
   }
-  for (let t = 0; t < nt; t++) {
-    const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2;
-    if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
-    const ax = W[3 * a], ay = W[3 * a + 1], az = W[3 * a + 2], bx = W[3 * b], by = W[3 * b + 1], bz = W[3 * b + 2], cx = W[3 * c], cy = W[3 * c + 1], cz = W[3 * c + 2];
-    // the face's normal, flat on the ground (a roof's or a floor's has none: the point stays over the vertex)
-    let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    const nl = Math.hypot(nx, nz), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
-    if (nl > 0.3 * Math.abs(ny) && nl > 0) { nx /= nl; nz /= nl; } else { nx = 0; nz = 0; }
-    const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
-    for (const v of [a, b, c]) {
-      if (need[v] !== 1) continue;
-      need[v] = 2;
-      const x = W[3 * v], z = W[3 * v + 2];
-      let dx = mx - x, dz = mz - z;
-      const dl = Math.hypot(dx, dz);
-      if (dl > 0.15) { dx *= 0.15 / dl; dz *= 0.15 / dl; }
-      const f = houses.fix(houses.pick(x + dx - nx * IN, z + dz - nz * IN, 1), bilinear(data.top, x, z));
-      if (f !== 0) { fix[2 * v + 1] = f; set++; }
+  for (let t = 0; t < nt;) {
+    for (let work = 0; t < nt && work < FIX_STEP; t++, work++) {
+      const a = idx ? idx[3 * t] : 3 * t, b = idx ? idx[3 * t + 1] : 3 * t + 1, c = idx ? idx[3 * t + 2] : 3 * t + 2;
+      if (need[a] !== 1 && need[b] !== 1 && need[c] !== 1) continue;
+      const ax = W[3 * a], ay = W[3 * a + 1], az = W[3 * a + 2], bx = W[3 * b], by = W[3 * b + 1], bz = W[3 * b + 2], cx = W[3 * c], cy = W[3 * c + 1], cz = W[3 * c + 2];
+      // the face's normal, flat on the ground (a roof's or a floor's has none: the point stays over the vertex)
+      let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      const nl = Math.hypot(nx, nz), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+      if (nl > 0.3 * Math.abs(ny) && nl > 0) { nx /= nl; nz /= nl; } else { nx = 0; nz = 0; }
+      const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
+      for (const v of [a, b, c]) {
+        if (need[v] !== 1) continue;
+        need[v] = 2;
+        const x = W[3 * v], z = W[3 * v + 2];
+        let dx = mx - x, dz = mz - z;
+        const dl = Math.hypot(dx, dz);
+        if (dl > 0.15) { dx *= 0.15 / dl; dz *= 0.15 / dl; }
+        const f = houses.fix(houses.pick(x + dx - nx * IN, z + dz - nz * IN, 1), bilinear(data.top, x, z));
+        work += FIX_PICK;
+        if (f !== 0) { fix[2 * v + 1] = f; set++; }
+      }
     }
+    yield;
   }
   if (!set) return false;
   g.setAttribute('aLiftFix', new THREE.BufferAttribute(fix, 2));
@@ -756,6 +788,7 @@ export function subdivideLong(mesh, max = 2.0) {
 // mesh over several frames (a large street mesh took 40 ms in one go:
 // city.js _hillsAhead, scripts/ryck.mjs). The mesh's geometry is replaced
 // only at the very end.
+const SPLIT_STEP = 6000;
 export function* subdivideSteps(mesh, max = 2.0) {
   const g = mesh.geometry, pos = g.attributes.position;
   // (the city's meshes carry one material each, one per glTF primitive)
@@ -817,11 +850,17 @@ export function* subdivideSteps(mesh, max = 2.0) {
     else if (L === bc) { const d = midpoint(b, c); split(a, b, d, depth + 1); split(a, d, c, depth + 1); }
     else { const d = midpoint(c, a); split(a, b, d, depth + 1); split(d, b, c, depth + 1); }
   };
-  for (let t = 0; t < nt; t++) { split(idx ? idx[3 * t] : 3 * t, idx ? idx[3 * t + 1] : 3 * t + 1, idx ? idx[3 * t + 2] : 3 * t + 2, 0); if ((t & 255) === 255) yield; }
+  // (a step every 256 triangles passed and every SPLIT_STEP indices made: a wall of a few hundred
+  // triangles becomes a hundred thousand vertices, 6 ms between two steps by the triangles alone)
+  let made = 0;
+  for (let t = 0; t < nt; t++) {
+    split(idx ? idx[3 * t] : 3 * t, idx ? idx[3 * t + 1] : 3 * t + 1, idx ? idx[3 * t + 2] : 3 * t + 2, 0);
+    if ((t & 255) === 255 || on - made >= SPLIT_STEP) { made = on; yield; }
+  }
   yield;
   const ng = new THREE.BufferGeometry();
-  names.forEach((n, q) => ng.setAttribute(n, new THREE.BufferAttribute(cols[q].slice(0, count * comps[q]), comps[q])));
-  ng.setIndex(new THREE.BufferAttribute(count > 65535 ? out.slice(0, on) : Uint16Array.from(out.subarray(0, on)), 1));
+  for (let q = 0; q < names.length; q++) { ng.setAttribute(names[q], new THREE.BufferAttribute(cols[q].slice(0, count * comps[q]), comps[q])); yield; }
+  ng.setIndex(new THREE.BufferAttribute(count > 65535 ? out.slice(0, on) : new Uint16Array(out.subarray(0, on)), 1));
   ng.userData = g.userData;
   // the split adds midpoints only: the box is the same (the sphere is made again in liftBounds)
   if (g.boundingBox) ng.boundingBox = g.boundingBox.clone();

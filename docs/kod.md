@@ -13,7 +13,7 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 | `game/camera/common.js` | ~230 | Det kamerorna delar: bommens gränser längs navrutnätet, det bortskurna huset, solens skuggfrustum och hålet runt henne, vad kameran ser (`inView`, `view`) |
 | `game/camera/proxy.js` | ~210 | Kamerans voxelkopia av nivåns meshar och knuffen bort från den |
 | `game/camera/inside.js` | ~40 | In i eller ut ur ett hus: det bortskurna huset |
-| `game/camera/re4.js` | ~670 | Resident Evil 4-kameran (`docs/re4-kamera.md`) |
+| `game/camera/re4.js` | ~900 | Resident Evil 4-kameran (`docs/re4-kamera.md`); linsen står bara där hon själv kunde stå, 0,22 m från proxyns ytor (en plats närmare trycks ut ur proxyn) och inte där hon tonas om en plats längre ut går, och följaren tar sådana steg och går bara förbi en låg vägg eller en disk, aldrig genom något solitt; står den bakom en vägg från henne går den direkt till målet (2026-12-14, 12-20 och 12-21, avsnittet Linsen i väggen där; sökningen `scripts/hornkamera.mjs`); blicken går hela varvet runt henne (2026-12-14, 5.2 där; kontrollen `scripts/kamera_varv.mjs`) |
 | `game/camera/old.js` | ~50 | Kameran före 2026-10-29, bara för pilotposen (`__game.pose`) |
 | `game/camera/index.js` | ~45 | `updateCamera()`: kameran, solen, hålet, dinosaurierna för nära linsen |
 | `game/combat.js` | ~165 | Låsningen, blastern och pistolen, pilens träff, mynningen utanför väggarna, lasersiktet |
@@ -627,3 +627,15 @@ OM=1 SLOT_EXCLUSIVE=1 scripts/domare.sh kollision node scripts/kollision.mjs   #
 - Resultatet sparas i huvudkatalogens `blender/cache/domare/<träd>/<namn>.<n>.log`, där trädet är hashen av `web/` i HEAD. En commit som bara rör dokument behåller resultaten, och en baslinje på `main` delas av alla worktrees: samma anrop skriver ut den sparade körningen i stället för att köra om.
 - En brusig domare körs flera gånger med `OM=1`; alla körningar ligger kvar bredvid varandra.
 - Arbetsordning: en agent kör de domare som rör ändringen, hela kedjan körs på det ihopslagna.
+
+### Ett worktrees testserver ger sidan två kopior av three.js (2026-12-22, gren `spegel`)
+
+Hörnkamerans utredning mätte att samma kod är cirka 0,75 ms långsammare i CPU p50 ur ett worktrees testserver än ur huvudkatalogens. Det här är vad sidan faktiskt hämtar från de två servrarna (en lista, ingen tid; `blender/cache/skyltar_verktyg/server_moduler.mjs` och `server_kopior.mjs` i grenens worktree).
+
+- **Gissningen att three.js inte paketeras i förväg ur ett worktree stämmer inte.** Båda servrarna ger 114 moduler ur `src/` och 17 filer ur `node_modules/.vite/deps`, 1,6 MB, och den stora biten med three.js (`chunk-4NAQ2R6Y.js`, 1 233 857 byte) är byte för byte lika.
+- **Ur worktreet hämtas den biten under två adresser**, en med `?v=` (från `three.js` och tre tillägg) och en utan (från de mellanliggande bitarna, bland dem GLTF-laddarens). Webbläsaren laddar en modul en gång per adress, så sidan håller två kopior av varje klass i three.js. Ur huvudkatalogen: 17 adresser för 17 filer, en kopia.
+- **Mätt i sidan:** ur worktreet är 807 av scenens 1 919 nät av sidans egen `THREE.Mesh` och 0 av 72 skinnade av dess `SkinnedMesh`. Resten är skapade av den andra kopian (allt som GLTF-laddaren läser: stadens delar och figurerna). Ur huvudkatalogen 1 919 av 1 919 och 72 av 72.
+- **Varför:** `web/node_modules` är en länk till huvudkatalogens, och cachen `.vite/deps` ligger bakom länken. Ur worktreet lägger vite inte versionsfrågan på importerna inuti de mellanliggande bitarna (de är 11 byte kortare per import än ur huvudkatalogen). Varför vite gör så är inte läst i vites källkod; troligen för att filens verkliga sökväg ligger utanför serverns rot.
+- **Följden, en slutsats:** renderarens heta slingor ser två klasshierarkier i stället för en, vilket passar med de 0,75 ms. Tiden med en kopia mot två är inte mätt här.
+- **Vad det betyder för jämförelser:** en gren ur ett worktrees server mot `main` ur huvudkatalogens bär felet, till grenens nackdel. Två sidor ur samma server bär det inte. Domarna ur ett worktree kör med två kopior, det byggda spelet har en.
+- **Rättning, prövad och inte införd:** en egen cachekatalog för servern (`cacheDir`, en riktig katalog i worktreet) ger en kopia ur worktreet (1 919 av 1 919 och 72 av 72), och det gör `resolve: { preserveSymlinks: true }` också (1 925 av 1 925). Den egna cachekatalogen tar dessutom bort att en serverstart ur en annan rot bygger om den delade cachen: "Re-optimizing dependencies because vite config has changed" står i loggen när en server startas ur huvudkatalogen medan ett worktrees går. Om den ombyggnaden ligger bakom sidnavigeringarna som ibland fäller en domare mitt i körningen är en gissning.

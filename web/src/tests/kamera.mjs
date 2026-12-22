@@ -228,15 +228,20 @@ async function scenario(name, start, list) {
 }
 // Look with the arrows and let go: the look holds while she stands, then
 // springs back once she moves, 0.6 s after the last look, and is under 5
-// deg within 1.7 s. Holding W with the look aside turns her toward it.
+// deg within 2.4 s. Holding W with the look aside turns her toward it.
+// (2.4 s and 150 frames of backing, not 1.7 s and 120, since 2026-12-14:
+// the look has no limit at 75 deg any more, so a second on the arrow takes
+// it to about 150 deg, and it comes back from there at 240 deg/s before
+// the half-life takes over. The whole turn has its own judge,
+// scripts/kamera_varv.mjs.)
 {
-  const all = await scenario('titt', [-70.5, 23, 150], [[60, { turnLeft: true }], [120, { back: true }], [60, {}], [60, { turnRight: true }], [60, { forward: true }], [40, {}, { lookPerFrame: [0, 1] }], [60, {}, { lookPerFrame: [0, -1.5] }]]);
+  const all = await scenario('titt', [-70.5, 23, 150], [[60, { turnLeft: true }], [150, { back: true }], [30, {}], [60, { turnRight: true }], [60, { forward: true }], [40, {}, { lookPerFrame: [0, 1] }], [60, {}, { lookPerFrame: [0, -1.5] }]]);
   const held = all[59].look, start = 60;
   const early = Math.abs(all[start + 30].look);          // 0.5 s after the arrow is let go
   let back = -1;
-  for (let i = start; i < start + 120; i++) if (Math.abs(all[i].look) < 5) { back = (i - start) / 60; break; }
+  for (let i = start; i < start + 150; i++) if (Math.abs(all[i].look) < 5) { back = (i - start) / 60; break; }
   const w = all[359];                                    // look right 60 frames, then W 60 frames
-  own('titten fjädrar tillbaka', held < -60 && early > 50 && back > 0.6 && back <= 1.7, { heldDeg: +held.toFixed(1), after05sDeg: +early.toFixed(1), under5degAfterS: back });
+  own('titten fjädrar tillbaka', held < -60 && early > 50 && back > 0.6 && back <= 2.4, { heldDeg: +held.toFixed(1), after05sDeg: +early.toFixed(1), under5degAfterS: back });
   own('W svänger henne mot blicken', all[299].look > 60 && Math.abs(w.look) < 2, { lookBeforeW: +all[299].look.toFixed(1), lookAfterW: +w.look.toFixed(2), bodyTurnedDeg: +wrapDeg(w.body - all[299].body).toFixed(1) });
   const ups = all.slice(360).map((r) => r.lookUp);
   own('titt upp och ner inom gränserna', Math.max(...ups) <= 45.01 && Math.min(...ups) >= -35.01, { maxUp: +Math.max(...ups).toFixed(1), minUp: +Math.min(...ups).toFixed(1) });

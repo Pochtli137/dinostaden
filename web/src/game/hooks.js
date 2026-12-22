@@ -126,7 +126,7 @@ window.__game = {
     return {
       re4: { dbg: C.dbg, looked: !!R.looked, body: R.body / DEG, lookYaw: R.lookYaw / DEG, lookPitch: R.lookPitch / DEG, aimK: R.aimK, aim: R.aim, side: R.side, quick: !!R.qt, quickTurns: R.quickTurns, tall: R.tall / DEG, threatK: R.threatK, threatYaw: R.threatYaw / DEG, swing: (R.swing || 0) / DEG, fade: R.fade, fov: camera.fov, lift: C.lift || 0, laser: laser.dot.position.y > -40 },
       mode: 're4', x: p.x, y: p.y, z: p.z, yaw: C.yaw / DEG, heading: G.camHeading / DEG, ctrl: (G.ctrlHeading ?? 0) / DEG,
-      pitch: C.pitch / DEG, boom: C.boom, zoom: C.zoom, lim: C.lim, inW: C.inW, followW: C.followW, snaps: C.snaps, crane: C.crane || 0, lift: C.lift || 0, overCut: CUT.over,
+      pitch: C.pitch / DEG, boom: C.boom, zoom: C.zoom, lim: C.lim, inW: C.inW, followW: C.followW, snaps: C.snaps, guards: C.guards || 0, near: camera.near, crane: C.crane || 0, lift: C.lift || 0, overCut: CUT.over,
       clearance: PROXY.occ ? camClearance(p) : null, house: nav ? houseCell(p.x, p.z, true) : null, proxy: PROXY.state, proxyMs: PROXY.ms,
       hero: W.hero ? { x: W.hero.pos.x, z: W.hero.pos.z } : null,
     };

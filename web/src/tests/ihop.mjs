@@ -672,8 +672,9 @@ let s = await run(2, 2);
 check('välj tjej', s.phase === 'play' && s.hero.kind === 'tjej', `${s.phase} ${s.hero && s.hero.kind}, motor upplåst ${s.audio && s.audio.unlocked}`);
 
 const start0 = s.hero;
-// The real arrow key looks right (150 deg/s, eased in, up to the 75 deg
-// look limit of the Resident Evil 4 camera).
+// The real arrow key looks right (150 deg/s, eased in: about 139 deg in 1 s;
+// the look goes the whole turn round her since 2026-12-14, before it stopped
+// at 75 deg).
 {
   const c0 = s.camHeading;
   await page.keyboard.down('ArrowRight');
@@ -681,7 +682,7 @@ const start0 = s.hero;
   await page.keyboard.up('ArrowRight');
   const d = ((s.camHeading - c0) % 360 + 540) % 360 - 180;
   s = await run(30, 30);
-  check('pil höger tittar åt höger', d > 70 && d <= 75.5, `${d.toFixed(1)}° på 1 s`);
+  check('pil höger tittar åt höger', d > 130 && d <= 150.5, `${d.toFixed(1)}° på 1 s`);
 }
 const turnedBy = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
 // A held keeps turning her through a tap on the arrow beside it (the

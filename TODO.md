@@ -1,6 +1,6 @@
 # TODO
 
-## Läge 2026-12-22 (grenen `ryck`: ryckigheterna; `main` `8d49d39` med `spegel` intagen; voxelkopian per del, uppladdningen i förväg efter den bakade synligheten och den gemensamma budgeten byggda; domarna på det sammanslagna trädet `88d2ce2b0a51` gick igenom på nätström, minnet mätt i webbläsaren; tidsmätningen mot `main` pågår; inte ihopslagen, inte deployad)
+## Läge 2026-12-22 (grenen `ryck`: ryckigheterna; `main` `8d49d39` med `spegel` intagen; voxelkopian per del, uppladdningen i förväg efter den bakade synligheten och den gemensamma budgeten byggda; domarna på det sammanslagna trädet `88d2ce2b0a51` gick igenom på nätström, minnet mätt i webbläsaren, tiden mätt mot `main` på tre rutter; växlarna var för sig och de stående vyerna avbrutna när datorn gick över på batteri kl. 14.25; inte ihopslagen, inte deployad)
 
 **Kim 2026-12-14:** "allmänna ryckigheter uppstår. finns det något sätt du kan leta igenom spelet sånt?" Grenen `ryck` från main `3050d82`. `main` är intagen tre gånger: `e80308e` (`97c4ae7`), `6367ed3` med hörnkameran (`f4137b0`) och `a8c2418` med testserverns egen cache (`84c76d0`), de två senare utan konflikter. Spetsens webbträd `e2600f726ec3`. Provkörningarna före 09.30 den 22 gick med två kopior av three.js i sidan (den delade cachen, rättad i `a8c2418`); lådorna och voxelkopian i fart är räknade om på en kopia med samma utfall. Datorn har gått på batteri sedan 23.11 den 21 december: allt nedan från den 21 och 22 är provkörningar som räknar eller letar orsak, ingen bildtid före och efter.
 
@@ -40,6 +40,90 @@
   - **Avstigningen** sågs en gång av de 22: `dismount('door')` vid (993,8, −30,9) efter 24 s, stilla med gasen i, 3,8 m bortom rakans östra ände. Det är regeln i `bike.js` att hon kliver av när hon står still med gasen i där `noRide` svarar dörr (mormors hus står bortom änden), alltså spelets avsikt och det som lästes ur koden den 21 december.
   - **Följd för mätningarna:** rutten `sparkraka` (`fart.mjs`) och `RUTT=spark` (`ryck.mjs`) vänder för nära staketet och dörren. En körning där hon står still eller kliver av mäter en stående vy; `fart.mjs` skriver metrarna och `åker`, så sådana körningar syns och räknas inte. Förslag (inte gjort, verktygen är samordnarens): vändpunkterna 10 m in från ändarna.
 
+- **Bilden mot `main` `8d49d39` (22 december, `blender/cache/artefakter/ryck/verktyg/bilder.mjs` och `jamfor.py`, `main` ur huvudkatalogens server, grenen ur worktreets, `main` en gång till som mått på bruset mellan två sidladdningar).** Tio vyer (Stortorget med och utan folk, Västerlånggatan, Järntorget, Skeppsbron, Norrbro, Slussen, stjärnan på håll och nära, gården): andelen bildpunkter som skiljer mer än 8 av 255 är 0,001 till 0,227 procent mellan `main` och grenen och 0,001 till 0,398 procent mellan `main` och `main` igen; i åtta vyer är skillnaden mot grenen mindre än eller lika med brusets, i två över (Järntorget 0,059 mot 0,043 och Västerlånggatan 0,011 mot 0,009). Avspärrningarnas lägen: 129 delar, 4 018 tal, största skillnad 0,0. Bilden är alltså oförändrad inom bruset; raderna i `blender/cache/artefakter/ryck/dec22b/jamfor.txt`.
+
+- **Tiden mot `main` `8d49d39` (22 december kl. 13.17 till 14.12, nätström, ensam i platserna med `SLOT_EXCLUSIVE=1`, processorn strypt fyra gånger).** Två servrar med repots konfiguration: `main` ur huvudkatalogen (port 5262, startad efter att grenens server lämnat sidor) och grenen ur worktreet (port 5261). Ordningen ABBA ABBA, fyra körningar per sida och rutt, `pmset` och enminuterslasten före varje körning (2,4 till 3,9); en kopia av three.js i alla 24 körningar (räknad i varje körnings sida). Verktygen ligger i `blender/cache/artefakter/ryck/verktyg/`: `tid.sh` kör serierna, `fart_k.mjs` och `ryck_k.mjs` är de committade `fart.mjs` och `ryck.mjs` med räkningen av kopior tillagd, `tid_md.mjs` gör tabellerna; raderna står i `blender/cache/artefakter/ryck/dec22b/tid_ab_*.log`. CPU är spelets `frame` (uppdatering och ritning) per bildruta; mellanrummen mellan bildrutor (över 33 och 50 ms, längsta) rymmer också arbetet efter bildrutan. Evidens, egen mätning.
+
+  Sparkcykeln i full fart på Skeppsholmens raka (`fart.mjs` `VY=sparkraka`, 24 s):
+
+  | Sida | Körning | Bildrutor | CPU p50 | p95 | p99 | Över 33 ms | Över 50 ms | Längsta mellanrum ms | Meter |
+  |---|---|---|---|---|---|---|---|---|---|
+  | main | 1 | 1095 | 16,6 | 28,0 | 45,1 | 83 | 32 | 117 | 308 |
+  | main | 2 | 960 | 20,1 | 29,0 | 44,0 | 124 | 54 | 150 | 307 |
+  | main | 3 | 1002 | 18,3 | 31,4 | 43,0 | 108 | 50 | 150 | 307 |
+  | main | 4 | 1151 | 17,5 | 23,9 | 36,5 | 60 | 23 | 117 | 153 |
+  | main | median av 4 | 1049 | 17,9 | 28,5 | 43,5 | 95,5 | 41,0 | 133,3 | 307 |
+  | gren | 1 | 1164 | 16,0 | 24,5 | 36,6 | 66 | 20 | 83 | 308 |
+  | gren | 2 | 1145 | 16,8 | 24,7 | 37,6 | 67 | 26 | 83 | 308 |
+  | gren | 3 | 1138 | 16,8 | 25,7 | 35,9 | 62 | 20 | 83 | 289 |
+  | gren | 4 | 1128 | 17,1 | 26,1 | 36,0 | 66 | 14 | 100 | 287 |
+  | gren | median av 4 | 1142 | 16,8 | 25,2 | 36,3 | 66,0 | 20,0 | 83,3 | 299 |
+
+  `main` 4 räknas inte: hon stod still halva tiden (153 m mot 307, staketet i punkten om sonden ovan). Medianen av `main`s tre giltiga: CPU p50 18,3, p95 29,0, p99 44,0, 108 över 33 ms, 50 över 50 ms. `main`s tal här är högre än samordnarens från förmiddagen (p50 15,4 till 15,7, 48 till 54 över 33 ms); grenens också. Orsaken är inte känd, så jämförelsen gäller inom serien.
+
+  Till fots genom Gamla stan (`ryck.mjs` `RUTT=fot`, 150 s; längsta mellanrum efter den första halva sekunden, bytet till realtid ger 700 till 870 ms på båda sidor):
+
+  | Sida | Körning | Bildrutor | CPU p50 | p95 | p99 | Över 33 ms | Över 50 ms | Längsta mellanrum ms | Meter |
+  |---|---|---|---|---|---|---|---|---|---|
+  | main | 1 | 4071 | 24,9 | 43,9 | 69,5 | 1594 | 494 | 317 | 1048 |
+  | main | 2 | 4321 | 22,9 | 42,1 | 63,3 | 1511 | 411 | 267 | 1064 |
+  | main | 3 | 4169 | 23,9 | 43,8 | 65,8 | 1556 | 449 | 250 | 1058 |
+  | main | 4 | 4270 | 23,3 | 42,6 | 65,1 | 1498 | 441 | 250 | 1059 |
+  | main | median av 4 | 4220 | 23,6 | 43,2 | 65,4 | 1533,5 | 445,0 | 258,3 | 1059 |
+  | gren | 1 | 4740 | 23,0 | 41,4 | 53,3 | 1233 | 253 | 133 | 1096 |
+  | gren | 2 | 4626 | 23,7 | 42,1 | 53,4 | 1273 | 259 | 117 | 1091 |
+  | gren | 3 | 4726 | 23,1 | 40,8 | 52,9 | 1232 | 230 | 133 | 1090 |
+  | gren | 4 | 5019 | 21,8 | 39,4 | 52,1 | 1124 | 211 | 117 | 1097 |
+  | gren | median av 4 | 4733 | 23,1 | 41,1 | 53,1 | 1232,5 | 241,5 | 125,1 | 1094 |
+
+  | Orsak (bildrutor över 33 ms, summa över körningarna) | main | gren |
+  |---|---|---|
+  | efterbehandlingen | 1830 | 1327 |
+  | regissören och djuren | 1548 | 1449 |
+  | del: backarnas delning | 970 | 852 |
+  | kamerans voxelkopia byggs | 532 | 210 |
+  | ljudmotorn | 271 | 205 |
+  | del: husens nivåer | 270 | 197 |
+  | shaderprogram kompileras | 224 | 173 |
+  | del: material och nät förbereds | 174 | 146 |
+  | gatulivet | 89 | 97 |
+  | skräpsamling | 39 | 59 |
+  | folket | 50 | 44 |
+  | textur laddas upp | 77 | 11 |
+
+  Motorcykeln genom Gamla stan (`ryck.mjs` `RUTT=moto`, 80 s):
+
+  | Sida | Körning | Bildrutor | CPU p50 | p95 | p99 | Över 33 ms | Över 50 ms | Längsta mellanrum ms | Meter |
+  |---|---|---|---|---|---|---|---|---|---|
+  | main | 1 | 1961 | 23,5 | 46,9 | 69,5 | 947 | 369 | 233 | 948 |
+  | main | 2 | 1868 | 26,4 | 49,8 | 80,1 | 974 | 432 | 217 | 953 |
+  | main | 3 | 1975 | 24,8 | 49,3 | 76,5 | 937 | 374 | 233 | 989 |
+  | main | 4 | 1995 | 24,1 | 47,5 | 75,1 | 927 | 364 | 150 | 920 |
+  | main | median av 4 | 1968 | 24,5 | 48,4 | 75,8 | 942,0 | 371,5 | 225,0 | 951 |
+  | gren | 1 | 2613 | 19,4 | 40,4 | 54,3 | 706 | 124 | 150 | 1028 |
+  | gren | 2 | 2523 | 20,6 | 40,7 | 57,5 | 694 | 140 | 117 | 1059 |
+  | gren | 3 | 2355 | 21,8 | 42,6 | 60,0 | 793 | 155 | 133 | 1042 |
+  | gren | 4 | 2466 | 21,2 | 42,2 | 58,5 | 739 | 145 | 133 | 1069 |
+  | gren | median av 4 | 2495 | 20,9 | 41,5 | 58,0 | 722,5 | 142,5 | 133,3 | 1051 |
+
+  | Orsak (bildrutor över 33 ms, summa över körningarna) | main | gren |
+  |---|---|---|
+  | regissören och djuren | 877 | 1072 |
+  | del: backarnas delning | 1281 | 573 |
+  | efterbehandlingen | 436 | 401 |
+  | del: husens nivåer | 321 | 153 |
+  | kamerans voxelkopia byggs | 192 | 199 |
+  | del: material och nät förbereds | 201 | 111 |
+  | shaderprogram kompileras | 196 | 105 |
+  | vattnets spegelbild | 48 | 97 |
+  | gatulivet | 78 | 55 |
+  | folket | 27 | 54 |
+  | skräpsamling | 32 | 42 |
+  | textur laddas upp | 38 | 4 |
+
+  Läsning (medianer, grenen mot `main`): bildrutor över 50 ms är 20 mot 50 på sparkcykeln (giltiga körningar), 241,5 mot 445 till fots och 142,5 mot 371,5 på motorcykeln; över 33 ms 66 mot 108, 1 232,5 mot 1 533,5 och 722,5 mot 942; CPU p99 36,3 mot 44,0, 53,1 mot 65,4 och 58,0 mot 75,8; det längsta mellanrummet 83 mot 150, 125 mot 258 och 133 mot 225 ms. Grenens fyra körningar ligger under alla `main`s giltiga i båda måtten på alla tre rutterna. CPU p50 skiljer mindre: 16,8 mot 18,3, 23,1 mot 23,6 och 20,9 mot 24,5. På samma tid ritar grenen 12 procent fler bildrutor till fots och 27 procent fler på motorcykeln. De 250 till 317 ms långa bildrutorna på `main` vid (180, −56) är backarnas delning och husens nivåer när en del visas; de finns inte på grenen. Budgetens egna tal på grenen: arbete efter bildrutan i 2 900 till 3 100 bildrutor per körning till fots, 10 s sammanlagt; budgeten spräcktes 80 till 96 gånger per körning; som mest gick 45 till 61 ms i kön i en bildruta (strypt, alltså 11 till 15 ms ostrypt), och den längsta turen var ett odelbart steg i kamerans voxelkopia (45 och 58 ms i de två körningar jag läste).
+- **Växlarna var för sig: avbrutet, datorn gick över på batteri kl. 14.25.** Serien på motorcykeln (standard, `budget=0`, `voxeldelar=0`, `forladda=alla`, `budget=6`, `forkant=1,1,12`, fyra speglade block ur grenens server) hann åtta av 24 körningar. Tre av dem räknas inte för att motorcykeln stannade efter 242 m vid (−240,5, −56,3) (standard, `forladda=alla` och `budget=6` i första blocket; samma plats alla tre, orsaken inte sökt; i de åtta körningarna mot `main` hände det inte), och en för att strömmen gick under körningen. Kvar är en körning var av `budget=0` (895 över 33 ms, 204 över 50 ms) och `voxeldelar=0` (859 och 175) och två med ringen (712 och 746, 131 och 140), mot grenens standard i serien ovan (694 till 793, 124 till 155). Det är en antydan, inte ett mått: budgeten och voxelkopian per del ser ut att bära var sin del av vinsten på motorcykeln, och ringen ger ingen synlig vinst. `forladda=alla` och `budget=6` har ingen giltig körning. Växlarna till fots och på sparkcykeln och de stående vyerna (Stortorget, Slussens backe) är inte körda.
+
 
 **De tre fynden (provkörningar; talen bär ingen slutsats om före och efter):**
 1. **Husens nivåer under strömning.** Grenens rättning från den 14 december täckte dem inte, se ovan. `husniva_tid.mjs` strypt fyra gånger, på nätström 21 december, en körning var, inte ensam i maskinen och från var sin server: `main` `e80308e` längsta stycke i ett svep 71,6 ms ("FEL ... (gräns 30 ms)"), 57 bildrutor över 50 ms; grenen 14,3 ms ("ok husniva_tid: houseFix längsta stycke i ett svep under spel 14.3 ms (gräns 30 ms)"), längsta nät 88,3 ms utspritt i steg, 17 över 50 ms. Gränsen 30 ms är orörd: den ligger dubbelt över grenens längsta stycke och har ingen egen mätning bakom sig.
@@ -51,11 +135,11 @@
 
 **Domare på `e2600f726ec3` (`domare.sh`, huvudkatalogens `blender/cache/domare/e2600f726ec3/`, på batteri):** skyddsnätet "6 av 6 kontroller gick igenom på 137 s"; `pipelines.mjs` "ok  pipelines: 0 frames without the mirror image over 94; 1 with it over 94 (the game as it stands on main too, not in the verdict: SPEGEL=1)". **Kamerans domare (`src/tests/kamera.mjs`, 121 körningar) är inte körd klart:** på förra trädet `1825ddfd33db` var 41 körningar igenom utan fall när batterigränsen kom (den tar 33 minuter); körningen stoppades och resultatet kastades. Den ska gå på nätström före ihopslagningen. Backarna mot `main` `6367ed3` i Node: "ok  byte för byte: 0 nät skiljer" (`terrain.js` är orörd sedan dess). Förut: på `1825ddfd33db` skyddsnätet "6 av 6 kontroller gick igenom på 124 s" och samma rad från `pipelines.mjs`; på det första sammanslagna trädet `5f0551dae07f` skyddsnätet "6 av 6 kontroller gick igenom på 126 s".
 
-**Kvar, väntar på samordnarens besked och nätström:** mätningen före och efter på samma rutter, minst två gånger var, ostrypt och strypt fyra gånger, ensam (`SLOT_EXCLUSIVE=1`); från en och samma server i ordningen ABBA (samma kod är cirka 0,75 ms långsammare i CPU p50 från ett worktrees server än från huvudkatalogens), med växlarna `?forladda=0` och `?lador=0` där de finns, annars genom att byta `web/src`. Domarna `fordon_spel.mjs` med bilen, `farja_dack.mjs`, sparkcykelns domare; bildjämförelsen före och efter på sju platser och avspärrningarnas lägen som tal; `hornkamera.mjs` (sökningen stegar spelet för hand, där grenens takt inte gäller, men den är inte körd på grenen). En uppmätt gräns för `husniva_tid.mjs`. Hur sent delarna kommer för bilen med nivåerna i steg (`fart.mjs` `cykelslinga FORDON=car`).
+**Kvar, väntar på nätström (läget 22 december kl. 14.30):** växlarna var för sig ur grenens server (`budget=0`, `voxeldelar=0`, `forladda=alla`, `budget=6`, `forkant=1,1,12` mot standard), till fots, på motorcykeln och på sparkcykeln: `zsh blender/cache/artefakter/ryck/verktyg/tid.sh fl <fot|moto|spark> 4 "budget0=&budget=0" "voxeldelar0=&voxeldelar=0" "forladdaalla=&forladda=alla" "budget6=&budget=6" "ring=&forkant=1,1,12"` (körningar där hon står still räknas inte, se metrarna); de stående vyerna Stortorget och Slussens backe mot `main` (`tid.sh ab sta`). Dessutom, sedan förut: tiden ostrypt, en uppmätt gräns för `husniva_tid.mjs`, och hur sent delarna kommer för bilen med nivåerna i steg (`fart.mjs` `cykelslinga FORDON=car`). Gjort den 22 december och struket härifrån: mätningen mot `main` strypt fyra gånger på tre rutter, domarna (bilen, färjans däck, sparkcykeln, `hornkamera.mjs`), bildjämförelsen och avspärrningarnas lägen.
 
 **En gemensam budget för arbetet efter bildrutan (samordnarens beslut 3, 22 december): byggd, prövad i Node, inte körd i webbläsare.** `web/src/budget.js`: de stegade arbetena (kamerans voxelkopia, backarnas delning och husens nivåer, delens lådor, navets områden, kulissens avspärrningar och texturer) står i en kö och får turen ett i taget efter varje ritad bildruta, det som behövs snarast först (`need()` i sekunder: delens avstånd genom 20 m/s, voxelkopians tid till rutans kant minus arbetet som är kvar, navets områden 5 s, kulissen 20 s; minus tiden arbetet väntat, så att inget väntar för evigt), tills `WORK.ms` (4 ms) är slut. Varje arbete stannar också vid sin egen skiva som förut (3, 2,5, 2,5, 3 och 4 ms), så ensamt arbetar det som förut och tillsammans håller de budgeten: förut 3 + 2,5 + 2,5 + 3 = 11 ms när fyra sammanföll. Det bildrutan själv gör i steg (visningen och uppladdningen i förväg i `_tick`) dras av budgeten efter den bildrutan, och voxelkopian i brådska (12 ms rygg mot rygg, som förut) går utanför kön och drar av sitt. `?ryck=1` skriver `budgeten spräckt: <arbetet>` när en bildrutas arbete går över en och en halv budget (ett steg kan vara långt: klockan läses mellan stegen). `?budget=0` är var sin skiva som förut, `?budget=6` en annan budget; i stegat läge (testernas snabbläge) är allt som förut. Talen står i `window.__dbg.work`. **Visat i Node** (`node web/scripts/budget_prov.mjs`, påhittade bildrutor var 16 ms och arbeten som räknar tomgång): fyra arbeten med var sin skiva gav 11,6 ms per bildruta (längsta 11,8), med kön 4,0 (längsta 4,2 till 4,4 i fyra körningar); ett arbete ensamt 3,0 ms i 20 bildrutor med och utan; med 3 ms av bildrutans eget arbete 1,2 ms; ett steg på 9 ms räknas som spräckt tre gånger av tre; ett sent behövt arbete bland två som alltid har arbete får sina turer. **Inte visat:** att 4 ms är rätt tal (det är en gissning: delarna laddas långsammare när arbetena sammanfaller, 240 ms arbete tog 63 bildrutor i stället för 22 i provet, och blir voxelkopian sen går den i brådska); bildtiden före och efter på nätström (`?budget=0` mot standard ur samma server, ABBA); skyddsnätet och kamerans domare på det nya trädet. Kvar utanför kön: `_onHills` i bildrutan där delen visas (det som inte hann i förväg) och allt som inte är stegat. Backarnas delning och husens nivåer bakade i bygget eller gjorda i en worker är fortfarande den större rättningen.
 
-**Overifierat:** ingen iPad och ingen Safari. Ingen bildtid före och efter. Strypningen fyra gånger står för en långsam enhet, inte för en iPad. Voxelkopians takt i fart är prövad på sparkcykeln på Skeppsholmen, inte med bilen i Gamla stan; att hon i mains takt ändå kommer 46 till 52 m från rutans mitt strypt fyra gånger gäller rimligen `main` också, men `main` är inte mätt. Avstigningen från sparkcykeln är sedd en gång av 22 i sonden (dörren bortom rakans ände); att de tre av nio från den 21 december hade samma orsak är rimligt men inte visat. Tidsmätningen mot `main` och växlarna var för sig (budgeten, voxelkopian per del, uppladdningen i förväg) pågår och står inte här än; hacket vid hörn och vändning med den nya uppladdningen är inte mätt förrän den är klar. Standardens tillägg i minnet är 37 MB i webbläsaren, över de cirka 30 som var gränsen.
+**Overifierat:** ingen iPad och ingen Safari. Ingen bildtid före och efter. Strypningen fyra gånger står för en långsam enhet, inte för en iPad. Voxelkopians takt i fart är prövad på sparkcykeln på Skeppsholmen, inte med bilen i Gamla stan; att hon i mains takt ändå kommer 46 till 52 m från rutans mitt strypt fyra gånger gäller rimligen `main` också, men `main` är inte mätt. Avstigningen från sparkcykeln är sedd en gång av 22 i sonden (dörren bortom rakans ände); att de tre av nio från den 21 december hade samma orsak är rimligt men inte visat. Växlarna var för sig (budgeten, voxelkopian per del, uppladdningen i förväg, ringen, `budget=6` mot 4) är inte mätta: vinsten mot `main` är mätt som en helhet och går inte att lägga på en ändring, och valet av budget och ring har inget mått i tid. De stående vyerna (att inget kostar i en vanlig ruta) är inte mätta. Varför motorcykeln stannar vid (−240,5, −56,3) i tre av åtta körningar är inte sökt. Standardens tillägg i minnet är 37 MB i webbläsaren, över de cirka 30 som var gränsen.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 

@@ -549,7 +549,27 @@ Räknat i Node över minnesmätningens rutt (geometrins byte, mot de 274 MB som 
 | bara cellen hon står i | 28,5 MB |
 | bara cellen hon står i, inga rum | 19,6 MB |
 
-Utan ringen är det som blir ritbart när hon kliver åt sidan eller bakåt in i en ny cell inte uppladdat, och laddas upp i den bildrutan; ringen täcker varje granncell för 6,2 MB mer. Minnet i webbläsaren och hacken vid hörn och vändning är inte mätta med den nya regeln.
+Utan ringen är det som blir ritbart när hon kliver åt sidan eller bakåt in i en ny cell inte uppladdat, och laddas upp i den bildrutan; ringen täcker varje granncell för 6,2 MB mer. Mätt i webbläsaren den 22 december (`fart.mjs`, det sidan gett grafikkortet efter rutten i Gamla stan, två körningar var): utan uppladdning i förväg 1 090,5 och 1 095,0 MB, standarden 1 129,3 och 1 130,1, med ringen 1 134,9 och 1 130,2, den gamla regeln 1 225,9 och 1 231,1. Tillägget är alltså 37 MB för standarden, 40 med ringen och 136 för den gamla regeln; webbläsaren ger 27 procent mer än Nodemodellen för standarden. Ringens 3 MB går inte att skilja från spridningen mellan två körningar (upp till 4,7 MB). Hacken vid hörn och vändning är inte mätta för sig (växlarna var för sig blev inte körda, se nästa avsnitt).
+
+### Mätt mot `main` på nätström (2026-12-22)
+
+Grenen `ryck` (träd `88d2ce2b0a51`: stegade backar och husnivåer, voxelkopian per del, uppladdningen i förväg efter den bakade synligheten, budgeten) mot `main` `8d49d39`, processorn strypt fyra gånger, ensam i platserna, två servrar (en per utcheckning, en kopia av three.js i alla körningar), ordningen ABBA ABBA, fyra körningar per sida och rutt. Medianer; CPU är spelets `frame` per bildruta, mellanrummen rymmer också arbetet efter bildrutan.
+
+| Rutt | Sida | Bildrutor | CPU p50 | p95 | p99 | Över 33 ms | Över 50 ms | Längsta mellanrum ms |
+|---|---|---|---|---|---|---|---|---|
+| Sparkcykeln i full fart, Skeppsholmen (`fart.mjs` `VY=sparkraka`, 24 s) | `main` (tre giltiga) | 1 002 | 18,3 | 29,0 | 44,0 | 108 | 50 | 150 |
+| | grenen | 1 142 | 16,8 | 25,2 | 36,3 | 66 | 20 | 83 |
+| Till fots genom Gamla stan (`ryck.mjs` `RUTT=fot`, 150 s) | `main` | 4 220 | 23,6 | 43,2 | 65,4 | 1 533,5 | 445 | 258 |
+| | grenen | 4 733 | 23,1 | 41,1 | 53,1 | 1 232,5 | 241,5 | 125 |
+| Motorcykeln genom Gamla stan (`ryck.mjs` `RUTT=moto`, 80 s) | `main` | 1 968 | 24,5 | 48,4 | 75,8 | 942 | 371,5 | 225 |
+| | grenen | 2 495 | 20,9 | 41,5 | 58,0 | 722,5 | 142,5 | 133 |
+
+Grenens fyra körningar ligger under alla `main`s giltiga i bildrutor över 33 och över 50 ms på alla tre rutterna. Det som försvinner är de långa bildrutorna när en del visas (backarnas delning och husens nivåer, 250 till 317 ms på `main` vid Skeppsbron) och en del av dem där kamerans voxelkopia byggs (532 mot 210 bildrutor över 33 ms till fots). Körningarna var för sig och orsakerna per rutt står i `TODO.md`.
+
+Fällor i mätningen, funna samma dag:
+- En körning där hon står still mäter en stående vy och räknas inte; `fart.mjs` och `ryck.mjs` skriver metrarna. På sparkcykelns raka körde boten in i hagens staket efter vändningen i östra änden i 9 av 22 sondkörningar på 36 till 40 s (2 av 4 på `main`), och klev av vid dörren bortom änden i en. På motorcykelns rutt stannade den vid (−240,5, −56,3) i tre av åtta körningar på eftermiddagen och i ingen av åtta dessförinnan.
+- `ryck.mjs` räknar bytet till realtid (700 till 870 ms) i sitt längsta mellanrum men inte i listan över långa bildrutor; det längsta mellanrummet ovan är listans.
+- Växlarna var för sig (`budget=0`, `voxeldelar=0`, `forladda=alla`, `budget=6`, `forkant=1,1,12`) är inte mätta: datorn gick över på batteri. Vinsten är mätt som en helhet.
 
 ### På en riktig enhet: `?ryck=1`
 

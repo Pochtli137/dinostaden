@@ -36,7 +36,7 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 
 ## Skyddsnätet
 
-Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades). Den har en egen cache för förpaketerade beroenden i varje utcheckning (`cacheDir`, `web/.vite-test/`, gitignorerad, 2026-12-22). Förut delade alla utcheckningar `web/node_modules/.vite` genom länken, och en sida ur ett worktree fick då three.js i två kopior (807 av 1 919 nät var av sidans egen `THREE.Mesh`, 0 av 72 skinnade av dess `SkinnedMesh`; det byggda spelet har en kopia). Samma kod var cirka 0,75 ms långsammare per bildruta (CPU p50 strypt fyra gånger, Stortorget) ur ett worktree än ur huvudkatalogen, så en tidigare jämförelse mellan en gren ur ett worktree och `main` ur huvudkatalogen kan bära det felet till grenens nackdel; att de två kopiorna är orsaken är inte mätt (mot det talar att `skyltar` ur ett worktree inte var långsammare än `main` 2026-12-21). Jämför tid bara mellan sidor ur samma slags server:
+Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades). Den har en egen cache för förpaketerade beroenden i varje utcheckning (`cacheDir`, `web/.vite-test/`, gitignorerad, 2026-12-22). Förut delade alla utcheckningar `web/node_modules/.vite` genom länken, och en server vars cache en annan utchecknings server byggde om under den gav då sidan three.js i två kopior (807 av 1 919 nät var av sidans egen `THREE.Mesh`, 0 av 72 skinnade av dess `SkinnedMesh`; det byggda spelet har en kopia; vilken server som drabbades berodde på startordningen, se sist i Domare mot fryst kod). Samma kod var cirka 0,75 ms långsammare per bildruta (CPU p50 strypt fyra gånger, Stortorget) ur ett worktree än ur huvudkatalogen, så en tidigare jämförelse mellan en gren ur ett worktree och `main` ur huvudkatalogen kan bära det felet, åt det håll som startordningen gav; att de två kopiorna är orsaken är inte mätt (mot det talar att `skyltar` ur ett worktree inte var långsammare än `main` 2026-12-21). Jämför tid bara mellan sidor ur samma slags server:
 
 ```
 node scripts/skyddsnat.mjs --url http://127.0.0.1:5195          # allt, botarna i snabbläge, parallellt
@@ -278,17 +278,101 @@ Anropen: 32 till 49 färre vid Stortorget, Västerlånggatan och Skeppsbron, 12 
 
 **Inte gjort.** Ytan och kanten i ett nät per triangel (ett anrop mindre per triangel i bild för det ogenomskinliga paret, utan synlig skillnad; det genomskinliga paret går inte utan att bilden ändras där två trianglar överlappar). Uppdragens fyrar (`beacons.js`) har kvar `frustumCulled = false` på partiklar, ljuskäglor och pappersspåret: 3 anrop per bildruta med ett uppdrag igång.
 
-### Gränsen för pipelines i en bildruta (2026-12-21, gren `skyltar`)
+### Gränsen för pipelines i en bildruta (2026-12-21, grenarna `skyltar` och `spegel`)
 
 Chrome och Safari ritar WebGL genom ANGLE:s Metal-lager, som håller en kontexts pipelines i en cache: den rymmer 128, och vid en miss med 96 eller fler i den kastas alla utom de 64 senast använda (`mtl_pipeline_cache.h`, `SizedMRUCache.h` `TrimCache`; läst i ANGLE:s och WebKits källkod 2026-12-21). En pipeline är ett program i ett mål (format och antal prov) med ett hörnformat, ett blandningsläge och en färgmask. Kullning, djuptest, texturer och uniformer ingår inte. En bildruta som ber om för många gör om de flesta i varje ruta, i webbläsarens grafikprocess. Det syns i `serieMs` och inte i den strypta CPU-tiden.
 
-`web/scripts/pipelines.mjs` räknar en rutas pipelines som ANGLE nycklar dem, på åtta platser i Gamla stan i åtta riktningar var, och simulerar cachen. En räkning, ingen tid: den går på batteri. Som domare: `zsh scripts/domare.sh pipelines node scripts/pipelines.mjs`, slutkod 1 när en ruta utan vattnets spegelbild är över `MAX`. Växlar: `VY`, `VRID`, `RIKTNING`, `EXTRA`, `FOLK`, `MAX`, `TAG`, `SKUGGA=0`, `SPEGEL=1`.
+`web/scripts/pipelines.mjs` räknar en rutas pipelines som ANGLE nycklar dem, på åtta platser i Gamla stan i åtta riktningar var och i den tyngsta kända vyn (Slussens backe med kameran ensam vänd norrut), och simulerar cachen. En räkning, ingen tid: den går på batteri. Som domare: `zsh scripts/domare.sh pipelines node scripts/pipelines.mjs`, slutkod 1 när en ruta är över `MAX`, med eller utan vattnets spegelbild, när en vy inte hunnit strömmas in, eller när de delade nollorna för `aLiftFix` skickats till grafikkortet mer än en gång (se nedan). Växlar: `VY`, `VRID`, `RIKTNING`, `EXTRA`, `FOLK`, `MAX`, `TAG`, `SKUGGA=0`, `SPEGEL=0`, `NARA`, `FARJA`.
+
+**Domaren räknar vyn när allt har kommit in** (gren `spegel`). Den väntade förut bara på delarna inom 60 m (`ready(60)`), men strömningen visar delar ut till 150 m (`LOAD_R`), och från en öppen plats står husen 60 till 150 m bort i bild. Räknad för tidigt var backen mot 61 grader 73 pipelines med spegelbilden där spelet ber om 105: 17 pipelines för husens material saknades i rutan, och domaren gick igenom på det spelet inte klarar. Nu väntar den på varje del inom 145 m, och en vy som inte kommit in på en minut fäller körningen. Inte med i räkningen: dinosaurier (de tas bort före räkningen), så rutan i spel kan be om fler.
+
+**Färjan ligger vid kajen i varje räkning** (gren `spegel`). Backen med kameran norrut gav 91 i domarens följd om åtta platser och 94 i en följd om två. Skillnaden är färjan. Hennes skrov, glas och lanternor är tre program, alltså tre pipelines i scenens mål och fem ritanrop, och hon går efter spelets klocka (tidtabellen i `ferry.js`). Hur långt klockan hunnit vid en vy beror på hur många vyer som kom före och på hur länge delarna tog att ladda, så hon var i bild i den ena körningen och inte i den andra. Visat så: de tre nycklar som skiljer de två körningarna är färjans tre program (jämfört nyckel för nyckel), och i samma vy ger grenens kod 73 med färjan gömd och 76 med färjan vid kajen. Från backen är hon i bild vid Gamla stans kaj och när hon lägger ut och till, ungefär halva varvet. Domaren lägger henne nu vid områdets kaj före varje räkning (`FARJA=kaj`, förvalt: där tidtabellen håller henne 30 sekunder av varje varv, och så nära hon kommer; `FARJA=fri` låter tidtabellen gå som förut, `FARJA=gomd` gömmer henne) och skriver i vilka riktningar hon är i bild. Kvar: en vy som bara har henne i bild medan hon är på väg räknas utan hennes tre.
 
 **Gränsen efter räknaren är 94** (mätt på nätström, Slussens backe norrut med en pipeline till i taget): 93 och 94 ger 7,3 ms per bildruta, 95 ger 9,5, och varje till därefter 0,1 ms. Cachen håller alltså två som räknaren inte ser. Mätt i en vy; att de två är lika många överallt är antaget.
 
-**Läget på `main` (`e67a564`), hela folket runt henne:** flest 91 (Västerlånggatan), 90 (Munkbroleden), 88 (Skeppsbron, Slussens backe). I backen norrut med kameran ställd för hand (inte en av domarens vyer) har `main` 93 och grenen `skyltar` 94. Marginalen är alltså 1 på `main`, och talet rör sig med 3 mellan körningar efter vilka som går förbi och med upp till 18 efter vad som står i bild (i backen mot 16 grader 72 i en följd av platser och 90 i en annan). Det som lägger till pipelines: ett material med en ny kombination av shaderväxlar, ett nät med ett annat hörnformat ritat av samma program, ett program ritat i ett mål till, och material som fått sina program vid olika tider (three behåller programmet från första rutan, och ljusens antal ingår i nyckeln).
+**Läget på `main` (`f562698`), hela folket runt henne, den vanliga rutan:** flest 93 (Munkbroleden mot 125 grader), 92 (Västerlånggatan mot 65), 88 (Skeppsbron, Trångsund), 86 till 87 (Stortorget, backen i varvet). Backen med kameran norrut är 91 utan färjan i bild och 94 med den (stycket ovan). Marginalen till 94 var alltså 0 till 3. (Här stod först att talet rörde sig efter vilka material som fått sina program tidigare under körningen. Det var en gissning och den var fel.)
 
-**Vattnets spegelbild går över gränsen i några vyer på `main`.** Den ritas varannan ruta i ett eget mål utan prov, så scenens program blir pipelines en gång till: i stadigt läge 96 vid Skeppsbron mot 125 grader och 105 i Slussens backe mot 61 grader. Mätt: 2,3 till 2,8 ms i varje sådan ruta, 1,45 till 1,66 ms per bildruta i medel. Med spegelbildens mål på 4 prov som scenens delar de pipelines (58 och 62) och kostnaden är borta; det ändrar bilden i vattnet. Inte rättat. Historien, räkningarna och tiderna står i `docs/skyltar-figurer.md`.
+**Vad den vanliga rutan består av** (domarens körning på grenen `spegel`, `a97f73d`):
+
+| | Västerlånggatan mot 65 | Munkbroleden mot 125 | Backen, kameran norrut |
+|---|---|---|---|
+| Hela rutan | 92 | 93 | 91 |
+| Skuggkartan | 4 | 5 | 5 |
+| Efterbehandlingen och skärmen | 8 | 8 | 8 |
+| Scenens mål | 80 | 80 | 78 |
+| därav husen (stadens delar) | 50 | 44 | 49 |
+| därav husens program | 26 | 23 | 22 |
+| därav samma program ritat med ett annat hörnformat | 24 | 21 | 27 |
+| därav mark och annat som lyfts | 10 | 11 | 9 |
+| därav figurerna (skinnade) | 6 | 6 | 6 |
+| därav fasta saker som rider | 1 | 4 | 2 |
+| därav utan lyft (himmel, vatten, kuliss, markörer) och instansat | 13 | 15 | 12 |
+
+Husen är hälften av rutan, och hälften av husens pipelines finns för att samma program ritas med flera hörnformat. Ett husmaterial (`frame`) är åtta pipelines i en ruta: två program (det ena läser ett attribut till om två tal; vilket är inte utrett), gånger två sätt att lagra lägen och färger (16 bitars heltal eller flyttal; varifrån näten med flyttal kommer är inte utrett), gånger med och utan attributet `aLiftFix` (husens nivåer, `terrain.js`), som bara de nät har som behöver rättas.
+
+**Vad som skulle ge marginal** (räknat ur samma körning genom att slå ihop nycklarna, inte byggt):
+
+| Åtgärd | Västerlånggatan | Munkbroleden | Backen norrut |
+|---|---|---|---|
+| I dag | 92 | 93 | 91 |
+| `aLiftFix` som ett fält på varje husnät, eller på inget (i dag en konstant där det saknas, och ANGLE nycklar konstant och fält olika) | 77 | 78 | 73 |
+| Samma lagring av lägen och färger i alla husnät | 82 | 86 | 79 |
+| Båda | 69 | 73 | 65 |
+
+Billigast är `aLiftFix`: en ändring i `terrain.js` där attributet sätts, 15 till 18 färre pipelines. Den är byggd (nästa stycke). Samma lagring kräver att delarna byggs om eller packas om vid laddningen och är inte byggd.
+
+**Samma hörnformat för `aLiftFix` på alla husnät** (gren `spegel`, 2026-12-21). Ett nät utan fältet läser konstanten 0, och för ANGLE är en konstant och ett fält två hörnformat, så varje husprogram ritades i två pipelines. Nu läser varje nät som ritas med ett stadsmaterial och saknar egen rättning sina nollor ur ett fält, och alla sådana nät delar ett och samma fält (`terrain.js` `evenFix`: 262 144 hörn om 8 byte, ett nät med fler hörn får egna nollor). Det gäller stadens delar (`city.js` `_onHills`), silhuetterna, skyltarna (`signs.js`) och gatans saker och trottoarer (`dressing.js`). `?nollor=0` ger näten utan fältet, som förut.
+
+Minnet för varje väg, räknat som byte per hörn gånger hörnen i de nät som saknar fältet när varje del inom 150 m är inne (räknat i sidan före ändringen, alla nät med stadsmaterial):
+
+| Väg | Byte per hörn | Hörn | Grafikminne |
+|---|---|---|---|
+| Egna nollor på varje nät som saknar fältet | 8 | Munkbroleden 455 778, Järntorget 542 605, Stortorget 712 377, Västerlånggatan 905 378, Trångsund 1 266 562 | 3,6 till 10,1 MB, och lika mycket i sidans minne |
+| Ett delat fält med nollor (vald) | 8 | 262 144, en gång | 2,1 MB, och lika mycket i sidans minne, oavsett plats |
+| Halva bredden på alla nät (två heltal om 16 bitar) | 4 | | 1,0 MB för de delade nollorna, och de rättningar som finns i dag skulle halveras. Värdena avrundas, så bilden blir inte bit för bit lik. Inte byggt. |
+| Fältet på inget nät | 0 | | Rättningen är ett tal per hörn och hus och måste bäras av något per hörn. Lägenas två lediga byte i de packade näten (tre tal om 16 bitar i 8 byte) skulle räcka där. Hör till lagringen av lägen, inte byggt. |
+
+Det största nätet utan egen rättning som setts är 178 731 hörn (Trångsund, materialet `trim`). Att räkna gav också detta: de rättningar som redan finns är 6,7 till 10,7 miljoner hörn om 8 byte, 54 till 86 MB grafikminne på samma platser, och lika mycket i sidans minne. Det är mer än allt annat i det här avsnittet och är inte ändrat här.
+
+Nollorna är inte nätets egna. three.js frigör ett näts buffertar när nätet kastas, och skulle då frigöra nollorna under de andra näten. Därför tas de av nätet när det kastas, i en lyssnare på `dispose` som läggs innan nätet ritats första gången och därför går före three.js egen. `fixStats.uploads` (`window.__dbg.fixStats`) räknar hur många gånger nollorna skickats till grafikkortet, och `pipelines.mjs` fäller en körning där det är fler än en.
+
+Bilden är oförändrad. Samma stillbild ritad med nollorna, med nollorna avtagna (konstanten, som förut) och med dem tillbaka, inom en sidladdning med sidans klocka stilla, i fem vyer (Västerlånggatan mot 65 grader, Munkbroleden mot 125, Slussens backe med kameran norrut, Stortorget mot 252, Trångsund mot 75) i enkel och dubbel täthet: 0 av 921 600 och 0 av 3 686 400 bildpunkter skiljer, största skillnad 0, i alla tio. I scenen finns då 446 till 890 nät med nollorna och 679 till 2 637 med egen rättning. Två kontroller i samma körning visar att jämförelsen ser en skillnad och att båda sorters nät är i bild: med husens egna rättningar avtagna skiljer 0,1 till 34 % av bildpunkterna, och med näten som läser nollorna gömda 23 till 53 %. Verktygen ligger i grenens worktree, `blender/cache/skyltar_verktyg/nollor_bild.mjs` och `nollor_bild.py`, bilderna i `blender/cache/artefakter/nollor/`.
+
+Domaren på grenen, med nollorna och med `?nollor=0` (samma träd, samma domare, färjan vid kajen i båda):
+
+| Vy | `?nollor=0` | Grenen |
+|---|---|---|
+| Västerlånggatan mot 65 | 92 | 77 |
+| Munkbroleden mot 125 | 93 | 78 |
+| Backen, kameran norrut | 94 | 76 |
+
+Raderna på grenen (träd `5b597b94a01c`, genom `domare.sh`, "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94"): Västerlånggatan `71 65 64 64 69 73 77 76`, Munkbroleden `70 58 60 62 67 70 70 78`, backen `68 69 74 61 40 39 44 55 76`, där det sista talet är kameran norrut med färjan i bild. Räkningen i tabellen ovan sa 77, 78 och 73, och backens 76 är de 73 och färjans tre. Flest per plats med `?nollor=0` och med nollorna: Stortorget 86 och 75, Västerlånggatan 92 och 77, Järntorget 80 och 71, Skeppsbron 88 och 71, Munkbroleden 93 och 78, Slussen 81 och 72, Trångsund 88 och 76, backen 94 och 76. Rutan med spegelbilden ber om 56 och 62. Nollorna skickades till grafikkortet en gång under de åtta platserna. Den tyngsta rutan är alltså 78 mot gränsen 94, där den förut var 94. Tiden är inte mätt.
+
+**Vattnets spegelbild delar pipelines med scenen** (gren `spegel`, 2026-12-21). Spegelbilden ritas varannan ruta i ett eget mål. Målet hade inga prov, och antalet prov ingår i en pipelines nyckel, så scenens program blev pipelines en gång till: i stadigt läge 96 vid Skeppsbron mot 125 grader och 105 i Slussens backe mot 61 grader, över gränsen. Mätt på `main`: 2,3 till 2,8 ms i varje sådan ruta, 1,45 till 1,66 ms per bildruta i medel. Nu får målet samma antal prov som scenens mål (`look.js`: 4, eller 2 när pixeltätheten är 1,5 eller mer; `water.js` `REFL_SAMPLES`, `game/render.js` `water.samples`), och rutan med spegelbilden ber om 58 och 62. `?vattenprov=0` ger målet som förut, `?vattenprov=<n>` ett fast antal. Med växeln ber rutan om samma 96 och 105 pipelines som `main`, nyckel för nyckel.
+
+Bilden i vattnet blir mjukare i konturerna och är annars lik. Mätt i tre vyer, samma stillbild ritad av spelets kod med målet som förut och som nu: i enkel täthet (4 prov) skiljer 14 till 74 % av vattnets bildpunkter, medel 1,3 till 7,4 steg av 255; i dubbel täthet (2 prov) 8 till 50 %, medel 0,8 till 5,1 steg. Utanför vattnet skiljer 1 till 19 bildpunkter per bild, alla i vattnets kant. Bladet: `blender/cache/artefakter/spegel/blad_spegel_fore_efter.png` i grenens worktree.
+
+Minnet, räknat ur målets mått (0,35 av ritbufferten; färg 16 bitars flyttal 8 byte, djup 4 byte per bildpunkt och prov, och en upplöst textur på 8 byte): vid 1280 × 720 är målet 448 × 252 och går från 1,4 till 6,3 MB (4 prov); vid 2560 × 1440 är det 896 × 504 och går från 5,4 till 14,5 MB (2 prov). Scenens eget mål är 52 och 118 MB i samma lägen. Tiden på grenen är inte mätt än, och inget är mätt på en iPad.
+
+**Tiden med och utan grenens två ändringar (2026-12-22, nätström, träd `c136be0f3c09`).** Samma kod ur en och samma testserver (repots konfiguration, en kopia av three.js i varje sida, räknat per körning), växlarna `?vattenprov=0&nollor=0` (som `main`) mot inga växlar (grenen), fyra körningar per sida om vartannat, Chrome på utvecklingsdatorn. `serieMs` är en ruta ritad för hand och stängd med `gl.finish`, ostrypt; CPU p50 är `update` och `render` i sidans tråd, strypt fyra gånger. Medianer i ms:
+
+| Vy, folk | `serieMs` med spegelbild, som `main` | grenen | `serieMs` rutan emellan, som `main` | grenen | CPU p50 strypt, som `main` | grenen |
+|---|---|---|---|---|---|---|
+| Skeppsbron mot 125, spelets folk | 5,35 | 5,35 | 4,45 | 4,25 | 10,7 | 10,6 |
+| Backen mot 61, spelets folk | 8,0 | 5,5 | 4,55 | 4,55 | 11,15 | 10,85 |
+| Backen, kameran norrut, spelets folk | ingen | ingen | 6,35 | 6,7 | 15,3 | 16,05 |
+| Skeppsbron mot 125, hela folket | 9,15 | 6,9 | 6,1 | 5,55 | 17,65 | 18,25 |
+| Backen mot 61, hela folket | 9,4 | 6,8 | 5,7 | 5,5 | 17,0 | 17,05 |
+| Backen, kameran norrut, hela folket | ingen | ingen | 7,65 | 7,7 | 20,55 | 20,7 |
+
+- Där rutan med spegelbilden gick över gränsen på `main` (backen mot 61 grader, och Skeppsbron mot 125 med hela folket) är den 2,3 till 2,6 ms kortare på grenen, cirka 1,3 ms i snitt över alla rutor. Spridningen inom en sida är 0,2 till 1,2 ms.
+- Där `main` låg under gränsen (Skeppsbron med spelets folk) är det 5,35 mot 5,35: målet med fyra prov kostar inget mätbart.
+- På grenen kostar spegelbilden 0,95 till 1,35 ms mer än rutan emellan. Det är priset för att rita den, varannan ruta.
+- Strypt CPU p50 ser inte vinsten (skillnaderna är −0,3 till +0,75 ms, inom spridningen mellan körningar), troligen för att pipelines byggs i webbläsarens grafikprocess och inte i sidans tråd.
+- Backen med kameran norrut, +0,35 ms med spelets folk, prövades i en egen serie med växlarna var för sig (fyra sidor, fyra körningar var): `serieMs` 6,3, 6,3, 6,3 och 6,35, och 7,7, 7,7, 7,7 och 7,75 med hela folket, alltså ingen skillnad. I den första serien ritade grenens sidor fler anrop i vyn (752 till 762 mot 751 till 758). Strypt CPU p50 låg högre på grenen i alla fyra jämförelserna i den vyn (+0,15 till +0,75), inom spridningen; uppdelat 0,3 till 0,4 på de delade nollorna och 0,15 på spegelbildens prov. Det går inte att skilja från noll med fyra körningar.
+- Inte mätt: ingen iPad och ingen Safari. Talen per körning ligger i grenens worktree, `blender/cache/fart/steg2_*.json`; verktygen `blender/cache/skyltar_verktyg/steg2_tid.sh`, `steg2_norr.sh` och `steg2_tid.mjs`.
+
+Historien, räkningarna och tiderna från `skyltar` står i `docs/skyltar-figurer.md`.
 
 ## Förberäknad synlighet (2026-11-22, gren `worktree-agent-a68ad41e798997726`, ihopslagen 2026-11-30)
 
@@ -561,3 +645,28 @@ OM=1 SLOT_EXCLUSIVE=1 scripts/domare.sh kollision node scripts/kollision.mjs   #
 - Resultatet sparas i huvudkatalogens `blender/cache/domare/<träd>/<namn>.<n>.log`, där trädet är hashen av `web/` i HEAD. En commit som bara rör dokument behåller resultaten, och en baslinje på `main` delas av alla worktrees: samma anrop skriver ut den sparade körningen i stället för att köra om.
 - En brusig domare körs flera gånger med `OM=1`; alla körningar ligger kvar bredvid varandra.
 - Arbetsordning: en agent kör de domare som rör ändringen, hela kedjan körs på det ihopslagna.
+
+### En testserver kunde ge sidan två kopior av three.js medan cachen delades (2026-12-22, gren `spegel`)
+
+Hörnkamerans utredning mätte att samma kod är cirka 0,75 ms långsammare i CPU p50 ur ett worktrees testserver än ur huvudkatalogens. Det här är vad sidan faktiskt hämtar (listor och räkningar, ingen tid; `blender/cache/skyltar_verktyg/server_moduler.mjs` och `server_kopior.mjs` i grenens worktree).
+
+- **Gissningen att three.js inte paketeras i förväg ur ett worktree stämmer inte.** Båda servrarna gav 114 moduler ur `src/` och 17 filer ur `node_modules/.vite/deps`, 1,6 MB, och den stora biten med three.js (`chunk-4NAQ2R6Y.js`, 1 233 857 byte) var byte för byte lika.
+- **Sidan med felet hämtar den biten under två adresser**, en med `?v=` (från `three.js` och tre tillägg) och en utan (från de mellanliggande bitarna, bland dem GLTF-laddarens): 19 adresser för 17 filer. Webbläsaren laddar en modul en gång per adress, så sidan håller två kopior av varje klass i three.js.
+- **Mätt i sidan:** 807 av scenens 1 919 nät är av sidans egen `THREE.Mesh` och 0 av 72 skinnade av dess `SkinnedMesh`. Resten är skapade av den andra kopian (allt som GLTF-laddaren läser: stadens delar och figurerna). Utan felet 1 919 av 1 919 och 72 av 72.
+- **Orsaken är att cachen delades, inte länken i sig** (rättat samma dag; först stod länken som orsak). En server läser listan över förpaketerade bitar ur cachen när den startar. Startar sedan en server ur en annan utcheckning på samma cache, kastar vite cachen (serverns rot ingår i cachens nyckel: "Re-optimizing dependencies because vite config has changed") och bygger den på nytt, med andra namn på bitarna. En server som redan gick men ännu inte läst filerna ger sedan de nya filerna med sin gamla lista. Ingångsfilerna (`three.js`, tilläggen) behåller sin versionsfråga, men importerna mellan bitarna förlorar den: uppslaget i listan missar, och modulen får då ett id utan `?v=` som dess egna importer inte kan ärva (läst i vite 6.4.5: resolve-stegets gren för relativa importer slår upp filen med `optimizedDepInfoFromFile`, och `normalizeUrl` i importanalysen ger modulen det upplösta id:t).
+- **Prövat ur grenens worktree, en sidladdning per rad:**
+
+| Cache | Läge | Kopior |
+|---|---|---|
+| repots konfiguration (`web/.vite-test/`) | första start | 1 (1 919 av 1 919, 72 av 72) |
+| repots konfiguration | andra start, cachen läst från disk | 1 |
+| egen cache bakom en länk utanför serverns rot | första och andra start | 1 |
+| egen cache bakom länken `web/node_modules`, med eget namn | första och andra start | 1 |
+| samma cache, och en server ur huvudkatalogen bygger om den efter att den väntande servern fått en fråga om `/` | första sidan därefter | 1 (vite omvandlar hela sidan i förväg vid första frågan och läser sedan inte filerna igen) |
+| samma cache, och en server ur huvudkatalogen bygger om den innan den väntande servern fått någon fråga | första sidan därefter | 2 (807 av 1 919, 0 av 72, 19 adresser för 17 filer) |
+
+- **Vilken server som drabbades berodde på ordningen**, inte på worktree eller huvudkatalog: den som gick när en annan utchecknings server startade. Huvudkatalogens server drabbas på samma sätt. I den första räkningen startades worktreets server sekunder före huvudkatalogens, därför var det worktreets sida som hade två kopior.
+- **Följden för tiden, mätt 2026-12-22 på nätström** (Stortorget mot 252 grader, samma kod, fyra körningar per sida om vartannat, kopiorna räknade i varje körnings sida: 807 av 1 919 nät vid start mot 1 919 av 1 919): med hela folket är två kopior 0,6 ms långsammare i CPU p50 strypt fyra gånger (19,3 mot 18,7; körningarna 19,3, 19,7, 19,3, 18,8 mot 18,7, 18,4, 18,7, 19,3), med spelets eget folk 0,0 (14,9 mot 14,9). `serieMs` skiljer inte (6,9 mot 6,85 och 7,7 mot 7,7). Det går ihop med de 0,75 ms om den mätningen hade hela folket, men fyra körningar per sida säkrar det inte.
+- **Vad det betyder för jämförelser:** en tidigare jämförelse mellan två servrar som delade cachen kan bära felet åt endera hållet. Två sidor ur samma server bär det inte.
+- **Rättningen i `main` `64905e6`** (en cache per utcheckning, `web/.vite-test/`) tar bort delningen: ingen annan utchecknings server rör cachen. De två ändringar som prövades först (en egen cachekatalog, `resolve: { preserveSymlinks: true }`) gav en kopia av samma skäl, servern byggde en cache som ingen annan sedan rörde, inte för att länken löstes upp.
+- **Gissning:** samma ombyggnad tar bort filerna under en server som går, och en modul som servern inte hunnit läsa saknas då. Det kan vara sidnavigeringarna och sidfelen som ibland fällt en domare mitt i körningen. Inte visat.

@@ -363,7 +363,11 @@ const ROUTES = {
     },
     async run(page) {
       const ok = await g(page, () => !!(window.__game.fordon('spark') && window.__game.fordon('spark').riding));
-      await go(page, [SPARK_RAKA[1], SPARK_RAKA[0]], { loop: true });
+      // by way of the middle: the bot's field to a point reaches about 130 m and the straight is 144.
+      // (Straight back to the far end, as fart.mjs VY=sparkraka goes, she rode the way out, turned,
+      // lost the field three seconds later and stood still for the rest: 2026-12-22.)
+      const mid = [(SPARK_RAKA[0][0] + SPARK_RAKA[1][0]) / 2, SPARK_RAKA[0][1]];
+      await go(page, [mid, SPARK_RAKA[1], mid, SPARK_RAKA[0]], { loop: true, reach: 8 });
       return { riding: ok };
     },
   },
@@ -384,6 +388,7 @@ const CAUSES = [
   ['textur laddas upp', /(uploadTexture|initTexture|setTexture2D|setTextureCube|texImage2D|generateMipmap|texStorage2D|setTextureParams|updateRenderTargetMipmap) /],
   ['geometri laddas upp', /(createBuffer|bufferData|WebGLAttributes|WebGLBindingStates|setupVertexAttributes|WebGLGeometries|WebGLObjects) /],
   ['del: husens nivåer', /(houseFix|houseFixSteps) /],
+  ['del: lådorna', /_boxesAhead /],
   ['del: backarnas delning', /(subdivideLong|subdivideSteps|liftBounds|_onHills|_hillsAhead) /],
   ['del: glTF tolkas', /GLTFLoader|meshopt_decoder|BufferGeometryUtils/],
   ['del: material och nät förbereds', /(_prepareMesh|_convertMat|addDitherHole|_loadTile|_applyFacade|_lightmap|buildCeilings|plasterMap|_shown|_dispose|_drop) /],

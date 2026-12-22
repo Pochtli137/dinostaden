@@ -83,6 +83,8 @@ const bitmapLoader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation
 const WEATHER_KIND = { plaster: 0, rustic: 0, plinth: 2, stone: 2, trim: 2 };
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const AHEAD_ON = params.get('forladda') !== '0';
+// ?lador=0 leaves a streamed tile's bounding boxes to their first use, as before (_boxesAhead)
+const BOXES_ON = params.get('lador') !== '0';
 // The tiles' detail, ground and photo textures, uri -> Promise<Texture>: one
 // map per level (CityLevel.shared), so an area's dispose() frees its own.
 function sharedTexture(shared, url) {
@@ -848,6 +850,10 @@ export class CityLevel extends Level {
         await this._hillsAhead(t, root, meshes);
         if (t.root !== root) return;   // dropped meanwhile (and perhaps asked for again: that load has the tile)
       }
+      if (BOXES_ON && !now) {
+        await this._boxesAhead(t, root);
+        if (t.root !== root) return;
+      }
       // compile the programs off the frame where the driver allows it
       if (this.renderer && this.camera && this.scene && this.renderer.compileAsync && !now) {
         root.visible = true;
@@ -962,6 +968,33 @@ export class CityLevel extends Level {
     const rest = performance.now() - t0;
     st.splitMax = Math.max(st.splitMax || 0, rest);
     st.splitMs = (st.splitMs || 0) + ms + rest;
+  }
+
+  // The bounding box of each geometry of a streamed tile, in steps after the frames like the hills
+  // above. The camera's proxy asks what a tile's meshes cover (game/camera/proxy.js tileBox,
+  // Box3.setFromObject) in the frame where it first counts the tile, and three makes a geometry's
+  // box on its first use: every vertex of the tile passed in that frame's update() (23 to 25 ms
+  // with the CPU slowed four times against 8 to 9, hornkamera 2026-12-21). Made here they are the
+  // same boxes by the same code (Box3.expandByObject's choice of box), made earlier: after the
+  // hills' splitting, which makes the geometry anew, and before the tile is shown.
+  async _boxesAhead(t, root) {
+    const st = this.stats, list = [];
+    root.traverse((o) => { if (o.geometry) list.push(o); });
+    let t0 = performance.now();
+    for (const o of list) {
+      if (o.boundingBox !== undefined) { if (o.boundingBox === null) o.computeBoundingBox(); }
+      else if (o.geometry.boundingBox === null) { o.geometry.computeBoundingBox(); st.boxes = (st.boxes || 0) + 1; }
+      const now = performance.now();
+      if (now - t0 > HILLS_AHEAD_MS) {
+        st.boxMs = (st.boxMs || 0) + now - t0;
+        st.boxMax = Math.max(st.boxMax || 0, now - t0);
+        if (RYCK.on) note('delens lådor', now - t0);
+        await afterFrame();
+        if (this.disposed || t.root !== root || t.state !== 'loading') return;
+        t0 = performance.now();
+      }
+    }
+    st.boxMs = (st.boxMs || 0) + performance.now() - t0;
   }
 
   // A shown mesh's vertex buffers to the GPU before its first draw. three uploads a geometry

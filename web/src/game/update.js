@@ -11,6 +11,7 @@ import { R, re4Controls } from './camera/re4.js';
 import { damageHero, layoutLabels } from './round.js';
 import { adaptResolution, camera, render, renderer } from './render.js';
 import { RYCK, frameTick, note } from '../ryck.js';
+import { WORK } from '../budget.js';
 import { crossTo, placeFerry, updateFerry } from './ferryflow.js';
 import { currentInput } from './input.js';
 import { findTarget, shoot, updateLaser } from './combat.js';
@@ -18,6 +19,9 @@ import { activateZones, removeDino, updateFields } from './animals.js';
 import { updateCamera } from './camera/index.js';
 import { checkCamProxy } from './camera/proxy.js';
 import { inView, indoorLight, updateView, view } from './camera/common.js';
+
+// The work after the frame shares a budget only when frames are drawn in their own time (budget.js).
+WORK.stepped = () => G.manual;
 
 // ---------------------------------------------------------------- world sounds
 const WORLD = [['gull_call', 44], ['pigeon_flutter', 24], ['sign_creak', 14], ['wind_gust', 18]];

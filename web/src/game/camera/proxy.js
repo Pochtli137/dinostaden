@@ -3,7 +3,8 @@
 
 import * as THREE from 'three';
 import { A, G, W, log, params } from '../state.js';
-import { dist2, afterFrame } from '../../util.js';
+import { dist2 } from '../../util.js';
+import { workJob, outOfLine } from '../../budget.js';
 import { cutUniforms } from '../../level.js';
 import { PROXY_R } from './common.js';
 import { RYCK, note } from '../../ryck.js';
@@ -130,7 +131,7 @@ function hurry(pace, now) {
     const f = pace.total ? 0.1 + 0.9 * pace.done / pace.total : 0.05;   // (the grid's preparation counted as a tenth)
     rest = Math.max(0, Math.max(PROXY.work || 0, pace.work / f) - pace.work);
   }
-  const eta = rest / PROXY_SLICE.play * pace.gap / 1000;   // s, at one slice a frame
+  const eta = pace.eta = rest / PROXY_SLICE.play * pace.gap / 1000;   // s, at one slice a frame
   return (pace.urgent = eta * 1.5 > left / pace.v);
 }
 
@@ -141,22 +142,31 @@ export async function buildCamProxy() {
   const gen = PROXY.gen || 0, myLevel = A.level;
   const t0 = performance.now();
   let slice = performance.now();
-  const stale = () => (PROXY.gen || 0) !== gen || myLevel !== A.level;   // the area was swapped meanwhile
-  const pace = { work: 0, v: 0, gap: 1000 / 60, done: 0, total: 0, urgent: false, kept: false, t: 0, x: 0, z: 0 };
-  const due = () => performance.now() - slice > (G.manual || pace.urgent ? PROXY_SLICE.stepped : PROXY_SLICE.play);
+  const stale = () => { const s = (PROXY.gen || 0) !== gen || myLevel !== A.level; if (s) job.end(); return s; };   // the area was swapped meanwhile
+  const pace = { work: 0, v: 0, gap: 1000 / 60, done: 0, total: 0, urgent: false, kept: false, t: 0, x: 0, z: 0, eta: 0 };
+  // in the line of the work after the frame (budget.js): needed when she reaches the window's edge
+  const job = workJob('kamerans voxelkopia', PROXY_SLICE.play, () => {
+    const h = W.hero && W.hero.pos;
+    if (!PROXY.occ || PROXY.cx === undefined || !h) return 0;
+    // (the time to the edge at her speed, less the time the work left takes at one slice a frame: hurry())
+    return Math.min(60, Math.max(0, Math.max(0, PROXY_CITY.half - Math.max(Math.abs(h.x - PROXY.cx), Math.abs(h.z - PROXY.cz))) / Math.max(0.5, pace.v) - 1.5 * (pace.eta || 0)));
+  });
+  const due = () => (G.manual || pace.urgent ? performance.now() - slice > PROXY_SLICE.stepped : job.due());
   const worked = () => pace.work + performance.now() - slice;   // ms of work so far
   const rest = async () => {
     const now = performance.now();
     pace.work += now - slice;
     const fast = G.manual || hurry(pace, now);
-    if (RYCK.on) note('kamerans voxelkopia');
-    await (fast ? new Promise((r) => setTimeout(r, 0)) : afterFrame());
+    if (RYCK.on && now - slice > 0.2) note('kamerans voxelkopia');
+    // in a hurry: out of the line, slice after slice between the frames (the others give way)
+    if (fast) { job.end(); if (!G.manual) outOfLine(now - slice); await new Promise((r) => setTimeout(r, 0)); }
+    else await job.rest();
     slice = performance.now();
   };
   // in real time the build starts after the frame that asked for it (checkCamProxy, in update()): the nav
   // mask's copy below, in one go, was 5.6 ms of that frame with the CPU slowed four times, and with the
   // slices of 12 ms the first of them too (12.5 to 14.6 ms: verktyg/huvudprov.mjs, 2026-12-22)
-  if (!G.manual) { await afterFrame(); slice = performance.now(); if (stale()) return; }
+  if (!G.manual) { await job.rest(); slice = performance.now(); if (stale()) return; }
   const nav = A.level.nav, cs = nav.cell;
   const rg = proxyRegion();
   const nx = rg.nx, nz = rg.nz, ny = Math.ceil(PROXY_TOP / cs), x0 = rg.x0, z0 = rg.z0;
@@ -280,12 +290,13 @@ export async function buildCamProxy() {
     }
   }
   }
-  if ((PROXY.gen || 0) !== gen || myLevel !== A.level) return;
+  if (stale()) return;
   Object.assign(PROXY, { occ, nx, nz, ny, x0, z0, cs, state: 'ready', meshes: meshes.length, sig, cx: rg.cx, cz: rg.cz, ms: Math.round(performance.now() - t0), building: false });
   PROXY.builds = (PROXY.builds || 0) + 1;
   if (pace.urgent) PROXY.hurried = (PROXY.hurried || 0) + 1;
   PROXY.work = worked();
   PROXY.kept = !!pace.kept;
+  job.end();
   log({ type: 'game', name: 'cam_proxy', meshes: meshes.length, ms: PROXY.ms, city: rg.city });
 }
 

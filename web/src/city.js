@@ -38,7 +38,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
 import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, WHOLE_PIECES } from './terrain.js';
-import { afterFrame } from './util.js';
+import { workJob, inFrame } from './budget.js';
 import { RYCK, note } from './ryck.js';
 
 export { THREE };   // for test pages that must share this three.js instance (web/tests/level.html)
@@ -211,20 +211,25 @@ class CityNav extends Nav {
     this.labelMs = Math.round(performance.now() - t0);
   }
   // The same while a game is running (the next island is built during the
-  // ferry's crossing): LABEL_LIVE_MS of work after each drawn frame. In one
+  // ferry's crossing): LABEL_LIVE_MS of work after each drawn frame, less when
+  // other stepped work is needed sooner (budget.js). In one
   // go it held the crossing still for 0.2 s on an M3 Max (scripts/ryck.mjs).
   async labelIslandLive() {
     const t0 = performance.now();
     const flab = {};
     let ts = performance.now();
-    for (const b of Object.values(BITS)) {
-      const it = this._labelSteps(this.full, this.fw, this.fh, b, true);
-      for (;;) {
-        const r = it.next();
-        if (r.done) { flab[b] = r.value; break; }
-        if (performance.now() - ts > LABEL_LIVE_MS) { if (RYCK.on) note('navets områden räknas', performance.now() - ts); await afterFrame(); ts = performance.now(); }
+    // (in the line of the work after the frame, budget.js: needed when the island is reached)
+    const job = workJob('navets områden', LABEL_LIVE_MS, () => 5);
+    try {
+      for (const b of Object.values(BITS)) {
+        const it = this._labelSteps(this.full, this.fw, this.fh, b, true);
+        for (;;) {
+          const r = it.next();
+          if (r.done) { flab[b] = r.value; break; }
+          if (job.due()) { const d = performance.now() - ts; if (RYCK.on && d > 0.2) note('navets områden räknas', d); await job.rest(); ts = performance.now(); }
+        }
       }
-    }
+    } finally { job.end(); }
     this.flab = flab;
     this.labelMs = Math.round(performance.now() - t0);
   }
@@ -778,6 +783,7 @@ export class CityLevel extends Level {
       if (rv.last) this._shown(rv.tile);
     }
     this._aheadStep(fast, dt);
+    inFrame(performance.now() - t0);   // (this frame's own stepped work: off the budget of the work after it, budget.js)
     // rooms are seen only through their doors: drawn when the camera is near the tile
     const cf = this.camFocus || f;
     for (const t of this.tiles) {
@@ -943,6 +949,8 @@ export class CityLevel extends Level {
   async _hillsAhead(t, root, meshes) {
     const st = this.stats;
     let t0 = performance.now(), ms = 0;
+    // in the line of the work after the frame (budget.js): the nearer the tile, the sooner it is needed
+    const job = workJob('backar och husnivåer', HILLS_AHEAD_MS, () => t.dist / 20);
     // one generator run to its end, a pause after each HILLS_AHEAD_MS of work; null when the tile was dropped meanwhile.
     // own: this generator's share of the time, by mesh (the houses' levels: stats.fixMs and fixMax, the longest stretch in one go)
     const run = async (it, what, own) => {
@@ -950,34 +958,36 @@ export class CityLevel extends Level {
       for (;;) {
         const r = it.next();
         if (r.done) { if (own) { const d = performance.now() - o0; own.ms += d; own.max = Math.max(own.max, d); } return r; }
-        const now = performance.now();
-        if (now - t0 > HILLS_AHEAD_MS) {
+        if (job.due()) {
+          const now = performance.now();
           ms += now - t0;
           st.splitMax = Math.max(st.splitMax || 0, now - t0);
           if (own) { own.ms += now - o0; own.max = Math.max(own.max, now - o0); }
-          if (RYCK.on) note(what, now - t0);
-          await afterFrame();
+          if (RYCK.on && now - t0 > 0.2) note(what, now - t0);
+          await job.rest();
           if (this.disposed || t.root !== root || t.state !== 'loading') return null;
           t0 = o0 = performance.now();
         }
       }
     };
-    for (const o of meshes) {
-      if (o.userData.onHills) continue;
-      let r = await run(subdivideSteps(o), 'backarnas delning', null);
-      if (!r) return;
-      if (r.value) st.split = (st.split || 0) + 1;
-      // near a party wall each vertex stands on its own house's level (terrain.js), in steps too
-      const own = { ms: 0, max: 0 };
-      r = await run(houseFixSteps(o, WHOLE_PIECES.test((o.material && o.material.name) || '')), 'husens nivåer', own);
-      if (!r) return;
-      if (r.value) st.houseFix = (st.houseFix || 0) + 1;
-      st.fixMs = (st.fixMs || 0) + own.ms;
-      st.fixMax = Math.max(st.fixMax || 0, own.max);
-      st.fixMesh = Math.max(st.fixMesh || 0, own.ms);
-      liftBounds(o);
-      o.userData.onHills = true;
-    }
+    try {
+      for (const o of meshes) {
+        if (o.userData.onHills) continue;
+        let r = await run(subdivideSteps(o), 'backarnas delning', null);
+        if (!r) return;
+        if (r.value) st.split = (st.split || 0) + 1;
+        // near a party wall each vertex stands on its own house's level (terrain.js), in steps too
+        const own = { ms: 0, max: 0 };
+        r = await run(houseFixSteps(o, WHOLE_PIECES.test((o.material && o.material.name) || '')), 'husens nivåer', own);
+        if (!r) return;
+        if (r.value) st.houseFix = (st.houseFix || 0) + 1;
+        st.fixMs = (st.fixMs || 0) + own.ms;
+        st.fixMax = Math.max(st.fixMax || 0, own.max);
+        st.fixMesh = Math.max(st.fixMesh || 0, own.ms);
+        liftBounds(o);
+        o.userData.onHills = true;
+      }
+    } finally { job.end(); }
     const rest = performance.now() - t0;
     st.splitMax = Math.max(st.splitMax || 0, rest);
     st.splitMs = (st.splitMs || 0) + ms + rest;
@@ -994,19 +1004,22 @@ export class CityLevel extends Level {
     const st = this.stats, list = [];
     root.traverse((o) => { if (o.geometry) list.push(o); });
     let t0 = performance.now();
-    for (const o of list) {
-      if (o.boundingBox !== undefined) { if (o.boundingBox === null) o.computeBoundingBox(); }
-      else if (o.geometry.boundingBox === null) { o.geometry.computeBoundingBox(); st.boxes = (st.boxes || 0) + 1; }
-      const now = performance.now();
-      if (now - t0 > HILLS_AHEAD_MS) {
-        st.boxMs = (st.boxMs || 0) + now - t0;
-        st.boxMax = Math.max(st.boxMax || 0, now - t0);
-        if (RYCK.on) note('delens lådor', now - t0);
-        await afterFrame();
-        if (this.disposed || t.root !== root || t.state !== 'loading') return;
-        t0 = performance.now();
+    const job = workJob('delens lådor', HILLS_AHEAD_MS, () => t.dist / 20);
+    try {
+      for (const o of list) {
+        if (o.boundingBox !== undefined) { if (o.boundingBox === null) o.computeBoundingBox(); }
+        else if (o.geometry.boundingBox === null) { o.geometry.computeBoundingBox(); st.boxes = (st.boxes || 0) + 1; }
+        if (job.due()) {
+          const now = performance.now();
+          st.boxMs = (st.boxMs || 0) + now - t0;
+          st.boxMax = Math.max(st.boxMax || 0, now - t0);
+          if (RYCK.on && now - t0 > 0.2) note('delens lådor', now - t0);
+          await job.rest();
+          if (this.disposed || t.root !== root || t.state !== 'loading') return;
+          t0 = performance.now();
+        }
       }
-    }
+    } finally { job.end(); }
     st.boxMs = (st.boxMs || 0) + performance.now() - t0;
   }
 

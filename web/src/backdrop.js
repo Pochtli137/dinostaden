@@ -45,7 +45,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AIR } from './look.js';
-import { afterFrame } from './util.js';
+import { workJob } from './budget.js';
 import { loadPark } from './gronalund.js';
 
 const BASE = '/assets/backdrop/';
@@ -734,7 +734,9 @@ async function warmUp(renderer, group, camera, scene) {
         if (U) for (const k in U) take(U[k] && U[k].value);
       }
     });
-    for (const t of texs) { renderer.initTexture(t); await afterFrame(); }
+    // (one a frame, last in the line of the work after the frame: budget.js)
+    const job = workJob('kulissens texturer', 0, () => 20);
+    try { for (const t of texs) { await job.rest(); renderer.initTexture(t); } } finally { job.end(); }
   } catch (e) { console.warn('kulissen: uppvärmningen', e); }
 }
 
@@ -767,9 +769,9 @@ export class Backdrop {
     }
     if (params.get('avspärrning') !== '0' && params.get('avsparrning') !== '0' && meta.barricades) {
       // (4 ms of it after each drawn frame)
-      let ts = performance.now();
-      const pause = async () => { if (performance.now() - ts > 4) { await afterFrame(); ts = performance.now(); } };
-      bd.barricades = await buildBarricades(meta.barricades, makeKit(), bd.near ? [bd.islands, bd.near] : [bd.islands], pause);
+      const job = workJob('kulissens avspärrningar', 4, () => 20);
+      const pause = async () => { if (job.due()) await job.rest(); };
+      try { bd.barricades = await buildBarricades(meta.barricades, makeKit(), bd.near ? [bd.islands, bd.near] : [bd.islands], pause); } finally { job.end(); }
       bd.group.add(bd.barricades);
     }
     if (renderer) await warmUp(renderer, bd.group, camera, scene);

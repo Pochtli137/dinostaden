@@ -67,6 +67,17 @@ const HILLS_MS = 4;   // ms of the hills' splitting per frame before the next me
 // A shown mesh's vertex buffers go to the GPU ahead of its first draw (_aheadStep) for the tiles
 // within AHEAD_R of her, AHEAD_BYTES a frame; ?forladda=0 leaves them to their first draw as before.
 const AHEAD_R = 110, AHEAD_BYTES = 1.5e6;
+// Which meshes: those that can be drawn next, by the baked visibility (pvs.js) from the cells within
+// RING of the camera and of her (in every direction: a turn meets nothing new) and the cells she
+// reaches in LEAD seconds at her speed; a room's meshes when its rooms are on and the bake sees them,
+// and all of them when the camera is within ROOMS m of the tile (she may step in, and inside the bake
+// does not decide). Every shown mesh of the tiles within AHEAD_R, as it was until 2026-12-22, gave the
+// GPU 133 to 135 MB of vertex buffers more after a route in Gamla stan (scripts/fart.mjs
+// mem.gamla_stan): most of them meshes behind the houses, never drawn from where she went.
+// ?forladda=alla is that rule; ?forkant=ring,lead,rooms tries others. Counted in Node over the same
+// route (blender/cache/artefakter/ryck/verktyg/forladda_rakna.sh): docs/kod.md Ryckigheter.
+const AHEAD = { RING: 1, LEAD: 1, ROOMS: 12 };
+const AHEAD_WAIT = { key: -1, cells: [] };
 const AHEAD_MAPS = ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
 const LABEL_LIVE_MS = 3;      // ms per frame of the island's area labels when an island is loaded during play (labelIslandLive)
 const HILLS_AHEAD_MS = 2.5;   // ms per frame of a streamed tile's splitting, done before the tile is revealed (_hillsAhead)
@@ -83,6 +94,8 @@ const bitmapLoader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation
 const WEATHER_KIND = { plaster: 0, rustic: 0, plinth: 2, stone: 2, trim: 2 };
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const AHEAD_ON = params.get('forladda') !== '0';
+const AHEAD_ALL = params.get('forladda') === 'alla';
+if (params.get('forkant')) { const [r, l, m] = params.get('forkant').split(',').map(Number); if (r >= 0) AHEAD.RING = r; if (l >= 0) AHEAD.LEAD = l; if (m >= 0) AHEAD.ROOMS = m; }
 // ?lador=0 leaves a streamed tile's bounding boxes to their first use, as before (_boxesAhead)
 const BOXES_ON = params.get('lador') !== '0';
 // The tiles' detail, ground and photo textures, uri -> Promise<Texture>: one
@@ -764,7 +777,7 @@ export class CityLevel extends Level {
       if (rv.obj.visible) this._aheadAdd(rv.tile, rv.obj);
       if (rv.last) this._shown(rv.tile);
     }
-    this._aheadStep(fast);
+    this._aheadStep(fast, dt);
     // rooms are seen only through their doors: drawn when the camera is near the tile
     const cf = this.camFocus || f;
     for (const t of this.tiles) {
@@ -1014,8 +1027,52 @@ export class CityLevel extends Level {
       if (!m) continue;
       for (const k of AHEAD_MAPS) { const tx = m[k]; if (tx && tx.image && !seen.has(tx)) { seen.add(tx); tx.userData.aheadOf = t; this._uploads.push(tx); } }
     }
+    // (a room's mesh: under one of the tile's room groups)
+    if (o.userData.aheadRoom === undefined) { let room = false; for (let p = o.parent; p && !room; p = p.parent) room = t.intNodes.includes(p); o.userData.aheadRoom = room; }
     (t.ahead || (t.ahead = [])).push(o);
+    t.aheadKey = null;
     (this._aheadTiles || (this._aheadTiles = new Set())).add(t);
+  }
+  // The baked cells she can be in next (AHEAD above), with a number that changes when they do; null when
+  // the bake is not in use here, or no baked cell has been met on this level yet (off the ferry: every
+  // shown mesh, as before). Off the baked ground (in a room, on the water) the last cells stand.
+  _aheadCells(dt) {
+    const pv = this.aheadPvs, f = this.focus || this.camFocus, c = this.camFocus || f;
+    if (AHEAD_ALL || !pv || !pv.aheadCells || !f) return null;
+    const a = this._aheadAt || (this._aheadAt = { x: f.x, z: f.z, vx: 0, vz: 0, q: '', see: null });
+    if (dt > 0) {
+      const k = Math.min(1, dt * 5);
+      a.vx += (Math.max(-30, Math.min(30, (f.x - a.x) / dt)) - a.vx) * k; a.vz += (Math.max(-30, Math.min(30, (f.z - a.z) / dt)) - a.vz) * k;
+      a.x = f.x; a.z = f.z;
+    }
+    const sp = Math.hypot(a.vx, a.vz), dir = sp > 1 ? Math.round(Math.atan2(a.vz, a.vx) * 8 / Math.PI) : 99;
+    const q = Math.round(c.x / 2) + ',' + Math.round(c.z / 2) + ',' + Math.round(f.x / 2) + ',' + Math.round(f.z / 2) + ',' + dir + ',' + Math.ceil(sp * AHEAD.LEAD / 4) + ',' + this.facade;
+    if (q === a.q) return a.see;
+    a.q = q;
+    const pts = [[c.x, c.z, AHEAD.RING], [f.x, f.z, AHEAD.RING]];
+    if (dir !== 99) { const ux = Math.cos(dir * Math.PI / 8), uz = Math.sin(dir * Math.PI / 8), far = Math.ceil(sp * AHEAD.LEAD / 4) * 4; for (let d = 4; d <= far; d += 4) pts.push([f.x + ux * d, f.z + uz * d, 0]); }
+    const cells = pv.aheadCells(this, pts);
+    if (cells === 'wait') { a.q = ''; return AHEAD_WAIT; }   // the bake's index is on its way: nothing goes up yet
+    if (!cells) a.see = null;
+    else if (cells.length) { const ck = cells.join(','); if (ck !== a.ck) { a.ck = ck; a.see = { key: (a.n = (a.n || 0) + 1), cells }; } }
+    return a.see;
+  }
+  // The tile's waiting meshes that may go up now, moved to t.aheadGo; again only when what decides changed.
+  _aheadPick(t, see, c) {
+    const rooms = !!c && this._dist(t, c.x, c.z) < AHEAD.ROOMS;
+    const key = (see ? see.key : 0) * 4 + (t.intOn ? 2 : 0) + (rooms ? 1 : 0);
+    const go = t.aheadGo || (t.aheadGo = []);
+    if (t.aheadKey === key || !t.ahead.length || see === AHEAD_WAIT) return go;
+    let mask = null;
+    if (see) { mask = this.aheadPvs.aheadMask(t, see.cells); if (mask === 'wait') return go; }
+    t.aheadKey = key;
+    const keep = [];
+    for (const o of t.ahead) {
+      const seen = !mask || this.aheadPvs.aheadSees(t, mask, o);
+      if (AHEAD_ALL || (o.userData.aheadRoom ? rooms || (t.intOn && seen) : seen)) go.push(o); else keep.push(o);
+    }
+    t.ahead = keep;
+    return go;
   }
   // Textures of things that are not tiles (the people's and the dinosaurs' atlases, shown first in
   // the frame the game starts: 31 textures, 45 MB, scripts/ryck.mjs), in the same queue: one a frame.
@@ -1028,19 +1085,20 @@ export class CityLevel extends Level {
       }
     });
   }
-  _aheadStep(fast = 1) {
+  _aheadStep(fast = 1, dt = 0) {
     const set = this._aheadTiles;
     if (!set || !set.size || !this.renderer) return;
+    const see = this._aheadCells(dt), cam = this.camFocus || this.focus;
     let t = null;
     for (const q of set) {
-      if (!q.root || !q.ahead || !q.ahead.length) { set.delete(q); q.ahead = null; continue; }
-      if (q.dist < AHEAD_R && (!t || q.dist < t.dist)) t = q;
+      if (!q.root || !q.ahead || (!q.ahead.length && !(q.aheadGo && q.aheadGo.length))) { set.delete(q); q.ahead = null; q.aheadGo = null; q.aheadKey = null; continue; }
+      if (q.dist < AHEAD_R && this._aheadPick(q, see, cam).length && (!t || q.dist < t.dist)) t = q;
     }
     if (!t) return;
     const W = this._warm || (this._warm = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(), mat: new THREE.MeshBasicMaterial({ visible: false }), none: new THREE.BufferGeometry(), pool: [] });
     let bytes = 0, n = 0;
-    while (t.ahead.length && (n === 0 || bytes < AHEAD_BYTES * fast)) {
-      const o = t.ahead.shift(), g = o.geometry;
+    while (t.aheadGo.length && (n === 0 || bytes < AHEAD_BYTES * fast)) {
+      const o = t.aheadGo.shift(), g = o.geometry;
       if (!g || !o.visible) continue;
       for (const k in g.attributes) { const a = g.attributes[k]; bytes += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; }
       let m = W.pool[n];
@@ -1263,7 +1321,7 @@ export class CityLevel extends Level {
 
   _dispose(t) {
     this._unfade(t);
-    t.ahead = null;
+    t.ahead = null; t.aheadGo = null; t.aheadKey = null;
     if (t.root) {
       this.group.remove(t.root);
       const seen = new Set();

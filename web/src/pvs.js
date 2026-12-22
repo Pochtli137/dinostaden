@@ -46,6 +46,13 @@ export function tileMeshes(root) {
   _lists.set(root, a);
   return a;
 }
+// a mesh's number in that order
+const _numbers = new WeakMap();
+function meshNumbers(root) {
+  let m = _numbers.get(root);
+  if (!m) { m = new Map(); tileMeshes(root).forEach((o, i) => m.set(o, i)); _numbers.set(root, m); }
+  return m;
+}
 // What the bake does not decide: shadow casters (the backdrop's barricades:
 // a hidden one would take its shadow along) and instanced meshes
 export const keepAlways = (o) => o.castShadow || o.isInstancedMesh;
@@ -304,6 +311,50 @@ export class PVS {
     this._skipped = k;
     return k;
   }
+
+  // ---- For the upload ahead (city.js _aheadStep): what can be drawn from where she is about to be.
+  // The baked cells within r cells of each point of pts ([x, z, r]), at any height; null when the
+  // bake is not in use on this level (off, none baked, the other facade), 'wait' while its index is on its way.
+  aheadCells(level, pts) {
+    if (!this.on) return null;
+    this._attach(level);
+    const I = this.index;
+    if (I === 'wait') return 'wait';
+    if (!I || level.facade !== I.facade) return null;
+    const out = [];
+    for (const [x, z, r] of pts) {
+      const ci = Math.floor((x - I.x0) / I.cell), cj = Math.floor((z - I.z0) / I.cell);
+      for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+        const i = ci + di, j = cj + dj;
+        if (i < 0 || j < 0 || i >= I.nx || j >= I.nz) continue;
+        const c = j * I.nx + i;
+        if (((I.bits[c >> 3] >> (c & 7)) & 1) && !out.includes(c)) out.push(c);
+      }
+    }
+    return out.sort((a, b) => a - b);
+  }
+  // Of tile t, the meshes that can be drawn from those cells: a bit per mesh in tileMeshes' order;
+  // 'wait' while the tile's file is on its way; null when the bake does not decide for the tile (not
+  // baked, or built again since: drawn whole, as in hide()).
+  aheadMask(t, cells) {
+    const I = this.index, d = this.data.get(t.id);
+    if (!I || I === 'wait') return null;
+    if (d === 'wait' || (d === undefined && I.tiles.has(t.id))) return 'wait';
+    if (!d) return null;
+    const bk = I.tiles.get(t.id);
+    if (tileMeshes(t.root).length !== d.n || (bk[1] && t.glb_bytes && bk[1] !== t.glb_bytes)) return null;
+    const out = new Uint8Array((d.n + 7) >> 3);
+    let last = 0;
+    for (const c of cells) {
+      const k = lookup(d, c);
+      if (!k || k === last) continue;
+      last = k;
+      const m = d.masks[k];
+      for (let i = 0; i < out.length; i++) out[i] |= m[i];
+    }
+    return out;
+  }
+  aheadSees(t, mask, o) { const i = meshNumbers(t.root).get(o); return i === undefined || !!((mask[i >> 3] >> (i & 7)) & 1); }
 
   restore() {
     for (const o of this.hiddenNow) o.visible = true;

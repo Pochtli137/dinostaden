@@ -26,7 +26,7 @@ import { Kastellholmen } from '../kastellholmen.js';
 import { Brontos } from '../bronto.js';
 import { Vaktare } from '../vaktare.js';
 import { AIR } from '../look.js';
-import { SKY, camera, envTex, hemi, outdoorEnv, renderer, scene, sun, water } from './render.js';
+import { SKY, camera, envTex, hemi, outdoorEnv, pvs, renderer, scene, sun, water } from './render.js';
 import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast, lockPointer } from './state.js';
 import { applyDirectorCap, removeDino, spawnDino } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
@@ -47,6 +47,7 @@ export function buildHide() {
 export async function attachLevel() {
   A.level.cutCam = camera.position;     // (a facade is cut only with the camera outside it or near it)
   A.level.regionId = A.region.id;
+  A.level.aheadPvs = pvs;               // (what the upload ahead takes: city.js _aheadStep)
   scene.add(A.level.group);
   // the level's own things that stand where she walks (obstacles.js, baked: things.json)
   await loadBaked(A.level).catch((e) => console.warn('things', e));

@@ -452,7 +452,7 @@ Ett nytt stegat arbete ska gå genom kön, inte genom en egen `afterFrame`.
 
 ### Uppladdningen i förväg efter den bakade synligheten (2026-12-22)
 
-Uppladdningen i förväg (`city.js` `_aheadStep`) tog varje visat nät i delarna inom 110 m: 133 till 135 MB buffertar mer hos grafikkortet efter rutten i Gamla stan (`scripts/fart.mjs`, minnet), mest nät bakom husen som aldrig ritas därifrån hon gick. Nu tar den näten som den bakade synligheten (`pvs.js` `aheadCells`, `aheadMask`) visar från cellerna inom `AHEAD.RING` (1) runt kameran och henne och från cellerna hon når på `AHEAD.LEAD` (1 s) i sin fart; ett rums nät när rummen är på och bakningen ser dem, och alla när kameran är inom `AHEAD.ROOMS` (12 m) från delen. Där bakningen inte avgör ritas allt i vyn, så där går varje visat nät upp som förut: utanför bakad mark (hon och kameran båda: färjan, vattnet) i delarna inom 110 m, och med ett hus uppskuret (vid dess dörr, i dess rum) i delarna inom `AHEAD.OPEN` (40 m). Där bakningen inte används alls (fotofasaden, en del som byggts om sedan bakningen, inget index) går allt som förut. `?forladda=alla` är den gamla regeln, `?forkant=ring,sekunder,rum` prövar andra, `?forladda=0` stänger av.
+Uppladdningen i förväg (`city.js` `_aheadStep`) tog varje visat nät i delarna inom 110 m: 133 till 135 MB buffertar mer hos grafikkortet efter rutten i Gamla stan (`scripts/fart.mjs`, minnet), mest nät bakom husen som aldrig ritas därifrån hon gick. Nu tar den näten som den bakade synligheten (`pvs.js` `aheadCells`, `aheadMask`) visar från kamerans cell och hennes (allt bakningen visar därifrån, också bakom kameran: en vändning möter inget nytt), från cellerna hon når på `AHEAD.LEAD` (1 s) i sin fart, från cellerna `AHEAD.VIEW` (8 m) framför henne åt det håll kameran ser och från cellerna inom `AHEAD.RING` runt kameran och henne (0: inga); ett rums nät när rummen är på och bakningen ser dem, och alla när kameran är inom `AHEAD.ROOMS` (12 m) från delen. Där bakningen inte avgör ritas allt i vyn, så där går varje visat nät upp som förut: utanför bakad mark (hon och kameran båda: färjan, vattnet) i delarna inom 110 m, och med ett hus uppskuret (vid dess dörr, i dess rum) i delarna inom `AHEAD.OPEN` (40 m). Där bakningen inte används alls (fotofasaden, en del som byggts om sedan bakningen, inget index) går allt som förut. `?forladda=alla` är den gamla regeln, `?forkant=ring,sekunder,rum,vy` prövar andra, `?forladda=0` stänger av.
 
 Räknat i Node över minnesmätningens rutt (geometrins byte, mot de 274 MB som ritas ändå; räkningen ger den gamla regeln 114,6 MB där webbläsaren mätte 133 till 135):
 
@@ -460,11 +460,12 @@ Räknat i Node över minnesmätningens rutt (geometrins byte, mot de 274 MB som 
 |---|---|
 | alla visade nät inom 110 m (förut) | 114,6 MB |
 | ring 2, 20 m framför, rum inom 12 m | 41,8 MB |
-| ring 1, rum inom 12 m (byggd) | 35,3 MB |
-| ingen ring, rum inom 12 m (`?forkant=0,0,12`) | 28,9 MB |
+| ring 1, rum inom 12 m (`?forkant=1,1,12`) | 35,3 MB |
+| ingen ring, 8 m framför, rum inom 12 m (byggd) | 29,1 MB |
+| bara cellen hon står i | 28,5 MB |
 | bara cellen hon står i, inga rum | 19,6 MB |
 
-Utan ringen laddas det som blir ritbart när hon kliver in i en ny cell upp i den bildrutan. Minnet i webbläsaren och hacken vid hörn och vändning är inte mätta med den nya regeln.
+Utan ringen är det som blir ritbart när hon kliver åt sidan eller bakåt in i en ny cell inte uppladdat, och laddas upp i den bildrutan; ringen täcker varje granncell för 6,2 MB mer. Minnet i webbläsaren och hacken vid hörn och vändning är inte mätta med den nya regeln.
 
 ### På en riktig enhet: `?ryck=1`
 

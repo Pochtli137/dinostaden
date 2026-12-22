@@ -67,18 +67,20 @@ const HILLS_MS = 4;   // ms of the hills' splitting per frame before the next me
 // A shown mesh's vertex buffers go to the GPU ahead of its first draw (_aheadStep) for the tiles
 // within AHEAD_R of her, AHEAD_BYTES a frame; ?forladda=0 leaves them to their first draw as before.
 const AHEAD_R = 110, AHEAD_BYTES = 1.5e6;
-// Which meshes: those that can be drawn next, by the baked visibility (pvs.js) from the cells within
-// RING of the camera and of her (in every direction: a turn meets nothing new) and the cells she
-// reaches in LEAD seconds at her speed; a room's meshes when its rooms are on and the bake sees them,
+// Which meshes: those that can be drawn next, by the baked visibility (pvs.js) from the camera's cell
+// and hers (all the bake shows from them, also behind the camera: a turn meets nothing new), the
+// cells she reaches in LEAD seconds at her speed, the cells VIEW m ahead of her the way the camera
+// looks, and the cells within RING of the camera and of her (0: none; 1 is 6 MB more over the route
+// below, and covers a step sideways into any cell next to hers); a room's meshes when its rooms are on and the bake sees them,
 // and all of them when the camera is within ROOMS m of the tile (she may step in). Where the bake
 // does not decide, what is in view is drawn, so there every shown mesh goes up as before: off the
 // baked ground (she and the camera both: the ferry, the water) in the tiles within AHEAD_R, and
 // with a house cut open (at its door, in its rooms) in the tiles within OPEN m. Every shown mesh of the tiles within AHEAD_R, as it was until 2026-12-22, gave the
 // GPU 133 to 135 MB of vertex buffers more after a route in Gamla stan (scripts/fart.mjs
 // mem.gamla_stan): most of them meshes behind the houses, never drawn from where she went.
-// ?forladda=alla is that rule; ?forkant=ring,lead,rooms tries others. Counted in Node over the same
+// ?forladda=alla is that rule; ?forkant=ring,lead,rooms,view tries others. Counted in Node over the same
 // route (blender/cache/artefakter/ryck/verktyg/forladda_rakna.sh): docs/kod.md Ryckigheter.
-const AHEAD = { RING: 1, LEAD: 1, ROOMS: 12, OPEN: 40 };
+const AHEAD = { RING: 0, LEAD: 1, VIEW: 8, ROOMS: 12, OPEN: 40 };
 const AHEAD_WAIT = { key: -1, cells: null }, AHEAD_OFF = { key: -2, cells: null };
 const AHEAD_MAPS = ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
 const LABEL_LIVE_MS = 3;      // ms per frame of the island's area labels when an island is loaded during play (labelIslandLive)
@@ -97,7 +99,7 @@ const WEATHER_KIND = { plaster: 0, rustic: 0, plinth: 2, stone: 2, trim: 2 };
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const AHEAD_ON = params.get('forladda') !== '0';
 const AHEAD_ALL = params.get('forladda') === 'alla';
-if (params.get('forkant')) { const [r, l, m] = params.get('forkant').split(',').map(Number); if (r >= 0) AHEAD.RING = r; if (l >= 0) AHEAD.LEAD = l; if (m >= 0) AHEAD.ROOMS = m; }
+if (params.get('forkant')) { const [r, l, m, v] = params.get('forkant').split(',').map(Number); if (r >= 0) AHEAD.RING = r; if (l >= 0) AHEAD.LEAD = l; if (m >= 0) AHEAD.ROOMS = m; if (v >= 0) AHEAD.VIEW = v; }
 // ?lador=0 leaves a streamed tile's bounding boxes to their first use, as before (_boxesAhead)
 const BOXES_ON = params.get('lador') !== '0';
 // The tiles' detail, ground and photo textures, uri -> Promise<Texture>: one
@@ -1061,11 +1063,15 @@ export class CityLevel extends Level {
       a.x = f.x; a.z = f.z;
     }
     const sp = Math.hypot(a.vx, a.vz), dir = sp > 1 ? Math.round(Math.atan2(a.vz, a.vx) * 8 / Math.PI) : 99;
-    const q = Math.round(c.x / 2) + ',' + Math.round(c.z / 2) + ',' + Math.round(f.x / 2) + ',' + Math.round(f.z / 2) + ',' + dir + ',' + Math.ceil(sp * AHEAD.LEAD / 4) + ',' + this.facade;
+    // (the way the camera looks: from it to her)
+    const vx = f.x - c.x, vz = f.z - c.z, vd = AHEAD.VIEW > 0 && vx * vx + vz * vz > 0.25 ? Math.round(Math.atan2(vz, vx) * 8 / Math.PI) : 99;
+    // (looked up again for every half metre moved: a cell's edge is met at once)
+    const q = Math.floor(c.x * 2) + ',' + Math.floor(c.z * 2) + ',' + Math.floor(f.x * 2) + ',' + Math.floor(f.z * 2) + ',' + dir + ',' + Math.ceil(sp * AHEAD.LEAD / 4) + ',' + vd + ',' + this.facade;
     if (q === a.q) return a.see;
     a.q = q;
     const pts = [[c.x, c.z, AHEAD.RING], [f.x, f.z, AHEAD.RING]];
     if (dir !== 99) { const ux = Math.cos(dir * Math.PI / 8), uz = Math.sin(dir * Math.PI / 8), far = Math.ceil(sp * AHEAD.LEAD / 4) * 4; for (let d = 4; d <= far; d += 4) pts.push([f.x + ux * d, f.z + uz * d, 0]); }
+    if (vd !== 99) { const ux = Math.cos(vd * Math.PI / 8), uz = Math.sin(vd * Math.PI / 8); for (let d = 4; d <= AHEAD.VIEW; d += 4) pts.push([f.x + ux * d, f.z + uz * d, 0]); }
     const cells = pv.aheadCells(this, pts);
     if (cells === 'wait') { a.q = ''; return AHEAD_WAIT; }   // the bake's index is on its way: nothing goes up yet
     if (!cells) a.see = null;

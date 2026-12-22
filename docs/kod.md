@@ -36,7 +36,7 @@ Beroendena går åt ett håll, nerifrån och upp. En fil importerar bara från f
 
 ## Skyddsnätet
 
-Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades):
+Samma körningar före och efter varje steg, mot testservern (`npx vite --config src/tests/vite.test.config.mjs --port 5195`), med ett kommando från `web/`. Testservern svarar 404 på filer som inte finns, som produktionen gör (`appType: 'mpa'`, 2026-12-21; förut svarade den `index.html` med 200 och dolde en fil som saknades). Den har en egen cache för förpaketerade beroenden i varje utcheckning (`cacheDir`, `web/.vite-test/`, gitignorerad, 2026-12-22). Förut delade alla utcheckningar `web/node_modules/.vite` genom länken, och en sida ur ett worktree fick då three.js i två kopior (807 av 1 919 nät var av sidans egen `THREE.Mesh`, 0 av 72 skinnade av dess `SkinnedMesh`; det byggda spelet har en kopia). Samma kod var cirka 0,75 ms långsammare per bildruta (CPU p50 strypt fyra gånger, Stortorget) ur ett worktree än ur huvudkatalogen, så en tidigare jämförelse mellan en gren ur ett worktree och `main` ur huvudkatalogen kan bära det felet till grenens nackdel; att de två kopiorna är orsaken är inte mätt (mot det talar att `skyltar` ur ett worktree inte var långsammare än `main` 2026-12-21). Jämför tid bara mellan sidor ur samma slags server:
 
 ```
 node scripts/skyddsnat.mjs --url http://127.0.0.1:5195          # allt, botarna i snabbläge, parallellt

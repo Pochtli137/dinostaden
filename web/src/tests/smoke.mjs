@@ -86,9 +86,11 @@ s = await g(() => window.__game.step(30));
 const folk = s.people ? s.people.n : 0;
 check('folk på gatan', folk >= 12 && s.people.people.every((q) => Number.isFinite(q.x) && Number.isFinite(q.z)), `${folk} personer`);
 
-// Camera (Resident Evil 4): arrow right held 1 s looks right up to the 75
-// deg look limit, the hook turns her by exactly what it is given; with W
-// she turns toward where the camera looks.
+// Camera (Resident Evil 4): arrow right held 1 s looks right, 150 deg/s after
+// the 0.15 s ease-in, about 139 deg (since 2026-12-14 the look goes the whole
+// turn round her, docs/re4-kamera.md 5.2; before, it stopped at 75 deg), the
+// hook turns her by exactly what it is given; with W she turns toward where
+// the camera looks.
 const wrapDeg = (d) => ((d % 360) + 540) % 360 - 180;
 const c0 = s.camHeading, h0 = s.hero;
 await g(() => window.__game.setInput({ turnRight: true }));
@@ -106,7 +108,7 @@ await g(() => window.__game.setInput(null));
 const dRun = Math.abs(wrapDeg(s.hero.heading - s.camHeading));
 await g(([x, z, h]) => window.__game.teleport(x, z, h), [h0.x, h0.z, h0.heading]);
 s = await g(() => window.__game.step(2));
-check('kameran vrids', dArrow > 70 && dArrow <= 75.5 && Math.abs(dHook + 90) < 1 && dRun < 20, `pil höger 1 s ${dArrow.toFixed(1)}°, krok ${dHook.toFixed(1)}°, hon springer ${dRun.toFixed(1)}° från kameran`);
+check('kameran vrids', dArrow > 130 && dArrow <= 150.5 && Math.abs(dHook + 90) < 1 && dRun < 20, `pil höger 1 s ${dArrow.toFixed(1)}°, krok ${dHook.toFixed(1)}°, hon springer ${dRun.toFixed(1)}° från kameran`);
 
 // Run 10 s forward (sprint for half of it).
 const p0 = { x: s.hero.x, z: s.hero.z };

@@ -151,6 +151,9 @@ function renderFrame() {
     camera.lookAt(t[0], t[1] - (G.terrLift || 0), t[2]);
     camera.updateMatrixWorld();
   }
+  // the near plane the game's camera brought in by a wall (camera/common.js lensNear) is not kept by
+  // a camera that is not the game's: the ferry's, a minigame's (the story's own sets its own)
+  if (camera.near < 0.1 && G.nearT !== G.t && !(W.story && W.story.cam && W.story.cam.w > 0.0005)) { camera.near = 0.1; camera.updateProjectionMatrix(); }
   // what moves or appears before the matrices are made: the dressing's tiles,
   // the sky, the water (it follows the camera)
   if (A.dressing) A.dressing.update(A.dusk);

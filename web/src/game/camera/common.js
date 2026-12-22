@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { camera, hemi, renderer, roomLamp, sc, sun } from '../render.js';
 import { cutUniforms, holeUniforms } from '../../level.js';
 import { segX } from '../../nav.js';
-import { A, G, W, tmpA, tmpB } from '../state.js';
+import { A, G, W, params, tmpA, tmpB } from '../state.js';
 import { DEG, clamp, damp, pointInFlat } from '../../util.js';
 
 // ---------------------------------------------------------------- sight
@@ -179,7 +179,11 @@ export function cameraTail(dt, snap) {
 // What is left of the free orbit of 2026-10-29 (docs/slice-kamera.md, taken
 // out 2026-11-22): its boom, pitch and field of view are where C starts,
 // and the Resident Evil 4 camera keeps its step limit and its clearance indoors.
-export const CAM = { boom: 6.0, pitch: 24 * DEG, fov: 55, clearIn: 0.15, maxStep: 0.3 };
+// (clearIn, the lens's distance to a wall's line in the cut house: 0.2, not 0.15, since
+// 2026-12-14. A partition's faces stand 0.075 m from its line, and its door casings beyond.)
+// ?lins=0: the camera as it was before the lens was kept out of the walls (2026-12-14), to compare.
+export const LENS_ON = params.get('lins') !== '0';
+export const CAM = { boom: 6.0, pitch: 24 * DEG, fov: 55, clearIn: LENS_ON ? 0.2 : 0.15, maxStep: 0.3 };
 // The props push radius, 0.35 m (0.35 from a voxel centre is at least
 // 0.17 m from the surface; the near plane's corners are 0.11 m out). With
 // 0.45 the push off a facade fought the 0.25 m the plan keeps from it, and
@@ -203,6 +207,67 @@ export function houseCell(x, z, cutOk = false) {
     if (k >= 0 && nav.mask[k] !== 0) return false;
   }
   return true;
+}
+
+// A wall of the nav within r of (x, z) in plan (the boundary lines are no walls to see through;
+// skip: the cut house's street facade, which is not drawn).
+export function wallWithin(x, z, r, skip) {
+  const nav = A.level.nav;
+  if (nav.wallsNear) {                       // the city's nav: its walls in buckets
+    const near = nav.wallsNear(x, z, r);
+    for (let k = 0; k < near.length; k++) if (!skip || !skip[near[k]]) return true;
+    return false;
+  }
+  const walls = nav.walls, r2 = r * r;
+  for (let i = 0; i < walls.length; i++) {
+    if (skip && skip[i]) continue;
+    const w = walls[i];
+    const ex = w[2] - w[0], ez = w[3] - w[1];
+    let t = ((x - w[0]) * ex + (z - w[1]) * ez) / (ex * ex + ez * ez || 1e-9);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const dx = x - w[0] - ex * t, dz = z - w[1] - ez * t;
+    if (dx * dx + dz * dz < r2) return true;
+  }
+  return false;
+}
+
+// How far (x, z) is from the middle of the nearest cell she could stand on before the things
+// were put out (obstacles.js keeps those cells' bits), up to 0.6 m. Her cells begin 0.35 m from
+// every wall and from what the builders cut out of the ground (a pillar in the church), so a
+// place within 0.3 m of one is not in any of that.
+export function standGap(x, z) {
+  const nav = A.level.nav, T = nav.things, full = !!nav.full;
+  const m = full ? nav.full : nav.mask, w = full ? nav.fw : nav.w, h = full ? nav.fh : nav.h;
+  const x0 = full ? nav.fx0 : nav.x0, z0 = full ? nav.fz0 : nav.z0, c = nav.cell;
+  const cj = Math.floor((x - x0) / c), ci = Math.floor((z - z0) / c);
+  let best = 0.36;
+  for (let i = ci - 2; i <= ci + 2; i++) {
+    if (i < 0 || i >= h) continue;
+    for (let j = cj - 2; j <= cj + 2; j++) {
+      if (j < 0 || j >= w) continue;
+      const k = i * w + j;
+      let v = m[k] & 1;
+      if (!v && T) { const o = T.orig.get(k); v = o !== undefined ? o & 1 : 0; }
+      if (!v) continue;
+      const dx = x0 + (j + 0.5) * c - x, dz = z0 + (i + 0.5) * c - z, d = dx * dx + dz * dz;
+      if (d < best) best = d;
+    }
+  }
+  return Math.sqrt(best);
+}
+
+// The lens's near plane. Out in the street it is 0.1 m; where the lens is close to a wall, a
+// ceiling or a thing it comes in to 0.04 m, so its corners reach 0.06 m from the lens and not
+// 0.15: a camera held 0.2 m off a wall cut it open with the near plane's corner and showed the
+// inside of the house (Kim 2026-12-14: "man clippar genom väggar om man står i ett hörn").
+// Only where it is close: at 0.04 the depth buffer is coarser far off (2 cm at 100 m).
+// G.nearT says the game's camera set it this frame; any other camera gets 0.1 back (render.js).
+export const NEAR = { open: 0.1, tight: 0.04 };
+export function lensNear(tight) {
+  if (!LENS_ON) return;
+  const n = tight ? NEAR.tight : NEAR.open;
+  G.nearT = G.t;
+  if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); }
 }
 
 export function smooth01(x) { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); }

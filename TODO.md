@@ -1,6 +1,6 @@
 # TODO
 
-## Läge 2026-12-21 sent (grenen `hornkamera`: kameran genom väggar i hörn, och ett helt varv runt henne; slutdömd på `main` `f562698`, inte ihopslagen i main, inte deployad)
+## Läge 2026-12-22 natt (grenen `hornkamera`: kameran genom väggar i hörn, och ett helt varv runt henne; slutdömd på `main` `f562698`, inte ihopslagen i main, inte deployad)
 
 **Kim 2026-12-14:** "man clippar genom väggar om man står i ett hörn", och sedan "jag vill att man ska kunna göra en 360 kring karaktären, just nu är det bara 180".
 
@@ -8,7 +8,8 @@
 - Domarna (`domare.sh`, huvudkatalogens `blender/cache/domare/7c16bff0b66a/`): kameran "alla 121 körningar gick igenom" (andra körningen; den första slutade efter 40 körningar på en navigering i sidan, ingen kontroll föll), skyddsnätet "6 av 6 kontroller gick igenom på 230 s", färjans däck "17 av 17", cykeln "32 av 32 kontroller, 103 s", bilen "39 av 39 kontroller, 190 s", motorcykeln "35 av 35 kontroller, 136 s", sparkcykeln "43 av 43 kontroller, 176 s", Kastellholmen med fingrar "57 av 57", väktaren med fingrar "40 av 40 kontroller, 24 s", pipelines "0 frames without the mirror image over 94; 0 with it over 94".
 - Hela sökningen: 12 fynd av 2 317 platser mot 15 på `3de89b6` och 130 före (10 mot 14 och 110 med minst 20 % av bilden); 31 minuter på nätström i två kedjor medan domarna gick. Borta mot `3de89b6`: två i Storkyrkan, en pilaster vid stationen, Hilda Hilda. Tillbaka: hörnet vid Slottets bröstvärn (-45,4, -229,1), 100 % som före och på `main`; knuffen i `5e9b127` lyfter linsen över täckstenen (återgivning med och utan).
 - Bildrutorna på fem platser och varvet: samma som på `3de89b6` (bröstvärnet 7 rutor av 93, de andra 0; varvet 0 på alla fem).
-- Bildtiden mot `main` `f562698` (`fart.mjs`, `THROTTLE=4 GPUTID=0 SLOT_EXCLUSIVE=1`, växelvis, CPU-tid p50): Stortorget +0,7 ms i median (sex par, alla långsammare på grenen, +0,3 till +2,5), gränden +0,4 (+0,6, +0,1, +0,1), däcket +0,2. Gränsen 0,3 ms håller inte på Stortorget. `update()`, där kameran körs, har samma p50 på båda sidor; skillnaden ligger i `render()` och orsaken är inte hittad.
+- Bildtiden mot `main` `f562698` (`fart.mjs`, `THROTTLE=4 GPUTID=0 SLOT_EXCLUSIVE=1`, växelvis, CPU-tid p50): Stortorget +0,7 ms i median (sex par, alla långsammare på grenen, +0,3 till +2,5), gränden +0,4 (+0,6, +0,1, +0,1), däcket +0,2. Gränsen 0,3 ms höll inte på Stortorget i den mätningen.
+- Bildtiden utredd 2026-12-21 (`docs/re4-kamera.md` "Bildtiden på Stortorget utredd"): kameran står likadant på båda sidor, och samma kod (`main`s `web/src`) är +0,75 ms p50 från arbetsträdets server mot huvudkatalogens, så det var servern. Båda sidor ur samma server: grenen +0,2 i median (+0,1 par för par, fem par, brusigt). Den långa `update()` är proxyns lådor (`tileBox`); rättningen ligger som `blender/cache/hornkamera/tilebox_vid_laddning.patch`, inte verifierad och inte dömd (batteri).
 
 **Gjort på `hornkamera`** (från main `3050d82`; main intagen i `a1b47dd`, `3de89b6`, `b7fa230` och `1179eae`):
 - Hörnen (`c6b6ee5`, `d910a66`, `810e535`, `70ce2be`, `5e9b127`, `137609b`; `docs/re4-kamera.md` "Linsen i väggen"): linsen står bara där hon själv kunde stå, inte inne i något solitt i proxyn, och med 0,22 m till proxyns ytor där det går. Följaren tar bara bra steg, går förbi en låg vägg eller en disk och runt det solida, och går direkt till målet när den står bakom en vägg från henne (Hilda Hilda, `137609b`).
@@ -16,7 +17,9 @@
 - Bild till Kim: `blender/cache/hornkamera/kim_framfor_stortorget.png`. Det orange diset i högra kanten är uppdragets rök på Stortorget, 23 till 26 m bort, inte kameran.
 
 **Kvar:**
-- Samordnaren avgör ihopslagningen i `main` med slutdomen ovan, och om bildtiden på Stortorget (+0,7 ms p50 mot gränsen 0,3) ska utredas först: `update()` är lika, skillnaden ligger i `render()`.
+- Samordnaren avgör ihopslagningen i `main` med slutdomen och utredningen av bildtiden ovan (servern gav +0,75 ms med samma kod; ur samma server är grenen +0,2, fem brusiga par).
+- Proxyns lådor görs när rutan laddas (`blender/cache/hornkamera/tilebox_vid_laddning.patch`): pröva att lådan blir densamma (`reach_probe.mjs` i scratch, nu borta) och att den långa `update()` försvinner, döm kameran, skyddsnätet och `pipelines` på nätström.
+- Bröstvärnet vid Slottet: knuffen i `5e9b127` utan att lyfta linsen över täckstenen, inte prövat (förslaget: godta knuffen bara om den inte höjer linsen).
 - Kim avgör vart W leder med kameran framför henne: bort från kameran som nu, eller mot kameran. Underlag: `blender/cache/hornkamera/w_framfor_stortorget.png`.
 - Tre ställen där geometrin går in över rutor hon får stå på: pilastrarna vid stationen på Munkbroleden, trädet i Junotäppan, bröstvärnet vid Slottets västra sida (tre platser, en av dem tillbaka med knuffen i `5e9b127`). Rättas i bakningen eller navet, inte i kameran.
 
@@ -59,7 +62,7 @@
 | 2 | `vaktrod` | ihopslagen och pushad 2026-12-20: röd, fenor, 2,25 gånger tyrannosaurien (Kims val 2026-12-20) | ingenting |
 | 3 | `dyk` | ihopslagen och pushad 2026-12-20; ljusare under vattnet, nivå 2 (Kims val 2026-12-21), ihopslagen och pushad 2026-12-21 | ingenting |
 | 4 | `gronalund` | ihopslagen och pushad 2026-12-20 | ingenting |
-| 5 | `hornkamera` | slutdömd på `1179eae` (träd `7c16bff0b66a`, `main` `f562698` intagen): alla tio domare går igenom, hela sökningen 12 fynd mot 130 före, bildrutorna som förut; bildtiden +0,7 ms p50 på Stortorget, över gränsen 0,3, orsaken inte hittad | samordnarens ihopslagning; Kims ja eller nej till vart W leder med kameran framför henne |
+| 5 | `hornkamera` | slutdömd på `1179eae` (träd `7c16bff0b66a`, `main` `f562698` intagen): alla tio domare går igenom, hela sökningen 12 fynd mot 130 före, bildrutorna som förut; bildtiden +0,7 ms p50 på Stortorget var servern (samma kod +0,75 ur arbetsträdet), ur samma server +0,2 | samordnarens ihopslagning; Kims ja eller nej till vart W leder med kameran framför henne |
 | 6 | `ryck` | flera orsaker rättade | mätningen före och efter på nätström, bilens och färjans domare, bildjämförelsen |
 | 7 | `skyltar` | ihopslagen och pushad 2026-12-21 (webbträd `bc92008d2205`, tolv domare där, bildtiden mätt på nätström: den dyrare bildrutan i Slussens backe är borta); figurer rider i backar som en bit ovanför knäna (`?rid=0` ger spelet som förut); inte deployad | vattnets spegelbild och marginalen till gränsen 94 pipelines byggs på grenen `spegel` (rad 11); husens nivåer under strömningen (hör till `ryck`); iPad |
 | 9 | `spark-fart` | ihopslagen och pushad 2026-12-21: 10 m/s med W och 15 m/s med W och Shift (dubbla joggen och dubbla sprinten, min tolkning), står vid mormors hus; deployad (deploy 16) 2026-12-21 | Kims besked efter bladet. Bildtiden mätt på nätström 2026-12-21: mittbildrutan lika, fler långa bildrutor per sekund och lika många per meter (läget `spark-fart` nedan) |

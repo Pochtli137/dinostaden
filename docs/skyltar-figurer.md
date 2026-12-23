@@ -446,7 +446,7 @@ Storkyrkan (rum med eget plant golv, `interiors[].flat`) behåller alltid sin ni
 
 **`aLiftFix` i minnet** (mätt i webbläsare efter rundan Stortorget, Västerlånggatan, Skeppsbron och löpslingan, `fart.mjs`, två körningar var, med B:s filer): GPU-minne 1 127,3 och 1 127,3 MB mot 1 080,5 och 1 074,9 MB med `?husniva=0`; buffertarna 382,5 och 382,5 MB mot 335,7 och 330,2 MB. Attributet kostar alltså 47 till 52 MB i GPU-buffertar. JS-sidans ArrayBuffer-minne skiljer 94 till 113 MB; varför det är dubbelt så mycket är inte spårat. Ett mindre format måste bytas i alla stadens nät på en gång (delarna, siluetterna, skyltarna och gatulivet), eftersom attributets typ ingår i pipelinens nyckel och gränsen är 94 pipelines. Två vägar, ingen byggd: ett normaliserat Int16-par (halva minnet, upplösning under en millimeter över ±16 m, samma shader så när som på en skala) eller ett enda tal vikt på CPU:n som `mix(fix.x, fix.y, smoothstep(0.15, 3.5, y))` (algebraiskt lika, men bara där hörnets höjd på CPU:n är den shadern ser, vilket inte gäller instansade eller speglade nät).
 
-**Inte kört:** domarna i webbläsare. Datorn stod på batteri med locket stängt och sov utom korta uppvaknanden.
+**Domarna** på trädet `6f3fa75eb2cd`, genom `domare.sh`: `skyltar_sok` "ok  skeva som spelet ritar nu: 0, formfel: 1", `fasader_sok` "ok  skeva trianglar nu: 27645 av 11632980", `pipelines` "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94". **Inte kört:** skyddsnätet, kameran, figurerna, cykeln, bilen, motorcykeln och färjans däck: datorn stod på batteri med locket stängt och sov utom korta uppvaknanden (`pipelines` tog 2 timmar 17 minuter).
 
 ## Kvar: kräver beslut eller ombygge
 

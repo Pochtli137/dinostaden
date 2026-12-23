@@ -30,7 +30,12 @@
 
 **Kvar efter C:** 69 hus över 1,2 m från gatan där man kan stå. 45 är hörnhus vid en gränd uppför backen (lutningen skulle ge en lutande gatufasad), 5 har gatorna längs en linje, 10 har ett plan som faller under 0,3 m. De kräver hus byggda på absoluta höjder eller delade i en främre och en bakre del, alltså en ombyggnad i Blender.
 
-**Inte kört:** domarna i webbläsare (skyddsnätet, pipelines, kameran, figurerna, cykeln, bilen, motorcykeln, färjans däck). Datorn stod på batteri med locket stängt från kvällen 22/12 och sov utom korta uppvaknanden; sex bilder tog 40 minuter, och en domare som mäter tid blir då inte att lita på. De körs genom `domare.sh` på det slutliga trädet när datorn är vaken.
+**Domarna på det slutliga trädet `6f3fa75eb2cd` (commit `01a76a7`), genom `domare.sh`:**
+- `skyltar_sok`: "ok  skeva som spelet ritar nu: 0, formfel: 1"
+- `fasader_sok`: "ok  skeva trianglar nu: 27645 av 11632980"
+- `pipelines`: "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94"
+
+**Inte kört:** skyddsnätet, kameran, figurerna, cykeln, bilen, motorcykeln och färjans däck. Datorn stod på batteri med locket stängt från kvällen 22/12 och sov utom korta uppvaknanden: sex bilder tog 40 minuter och `pipelines` 2 timmar 17 minuter. Kamerans domare (33 minuter vaken tid) hade tagit omkring ett halvt dygn, och skyddsnätets tidsgränser går på väggklockan. De körs genom `domare.sh` på samma träd när datorn är vaken. Läst ur koden, inte kört: kamerans voxelkopia och navet byggs ur den platta banan och rörs inte; husens kanal läses utanför shadern bara av `signs.js` och `dressing.js`.
 
 **Overifierat:**
 - Den bakade synligheten (PVS) är inte bakad om. Med C:s filer skiljer bilderna med och utan `?pvs=0` under 0,4 % av bildpunkterna i alla vyer utomhus utom från färjan (12,6 %, vattnet), och i vyn vid Gamla Stans Lykta skiljer ett block i gatans slut. Inte jämfört med samma skillnad på `main`, så det är inte visat om lutningen orsakar det. Baka om vid ihopslagning (`scripts/pvs_bake.mjs`, omkring 23 minuter i webbläsare).

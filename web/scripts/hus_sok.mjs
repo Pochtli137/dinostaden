@@ -7,6 +7,9 @@
 //             is squeezed or drawn out by (skyltar_sok.mjs `sjunkna` counts the houses over 1.2 m)
 //   fasad     (a) the level's slope along each street facade, m per m: a facade sheared along its length has
 //             its window rows parallel to the plane, not level
+//             Both are counted twice: at every open front (as skyltar_sok.mjs: an enclosed yard too), and only
+//             where the player can stand in front of the facade (the nav's largest connected ground, as
+//             house_levels.py --tilt reads it).
 //   tak       (b) the plane's own slope, and how far the roof drops from one side of the house to the other
 //   rum       (c) the rooms one can walk into: the floor's slope (the ground under it, the same before and
 //             now) and the room's height as drawn, floor to ceiling
@@ -22,6 +25,7 @@
 //   node scripts/hus_sok.mjs --rader 12      more rows per list
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import { HouseLevels, untilt } from '../src/houselevels.js';
 
@@ -55,6 +59,57 @@ const tp = (x, z, nx, nz, d = 3) => `teleport(${r2(x + nx * d)}, ${r2(z + nz * d
 const count = (a, f) => a.filter(f).length;
 const out = { area: AREA, hus: WORLD[1][1].houses.length, lutade: tilted };
 
+// ------------------------------------------------------------ where the player can stand (city.json nav, nav.png)
+// An 8-bit grey PNG read by hand (no image library here): the hero's bit, the largest connected ground, grown 0.5 m.
+function readGrey(file) {
+  const b = fs.readFileSync(file);
+  let o = 8, w = 0, h = 0;
+  const idat = [];
+  while (o < b.length) {
+    const len = b.readUInt32BE(o), type = b.toString('latin1', o + 4, o + 8);
+    if (type === 'IHDR') { w = b.readUInt32BE(o + 8); h = b.readUInt32BE(o + 12); if (b[o + 16] !== 8 || b[o + 17] !== 0 || b[o + 20] !== 0) throw new Error('nav.png: not 8-bit grey'); }
+    if (type === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (w + 1)], r = y * (w + 1) + 1, d = y * w, u = d - w;
+    for (let x = 0; x < w; x++) {
+      const a = x ? out[d + x - 1] : 0, bb = y ? out[u + x] : 0, c = x && y ? out[u + x - 1] : 0;
+      let pr = 0;
+      if (f === 1) pr = a; else if (f === 2) pr = bb; else if (f === 3) pr = (a + bb) >> 1;
+      else if (f === 4) { const p = a + bb - c, pa = Math.abs(p - a), pb = Math.abs(p - bb), pc = Math.abs(p - c); pr = pa <= pb && pa <= pc ? a : pb <= pc ? bb : c; }
+      out[d + x] = (raw[r + x] + pr) & 255;
+    }
+  }
+  return { w, h, v: out };
+}
+const cityJ = readJson('city.json');
+let WALK = null;
+if (cityJ && cityJ.nav && fs.existsSync(path.join(AREA, cityJ.nav.png))) {
+  const nv = cityJ.nav, g = readGrey(path.join(AREA, nv.png)), n = g.w * g.h, bit = nv.bits.hero;
+  const lab = new Int32Array(n), stack = new Int32Array(n);
+  let best = 0, bestN = 0, id = 0;
+  for (let s0 = 0; s0 < n; s0++) {
+    if (!(g.v[s0] & bit) || lab[s0]) continue;
+    id++; let top = 0, cnt = 0; stack[top++] = s0; lab[s0] = id;
+    while (top) {
+      const q = stack[--top], x = q % g.w, y = (q - x) / g.w; cnt++;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= g.w || yy >= g.h) continue;
+        const r = yy * g.w + xx; if ((g.v[r] & bit) && !lab[r]) { lab[r] = id; stack[top++] = r; }
+      }
+    }
+    if (cnt > bestN) { bestN = cnt; best = id; }
+  }
+  const R = Math.round(0.5 / nv.cell);
+  WALK = (x, z) => {
+    const j = Math.floor((x - nv.origin[0]) / nv.cell), i = Math.floor((z - nv.origin[1]) / nv.cell);
+    for (let di = -R; di <= R; di++) for (let dj = -R; dj <= R; dj++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < g.h && jj < g.w && lab[ii * g.w + jj] === best) return true; }
+    return false;
+  };
+}
+
 // ------------------------------------------------------------ the street facades
 // per house: its outline's stretches that face a street (open ground 1.2 m out, no house within 0.9 m of it)
 function facades(H, k) {
@@ -67,27 +122,32 @@ function facades(H, k) {
       for (let t = 0.5; t < L; t += 1) {
         const x = p[j] + (dx * t) / L, z = p[j + 1] + (dz * t) / L, ox = x + nx * 1.2, oz = z + nz * 1.2;
         if (H.inside(ox, oz) >= 0 || H.near(ox, oz, 0.9) >= 0) continue;
-        pts.push([x, z]);
+        pts.push([x, z, WALK ? (WALK(ox, oz) ? 1 : 0) : 1]);
       }
-      if (pts.length) F.push({ k, nx, nz, tx: dx / L, tz: dz / L, L, pts });
+      if (pts.length) F.push({ k, nx, nz, tx: dx / L, tz: dz / L, L, pts, walk: pts.reduce((a, q) => a + q[2], 0) });
     }
   }
   return F;
 }
 const res = {};
 for (const [tag, H, top] of WORLD) {
-  const R = res[tag] = { foot: [], lean: [], roof: [], rooms: [], doors: [], things: [], walls: [] };
+  const R = res[tag] = { foot: [], wfoot: [], lean: [], roof: [], rooms: [], doors: [], things: [], walls: [] };
   void top;
   // gatan, fasad (a), tak (b)
   for (let k = 0; k < H.houses.length; k++) {
     const h = H.houses[k];
-    let worst = 0, at = null;
+    let worst = 0, at = null, wworst = 0, wat = null;
     for (const f of facades(H, k)) {
-      for (const [x, z] of f.pts) { const d = bil(base, x, z) - H.levelAt(k, x, z); if (Math.abs(d) > Math.abs(worst)) { worst = d; at = [x, z, f.nx, f.nz]; } }
+      for (const [x, z, wk] of f.pts) {
+        const d = bil(base, x, z) - H.levelAt(k, x, z);
+        if (Math.abs(d) > Math.abs(worst)) { worst = d; at = [x, z, f.nx, f.nz]; }
+        if (wk && Math.abs(d) > Math.abs(wworst)) { wworst = d; wat = [x, z, f.nx, f.nz]; }
+      }
       const s = Math.abs(h.gx * f.tx + h.gz * f.tz);
-      R.lean.push({ id: h.id, s, len: f.pts.length, at: [f.pts[f.pts.length >> 1][0], f.pts[f.pts.length >> 1][1], f.nx, f.nz] });
+      R.lean.push({ id: h.id, s, len: f.pts.length, walk: f.walk, at: [f.pts[f.pts.length >> 1][0], f.pts[f.pts.length >> 1][1], f.nx, f.nz] });
     }
     if (at) R.foot.push({ id: h.id, d: worst, at });
+    if (wat) R.wfoot.push({ id: h.id, d: wworst, at: wat, tilted: h.tilted });
     if (h.tilted || tag === 'nu') {
       // how far the level drops across the house: over its outline
       let lo = Infinity, hi = -Infinity;
@@ -112,7 +172,7 @@ for (const [tag, H, top] of WORLD) {
 }
 
 // ------------------------------------------------------------ rooms and their doors (city.json interiors)
-const city = readJson('city.json');
+const city = cityJ;
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
 for (const [tag, H, top] of WORLD) {
   const R = res[tag];
@@ -170,10 +230,17 @@ const B = res['före'], A = res.nu;
 console.log(`hus i ${path.relative(path.resolve(here, '..'), AREA)}: ${out.hus} med nivå, ${tilted} lutar (terrain_houses.json); före är varje hus på sin enda nivå (?lutning=0)`);
 const row = (name, f) => console.log(`   ${name.padEnd(58)} ${String(f(B)).padStart(8)} ${String(f(A)).padStart(8)}`);
 console.log(`\n${''.padEnd(61)} ${'före'.padStart(8)} ${'nu'.padStart(8)}`);
-console.log('gatan: marken vid fasadens fot mot husets nivå där (hus, värsta fasaden)');
+console.log('gatan: marken vid fasadens fot mot husets nivå där (hus, värsta fasaden), vid varje öppen sida');
 for (const m of [0.6, 1.2, 2, 4]) row(`över ${String(m).replace('.', ',')} m`, (R) => count(R.foot, (f) => Math.abs(f.d) > m));
 row('värst (m)', (R) => r2(Math.max(...R.foot.map((f) => Math.abs(f.d)))));
-console.log('fasad (a): nivåns lutning längs en gatufasad (fasadsträckor)');
+console.log('gatan, bara där man kan stå framför fasaden');
+for (const m of [0.6, 1.2, 2, 4]) row(`över ${String(m).replace('.', ',')} m`, (R) => count(R.wfoot, (f) => Math.abs(f.d) > m));
+row('värst (m)', (R) => r2(Math.max(...R.wfoot.map((f) => Math.abs(f.d)))));
+console.log('fasad (a), bara där man kan stå framför fasaden (fasadsträckor med minst 4 m gata framför)');
+for (const m of [0.02, 0.05, 0.1, 0.2]) row(`över ${Math.round(m * 100)} %`, (R) => count(R.lean, (f) => f.walk >= 4 && f.s > m));
+for (const m of [0.05, 0.1]) row(`fasadmeter över ${Math.round(m * 100)} %`, (R) => R.lean.filter((f) => f.walk >= 4 && f.s > m).reduce((a, f) => a + f.walk, 0));
+row('värst (m per m)', (R) => r2(Math.max(0, ...R.lean.filter((f) => f.walk >= 4).map((f) => f.s))));
+console.log('fasad (a): nivåns lutning längs en gatufasad (fasadsträckor), vid varje öppen sida');
 for (const m of [0.02, 0.05, 0.1, 0.2, 0.3]) row(`över ${Math.round(m * 100)} % (fönsterraderna lutar ${(Math.atan(m) * 180 / Math.PI).toFixed(1)}°)`, (R) => count(R.lean, (f) => f.s > m));
 for (const m of [0.05, 0.1, 0.2]) row(`fasadmeter över ${Math.round(m * 100)} %`, (R) => R.lean.filter((f) => f.s > m).reduce((a, f) => a + f.len, 0));
 row('alla gatufasadsträckor, och meter', (R) => `${R.lean.length}/${R.lean.reduce((a, f) => a + f.len, 0)}`);
@@ -207,7 +274,8 @@ for (const m of [0.3, 1, 2]) row(`steget ändras över ${String(m).replace('.', 
 row('störst kil (m)', (R) => r2(Math.max(0, ...R.walls.map((w) => w.wedge))));
 
 const list = (title, L, f) => { console.log('\n' + title); for (const q of L.slice(0, TOPN)) console.log('   ' + f(q)); };
-list('fasader som lutar mest längs sin längd nu:', A.lean.slice().sort((a, b) => b.s - a.s), (f) => `${(100 * f.s).toFixed(0)} % på ${f.len} m, hus ${f.id}  ${tp(...f.at)}`);
+list('fasader man kan stå framför som lutar mest längs sin längd nu:', A.lean.filter((f) => f.walk >= 4).sort((a, b) => b.s - a.s), (f) => `${(100 * f.s).toFixed(0)} % på ${f.len} m, hus ${f.id}  ${tp(...f.at)}`);
+list('hus längst från gatan där man kan stå, nu:', A.wfoot.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d)), (f) => `${r2(Math.abs(f.d))} m, hus ${f.id}${f.tilted ? ' (lutar)' : ''}: gatan ${f.d > 0 ? 'över' : 'under'} husets nivå  ${tp(...f.at)}`);
 list('tak som faller mest nu:', A.roof.slice().sort((a, b) => b.drop - a.drop), (f) => `${r2(f.drop)} m (${(100 * f.s).toFixed(0)} %), hus ${f.id} vid (${r2(f.at[0])}, ${r2(f.at[1])})`);
 list('rum i lutade hus, golvets fall och höjden före och nu:', A.rooms.map((r, i) => ({ ...r, b: B.rooms[i] })).filter((r) => r.tilted).sort((a, b) => a.b.hlo - b.b.hlo), (r) => `${r.name || r.id}: golvet faller ${r2(r.floor)} m på ${r2(r.span)} m; höjd före ${r2(r.b.hlo)} till ${r2(r.b.hhi)} m, nu ${r2(r.hlo)} till ${r2(r.hhi)} m  dörr ${tp(r.door[0], r.door[1], 0, 0, 0)}`);
 list('dörrar som ritas lägst före:', B.doors.map((d, i) => ({ ...d, a: A.doors[i] })).sort((a, b) => a.h - b.h), (d) => `${d.name || d.id}: ${r2(d.h)} m före, ${r2(d.a.h)} m nu (byggd ${d.built}), tröskeln ${r2(d.step)} m från gatan  ${tp(...d.at, 2.5)}`);

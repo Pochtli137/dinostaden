@@ -23,9 +23,19 @@ folded down under the street (the upper floors start at the paving, doors and si
 is drawn out to several times its height with the signs a storey or two up. Such a house gets a tilted level
 instead, yc + gx (x - cx) + gz (z - cz), fitted to the ground at the foot of its street facades, so every facade
 stands on its own street. The price: the house is sheared as a whole, its roof leans with the plane, and a facade
-along the slope (in a steep lane between the two streets) has its window rows parallel to the lane instead of
-level. A house whose one level is within TILT_OVER of the street all round keeps it (level windows, and a plinth
-that grows down the hill, as real houses have); TILT_MAX leaves out the houses whose plane would be steeper.
+along the slope has its window rows parallel to the plane instead of level. So the plane leans only ACROSS the
+house, from the one street to the other, and is level along the streets (the houses' main direction, the
+facades' own): a facade one can stand in front of keeps level windows, and a plinth that grows down the hill, as
+real houses have. Three rules follow from that (seen in pictures 2026-12-22: a facade leaning 20 % along
+Storkyrkobrinken looks wrong at once, where the same house on one level did not):
+  - a facade counts as facing a street only where the player can stand in front of it (the nav's largest
+    connected ground, city.json nav): an enclosed yard says nothing, neither about how far off the house is nor
+    about its plane (the ground model inside a block is interpolated);
+  - a house with a street on one side only, or along a sloping street, keeps its one level;
+  - a house where some street facade of LEAN_LEN m or more would still lean more than LEAN_MAX (a corner house
+    by a lane up the hill) keeps its one level.
+A house whose one level is within TILT_OVER of the street all round keeps it; TILT_MAX leaves out the houses whose
+plane would be steeper. TILT_FREE=1 gives the first rule tried: every open front counts and the plane is free.
 The file's scale and its ground channel are not touched, and the cells the tilt changes are kept as they were in
 terrain_level.bin, so the game can show the island before the tilt on the same files (?lutning=0) and --tilt can
 be run again from the builder's levels.
@@ -64,6 +74,11 @@ STREET_OUT = 1.2    # m: a facade faces a street where the point this far out fr
 STREET_FREE = 0.9   # m: ... with no house this near (a gap narrower than that is not a street)
 ONE_SIDED = 2.0     # m: street facades that lie within this of one line say nothing about the tilt across it
 MIN_CELLS = 12      # a house smaller than this many cells keeps its one level (its plane could not be read back)
+LEAN_MAX = float(os.environ.get('LEAN_MAX', 0.05))    # m per m: the most a street facade may lean along its length
+LEAN_LEN = float(os.environ.get('LEAN_LEN', 4))       # m of street facade leaning more than that keep the house level
+WALK_NEAR = 0.5     # m: the street point counts as ground one can stand on when the nav is walkable this near it
+MIN_FALL = 0.3      # m: a plane that falls less than this over the house is no tilt: the house keeps its one level
+TILT_FREE = os.environ.get('TILT_FREE') == '1'        # the first rule: every open front, a free plane
 
 
 class Terrain:
@@ -164,11 +179,29 @@ def in_poly(P, poly):
     return (np.sum(cross & (x < xi), axis=1) % 2) == 1
 
 
-def street_feet(T, k, boxes):
-    """Where house k's facades face a street: (the points on its outline, 1 m apart, the points STREET_OUT out)."""
+def walk_ground():
+    """Where the player can stand: (mask, x0, z0, cell) from the area's nav (city.json nav, the hero's bit), its
+    largest connected ground grown WALK_NEAR, or None where the area has no nav."""
+    cj = os.path.join(CITY, 'city.json')
+    if not os.path.exists(cj):
+        return None
+    nav = json.load(open(cj)).get('nav')
+    if not nav or not os.path.exists(os.path.join(CITY, nav['png'])):
+        return None
+    a = (np.asarray(Image.open(os.path.join(CITY, nav['png']))) & nav['bits']['hero']) > 0
+    lab, _ = ndimage.label(a, structure=np.ones((3, 3)))
+    size = np.bincount(lab.ravel())
+    size[0] = 0
+    m = ndimage.binary_dilation(lab == size.argmax(), iterations=int(round(WALK_NEAR / nav['cell'])))
+    return m, nav['origin'][0], nav['origin'][1], nav['cell']
+
+
+def street_feet(T, k, boxes, walk=None):
+    """Where house k's facades face a street: (the points on its outline, 1 m apart, the points STREET_OUT out,
+    the facade's direction at each). With `walk` only where the player can stand at the point out."""
     p = T.polys[k]
     a, b = np.roll(p, 1, axis=0), p
-    feet, outs = [], []
+    feet, outs, tang = [], [], []
     for A, B in zip(a, b):
         d = B - A
         L = float(np.hypot(*d))
@@ -180,9 +213,10 @@ def street_feet(T, k, boxes):
         for sgn in (1, -1):
             feet.append(on)
             outs.append(on + sgn * STREET_OUT * n[None])
+            tang.append(np.repeat((d / L)[None], len(on), axis=0))
     if not feet:
-        return np.zeros((0, 2)), np.zeros((0, 2))
-    feet, outs = np.concatenate(feet), np.concatenate(outs)
+        return np.zeros((0, 2)), np.zeros((0, 2)), np.zeros((0, 2))
+    feet, outs, tang = np.concatenate(feet), np.concatenate(outs), np.concatenate(tang)
     keep = np.ones(len(outs), bool)
     x0, z0, x1, z1 = outs[:, 0].min() - 1, outs[:, 1].min() - 1, outs[:, 0].max() + 1, outs[:, 1].max() + 1
     for q, (bx0, bz0, bx1, bz1) in enumerate(boxes):
@@ -191,7 +225,35 @@ def street_feet(T, k, boxes):
         P = T.polys[q]
         keep &= ~in_poly(outs, P)
         keep &= seg_dist(outs, np.roll(P, 1, axis=0), P).min(1) >= STREET_FREE
-    return feet[keep], outs[keep]
+    if walk is not None:
+        m, wx0, wz0, wc = walk
+        j = np.clip(((outs[:, 0] - wx0) / wc).astype(int), 0, m.shape[1] - 1)
+        i = np.clip(((outs[:, 1] - wz0) / wc).astype(int), 0, m.shape[0] - 1)
+        keep &= m[i, j]
+    return feet[keep], outs[keep], tang[keep]
+
+
+def fit_across(feet, g, tang):
+    """The plane through the ground g at the facade feet that is level along the streets: it leans only across
+    the facades' main direction. (y at the feet's middle, gx, gz, middle, worst miss, metres of street facade
+    that lean more than LEAN_MAX along their length). A house with its streets on one line gets no lean."""
+    c = feet.mean(0)
+    d = feet - c
+    # the facades' main direction (a direction has no sign: the larger axis of the tangents' spread)
+    w, v = np.linalg.eigh(tang.T @ tang)
+    along = v[:, 1]
+    across = np.array([along[1], -along[0]])
+    u = d @ across
+    s = 0.0
+    if float(u.max() - u.min()) >= ONE_SIDED:
+        den = float(((u - u.mean()) ** 2).sum())
+        s = float(((u - u.mean()) * (g - g.mean())).sum() / den) if den > 1e-9 else 0.0
+    gx, gz = s * across[0], s * across[1]
+    y = float(g.mean() - s * u.mean())
+    r = g - (y + d[:, 0] * gx + d[:, 1] * gz)
+    y += float(r.max() + r.min()) / 2
+    lean = np.abs(tang @ np.array([gx, gz]))
+    return y, gx, gz, c, float(r.max() - r.min()) / 2, float((lean > LEAN_MAX).sum())
 
 
 def fit(feet, g):
@@ -233,6 +295,7 @@ def tilt(T):
     new = T.top0.copy()
     # a house with a room on a level floor of its own (city.json interiors[].flat: Storkyrkan, terrain.js
     # setFlatZone) keeps its one level: the room and its doorway are built against it
+    walk = None if TILT_FREE else walk_ground()
     level_rooms = set()
     cj = os.path.join(CITY, 'city.json')
     if os.path.exists(cj):
@@ -241,7 +304,7 @@ def tilt(T):
         y, why = T.one(k)
         if y is None:
             continue                            # no one level to start from (left out)
-        feet, outs = street_feet(T, k, boxes)
+        feet, outs, tang = street_feet(T, k, boxes, walk)
         if len(feet) < 3:
             continue
         ground = T.bil(T.base, feet[:, 0], feet[:, 1])
@@ -255,7 +318,16 @@ def tilt(T):
         if int(cells.sum()) < MIN_CELLS:
             kept.append((T.ids[k], round(worst, 2), 'too small (%d cells)' % int(cells.sum())))
             continue
-        y1, gx, gz, c, miss = fit(feet, ground)
+        if TILT_FREE:
+            y1, gx, gz, c, miss = fit(feet, ground)
+        else:
+            y1, gx, gz, c, miss, lean = fit_across(feet, ground, tang)
+            if not (gx or gz):
+                kept.append((T.ids[k], round(worst, 2), 'its streets lie along one line: nothing to lean across'))
+                continue
+            if lean >= LEAN_LEN:
+                kept.append((T.ids[k], round(worst, 2), '%d m of its street facades would lean over %.0f %% (the plane %.0f %%)' % (lean, 100 * LEAN_MAX, 100 * np.hypot(gx, gz))))
+                continue
         if miss >= worst:
             kept.append((T.ids[k], round(worst, 2), 'no plane is nearer the street (%.2f m)' % miss))
             continue
@@ -273,6 +345,9 @@ def tilt(T):
         ring &= np.abs(was - T.top0) < 0.005                       # only where the cell holds what the builder's rule gives
         if float(plane[cells].min()) < 0:
             kept.append((T.ids[k], round(worst, 2), 'its plane goes under the quays (%.2f m)' % plane[cells].min()))
+            continue
+        if float(plane[cells].max() - plane[cells].min()) < MIN_FALL:
+            kept.append((T.ids[k], round(worst, 2), 'its plane falls only %.2f m over the house' % (plane[cells].max() - plane[cells].min())))
             continue
         # (the file's scale stays: the ground channel and every other house read exactly as before)
         if float(plane[cells].max()) > T.hi:
@@ -305,6 +380,10 @@ def main():
         T.raw.tofile(os.path.join(CITY, 'terrain.bin'))
         open(os.path.join(CITY, UNDO), 'wb').write(undo)
         tm['tilted'] = {'houses': len(done), 'over_m': TILT_OVER, 'undo': UNDO, 'source': 'tools/terrain/house_levels.py --tilt'}
+        if TILT_FREE:
+            tm['tilted']['rule'] = 'free'
+        else:
+            tm['tilted'].update({'rule': 'across', 'lean_max': LEAN_MAX, 'lean_len_m': LEAN_LEN})
         if TILT_MAX < 1e8:
             tm['tilted']['max_slope'] = TILT_MAX
         json.dump(tm, open(os.path.join(CITY, 'terrain.json'), 'w'), indent=1)

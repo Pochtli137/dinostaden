@@ -1,34 +1,45 @@
 # TODO
 
-## Grenen `hus-nivaer` (2026-12-22, inte ihopslagen, inte deployad)
+## Grenen `hus-nivaer` (2026-12-23, inte ihopslagen, inte deployad)
 
-**Uppgiften:** hus som står nedsänkta i gatan eller utdragna, och skyltar som därför hamnar fel i höjd (`docs/skyltar-figurer.md`, punkt 1 under Kvar). Ett hus har en nivå i höjdmodellen, men gatorna runt det ligger olika högt. Förslaget som prövas är ett lutat plan per hus; det är ett förslag och inget beslut.
+**Uppgiften:** hus som står nedsänkta i gatan eller utdragna, och skyltar som därför hamnar fel i höjd (`docs/skyltar-figurer.md`, avsnittet "Hus mellan två gator lutar tvärs över" och punkt 1 under Kvar). Ett hus har en nivå i höjdmodellen, men gatorna runt det ligger olika högt. Lutningen är ett förslag och inget beslut.
 
-**Gjort (steg 1 och 2, allt räknat i Node, inget sett i bild än):**
-- `tools/terrain/house_levels.py --tilt` ger 138 av 443 hus ett plan passat mot marken vid foten av gatufasaderna. Filens skala och markens kanal rörs inte, de ändrade rutornas gamla värden ligger i `terrain_level.bin`, och `terrain_houses.json` behåller husets enda nivå som `y` och får planet som `t` och `c`. Storkyrkan (rum med eget plant golv) och hus `-4080953` (planet går 0,05 m över filens högsta värde) behåller sin enda nivå.
-- Växeln `?lutning=0` ger spelet som på `main` på de nya filerna. Mätt i Node över alla 112 delar, 5 716 nät och 18 412 430 hörn: "ok  ?lutning=0 mot main, nät för nät (delningen, aLiftFix, slag, liftFix, gränsernas klot, byte för byte): 0 nät skiljer".
-- Olutade hus mot `main` med lutningen på (mätt): av 305 olutade hus flyttas inget hörn i 212; i 93 flyttas 22 875 hörn, som är grannens tak och gavel över fotavtrycket eller ringen 2 till 4 m runt ett lutat hus, och 1 426 hörn i 15 nät får ett annat hus än på `main` (som mest 2,84 m, en lykta vid (0,74, 91,31)). Inga oförklarade hörn.
-- Sökningarna läser ett lutat hus plan (`skyltar_sok.mjs`, `fasader_sok.mjs`, båda med `--lutning 0`), och `web/scripts/hus_sok.mjs` är ny: gatan vid fasadens fot, fasadens lutning, takets fall, rummens höjd, dörrarna, sakerna på väggarna och brandväggarnas kil, före och nu.
+**Läget:** två regler är byggda, mätta i Node och sedda i bild i 27 vyer. Grenens filer håller regel C.
+- **A, som `main`:** varje hus på en nivå. Finns kvar som växeln `?lutning=0` (nät för nät lika med `main`, mätt i Node).
+- **B, fri lutning** (första försöket, `TILT_FREE=1 python3 tools/terrain/house_levels.py --tilt`): planet passas mot marken vid alla öppna sidor. Rättar nästan alla hus men gatufasader längs en backe får lutande fönsterrader. Sett i bild som sämre än `main` vid Storkyrkobrinken, Mynttorget och på gården vid Österlånggatan. Rekommenderas inte.
+- **C, lutning bara tvärs** (`python3 tools/terrain/house_levels.py --tilt`, grenens filer): planet lutar bara från den ena gatan till den andra och är vågrätt längs gatorna, bara sidor där man kan stå räknas (navets största sammanhängande mark), och ett hus där minst 4 m gatufasad ändå skulle luta över 5 % behåller sin nivå. 55 av 443 hus lutar. De två platserna i uppgiften (Original, Old Town Lodge) är rättade, ingen gatufasad man kan stå framför lutar över 5 %.
 
-**Mätt före och nu (Node, `main` är före):**
+**Mätt (Node; "där man kan stå" är nytt mått i `web/scripts/hus_sok.mjs`):**
 
-| Mått | Före | Nu |
-|---|---|---|
-| `sjunkna` (hus över 1,2 m från gatan vid fasadens fot) | 140 | 10 |
-| samma, mätt 1,2 m ut i gatan som `main` gör | 146 | 20 |
-| över 2 m / över 4 m | 71 / 20 | 1 / 0 |
-| `hojd` (skyltar fel i höjd över gatan) | 159 | 25 |
-| `skev` nu, `form` | 0, 1 | 0, 1 |
-| skeva trianglar nu | 28 072 (0,24 %) | 27 082 (0,23 %) |
-| gatufasadsträckor som lutar över 5 % / 10 % / 20 % | 0 | 393 / 126 / 24 |
-| tak som faller över 2 m / 4 m / 6 m över huset | 0 | 107 / 36 / 14 |
-| rum med höjd under 2,0 m någonstans / tak under golvet | 36 / 9 | 7 / 2 |
-| dörrar ritade högre än 3,0 m (byggda 2,4) | 15 | 1 |
-| brandväggar där steget ändras över 1 m längs väggen (kil) | 0 | 55 |
+| Mått | A (`main`) | B fri | C tvärs |
+|---|---|---|---|
+| hus som lutar | 0 | 138 | 55 |
+| hus över 1,2 m från gatan, där man kan stå | 116 | 8 | 69 |
+| samma, över 2 m / över 4 m | 62 / 17 | 1 / 0 | 25 / 6 |
+| `sjunkna` i `skyltar_sok.mjs` (varje öppen sida, också gårdar) | 140 | 10 | 93 |
+| `hojd` (skyltar fel i höjd över gatan) | 159 | 25 | 114 |
+| `skev` nu, `form` | 0, 1 | 0, 1 | 0, 1 |
+| skeva trianglar nu (`fasader_sok.mjs`) | 28 072 | 27 082 | 27 645 |
+| gatufasadsträckor man kan stå framför som lutar över 5 % (meter) | 0 | 229 (2 612 m) | 0 |
+| tak som faller över 2 m / 6 m över huset | 0 | 107 / 14 | 39 / 7 |
+| rum med höjd under 2,0 m någonstans / tak under golvet | 36 / 9 | 7 / 2 | 23 / 4 |
+| dörrar ritade högre än 3,0 m / lägre än 1,9 m (byggda 2,4) | 15 / 3 | 1 / 2 | 7 / 4 |
+| brandväggar där steget ändras över 1 m längs väggen (kil) | 0 | 55 | 39 |
 
-**Nästa steg:** bilder före och efter i samma vyer (de två platserna, fyra hus till, taklandskapet från Skeppsbron och från färjan, ett rum i ett lutat hus), blad sida vid sida i `blender/cache/artefakter/hus/`, sedan omdömet om lutningen mot alternativen, och domarna.
+**Sämre med C än på `main`:** taken på de 55 husen lutar tvärs över huset (39 faller över 2 m, störst 8,56 m), 39 brandväggar får en kil över 1 m där ett lutat hus möter ett på en nivå (störst 6,05 m), en dörr till ritas lägre än 1,9 m. Sett i bild från 45 m höjd: taken bildar en sammanhängande sluttande massa, inga revor.
 
-**Overifierat:** allt som syns: inget är sett i bild. Den bakade synligheten (PVS) är bakad på den lyfta bilden med husen på en nivå och är troligen inaktuell med lutningen. Bildtid och minne inte mätta.
+**Kvar efter C:** 69 hus över 1,2 m från gatan där man kan stå. 45 är hörnhus vid en gränd uppför backen (lutningen skulle ge en lutande gatufasad), 5 har gatorna längs en linje, 10 har ett plan som faller under 0,3 m. De kräver hus byggda på absoluta höjder eller delade i en främre och en bakre del, alltså en ombyggnad i Blender.
+
+**Inte kört:** domarna i webbläsare (skyddsnätet, pipelines, kameran, figurerna, cykeln, bilen, motorcykeln, färjans däck). Datorn stod på batteri med locket stängt från kvällen 22/12 och sov utom korta uppvaknanden; sex bilder tog 40 minuter, och en domare som mäter tid blir då inte att lita på. De körs genom `domare.sh` på det slutliga trädet när datorn är vaken.
+
+**Overifierat:**
+- Den bakade synligheten (PVS) är inte bakad om. Med C:s filer skiljer bilderna med och utan `?pvs=0` under 0,4 % av bildpunkterna i alla vyer utomhus utom från färjan (12,6 %, vattnet), och i vyn vid Gamla Stans Lykta skiljer ett block i gatans slut. Inte jämfört med samma skillnad på `main`, så det är inte visat om lutningen orsakar det. Baka om vid ihopslagning (`scripts/pvs_bake.mjs`, omkring 23 minuter i webbläsare).
+- Bildtid inte mätt: ändringen rör texturens värden och hörnattributets värden, ingen shader och inget hörnformat, så en vanlig bildruta gör samma arbete (bedömt ur koden).
+- Sett på riktig iPad: nej.
+
+**Sidofyndet `aLiftFix`:** mätt i webbläsare efter rundan (`fart.mjs`, två körningar var): GPU-buffertar 382,5 MB mot 335,7 och 330,2 MB med `?husniva=0`, alltså 47 till 52 MB för attributet. Ett mindre format är inte byggt (bedömningen står i `docs/skyltar-figurer.md`).
+
+**Nästa steg:** Kim väljer A, B eller C ur bladen (`blender/cache/artefakter/hus/blad3_samlat_01.png` till `09`); domarna i webbläsare; PVS bakas om om C slås ihop.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 

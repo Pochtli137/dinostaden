@@ -391,11 +391,68 @@ Deploy 14: varje laddning av Skeppsholmen gav 404 i konsolen på `/assets/region
 
 **Fler dolda 404.** Inga i domarna: skyddsnätets sex loggar, cykeln, bilen, motorcykeln, sparkcykeln, färjans däck, Kastellholmen och väktaren har inga 404 på det slutliga trädet, och röktestet skriver "404: []". Utanför domarna: `krediter.html` ger 404 på `/favicon.ico`, eftersom sidan saknar den ikonlänk `index.html` har. Inte rättat.
 
+## Hus mellan två gator lutar tvärs över (2026-12-22, grenen `hus-nivaer`)
+
+**Felet.** Ett hus har en nivå i höjdmodellen (`terrain.bin`, husens kanal), medianen av gatan runt det. Ett hus mellan en hög gata och en låg, som raderna mellan Baggensgatan och Österlånggatan (9 m på 23 m), har då den höga gatan långt över sin nivå och den låga långt under: på den ena sidan trycks bottenvåningen ihop och viks ner under gatan, på den andra dras den ut till flera gånger sin höjd, och skyltarna följer med.
+
+**Två regler är prövade**, båda i `tools/terrain/house_levels.py --tilt`. Ett lutat hus får planet `yc + gx (x - cx) + gz (z - cz)` i stället för en nivå.
+
+- **B, fri lutning** (`TILT_FREE=1`): planet passas mot marken vid foten av alla öppna sidor. 138 hus lutar, brantast 64 %.
+- **C, lutning bara tvärs** (standard, grenens filer): planet lutar bara tvärs över huset, från den ena gatan till den andra, och är vågrätt längs gatorna. En sida räknas bara där man kan stå framför den (navets största sammanhängande mark, `city.json` `nav`), så en sluten gård säger ingenting. Ett hus med gatorna längs en linje, ett hus vars plan faller under 0,3 m och ett hus där minst 4 m gatufasad ändå skulle luta över 5 % (`LEAN_LEN`, `LEAN_MAX`) behåller sin nivå. 55 hus lutar, brantast 42 %.
+
+Storkyrkan (rum med eget plant golv, `interiors[].flat`) behåller alltid sin nivå. Filens skala och markens kanal rörs inte. De rutor lutningen ändrar ligger med sina gamla värden i `terrain_level.bin` (index som Uint32, sedan värden som Uint16), och `terrain_houses.json` behåller husets enda nivå som `y` och får planet som `t: [yc, gx, gz]` och `c: [cx, cz]`. Verktyget går att köra om: samma filer byte för byte (kört).
+
+**Växeln `?lutning=0`** hämtar `terrain_level.bin`, lägger tillbaka husens kanal och läser varje hus på sin enda nivå. Mätt i Node över 112 delar, 5 716 nät och 18 412 430 hörn, med C:s filer: "ok  ?lutning=0 mot main, nät för nät (delningen, aLiftFix, slag, liftFix, gränsernas klot, byte för byte): 0 nät skiljer". Med lutningen på flyttas inget hörn i 314 av de 388 olutade husen; i 74 flyttas 15 773 hörn, som är grannens tak och gavel över fotavtrycket eller ringen 2 till 4 m runt ett lutat hus, och 286 hörn i 10 nät får ett annat hus än på `main` (som mest 2,84 m, en lykta vid (0,74, 91,31)). "ok  oförklarade hörn: 0".
+
+**Mätt** (Node; A är `main`, före). `web/scripts/hus_sok.mjs` är ny och räknar gatan vid fasadens fot, fasadens lutning, takets fall, rummens höjd, dörrarna, sakerna på väggarna och brandväggarnas kil, vid varje öppen sida och bara där man kan stå.
+
+| Mått | A (`main`) | B fri | C tvärs |
+|---|---|---|---|
+| hus som lutar | 0 | 138 | 55 |
+| hus över 1,2 m från gatan, där man kan stå | 116 | 8 | 69 |
+| samma, över 2 m / över 4 m | 62 / 17 | 1 / 0 | 25 / 6 |
+| värst där man kan stå (m) | 8,53 | 2,31 | 7,38 |
+| `sjunkna` i `skyltar_sok.mjs` (varje öppen sida) | 140 | 10 | 93 |
+| samma, mätt 1,2 m ut i gatan som före 2026-12-22 | 146 | 20 | 101 |
+| `hojd` | 159 | 25 | 114 |
+| `skev` nu, `form`, `skylt`, `stupror` | 0, 1, 0, 0 | 0, 1, 0, 0 | 0, 1, 0, 0 |
+| `trappsteg` över 2 m | 73 | 21 | 75 |
+| skeva trianglar nu (`fasader_sok.mjs`), m² | 28 072, 4 298 | 27 082, 4 118 | 27 645, 4 269 |
+| (a) gatufasadsträckor man kan stå framför som lutar över 5 % / 10 % / 20 % | 0 | 229 / 77 / 10 | 0 / 0 / 0 |
+| (a) samma i fasadmeter över 5 % | 0 | 2 612 | 0 |
+| (a) vid varje öppen sida, över 5 % / 20 % | 0 | 393 / 24 | 16 / 4 |
+| (b) tak som faller över 2 m / 4 m / 6 m över huset | 0 | 107 / 36 / 14 | 39 / 15 / 7 |
+| (b) störst fall (m) | 0 | 9,4 | 8,56 |
+| (c) rum där golvet faller över 0,3 m / 1 m (marken under) | 97 / 59 | 97 / 59 | 97 / 59 |
+| (c) rum med höjd under 2,0 m någonstans / tak under golvet / över 4,0 m | 36 / 9 / 20 | 7 / 2 / 3 | 23 / 4 / 9 |
+| (d) trösklar över 0,10 m från gatan (som mest 0,31 m) | 26 | 26 | 26 |
+| (d) dörrar ritade lägre än 1,9 m / högre än 3,0 m (byggda 2,4) | 3 / 15 | 2 / 1 | 4 / 7 |
+| (e) saker på väggar där väggen lutar över 5 % bakom saken (av 4 056) | 0 | 557 | 6 |
+| (e) sakens ändar över 0,10 m isär mot väggens linjer | 0 | 124 | 1 |
+| (f) brandväggar med steg över 2 m / över 4 m | 73 / 18 | 21 / 8 | 75 / 16 |
+| (f) brandväggar där steget ändras över 1 m längs väggen (kil), störst | 0 | 55, 8,21 m | 39, 6,05 m |
+
+**Sett i bild** (27 vyer, `web/scripts/hus_bilder.mjs`; bladen `blender/cache/artefakter/hus/blad3_samlat_01.png` till `09.png` med A, B och C sida vid sida, och `blad_samlat_*.png` med A och B):
+- Butiksbrädan Original och Österlånggatan norrut: på `main` är dörren utdragen flera meter och buxbomskloten sträckta; med B och C står en vanlig dörr med brädan strax över. Old Town Lodge på Baggensgatan: på `main` står fönstren en trappa upp i gatunivå; med B är skyltfönstren skeva parallellogram, med C står de rakt. Raderna mellan Västerlånggatan och Prästgatan: lika rättade med B och C.
+- B är sämre än `main` på tre ställen: hörnet Storkyrkobrinken och Prästgatan (skyltfönster och blomlådor lutar omkring 15° och möter den vågräta grannfasaden i vinkel), huset vid Mynttorgets ramp (22 % längs 33 m) och gårdssidan av huset vid (164, 67) (listen går på snedden). Med C är alla tre som på `main`.
+- Taken från 45 m över Skeppsbron och över Västerlånggatans rad: med B och C lutar de lutade husens tak tvärs över huset och bildar en sammanhängande sluttande massa. Inga revor. Från färjan syns ingen skillnad i siluetten.
+- Rummen Ölbaronerna och Original: golvet är en ramp före och efter (det följer marken), taket följer huset. På `main` ligger taket under golvet längst in, med B och C står rummet med väggar och tavlor. Cronan och Gamla Stans Lykta ligger i hus som C lämnar på en nivå.
+
+**Sämre med C än på `main`:** taken på de 55 husen (ovan), 39 brandväggar med en kil över 1 m där ett lutat hus möter ett på en nivå, och en dörr till som ritas lägre än 1,9 m.
+
+**Kvar efter C:** 69 hus över 1,2 m från gatan där man kan stå, värst huset vid Mynttorgets ramp (7,38 m) och husen vid Mårten Trotzigs gränd (5,0 m). 45 av de 61 hus regeln lämnar är hörnhus där lutningen skulle ge en lutande gatufasad. Ett verkligt hus där har vågräta våningar och en sockel som växer nerför backen, och en våning mer på den låga sidan. Det kräver hus byggda på absoluta höjder, eller hus delade i en främre och en bakre del med var sin nivå; båda är en ombyggnad i Blender.
+
+**Synligheten (PVS)** är bakad på bilden med husen på en nivå och är inte bakad om. Med C:s filer skiljer bilderna med och utan `?pvs=0` under 0,4 % av bildpunkterna i vyerna utomhus, utom från färjan (12,6 %, vattnet rör sig). I vyn vid Gamla Stans Lykta skiljer ett block i gatans slut (`blender/cache/artefakter/hus/pvs_skillnad.png`). Samma jämförelse är inte gjord på `main`, så orsaken är inte visad. Baka om om lutningen slås ihop.
+
+**`aLiftFix` i minnet** (mätt i webbläsare efter rundan Stortorget, Västerlånggatan, Skeppsbron och löpslingan, `fart.mjs`, två körningar var, med B:s filer): GPU-minne 1 127,3 och 1 127,3 MB mot 1 080,5 och 1 074,9 MB med `?husniva=0`; buffertarna 382,5 och 382,5 MB mot 335,7 och 330,2 MB. Attributet kostar alltså 47 till 52 MB i GPU-buffertar. JS-sidans ArrayBuffer-minne skiljer 94 till 113 MB; varför det är dubbelt så mycket är inte spårat. Ett mindre format måste bytas i alla stadens nät på en gång (delarna, siluetterna, skyltarna och gatulivet), eftersom attributets typ ingår i pipelinens nyckel och gränsen är 94 pipelines. Två vägar, ingen byggd: ett normaliserat Int16-par (halva minnet, upplösning under en millimeter över ±16 m, samma shader så när som på en skala) eller ett enda tal vikt på CPU:n som `mix(fix.x, fix.y, smoothstep(0.15, 3.5, y))` (algebraiskt lika, men bara där hörnets höjd på CPU:n är den shadern ser, vilket inte gäller instansade eller speglade nät).
+
+**Domarna** på trädet `6f3fa75eb2cd`, genom `domare.sh`: `skyltar_sok` "ok  skeva som spelet ritar nu: 0, formfel: 1", `fasader_sok` "ok  skeva trianglar nu: 27645 av 11632980", `pipelines` "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94". **Inte kört:** skyddsnätet, kameran, figurerna, cykeln, bilen, motorcykeln och färjans däck: datorn stod på batteri med locket stängt och sov utom korta uppvaknanden (`pipelines` tog 2 timmar 17 minuter).
+
 ## Kvar: kräver beslut eller ombygge
 
 Rangordnat efter hur mycket som syns.
 
-1. **Hus nedsänkta i gatan eller utdragna (`sjunkna` 146 hus, `hojd` 159 skyltar).** Ett hus har en nivå, men gatorna runt det ligger olika högt. 146 hus ligger mer än 1,2 m från gatan utanför någon sida, 76 mer än 2 m och 22 mer än 4 m. Värst är kvarteren mellan Baggensgatan (x 145) och Österlånggatan (x 168): hus 1097511192 vid (148,35, 85,4) har gatan 8,81 m under sin nivå på andra sidan. Där är bottenvåningen nedsänkt i gatan på den höga sidan och utdragen på den låga, och skyltarna följer med: butiksbrädan "Original" (169,8, 93,05) har underkanten 11,14 m över gatan, "Old Town Lodge" (145,13, 135,76) ligger 4,02 m under den. Bilder: `fynd_hojd_original.png`, `fynd_hojd_old_town_lodge.png`. Platser: `teleport(173.15, 94.04, 286)` och `teleport(141.63, 135.78, 90)`, närmaste genväg `?shortcut=jarntorget`. Att flytta bara skylten vore fel, den sitter rätt på sin fasad. Rättningen är en nivå per fasad eller hus byggda i absoluta höjder (som Junotäppan), alltså ett beslut och ett ombygge av terrängen.
+1. **Hus nedsänkta i gatan eller utdragna (`sjunkna` 146 hus, `hojd` 159 skyltar på `main`; delvis rättat på grenen `hus-nivaer`, avsnittet ovan: 55 hus lutar tvärs över, 69 hus kvar där man kan stå).** Det följande beskriver `main`. Ett hus har en nivå, men gatorna runt det ligger olika högt. 146 hus ligger mer än 1,2 m från gatan utanför någon sida, 76 mer än 2 m och 22 mer än 4 m. Värst är kvarteren mellan Baggensgatan (x 145) och Österlånggatan (x 168): hus 1097511192 vid (148,35, 85,4) har gatan 8,81 m under sin nivå på andra sidan. Där är bottenvåningen nedsänkt i gatan på den höga sidan och utdragen på den låga, och skyltarna följer med: butiksbrädan "Original" (169,8, 93,05) har underkanten 11,14 m över gatan, "Old Town Lodge" (145,13, 135,76) ligger 4,02 m under den. Bilder: `fynd_hojd_original.png`, `fynd_hojd_old_town_lodge.png`. Platser: `teleport(173.15, 94.04, 286)` och `teleport(141.63, 135.78, 90)`, närmaste genväg `?shortcut=jarntorget`. Att flytta bara skylten vore fel, den sitter rätt på sin fasad. Rättningen är en nivå per fasad eller hus byggda i absoluta höjder (som Junotäppan), alltså ett beslut och ett ombygge av terrängen.
 2. **Figurer på brant mark: rättat 2026-12-21** (avsnittet ovan). Kvar av det: underbenen dras ut eller trycks ihop där marken lutar mycket (över 10 cm på 0,25 % av marken, 26 cm i brantaste slänten vid Slussen), och dinosaurierna lutar med backen som förut.
 3. **Skeva tak och fasader kvar (4 298 m²).** Syns i `skylt_efter_05.png`: listen till höger om skylten "Österlånggatan 34" vid (149, 236) går fortfarande snett. Plåttak 2 024 m² och puts 1 556 m², där en takbit eller en fasad inte hör till ett enda hus i planen (landmärken över flera fotavtryck, hus utan egen nivå i `terrain_houses.json`). Delarna med mest: t2_4 (värst 1,70 m vid (168,8, 271,9)), t3_-3 (2,13 m vid (190,9, -134,5)), t0_-1 (0,76 m vid (45,9, -31,3)), t-3_-2 (1,43 m vid (-152,2, -76,0)), t0_3 (2,41 m vid (32,6, 192,5)). `node scripts/fasader_sok.mjs --del t2_4` ger platserna.
 4. **Samma butik skyltad två gånger (`dubbel` 219).** Gatulivets hängskylt (`dressing.json`) och skyltarnas butiksbräda (`signs.json`) vet inte om varandra, och sitter upp till 4,67 m isär ("Gamla stans bokhandel" vid (-164,53, -10,42)). Syns i `skylt_efter_01.png` (Frövi) och `fynd_hojd_original.png`. Ett beslut: en av dem, eller båda med avsikt.

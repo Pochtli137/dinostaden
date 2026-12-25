@@ -6,7 +6,11 @@
 // two-channel texture built by tools/terrain/build_terrain.py:
 //   r  the ground: the street surface, under the houses too;
 //   g  the house: in and near a house one height for it (the median street
-//      in front of it), away from houses the ground.
+//      in front of it), away from houses the ground. A house between a high
+//      street and a low one holds a tilted level instead, a plane fitted to
+//      the ground at the foot of its street facades (tools/terrain/
+//      house_levels.py --tilt, Kim 2026-12-14: houses sunk in the street or
+//      drawn out); ?lutning=0 gives every house its one level again.
 // City meshes (the materials addDitherHole patched) blend from r at street
 // level to g by 3.5 m up, so a facade's foot follows the slope of the street
 // and its windows stay level. Everything else (people, dinosaurs, effects)
@@ -15,7 +19,7 @@
 // what it was on the flat island and the streets climb away from her.
 import * as THREE from 'three';
 import { versioned } from './versions.js';
-import { HouseLevels } from './houselevels.js';
+import { HouseLevels, untilt } from './houselevels.js';
 import { regionAt } from './region.js';
 
 // The pavements' kerbs (Kim 2026-11-21, tools/utseende/build_sidewalks.py):
@@ -67,8 +71,9 @@ TERRAIN.uTerr.value = _flat;
 let data = null;   // { x0, z0, cell, w, h, base: Float32Array, top: Float32Array, max }
 let curb = null;   // { x0, z0, cell, w, h, v: Uint8Array, zero, per, h: kerb height }
 let houses = null; // HouseLevels: the footprints and each house's level (terrain_houses.json), or null
-let amb = null;    // Uint8Array per cell: 1 where the house channel is not one value round the cell (a blended read)
+let amb = null;    // Uint8Array per cell: 1 where the house channel is not one value round the cell (a blended read), nor one tilted house's plane
 let fixOff = false; // ?husniva=0: nothing is moved off the texture's read (the game as it was, for comparing)
+let tiltOff = false; // ?lutning=0: every house on its one level, as before house_levels.py --tilt (for comparing)
 
 // ------------------------------------------------------------ the shader side
 const LIFT_GLSL = `
@@ -357,6 +362,14 @@ export async function loadTerrain(base) {
   if (!meta) return null;
   const buf = await fetch(base + meta.bin).then((r) => r.arrayBuffer());
   const raw = new Uint16Array(buf);
+  // ?lutning=0: the house channel as it was before the houses between a high street and a low one were tilted
+  // (tools/terrain/house_levels.py --tilt keeps the cells it changed in meta.tilted.undo), and below every house
+  // on its one level: the game as it was, on the same files
+  tiltOff = new URLSearchParams(location.search).get('lutning') === '0';
+  if (tiltOff && meta.tilted && meta.tilted.undo) {
+    const undo = await fetch(base + meta.tilted.undo).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    if (undo) untilt(raw, new Uint8Array(undo));
+  }
   const n = meta.w * meta.h, s = meta.scale, o = meta.offset;
   const base_ = new Float32Array(n), top = new Float32Array(n);
   const half = new Uint16Array(2 * n);
@@ -387,7 +400,7 @@ export async function loadTerrain(base) {
   const hm = fixOff || !(area && area.houseLevels) ? null
     : await fetch(base + 'terrain_houses.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (hm && hm.houses) {
-    houses = new HouseLevels(hm);
+    houses = new HouseLevels(hm, { tilt: !tiltOff });
     // where a read of the house channel can blend: the 3 x 3 cells round a cell do not hold one value
     const w = meta.w, h = meta.h;
     amb = new Uint8Array(n);
@@ -400,6 +413,33 @@ export async function loadTerrain(base) {
           for (let di = -1; di <= 1; di++) { if (Math.abs(top[jj * w + Math.max(0, Math.min(w - 1, i + di))] - c) > 0.01) { on = 1; break; } }
         }
         amb[j * w + i] = on;
+      }
+    }
+    // ... nor one plane of a tilted house: a read between cells of one plane is exact, so in a tilted house, as in
+    // a house on one level, only the cells by its edges blend. (Asked only in the boxes of the tilted houses: the
+    // sloping street far from them is one plane in many places too, and is left as it was.)
+    const cl = (v, hi) => Math.max(0, Math.min(hi, v));
+    for (let q = 0; q < houses.houses.length; q++) {
+      const H = houses.houses[q];
+      if (!H.tilted) continue;
+      const i0 = cl(Math.floor((H.x0 - 3 - meta.x0) / meta.cell), w - 1), i1 = cl(Math.floor((H.x1 + 3 - meta.x0) / meta.cell), w - 1);
+      const j0 = cl(Math.floor((H.z0 - 3 - meta.z0) / meta.cell), h - 1), j1 = cl(Math.floor((H.z1 + 3 - meta.z0) / meta.cell), h - 1);
+      for (let j = j0; j <= j1; j++) {
+        const ja = Math.max(0, j - 1), jb = Math.min(h - 1, j + 1);
+        for (let i = i0; i <= i1; i++) {
+          if (amb[j * w + i] !== 1) continue;
+          const ia = Math.max(0, i - 1), ib = Math.min(w - 1, i + 1);
+          const c = top[j * w + i], gx = (top[j * w + ib] - top[j * w + ia]) / 2, gz = (top[jb * w + i] - top[ja * w + i]) / 2;
+          let plane = 1;
+          for (let dj = -1; dj <= 1 && plane; dj++) {
+            const jj = Math.max(0, Math.min(h - 1, j + dj));
+            for (let di = -1; di <= 1; di++) { if (Math.abs(top[jj * w + Math.max(0, Math.min(w - 1, i + di))] - (c + gx * di + gz * dj)) > 0.01) { plane = 0; break; } }
+          }
+          if (!plane) continue;
+          // (the plane is this house's: the cell's middle is in it, or within the 2 m round it where its level goes on)
+          const x = meta.x0 + (i + 0.5) * meta.cell, z = meta.z0 + (j + 0.5) * meta.cell;
+          if (Math.abs(houses.levelAt(q, x, z) - c) < 0.01 && (houses._in(H, x, z) || houses._dist2(H, x, z) < 2.5 * 2.5)) amb[j * w + i] = 0;
+        }
       }
     }
   }
@@ -611,7 +651,7 @@ export function* houseFixSteps(mesh, whole = false) {
         work += FIX_PICK;
         if (!houses._in(h, x, z) && houses._dist2(h, x, z) > WHOLE_REACH * WHOLE_REACH) continue;
         need[i] = 2;
-        const f = houses.fix(k, bilinear(data.top, x, z));
+        const f = houses.fix(k, bilinear(data.top, x, z), x, z);
         if (f !== 0) { fix[2 * i + 1] = f; set++; }
       }
       yield;
@@ -634,7 +674,7 @@ export function* houseFixSteps(mesh, whole = false) {
         let dx = mx - x, dz = mz - z;
         const dl = Math.hypot(dx, dz);
         if (dl > 0.15) { dx *= 0.15 / dl; dz *= 0.15 / dl; }
-        const f = houses.fix(houses.pick(x + dx - nx * IN, z + dz - nz * IN, 1), bilinear(data.top, x, z));
+        const f = houses.fix(houses.pick(x + dx - nx * IN, z + dz - nz * IN, 1), bilinear(data.top, x, z), x, z);
         work += FIX_PICK;
         if (f !== 0) { fix[2 * v + 1] = f; set++; }
       }
@@ -651,14 +691,15 @@ export function* houseFixSteps(mesh, whole = false) {
 }
 
 // A thing on a wall (a sign, a flower box, a lantern, a drainpipe) rides as one piece: the level it hangs by is
-// its house's, found behind it along the wall's outward normal (nx, nz), or off the houses the texture's read at
-// its own middle. null on the flat island.
+// its house's where it hangs (a tilted house's level there: the thing itself stays level on the sheared wall),
+// found behind it along the wall's outward normal (nx, nz), or off the houses the texture's read at its own
+// middle. null on the flat island.
 export function topRef(x, z, nx = 0, nz = 0) {
   if (!data) return null;
   const tex = bilinear(data.top, x, z);
   if (houses) {
     const k = houses.behind(x, z, nx, nz);
-    if (k >= 0 && houses.blended(k, tex)) return houses.houses[k].y;
+    if (k >= 0 && houses.blended(k, tex)) return houses.levelAt(k, x, z);
   }
   return tex;
 }

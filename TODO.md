@@ -25,7 +25,9 @@
 - Mätt från luften: gårdens djur går (11 av 22 mer än 0,2 m på 6 s); färjan uppdateras.
 - Domaren på ocommittad kod efter ändringarna: "60 av 60", "inga sidfel".
 
-**Kvar på grenen:** rösterna (Piper); dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod; bildtiden på nätström.
+**Steg 4, gjort: Ebbas röst.** 22 repliker med Piper på den här Macen (`sv_SE-alma-medium`, CC BY 4.0), i `web/public/assets/audio/voices/ebba/`. Resten av rollistan är ElevenLabs; `build_voices.py` har fått tabellen `LOCAL` för den som talar med Piper bredvid (ett namn i `CAST` går före), och manifestets krediter nämner då Piper-rösten och programmet. Kört med `--only Ebba`; de andras filer är orörda. Nivån mätt (M −18,1 till −17,7 LUFS, som de andra); **inte lyssnat på**. Vill Kim ha en ElevenLabs-röst åt Ebba: lägg henne i `CAST` och kör om.
+
+**Kvar på grenen:** dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod; bildtiden på nätström.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 

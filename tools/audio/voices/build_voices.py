@@ -58,7 +58,7 @@ BASES = {
                    "note": "Mansrösten: Bashqim, kungen och kocken, var och en med egen tonhöjd och takt"},
     },
 }
-SOFTWARE = {"title": "Piper (talsyntesen)", "author": "Michael Hansen och Open Home Foundation", "license": "MIT (piper-tts 1.x), körd lokalt",
+SOFTWARE = {"title": "Piper (talsyntesen)", "author": "Michael Hansen och Open Home Foundation", "license": "GPL-3.0-or-later (piper-tts 1.9), körd lokalt",
             "url": "https://github.com/OHF-Voice/piper1-gpl", "note": "Programmet ger inga rättigheter till ljudet; rösternas licenser ovan gäller"}
 
 # One voice per person: base voice, semitones up or down, pace (Piper's
@@ -123,6 +123,12 @@ CAST = {
     "Fartygschefen": EL("x0u3EW21dbrORJzOq1m9", "Adam Composer", "m", stab=0.55, style=0.1),
     "Kanonjären":    EL("TIMFVcMCO4bdy7J79GWF", "Andreas", "m", stab=0.55, style=0.1),
     "Viggo":         EL("JhAQDwsLijg4qbxGNQGH", "Max F. Baumgartner", "m"),
+}
+# People who speak with Piper also when the rest of the cast is ElevenLabs': a person added on a branch
+# without the key gets a voice run on this Mac (2026-12-27, Flygturen). Give them a CAST voice when wanted:
+# a name in CAST goes before this.
+LOCAL = {
+    "Ebba": dict(base="alma", semi=-0.8, length=1.02, noise=0.66),     # the birdwatcher at Kastellet: calm, a little low
 }
 EL_CREDIT = {"title": "ElevenLabs talsyntes (" + EL_MODEL + ")", "author": "ElevenLabs; rösterna ur röstbiblioteket och sex röster designade för spelet",
              "license": "ElevenLabs villkor, betald plan med kommersiell licens", "url": "https://elevenlabs.io",
@@ -240,6 +246,8 @@ def voice_for(name, spec, variants):
         v = dict(DEFAULT[("", "f")]); v.update(spec["voice"]); return v
     vid = f"{name}@{(spec or {}).get('variant') or ''}"
     if ENGINE == "eleven":
+        if name not in CAST and name in LOCAL:
+            return dict(LOCAL[name])
         if name not in CAST:
             sys.exit(f"{name} har ingen röst i CAST")
         return dict(CAST[name], base="alma" if CAST[name]["sex"] == "f" else "nst", length=1.0)
@@ -356,7 +364,7 @@ def main():
     global ENGINE
     ENGINE = a.engine
     only = set(a.only.split(",")) if a.only else None
-    if ENGINE == "piper" and (a.fetch or not all((MODELS / B["file"]).exists() for B in BASES.values())):
+    if a.fetch or (ENGINE == "piper" and not all((MODELS / B["file"]).exists() for B in BASES.values())):
         fetch_models()
     variants = json.loads((WEB / "public/assets/people/people.json").read_text())["variants"]
     data = read_lines()
@@ -422,6 +430,14 @@ def main():
     for d in OUT.glob("*"):
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()
+    # the credits: ElevenLabs', and Piper's voices for those who speak with them (LOCAL)
+    local = {}
+    for vid, v in voices.items():
+        if v.get("engine") != "eleven":
+            local.setdefault(v["base"], []).append(vid.split("@")[0])
+    credits = [EL_CREDIT] if ENGINE == "eleven" else [BASES["alma"]["credit"], BASES["nst"]["credit"], SOFTWARE]
+    if ENGINE == "eleven" and local:
+        credits += [dict(BASES[b]["credit"], note="Rösten åt " + ", ".join(sorted(set(names)))) for b, names in sorted(local.items())] + [SOFTWARE]
     durs = [e["dur"] for e in entries.values()]
     ms = [e["lufs_m"] for e in entries.values() if e.get("lufs_m") is not None]
     man = {
@@ -430,7 +446,7 @@ def main():
         "loudness": {"measure": "LUFS momentan max (400 ms), ffmpeg ebur128", "target": TARGET_M, "ceiling_tp": CEIL_TP,
                      "min": min(ms) if ms else None, "max": max(ms) if ms else None},
         "format": {"codec": "AAC", "bitrate": BITRATE, "channels": 1, "sample_rate": SR_OUT},
-        "credits": [EL_CREDIT] if ENGINE == "eleven" else [BASES["alma"]["credit"], BASES["nst"]["credit"], SOFTWARE],
+        "credits": credits,
         "engine": ENGINE,
         "speakers": speakers,
         "voices": voices,

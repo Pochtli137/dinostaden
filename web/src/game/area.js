@@ -307,7 +307,7 @@ export function regionDrama() {
     }
   }
   // Kastellholmen's flag, wreck, guns and board (kastellholmen.js): before the side quests, which use them
-  if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('kastell') !== '0') A.kastell = new Kastellholmen({ scene, nav: A.level.nav });
+  if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('kastell') !== '0') A.kastell = new Kastellholmen({ scene, nav: A.level.nav, sound: W.sound, hero: () => W.hero, odla: params.get('tornodla') !== '0' });
   // the brontosaurs that browse the trees (bronto.js): peaceful, not among W.dinos; ?bronto=0 without them
   if (STAD_HELA && A.region.id === 'skeppsholmen' && params.get('bronto') !== '0') A.bronto = new Brontos({ scene, camera, renderer, level: A.level, sound: W.sound, hero: () => W.hero });
   // the guardian on Kastellholmsbron and its program (vaktare.js); ?vaktare=0 without it
@@ -333,7 +333,7 @@ function sideQuests() {
   A.side = null;
   if (!(STAD_HELA && params.get('sido') !== '0' && A.crowd && A.crowd.assets)) return;
   A.side = new SideQuests({
-    region: A.region.id, kastell: A.kastell, farm: () => A.farm, dusk: () => A.dusk,
+    region: A.region.id, kastell: A.kastell, farm: () => A.farm, dusk: () => A.dusk, env: envTex,
     scene, camera, level: A.level, crowd: A.crowd, sound: W.sound, beacons: W.beacons, rng, log, setLine: setGoalLine, saves, heroes, canvas,
     hero: () => W.hero, teleport: (x, z, hd) => window.__game.teleport(x, z, hd),
     setPhase: (p) => { G.phase = p; if (p === 'play') G.camSnap = true; }, phase: () => G.phase,

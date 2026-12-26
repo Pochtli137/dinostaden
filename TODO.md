@@ -1,5 +1,14 @@
 # TODO
 
+## Grenen `flygtur` (2026-12-26 och 27; inte ihopslagen, inte pushad, inte deployad)
+
+**Kim 2026-12-26:** "det ska finnas ett uppdrag som är att man flyger med en flygödla från kastellholmens fästnings topp." Allt utöver den meningen är påhitt av agenten och står som rattar överst i filerna (`docs/kastellholmen.md` avsnitt D säger vad som är vad).
+
+**Steg 1, gjort: flygödlan på tornet och höjdfältet.**
+- `web/src/tornodla.js`: en flygödla med 11,55 m mellan vingspetsarna sitter hopfälld på trapptornets krön på Kastellet medan området finns (ett nät, 1368 trianglar, inga skuggkastare, poseras bara när den syns; rattarna i `TORN`). `?tornodla=0` tar bort den. Ägs av `web/src/kastellholmen.js`.
+- `web/scripts/flyghojd_bake.mjs` bakar öarnas höjder rakt uppifrån (2 m rutor, 335 x 384) till `web/public/assets/regions/skeppsholmen/flyghojd.bin` och `.json`; `web/src/flygtur/falt.js` gör golv, tak för kameran, skuggans yta och gränsen runt de två öarna av dem (rattarna i `FALT`). **Baka om efter varje ombyggnad av Skeppsholmens delar:** `node web/scripts/flyghojd_bake.mjs` mot en testserver.
+- Sett i bild: ödlan sitter på krönet, hopfälld, sedd från gården nedanför tornet. Inte sett än: från bron, terrassen och färjan.
+
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 16 (`d5b98b1`, 2026-12-21; förut deploy 15, `db801ac`).

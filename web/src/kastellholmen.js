@@ -1,12 +1,14 @@
 // Kastellholmen's own things, made here in code on their real places (no
 // baking; docs/kastellholmen.md): the flagpole on Kastellet's stair tower with
 // the three-tongued naval ensign, the nameless wreck by the west shore, the
-// four saluting guns on the terrace and the history board on Örlogsvägen.
+// four saluting guns on the terrace and the history board on Örlogsvägen; and
+// the large pterosaur that sits on the stair tower (tornodla.js).
 //
 //   A.kastell = new Kastellholmen({ scene })      (game/area.js regionDrama, Skeppsholmen only)
 //   A.kastell.update(dt, t, camera)               // every frame: the flag in the wind, far things hidden
 //   A.kastell.setFlag(k)                          // 0 down at the foot of the pole .. 1 at the top
 //   A.kastell.flagK                               // where it is now
+//   A.kastell.odla                                // the pterosaur on the tower (tornodla.js), null with ?tornodla=0
 //   A.kastell.dispose()
 //
 // The places are OSM's, in the game's frame (metres, x east, z south, origin
@@ -20,6 +22,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { groundAt, liftAt } from './terrain.js';
 import { thingsOf } from './obstacles.js';
+import { TornOdla } from './tornodla.js';
 
 // Everything one may want to change is here.
 export const KASTELL = {
@@ -225,7 +228,7 @@ export class FlagPole {
 
 // ---------------------------------------------------------------- everything
 export class Kastellholmen {
-  constructor({ scene, nav = null }) {
+  constructor({ scene, nav = null, sound = null, hero = null, odla = true }) {
     this.scene = scene;
     this.nav = nav;
     this.group = new THREE.Group();
@@ -238,6 +241,8 @@ export class Kastellholmen {
     this._guns();
     this._board();
     scene.add(this.group);
+    // the pterosaur on the stair tower (in a group of its own: true heights)
+    this.odla = odla ? new TornOdla({ scene, sound, hero }) : null;
     // what stands where she walks is solid and in the nav (obstacles.js): the board, and the
     // wreck's bow on the shore; the guns stand on the terrace, where the nav does not reach
     const T = thingsOf(nav);
@@ -315,6 +320,7 @@ export class Kastellholmen {
   update(dt, t, camera) {
     this.t = t;
     const K = KASTELL;
+    if (this.odla) this.odla.update(dt, t, camera);
     if (camera) {
       // the wreck, the guns and the board only near (the flag is a landmark and always drawn)
       const p = camera.position, c = K.TERRACE_MID;
@@ -335,11 +341,13 @@ export class Kastellholmen {
       guns: this.guns.map((q) => ({ x: r(q.x), z: r(q.z), y: r(q.y), bearing: q.bearing, ground: r(groundAt(q.x, q.z)) })),
       board: { x: KASTELL.BOARD_AT[0], z: KASTELL.BOARD_AT[1], ground: r(groundAt(...KASTELL.BOARD_AT)) },
       near: this.near.visible,
+      odla: this.odla ? this.odla.state() : null,
     };
   }
 
   dispose() {
     if (this._T) for (const h of this._things) this._T.remove(h);
+    if (this.odla) { this.odla.dispose(); this.odla = null; }
     this.scene.remove(this.group);
     this.group.traverse((o) => {
       if (!o.isMesh) return;

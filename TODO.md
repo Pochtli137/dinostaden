@@ -17,7 +17,15 @@
 - Domaren `web/scripts/kastell_spel.mjs` med `QUESTS=flygturen` (`web/scripts/kastell_spel/flygturen.mjs`). **På ocommittad kod** mot egen testserver: "60 av 60" och "inga sidfel" med tangenter och tjejen, och med fingrar och killen. Domarna på committad kod genom `domare.sh` är inte körda än.
 - Sett i bild: starten, flygningen över vattnet och Skeppsholmen, stjärnan, landningen med vändningen på krönet, de tre stjärnorna, vykortet, Ebba med keps och kikare. Dåligt i bild: på håll står öns hus som bruna lådor och träden som pyramider tills delarna laddas (`LOAD_R` 150 m), och stjärnan ser blek ut snett bakifrån.
 
-**Kvar på grenen:** `web/scripts/flygtur_bilder.mjs` och arket till Kim; rösterna (Piper); dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod; bildtiden på nätström.
+**Steg 3, gjort: bilderna, och det bilderna visade.**
+- `web/scripts/flygtur_bilder.mjs` (`VY=start,sving,vatten,stjarna,landning,platser,luft,torn,kim`): serier var 0,5 s ur spelets kamera och från sidan, stjärnan över var och en av sina sex platser, vyer från luften, ödlan på tornet från bron, Kastellholmen och färjan, och arket till Kim `blender/cache/flygtur/kim_flygturen.png` (en hel flygning i realtid, tolv bilder).
+- Rättat efter bilderna: vingarna slog i planflykt (nu glider hon, `FlygFigure.calm` och `FLYGTUR.GLIDE`, och slår när hon stiger eller går sakta); stjärnan var vit uppifrån (nu gul guld, `STAR_LOOK`, och 4 m); stänket var för grovt; öns delar laddas nu också 130 m framför henne (`LEAD_M`, samma väg som fordonens `setLead`).
+- **Ödlan på tornet ritas bara där tornet ritas.** På mer än ungefär 150 m är tornets del av ön inte laddad (eller dold av den bakade synligheten), och då stod ödlan i tomma luften bredvid flaggan. Nu frågar `tornodla.js` i varje ritning om tornets egna nät ritas (`_towerShown`, `scene.onBeforeRender`). Följd: från brons Skeppsholmsände (201 m) och från färjans brygga (260 m) syns bara flaggan, som på `main`; från färjan när den går förbi Kastellet (116 till 128 m), från Kastellbacken och vid Ebba syns ödlan.
+- Sett i bild (allt i `blender/cache/flygtur/`): `nu_start_*`, `nu_sving_*`, `nu_vatten_*`, `nu_stjarna_*`, `nu_landning_*`, `nu_platser*`, `nu_luft`, `nu_torn`, `kim_flygturen`. Det läses som en tjej som rider på en flygödla. Dåligt: på håll är öns hus lådor och träden pyramider tills delarna laddats (spelets vanliga fjärrvy, mer synlig från luften); från terrassen rakt under tornet skyms ödlan av krönet.
+- Mätt från luften: gårdens djur går (11 av 22 mer än 0,2 m på 6 s); färjan uppdateras.
+- Domaren på ocommittad kod efter ändringarna: "60 av 60", "inga sidfel".
+
+**Kvar på grenen:** rösterna (Piper); dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod; bildtiden på nätström.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 

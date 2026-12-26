@@ -37,7 +37,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const _e = new THREE.Euler(), _v = new THREE.Vector3();
+const _e = new THREE.Euler(), _v = new THREE.Vector3(), _box = new THREE.Box3();
 
 // the figure's heading (rad, flygodla.js: atan2 of where it flies, x east and z south) for a compass bearing
 export const headingOf = (deg) => Math.atan2(Math.sin(deg * DEG), -Math.cos(deg * DEG));
@@ -53,8 +53,18 @@ export function sitOn(fig, P, heading, dt, power = 0, rise = TORN.RISE) {
 }
 
 export class TornOdla {
-  constructor({ scene, sound = null, hero = null } = {}) {
-    this.scene = scene; this.sound = sound; this.hero = hero;
+  // level: the island (city.js), for whether the tower it sits on is drawn; without one it is always drawn
+  constructor({ scene, level = null, sound = null, hero = null } = {}) {
+    this.scene = scene; this.level = level; this.sound = sound; this.hero = hero;
+    this.onTower = true; this._tw = null; this._twWait = 0;
+    // as the scene is drawn: is the tower drawn in this very draw (see _towerShown)
+    this._prevBefore = scene.onBeforeRender;
+    this._before = (...a) => {
+      const f = this.fig;
+      if (f && !this.lent) { const vis = this.seen && (this.onTower = this._towerShown()); if (f.root.visible !== vis) f.root.visible = vis; }
+      this._prevBefore.apply(scene, a);
+    };
+    scene.onBeforeRender = this._before;
     this.group = new THREE.Group();
     this.group.name = 'tornodla';
     this.group.userData.terrSkip = true;          // its own true heights
@@ -92,7 +102,7 @@ export class TornOdla {
     this.lent = false; this.sat = 0;
     const f = this.fig;
     if (f.root.parent !== this.group) this.group.add(f.root);
-    f.fold = 1; f.sit = 1; f.spread = 0; f.brake = 0; f.squat = 0;
+    f.fold = 1; f.sit = 1; f.spread = 0; f.brake = 0; f.squat = 0; f.calm = 0;
   }
 
   update(dt, t, camera) {
@@ -109,10 +119,56 @@ export class TornOdla {
       seen = camera.position.distanceTo(this._sphere.center) < TORN.FAR
         && this._frustum.setFromProjectionMatrix(this._m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(this._sphere);
     }
+    // (far off the tower's tile is not streamed in, and nothing stands where it sits: it is not drawn there)
+    this.onTower = this._towerShown();
     this.seen = seen;
+    seen = seen && this.onTower;
     if (f.root.visible !== seen) f.root.visible = seen;
     this.sat += dt;
     if (!seen) return;
+    this._sit(dt, t);
+  }
+
+  // Is the tower under it drawn? Its brick and its trim are meshes of one tile of the island (city.js): streamed in
+  // when near, and left out of a draw where the baked visibility or the occlusion queries say the tile or the mesh
+  // is hidden (pvs.js, occlusion.js: hidden before the scene's draw, restored after it). Asked in update(), where
+  // only the streaming shows, and again as the scene is drawn (scene.onBeforeRender), where all of it does. Far
+  // off the flag alone stands over the trees, as it did before there was a pterosaur.
+  _towerShown() {
+    const L = this.level;
+    if (!L || !L.tiles || !L._dist) return true;
+    let w = this._tw;
+    if (!w || w.tile.root !== w.root || w.tile.state !== 'shown') {
+      this._tw = w = null;
+      if (this._twWait-- > 0) return false;
+      this._twWait = 12;
+      const [x, z] = TORN.PERCH;
+      for (const t of L.tiles) {
+        if (t.state !== 'shown' || !t.root || L._dist(t, x, z) > 48) continue;
+        const meshes = [];
+        t.root.traverse((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          const b = _box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+          if (x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && b.max.y > TORN.CREST_M - 1.5) meshes.push(o);
+        });
+        if (meshes.length) { this._tw = w = { tile: t, root: t.root, meshes }; break; }
+      }
+      if (!w) return false;
+    }
+    if (w.tile.leaving) return false;
+    for (let p = w.root; p; p = p.parent) if (!p.visible) return false;
+    for (const m of w.meshes) {
+      let ok = true;
+      for (let p = m; p && p !== w.root; p = p.parent) if (!p.visible) { ok = false; break; }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  // it sits: looks about, shifts its weight, half spreads its wings now and then, calls when she comes near
+  _sit(dt, t) {
+    const f = this.fig;
     const s = this.sat, h = this.hero && this.hero();
     // it looks about, and at her when she is near; it shifts its weight
     let want = 0.9 * Math.sin(s * 0.23 + 0.6) * Math.sin(s * 0.071), nod = 0.05 + 0.05 * Math.sin(s * 0.9);
@@ -152,7 +208,7 @@ export class TornOdla {
     const P = this.perch(_v), o = { ready: !!f, lent: this.lent, seen: this.seen, perch: [r(P.x), r(P.y), r(P.z)], size: TORN.SIZE, span: r(6.6 * TORN.SIZE) };
     if (f) {
       const ft = f.feet(new THREE.Vector3());
-      o.feet = [r(ft.x), r(ft.y), r(ft.z)]; o.visible = f.root.visible; o.fold = r(f.fold); o.sit = r(f.sit); o.meshes = f.meshes; o.tris = f.tris;
+      o.feet = [r(ft.x), r(ft.y), r(ft.z)]; o.visible = f.root.visible; o.onTower = this.onTower !== false; o.fold = r(f.fold); o.sit = r(f.sit); o.meshes = f.meshes; o.tris = f.tris;
       o.at = f.root.position.toArray().map(r);
     }
     return o;
@@ -160,6 +216,7 @@ export class TornOdla {
 
   dispose() {
     this.gone = true;
+    if (this.scene.onBeforeRender === this._before) this.scene.onBeforeRender = this._prevBefore;
     if (this.fig) this.fig.dispose();
     this.scene.remove(this.group);
   }

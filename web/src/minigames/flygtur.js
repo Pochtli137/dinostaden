@@ -42,6 +42,7 @@ export const FLYGTUR = {
   TURN: 55, BANK: 40,                     // the turn at full stick, and how far it banks into it
   CLIMB: 25,                              // up and down at full stick
   PITCH_K: 2.2, BANK_K: 3.0, SPEED_K: 0.9,   // how fast it answers (1/s): the nose, the bank, the speed
+  GLIDE: 0.05,                            // how hard the wings beat level and down (0 still .. 1 hard): it soars, and beats as it climbs or is slow
   CEIL: 75,                               // m over the sea: it climbs no higher
   // ---- the floor and the edge
   CLEAR: 2.8,                             // m its body is kept over the floor (flygtur/falt.js), more as it banks
@@ -58,7 +59,8 @@ export const FLYGTUR = {
   STAR_MIN_M: 250,                        // m from the tower, at the least (and never the star place at Kastellet itself)
   STAR_UP: 7,                             // m over the ground it hovers (higher where trees or houses stand: the floor)
   STAR_MAX_UP: 30,                        // m over the ground: a place whose star would hang higher than this is left out
-  STAR_SIZE: 3.2,                         // m across (the game's star is 0.75: this one is seen from the air)
+  STAR_SIZE: 4.0,                         // m across (the game's star is 0.75: this one is seen from the air)
+  STAR_LOOK: [0.7, 0.38, 0.5],            // how much of the sky it mirrors, how much it glows itself, and how much of it is metal (the game's star: 2.4, 0.35 and 1)
   PICK_R: 11, PICK_H: 10,                 // m: she has it when she passes this near (sideways, and in height)
   PULL_R: 90,                             // m: this near, and with no stick up or down, it comes to the star's height by itself
   MARK_K: 1.7,                            // the gold triangle's size on the screen, times what it has at 40 m
@@ -80,6 +82,7 @@ export const FLYGTUR = {
   // ---- she who rides
   SEAT: [0, 0.155, 0.36],                 // where she sits, in the pterosaur's own frame (1 = its size): up from its back, ahead of its middle
   LEAN: [36, 60],                         // degrees she leans forward: as it flies, and as it sits raised on the crest
+  LEAD_M: 130,                            // m ahead of it the island is streamed in as well (city.js setLead; 0: only round the camera)
   // ---- the shadow straight under it, and the spray
   SHADOW: [9.5, 4.2, 0.5, 0.78],          // m across the wings and along the body, and how dark: on the ground, and on the water (which is dark itself)
   SPRAY_M: 5.5,                           // m over the water: nearer than this the wing tips draw spray
@@ -125,6 +128,7 @@ export default class Flygtur extends MiniGame {
     this.mem.flights++;
     this.free = !!(ctx.spot && ctx.spot.free);        // a flight without a star (the adventure is done: Ebba's "en tur till")
     this.world = true;                                // the island's life goes on under her (game/update.js: the farm's animals, the ferry)
+    this._lead = new THREE.Vector3();
     this.real = !!(side && side.level && side.level.base);
     // ---- the world's own things in one group with true heights
     this.air = new THREE.Group(); this.air.name = 'flygtur'; this.air.userData.terrSkip = true; this.air.userData.cameraIgnore = true;
@@ -177,7 +181,7 @@ export default class Flygtur extends MiniGame {
       new THREE.MeshBasicMaterial({ map: blobTexture(), color: 0x000000, transparent: true, opacity: F.SHADOW[2], depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     this.shadow.renderOrder = 2; this.shadow.frustumCulled = false; this.shadow.userData.cameraIgnore = true;
     this.air.add(this.shadow);
-    this.spray = new Puffs(this.air, { n: 140, size: 1.5, color: 0xf2f8ff, opacity: 0.6, rise: 0.4, drag: 1.6, life: 1.0, gravity: -1.5 });
+    this.spray = new Puffs(this.air, { n: 140, size: 1.05, color: 0xf2f8ff, opacity: 0.6, rise: 0.4, drag: 1.6, life: 1.0, gravity: -1.5 });
     this.spray.points.userData.cameraIgnore = true;
     // ---- the state of the flight
     this.phase = 'sit'; this.pt = 0;
@@ -248,7 +252,8 @@ export default class Flygtur extends MiniGame {
       const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).length() || 1;
       m.scale.setScalar(F.STAR_SIZE / size);
       // the game's own star (game/round.js buildStar): polished gold with a faint warm glow
-      const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.0, 0.71, 0.29), metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 2.4, emissive: new THREE.Color(0.45, 0.28, 0.02), emissiveIntensity: 0.5 });
+      // (seen from above against the ground it mirrors the bright sky and went white: less of the mirror, more of its own glow)
+      const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.0, 0.62, 0.1), metalness: F.STAR_LOOK[2], roughness: 0.42, envMap: env, envMapIntensity: F.STAR_LOOK[0], emissive: new THREE.Color(0.85, 0.4, 0.0), emissiveIntensity: F.STAR_LOOK[1] });
       m.traverse((o) => { if (o.isMesh) { o.material = gold; o.castShadow = false; o.frustumCulled = false; o.userData.cameraIgnore = true; } });
       g.add(m);
     } catch (e) { g.add(new THREE.Mesh(new THREE.OctahedronGeometry(F.STAR_SIZE * 0.4), new THREE.MeshBasicMaterial({ color: 0xffc74a }))); }
@@ -466,8 +471,10 @@ export default class Flygtur extends MiniGame {
     this.drawPitch = damp(this.drawPitch, clamp(this.pathPitch, -0.6, 0.65), t < 0.8 ? 5 : 7, dt);
     // ---- the wings: they beat on the way up and when it is slow, and glide level and down
     const up = sm(this.pathPitch / 0.22);
-    this._power = clamp(0.1 + 0.8 * up + (this.speed < 10.5 ? 0.3 : 0) + (t < 0.7 ? 0.9 : 0) - 0.08 * sm(-this.pathPitch / 0.3), 0.04, 1);
+    this._power = clamp(F.GLIDE + 0.85 * up + (this.speed < 10.5 ? 0.3 : 0) + (t < 0.7 ? 0.9 : 0), 0.02, 1);
     const fig = this.fig;
+    // (level and down it soars: the wings held still but for a breath of a beat; the beat comes back as it climbs)
+    fig.calm = damp(fig.calm, this._power < 0.18 ? 1 : 0, this._power < 0.18 ? 2 : 6, dt);
     fig.sit = damp(fig.sit, 0, 9, dt); fig.squat = damp(fig.squat, t < 0.25 ? -1 : 0, 14, dt);
     fig.spread = damp(fig.spread, 0, 9, dt); fig.brake = damp(fig.brake, 0, 6, dt);
     fig.fold = damp(fig.fold, 0.16 * sm(-this.pathPitch / 0.35), 4, dt);       // tucked a little in a dive
@@ -638,6 +645,7 @@ export default class Flygtur extends MiniGame {
       if (this.phase === 'fly' && this.pt < 0.6 && this._qSit) q.copy(_q2.copy(this._qSit).slerp(q, sm(this.pt / 0.6)));
       fig.root.quaternion.copy(q);
       fig.root.position.copy(this.pos);
+      if (this.phase !== 'fly') fig.calm = damp(fig.calm, 0, 6, dt);
       fig.pose(dt, power);
       // never a wing tip in the water
       if (this.phase === 'fly' || (L && L.stage !== 'final')) {
@@ -771,9 +779,11 @@ export default class Flygtur extends MiniGame {
     const terr = this._terr();
     cam.up.set(0, 1, 0);
     if (this.sideCam) {
-      // (a test's view from beside it: { dist, yaw: degrees round it from its nose, up }; the game's own camera goes on unseen)
-      const a = this.heading + (this.sideCam.yaw ?? 90) * DEG, d = this.sideCam.dist ?? 14;
-      cam.position.set(p.x + Math.sin(a) * d, p.y + (this.sideCam.up ?? 1.5) - terr, p.z + Math.cos(a) * d);
+      // (a test's view from beside it: { dist, yaw: degrees round it from its nose, up }, or from a fixed
+      // place { at: [x, m over the sea, z] }, with its own { fov }; the game's own camera goes on unseen)
+      const S = this.sideCam, a = this.heading + (S.yaw ?? 90) * DEG, d = S.dist ?? 14;
+      if (S.at) cam.position.set(S.at[0], S.at[1] - terr, S.at[2]);
+      else cam.position.set(p.x + Math.sin(a) * d, p.y + (S.up ?? 1.5) - terr, p.z + Math.cos(a) * d);
       cam.lookAt(p.x, p.y + 0.6 - terr, p.z);
     } else {
       cam.position.set(c.x, c.y - terr, c.z);
@@ -781,7 +791,8 @@ export default class Flygtur extends MiniGame {
     }
     const fov = lerp(F.FOV[0], F.FOV[1], sm((this.speed - F.CRUISE) / (F.DIVE_V - F.CRUISE)));
     this.fov = damp(this.fov || F.FOV[0], this.phase === 'fly' || this.phase === 'land' ? fov : F.FOV[0], 2, dt || 0.016);
-    if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    const show = this.sideCam && this.sideCam.fov ? this.sideCam.fov : this.fov;
+    if (Math.abs(cam.fov - show) > 0.01) { cam.fov = show; cam.updateProjectionMatrix(); }
   }
 
   // ------------------------------------------------------------ the gold triangle over the goal, and at the picture's edge
@@ -848,6 +859,12 @@ export default class Flygtur extends MiniGame {
     b.left = b.x < 0; b.right = b.x > 0; b.up = b.y > 0; b.down = b.y < 0;
     if (b.x < 0) b.held.add('KeyA'); if (b.x > 0) b.held.add('KeyD'); if (b.y > 0) b.held.add('KeyW'); if (b.y < 0) b.held.add('KeyS');
     return b;
+  }
+
+  // where it is in a few seconds: the island's tiles round that place are streamed in too (game/update.js, city.js setLead)
+  lead() {
+    if (!F.LEAD_M || this.noLead || !this.real || (this.phase !== 'fly' && this.phase !== 'land')) return null;
+    return this._lead.set(this.pos.x + Math.sin(this.heading) * F.LEAD_M, 0, this.pos.z + Math.cos(this.heading) * F.LEAD_M);
   }
 
   // a test's hand: in the air at a place (x, z, m over the sea, compass degrees), clear of the tower

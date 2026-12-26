@@ -176,6 +176,8 @@ export function update(dt) {
     A.side.frame(dt, { t: G.t, hero: W.hero, camera });
     if (W.hero) { const g = groundAt(W.hero.pos.x, W.hero.pos.z); G.terrLift = G.terrLift == null || Math.abs(g - G.terrLift) > 2.5 ? g : damp(G.terrLift, g, 9, dt); }
     if (A.level.setFocus) A.level.setFocus(W.hero.pos.x, W.hero.pos.z, camera.position.x, camera.position.z);
+    // (a game that flies over the island: the tiles ahead of it are loaded too, as for the vehicles)
+    if (A.level.setLead) A.level.setLead(A.side.lead());
     if (typeof A.level.update === 'function') A.level.update(dt);
     indoorLight();
     updateView();

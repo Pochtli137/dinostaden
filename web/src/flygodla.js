@@ -174,6 +174,7 @@ export class FlygFigure {
     this._fold = { of: null, l: [], r: [] };                 // the folded wing's bones, worked out from POSE.FOLD
     this.phase = o.phase ?? 0;   // of the wing beat
     this.power = 0.3;      // 0 gliding .. 1 beating hard
+    this.calm = 0;         // 0 .. 1 the wings held still as it soars: the slow beat of its glide taken off (minigames/flygtur.js)
     this.look = 0;         // rad the head turns to a side
     this.nod = 0;          // rad the head looks down
     this.mouth = 0;        // 0 shut .. 1 open
@@ -250,6 +251,7 @@ export class FlygFigure {
   pose(dt, power) {
     this.power = damp(this.power, power, 2.5, dt);
     const p = this.power, f = smooth(this.fold), sp = smooth(this.spread), br = this.brake, open = 1 - f, sit = this.sit;
+    const base = 1 - 0.8 * clamp(this.calm, 0, 1);
     this.phase += dt * 2 * Math.PI * this.hz * (0.75 + 0.35 * p);
     const ph = this.phase;
     const beat = (lag) => Math.sin(ph - lag);
@@ -258,9 +260,9 @@ export class FlygFigure {
       // (a turn about the forward axis: the left wing up is a positive turn, the right wing a negative one)
       const sweep = 4 + 9 * p * Math.max(0, Math.cos(ph - 0.6));   // back on the way up
       const fly = [
-        [7 + (4 + 30 * p) * beat(0) + br * P.BRAKE[0][0], sweep * 0.5 + br * P.BRAKE[0][1]],
-        [-5 + (3 + 22 * p) * beat(0.9) + br * P.BRAKE[1][0], sweep + br * P.BRAKE[1][1]],
-        [-8 + (5 + 26 * p) * beat(1.7) + br * P.BRAKE[2][0], sweep * 1.4 + br * P.BRAKE[2][1]],
+        [7 + (4 * base + 30 * p) * beat(0) + br * P.BRAKE[0][0], sweep * 0.5 + br * P.BRAKE[0][1]],
+        [-5 + (3 * base + 22 * p) * beat(0.9) + br * P.BRAKE[1][0], sweep + br * P.BRAKE[1][1]],
+        [-8 + (5 * base + 26 * p) * beat(1.7) + br * P.BRAKE[2][0], sweep * 1.4 + br * P.BRAKE[2][1]],
       ];
       let cp = 1;
       const folded = f > 0 ? this._folded()[side] : null;

@@ -189,6 +189,8 @@ export class SideQuests {
   get owns() { return this.talk.on || !!this.run; }
   // a game that shows the island from the air (minigames/flygtur.js): its life goes on meanwhile (game/update.js)
   get world() { return !!(this.run && this.run.game && this.run.game.world); }
+  // where such a game will be in a few seconds, for the island's streaming (city.js setLead), or null
+  lead() { const g = this.run && this.run.game; return g && g.lead ? g.lead() : null; }
 
   // can a quest begin now (the calm steps, nothing hunting her)
   open() {

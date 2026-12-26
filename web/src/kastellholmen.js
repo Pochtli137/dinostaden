@@ -228,7 +228,7 @@ export class FlagPole {
 
 // ---------------------------------------------------------------- everything
 export class Kastellholmen {
-  constructor({ scene, nav = null, sound = null, hero = null, odla = true }) {
+  constructor({ scene, nav = null, level = null, sound = null, hero = null, odla = true }) {
     this.scene = scene;
     this.nav = nav;
     this.group = new THREE.Group();
@@ -242,7 +242,7 @@ export class Kastellholmen {
     this._board();
     scene.add(this.group);
     // the pterosaur on the stair tower (in a group of its own: true heights)
-    this.odla = odla ? new TornOdla({ scene, sound, hero }) : null;
+    this.odla = odla ? new TornOdla({ scene, level, sound, hero }) : null;
     // what stands where she walks is solid and in the nav (obstacles.js): the board, and the
     // wreck's bow on the shore; the guns stand on the terrace, where the nav does not reach
     const T = thingsOf(nav);

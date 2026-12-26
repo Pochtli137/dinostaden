@@ -9,6 +9,16 @@
 - `web/scripts/flyghojd_bake.mjs` bakar öarnas höjder rakt uppifrån (2 m rutor, 335 x 384) till `web/public/assets/regions/skeppsholmen/flyghojd.bin` och `.json`; `web/src/flygtur/falt.js` gör golv, tak för kameran, skuggans yta och gränsen runt de två öarna av dem (rattarna i `FALT`). **Baka om efter varje ombyggnad av Skeppsholmens delar:** `node web/scripts/flyghojd_bake.mjs` mot en testserver.
 - Sett i bild: ödlan sitter på krönet, hopfälld, sedd från gården nedanför tornet. Inte sett än: från bron, terrassen och färjan.
 
+**Steg 2, gjort: flygningen och äventyret Flygturen.**
+- `web/src/minigames/flygtur.js` (rattarna i `FLYGTUR`): hon sitter grensle vid halsroten, ödlan kastar sig ut från krönet, spelaren styr (A/D eller pilar svänger, W/pil upp/mellanslag stiger, S/pil ner/C sjunker; på pekskärm en spak under vänster tumme), golv och gräns ur höjdfältet, en guldstjärna på en av öns riktiga stjärnplatser, guldtriangeln över målet, hem till tornet där ödlan landar själv. Ingen kan misslyckas: utan styrning vänder hon vid gränsen och ödlan hittar själv efter `HELP_S` 70 s.
+- `web/src/sido/quests/flygturen.js`: Ebba, fågelskådare, vid Kastellet (`order: 16`, finns från början), samtal, flygning, en sann bit om flygödlor och vykortet (`ART.flygturen` i `web/src/sido/kastell.js`). Lämnar hon flygningen står hon hos Ebba igen och en tagen stjärna är tagen. Efter äventyret bjuder Ebba på en tur till utan stjärna.
+- Genvägen `?shortcut=flygturen`; `?flygstjarna=<id>` låser stjärnans plats. Ljuden `flyg_vind`, `flyg_vinge`, `flyg_stank` är egen syntes (`tools/audio/sfx/flygtur_sfx.py`, `manifest_flygtur.json`, rad i `krediter.html`).
+- Ramverket: `A.side.world` (gården och färjan rör sig under en flygning), `again` får starta ett minispel utan stjärna (`web/src/sido/index.js`), `env` i sidouppdragens ctx.
+- Domaren `web/scripts/kastell_spel.mjs` med `QUESTS=flygturen` (`web/scripts/kastell_spel/flygturen.mjs`). **På ocommittad kod** mot egen testserver: "60 av 60" och "inga sidfel" med tangenter och tjejen, och med fingrar och killen. Domarna på committad kod genom `domare.sh` är inte körda än.
+- Sett i bild: starten, flygningen över vattnet och Skeppsholmen, stjärnan, landningen med vändningen på krönet, de tre stjärnorna, vykortet, Ebba med keps och kikare. Dåligt i bild: på håll står öns hus som bruna lådor och träden som pyramider tills delarna laddas (`LOAD_R` 150 m), och stjärnan ser blek ut snett bakifrån.
+
+**Kvar på grenen:** `web/scripts/flygtur_bilder.mjs` och arket till Kim; rösterna (Piper); dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod; bildtiden på nätström.
+
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 16 (`d5b98b1`, 2026-12-21; förut deploy 15, `db801ac`).

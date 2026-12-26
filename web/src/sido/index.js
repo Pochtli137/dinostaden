@@ -187,6 +187,8 @@ export class SideQuests {
   // ------------------------------------------------------------ when
   get hold() { return !!this.active || this.talk.on || !!this.run; }
   get owns() { return this.talk.on || !!this.run; }
+  // a game that shows the island from the air (minigames/flygtur.js): its life goes on meanwhile (game/update.js)
+  get world() { return !!(this.run && this.run.game && this.run.game.world); }
 
   // can a quest begin now (the calm steps, nothing hunting her)
   open() {
@@ -352,7 +354,8 @@ export class SideQuests {
     const q = this.giverOf.get(name);
     if (!q) return false;
     if (!this.isOpen || q._there === false) return false;
-    if (this.isDone(q)) { this._talk(n, async (T) => { if (q.again) await q.again(T, this); else await T.say(GENERIC_LINES.again); }); return true; }
+    // (a done quest's talk may hand back a minigame step to play once more for fun, nothing counted: flygturen.js)
+    if (this.isDone(q)) { this._talk(n, async (T) => { if (q.again) return q.again(T, this); await T.say(GENERIC_LINES.again); }).then((r) => { if (r && r.type === 'minigame' && r.spot && !this.active && !this.run) this._minigame(r.game, r, q); }); return true; }
     this._talk(n, async (T) => q.offer(T, this)).then((yes) => { if (yes) this.accept(q); else this.c.log({ type: 'side', name: 'declined', id: q.id }); });
     return true;
   }
@@ -469,7 +472,7 @@ export class SideQuests {
     const done = () => {
       if (this.run !== run) return;
       this.run = null;
-      this.results[q.id] = run.result ? { stars: run.result.stars, score: run.result.score, detail: run.result.detail } : null;
+      if (!step.free) this.results[q.id] = run.result ? { stars: run.result.stars, score: run.result.score, detail: run.result.detail } : null;
       if (hero) { hero.model.visible = true; if (hero.unscript) hero.unscript(); }
       if (step.hide) for (const nm of step.hide) { const n = this.npcs.get(nm); if (n) n.model.visible = true; }
       const to = run.left && from ? from : sp.exit;

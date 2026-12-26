@@ -2,7 +2,7 @@
 // Gamla stan's: not a test suite, it plays and reports and takes pictures for an agent to look at.
 // Keys through Playwright's keyboard, fingers through CDP touch events (iPad size).
 //   scripts/slot.sh node scripts/kastell_spel.mjs                          (from web/)
-//   URL=http://127.0.0.1:5195  PEK=1 (fingers)  QUESTS=vraket,flaggkuppen,larmet  HJALTE=kille
+//   URL=http://127.0.0.1:5195  PEK=1 (fingers)  QUESTS=vraket,flaggkuppen,larmet,flygturen  HJALTE=kille
 // The game starts in Gamla stan with every adventure open (?kastell=alla&uppdrag=0), takes the
 // ferry over and plays each adventure from its giver to its postcard: every talk line by line,
 // every minigame with the game's own good moves pressed as keys or touched with a finger.
@@ -22,7 +22,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const BASE = process.env.URL || 'http://127.0.0.1:5195';
 const PEK = process.env.PEK === '1';
 const W = +(process.env.W || (PEK ? 1180 : 1280)), H = +(process.env.H || (PEK ? 820 : 720));
-const QUESTS = (process.env.QUESTS || 'vraket,flaggkuppen,larmet').split(',');
+const QUESTS = (process.env.QUESTS || 'vraket,flaggkuppen,larmet,flygturen').split(',');
 const TAG = (PEK ? 'pek' : 'tangent') + (process.env.HJALTE === 'kille' ? '_kille' : '');
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] });
@@ -222,6 +222,8 @@ for (const id of QUESTS) {
   // a quest's own way of playing a step: scripts/kastell_spel/<id>.mjs (step(h, info) returns true when it played it)
   const own = fs.existsSync(path.join(here, 'kastell_spel', id + '.mjs')) ? await import('./kastell_spel/' + id + '.mjs') : null;
   const h = { g, page, cdp, PEK, W, H, tap, tapEl, rectOf, hold, lift, keys, wait, shot, until, log, check, side, goTo, talkThrough, settle, game, moves, DRIVE };
+  // (what a quest wants seen before anyone has talked to its giver: kastell_spel/flygturen.mjs, the pterosaur on the tower)
+  if (own && own.before) await own.before(h);
   // from afar: the triangle over the giver seen from down the road
   await g(([name, d]) => {
     const n = window.__game.sido().npc(name), nav = window.__dbg.level.nav;

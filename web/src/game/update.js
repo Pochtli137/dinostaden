@@ -180,6 +180,12 @@ export function update(dt) {
     indoorLight();
     updateView();
     if (A.crowd) A.crowd.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, sound: W.sound, nav: A.level.nav, heard: heard.splice(0), camera, listener: { x: W.hero.pos.x, z: W.hero.pos.z } });
+    // a game that shows the whole island from the air (the flight from Kastellet, minigames/flygtur.js): the farm's
+    // animals and the ferry go on under her, as they do when she walks
+    if (A.side.world) {
+      if (A.farm) A.farm.update(dt, { t: G.t, hero: W.hero, camera, held: true, ride: null });
+      if (W.ferry) W.ferry.update(dt, { t: G.t, hero: W.hero, camera, level: A.level });
+    }
     W.beacons.update(dt, { t: G.t, camera, hero: W.hero });
     A.dusk.update(dt);
     W.sound.setThreat(0);

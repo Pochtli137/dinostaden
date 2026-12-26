@@ -48,4 +48,10 @@ export const ART = {
   larmet: `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${sky('#2c3f5a')}<circle cx="246" cy="40" r="14" fill="#f3ecd0"/>${water(164, '#1f3344')}<rect y="150" width="300" height="16" fill="#3f5237"/>${kastellet(110)}
     <rect x="176" y="136" width="34" height="7" rx="3" fill="#23272a"/><rect x="184" y="143" width="16" height="8" fill="#5b4028"/><circle cx="222" cy="136" r="9" fill="#e8e4da" opacity=".85"/><circle cx="236" cy="130" r="6" fill="#e8e4da" opacity=".7"/>
     <path d="M250 176 q8 -12 18 -6 l8 -4 l-2 8 q-10 8 -24 2z" fill="#5c7a3e"/></svg>`,
+  // Flygturen: the pterosaur over Kastellet, a small rider on its back
+  flygturen: `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${sky('#bfd9ec')}<circle cx="46" cy="38" r="15" fill="#fff2c4"/>${water(164)}<rect y="150" width="300" height="16" fill="#7f9566"/>${kastellet(92)}
+    <path d="M150 62 q30 -26 72 -30 q-22 14 -34 34 q22 -8 46 -2 q-26 6 -44 22 q34 2 62 22 q-40 -10 -66 -4 q-14 8 -30 2 q-10 -4 -14 -14 l-22 -4 l22 -6 q-2 -12 8 -22z" fill="#b08a5a"/>
+    <path d="M128 78 l-30 6 l32 4z" fill="#d9a04a"/><path d="M146 60 q-8 -18 -26 -22 q14 12 16 28z" fill="#c9503a"/><circle cx="138" cy="74" r="2" fill="#23272a"/>
+    <circle cx="170" cy="56" r="5" fill="#f1d3b0"/><path d="M164 60 q6 12 16 12 l-4 -14z" fill="#f4f1ea"/><path d="M166 52 q4 -6 10 -2 q2 6 -2 8z" fill="#c99a4e"/>
+    <path d="M236 44 l4 9 l10 1 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 l10 -1z" fill="#ffd36a"/></svg>`,
 };

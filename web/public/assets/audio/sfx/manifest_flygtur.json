@@ -1,0 +1,143 @@
+{
+ "flyg_vind": {
+  "files": [
+   "flyg_vind_1.wav"
+  ],
+  "gain_db": -3,
+  "positional": false,
+  "loop": true,
+  "pitch_var": 0.0,
+  "min_interval_ms": 0,
+  "radius_m": 0,
+  "ref_m": 1.0,
+  "category": "hero",
+  "notes": "Vinden i öronen under flygturen, en slinga: ett brett brus som sväller och tunnas ut, en tunn vissling i det. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/flygtur_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "flyg_vind_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -26.0,
+   "lufs": [
+    -26.0
+   ],
+   "true_peak_db": [
+    -14.7
+   ],
+   "duration_s": [
+    10.0
+   ]
+  }
+ },
+ "flyg_vinge": {
+  "files": [
+   "flyg_vinge_1.wav",
+   "flyg_vinge_2.wav",
+   "flyg_vinge_3.wav"
+  ],
+  "gain_db": -2,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.06,
+  "min_interval_ms": 180,
+  "radius_m": 0,
+  "ref_m": 1.0,
+  "category": "hero",
+  "notes": "Ett slag med mycket stora vingar: luften som trycks ner och vinghuden som tar emot. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/flygtur_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "flyg_vinge_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)"
+   ],
+   "flyg_vinge_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)"
+   ],
+   "flyg_vinge_3.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -21.0,
+   "lufs": [
+    -21.0,
+    -21.0,
+    -21.0
+   ],
+   "true_peak_db": [
+    -7.8,
+    -7.2,
+    -6.6
+   ],
+   "duration_s": [
+    0.62,
+    0.62,
+    0.62
+   ]
+  }
+ },
+ "flyg_stank": {
+  "files": [
+   "flyg_stank_1.wav",
+   "flyg_stank_2.wav"
+  ],
+  "gain_db": -5,
+  "positional": false,
+  "loop": false,
+  "pitch_var": 0.08,
+  "min_interval_ms": 350,
+  "radius_m": 0,
+  "ref_m": 1.0,
+  "category": "hero",
+  "notes": "Vingspetsarna drar stänk ur vattnet: ett kort ljust fräs. Egen syntes.",
+  "credits": [
+   {
+    "title": "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)",
+    "author": "Dinostaden",
+    "url": "tools/audio/sfx/flygtur_sfx.py",
+    "license": "egen syntes, ingen tredjepartslicens"
+   }
+  ],
+  "sources": {
+   "flyg_stank_1.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)"
+   ],
+   "flyg_stank_2.wav": [
+    "Egen syntes (numpy/scipy, tools/audio/sfx/flygtur_sfx.py)"
+   ]
+  },
+  "loudness": {
+   "measure": "LUFS momentan max (400 ms)",
+   "target": -24.0,
+   "lufs": [
+    -24.0,
+    -24.0
+   ],
+   "true_peak_db": [
+    -10.9,
+    -12.5
+   ],
+   "duration_s": [
+    0.9,
+    0.9
+   ]
+  }
+ }
+}

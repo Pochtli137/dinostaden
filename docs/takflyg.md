@@ -134,6 +134,28 @@ Mätt med `web/scripts/takflyg_fart.mjs` på det byggda provet (`SLOT_EXCLUSIVE=
 - **Mätt:** bytet i luften tog bromsat 6,5 s (obromsat 2,2 till 2,6 s i domarens körningar). Längsta bildrutan under bytet var 0,73 s, och 15 bildrutor tog över 50 ms. Hon hann till x 360 innan ön stod; flygödlan hölls kvar över vattnet av spärren vid kajen och flög vidare när ön var klar.
 - **Antaget:** en riktig iPad är inte mätt. Bromsningen är en ersättning, och siffrorna säger att flygningen över Gamla stan behöver luftens egen detaljnivå (Steg 0) för att gå jämnt där.
 
+## Domarna
+
+Körda genom `web/scripts/domare.sh` mot committad kod, webbträdet `e658d21ff35d` (svaren ligger i huvudkatalogens `blender/cache/domare/e658d21ff35d/`). Svaren ordagrant:
+
+| Domare | Kommando | Svar | `main` (`1dc200e780a1`) |
+|---|---|---|---|
+| `takflyg_tangent` | `node scripts/takflyg_spel.mjs` | "41 av 41", "inga sidfel" | finns inte |
+| `takflyg_pek` | `env PEK=1 node scripts/takflyg_spel.mjs` | "41 av 41", "inga sidfel" | finns inte |
+| `takflyg_realtid` | `env REALTID=1 node scripts/takflyg_spel.mjs` | "41 av 41", "inga sidfel", "väggklocka 234 s, realtid" | finns inte |
+| `kastell` | `node scripts/kastell_spel.mjs` | "101 av 101", "inga sidfel" | "101 av 101" |
+| `kastell_pek` | `env PEK=1 node scripts/kastell_spel.mjs` | "103 av 103", "inga sidfel" | "103 av 103" |
+| `flygodlor` | `node scripts/flygodlor_spel.mjs` | "flygödlorna (tangenter): 28 av 28", "inga sidfel" | "28 av 28" |
+| `skyddsnat` | `node scripts/skyddsnat.mjs --url {URL}` | "6 av 6 kontroller gick igenom på 124 s" | 5 av 6, 6 av 6 och 6 av 6 (tre körningar; `profil` är brusig där) |
+
+Domaren `takflyg_spel.mjs` spelar hela kedjan: tornet, över vattnet, Gamla stan byggs i luften, en anfallare som kommer av sig själv och undviks med en sväng, en som undviks med ett dyk, landningen vid stjärnan, till fots till stjärnan, tillbaka till flygödlan, upp igen, en anfallare som når henne, nödlandningen, upp igen, hem över vattnet, Skeppsholmen byggs igen, landningen på tornet och Ebba. Anfallare två och tre kallas fram med testkroken `anfall.now()` (den första kommer av sig själv), och över Gamla stan styr domaren efter spelets egen bot och håller höjden själv. Ur körningen i realtid: "anfallen: 1: miss, sedd 103.0 m bort, närmast 22.0 m, 2 skrin; 2: miss, sedd 103.1 m bort, närmast 11.4 m, 2 skrin; 3: hit, sedd 103.1 m bort, närmast 4.2 m, 2 skrin" och "byten: gamla_stan 2211 ms; skeppsholmen 1621 ms".
+
+Varje domare är körd en gång på det här trädet. På det förra trädet (`9b4dc3556d21`, samma spelkod utom kamerans klipp på taket) gav de sex domarna utom realtidskörningen samma svar, med skyddsnätet 6 av 6 på 125 s.
+
+**Sett i bild, i realtid** (`blender/cache/takflyg/kim_takflyg.png`, 16 bildrutor ur domarens körning i realtid, och bildserierna i `blender/cache/takflyg/serie/`): anfallet läses (en röd flygödla kommer in från sidan, korsar, svänger in och dyker; vid träffen blir bilden röd och den röda är rakt framför henne), nödlandningen läses (flygödlan kränger, sjunker, bromsar med vingarna och sätter sig på en nock), starten från taket går fritt över husen, och Börshusets tak med stjärnan läses som ett tak med utsikt. Det som ser dåligt ut står under Vad som ser fel ut.
+
+Titeln "UPPDRAG 1 AV 7, ÄGGEN" i bladets första bildruta hör till genvägen `?shortcut=flygturen`: den visas likadant utan växeln (mätt: `__game.titles()` ger samma enda titel med och utan `takflyg=1`).
+
 ## Val som agenten har gjort åt Kim
 
 | Val | Varför | Ratt |

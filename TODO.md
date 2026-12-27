@@ -11,8 +11,10 @@
 - **Steg 2:** en mörkröd flygödla i taget anfaller över Gamla stan, syns och hörs i förväg, undviks med en sväng eller ett dyk; når den henne nödlandar flygödlan på närmaste tak och inget förloras.
 - **Steg 3:** flygödlan landar själv på tak, hon går där med takens regler (inga hopp, inga stuprör), E eller knappen "Flyg" vid flygödlan lyfter igen.
 - **Steg 4:** en guldstjärna på Börshusets tak vid Stortorget.
-- **Domaren** `web/scripts/takflyg_spel.mjs` spelar hela kedjan med tangenter och med fingrar (`PEK=1`).
-- **Inte gjort, och det som avgör om det kan bli mer än ett prov:** bildtiden på iPad (kräver en detaljnivå för luften), takytorna på nära håll (platta färgade ytor), bytet av område startar om områdets pågående uppdrag. Allt står i `docs/takflyg.md`.
+- **Domarna på webbträdet `e658d21ff35d`** (`web/scripts/domare.sh`): `takflyg_spel.mjs` "41 av 41" med tangenter, "41 av 41" med fingrar (`PEK=1`) och "41 av 41" i realtid, alla "inga sidfel". Utan växeln som `main`: `kastell` "101 av 101", `kastell_pek` "103 av 103", `flygodlor` "28 av 28", `skyddsnat` "6 av 6 kontroller gick igenom på 124 s".
+- **Mätt på provets egen flygning** (`web/scripts/takflyg_fart.mjs`, processorn bromsad 4 gånger): 38 till 57 ms per bildruta över Gamla stan mot Flygturens 22,9; bytet i luften 6,5 s bromsat och 2,2 till 2,6 s obromsat.
+- **Bladet till Kim:** `blender/cache/takflyg/kim_takflyg.png` (16 bildrutor i realtid, `python3 tools/takflyg_blad.py` efter en körning med `REALTID=1`).
+- **Inte gjort, och det som avgör om det kan bli mer än ett prov:** bildtiden på iPad (kräver en detaljnivå för luften), ön är färgade lådor i flera sekunder när den byggs under henne på en långsam maskin, takytorna på nära håll (platta färgade ytor), bytet av område startar om områdets pågående uppdrag. Inte prövat: en riktig iPad, Ebbas "en tur till" med växeln, en sparad profil. Allt står i `docs/takflyg.md`.
 - **Väntar på Kims ord:** om det här är rätt sak, och i så fall valen i `docs/takflyg.md` (anfallarna är flygödlor, en träff är en nödlandning, flygödlan landar själv, stjärnan på Börshuset).
 
 ## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, inte deployad)

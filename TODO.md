@@ -1,5 +1,104 @@
 # TODO
 
+## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, inte deployad)
+
+**Kim 2026-12-26:** "det ska finnas ett uppdrag som är att man flyger med en flygödla från kastellholmens fästnings topp." Allt utöver den meningen är påhitt av agenten och står som rattar överst i filerna (`docs/kastellholmen.md` avsnitt D säger vad som är vad).
+
+**Ihopslaget 2026-12-27.** Grenen `flygtur` är ihopslagen i `main` med samma webbträd som grenens domare gick på (`1dc200e780a1`; `main` hade inte rört sig sedan grenen togs). Samordnaren har sett bladen (`kim_flygturen.png`, `nu_film_0.png`, `nu_film_1.png`, `nu_torn.png`, `nu_start_sida.png`, `nu_stjarna_spel.png`, `nu_platser_nara.png`): det läses som en tjej som rider på en flygödla, från krönet till landningen. Resten av kedjan på samma kodträd genom `domare.sh`, svaren ordagrant (domarna under steg 6 gäller också det ihopslagna):
+
+| Domare | Svar på det ihopslagna kodträdet | Jämförelsen |
+|---|---|---|
+| `kamera` | "alla 121 körningar gick igenom" | `main`: samma |
+| `gard` | "7 av 7 gårdsuppdrag spelade med tangenterna", "inga sidfel" | |
+| `cykel_pek` | "32 av 32 kontroller, 132 s", "inga sidfel" | `main`, fem körningar: 25, 32, 31, 32 och 32 av 32 |
+| `fordon_bil` | "39 av 39 kontroller, 177 s", "inga sidfel" | `main`: 39 av 39 |
+| `fordon_motorcykel` | "35 av 35 kontroller, 131 s", "inga sidfel" | `main`: 35 av 35 |
+| `pipelines` | "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94" | `main`: samma |
+| `figurer_sok` | "ok  figurer_sok" | `main`: samma |
+| `spark_pek`, tre körningar | "42 av 44 kontroller, 203 s", "44 av 45 kontroller, 186 s", "44 av 44 kontroller, 197 s" | `main` (träd `61fabf86cb9a`), tre körningar samma natt: "43 av 44 kontroller, 191 s", "44 av 44 kontroller, 195 s", "44 av 44 kontroller, 164 s" |
+
+- **`spark_pek` är brusig på båda träden.** "fastnade aldrig" föll 2 av 3 gånger här och 1 av 3 på `main`: stilla 1,00 s med gasen i, på `main` och i den första körningen här på samma ställe, (1008,02, -14,5), "mot ingen sak". "väktaren stoppar sparkcykeln som den stoppar henne till fots" föll 1 av 3 här och 0 av 3 på `main`: sparkcykeln kom 16,2 m ut på bron mitt på, mot 9,7 m till fots i samma försök. Till fots når hon 16,1 till 16,2 m i fyra av de sex körningarna (domarens egen kommentar: räckvidden kommer i steg med var väktarens huvud är när hon kommer). Grenen rör inte `vaktare.js`, `spark.js` eller `bike.js`. Att fallet är domarens brus och inte grenens är en extrapolering: på `main` har sparkcykeln inte setts nå 16,2 m i de tre körningarna. Inte spårat vidare.
+- **Skyddsnätets `profil`:** samma fel ("inget utfall") finns i 5 av 69 äldre körningar, på fyra kodträd från före grenen (`2efc6ddb820c`, `653404abf71b`, `f21ae14e60cf`, `f6351a151931`). Orsaken är inte spårad.
+- **Inte körda vid ihopslagningen:** `fasader_sok`, `skyltar_sok` och `hornkamera`. De läser Gamla stans tillgångar och kameran mot husen där; grenen ändrar inga filer under `web/public/assets/city` och inte kameran.
+- **Väntar på Kims ord:** utformningen utöver beställningen (stjärnan som mål, Ebba, ödlan på tornet hela tiden, gränsen runt de två öarna), och om Ebba ska få en ElevenLabs-röst som de andra.
+
+**Steg 1, gjort: flygödlan på tornet och höjdfältet.**
+- `web/src/tornodla.js`: en flygödla med 11,55 m mellan vingspetsarna sitter hopfälld på trapptornets krön på Kastellet medan området finns (ett nät, 1368 trianglar, inga skuggkastare, poseras bara när den syns; rattarna i `TORN`). `?tornodla=0` tar bort den. Ägs av `web/src/kastellholmen.js`.
+- `web/scripts/flyghojd_bake.mjs` bakar öarnas höjder rakt uppifrån (2 m rutor, 335 x 384) till `web/public/assets/regions/skeppsholmen/flyghojd.bin` och `.json`; `web/src/flygtur/falt.js` gör golv, tak för kameran, skuggans yta och gränsen runt de två öarna av dem (rattarna i `FALT`). **Baka om efter varje ombyggnad av Skeppsholmens delar:** `node web/scripts/flyghojd_bake.mjs` mot en testserver.
+- Sett i bild: ödlan sitter på krönet, hopfälld, sedd från gården nedanför tornet. Inte sett än: från bron, terrassen och färjan.
+
+**Steg 2, gjort: flygningen och äventyret Flygturen.**
+- `web/src/minigames/flygtur.js` (rattarna i `FLYGTUR`): hon sitter grensle vid halsroten, ödlan kastar sig ut från krönet, spelaren styr (A/D eller pilar svänger, W/pil upp/mellanslag stiger, S/pil ner/C sjunker; på pekskärm en spak under vänster tumme), golv och gräns ur höjdfältet, en guldstjärna på en av öns riktiga stjärnplatser, guldtriangeln över målet, hem till tornet där ödlan landar själv. Ingen kan misslyckas: utan styrning vänder hon vid gränsen och ödlan hittar själv efter `HELP_S` 70 s.
+- `web/src/sido/quests/flygturen.js`: Ebba, fågelskådare, vid Kastellet (`order: 16`, finns från början), samtal, flygning, en sann bit om flygödlor och vykortet (`ART.flygturen` i `web/src/sido/kastell.js`). Lämnar hon flygningen står hon hos Ebba igen och en tagen stjärna är tagen. Efter äventyret bjuder Ebba på en tur till utan stjärna.
+- Genvägen `?shortcut=flygturen`; `?flygstjarna=<id>` låser stjärnans plats. Ljuden `flyg_vind`, `flyg_vinge`, `flyg_stank` är egen syntes (`tools/audio/sfx/flygtur_sfx.py`, `manifest_flygtur.json`, rad i `krediter.html`).
+- Ramverket: `A.side.world` (gården och färjan rör sig under en flygning), `again` får starta ett minispel utan stjärna (`web/src/sido/index.js`), `env` i sidouppdragens ctx.
+- Domaren `web/scripts/kastell_spel.mjs` med `QUESTS=flygturen` (`web/scripts/kastell_spel/flygturen.mjs`). **På ocommittad kod** mot egen testserver: "60 av 60" och "inga sidfel" med tangenter och tjejen, och med fingrar och killen. Domarna på committad kod står under steg 6.
+- Sett i bild: starten, flygningen över vattnet och Skeppsholmen, stjärnan, landningen med vändningen på krönet, de tre stjärnorna, vykortet, Ebba med keps och kikare. Dåligt i bild: på håll står öns hus som bruna lådor och träden som pyramider tills delarna laddas (`LOAD_R` 150 m), och stjärnan ser blek ut snett bakifrån.
+
+**Steg 3, gjort: bilderna, och det bilderna visade.**
+- `web/scripts/flygtur_bilder.mjs` (`VY=start,sving,vatten,stjarna,landning,platser,luft,torn,kim`): serier var 0,5 s ur spelets kamera och från sidan, stjärnan över var och en av sina sex platser, vyer från luften, ödlan på tornet från bron, Kastellholmen och färjan, och arket till Kim `blender/cache/flygtur/kim_flygturen.png` (en hel flygning i realtid, tolv bilder).
+- Rättat efter bilderna: vingarna slog i planflykt (nu glider hon, `FlygFigure.calm` och `FLYGTUR.GLIDE`, och slår när hon stiger eller går sakta); stjärnan var vit uppifrån (nu gul guld, `STAR_LOOK`, och 4 m); stänket var för grovt; öns delar laddas nu också 130 m framför henne (`LEAD_M`, samma väg som fordonens `setLead`).
+- **Ödlan på tornet ritas bara där tornet ritas.** På mer än ungefär 150 m är tornets del av ön inte laddad (eller dold av den bakade synligheten), och då stod ödlan i tomma luften bredvid flaggan. Nu frågar `tornodla.js` i varje ritning om tornets egna nät ritas (`_towerShown`, `scene.onBeforeRender`). Följd: från brons Skeppsholmsände (201 m) och från färjans brygga (260 m) syns bara flaggan, som på `main`; från färjan när den går förbi Kastellet (116 till 128 m), från Kastellbacken och vid Ebba syns ödlan.
+- Sett i bild (allt i `blender/cache/flygtur/`): `nu_start_*`, `nu_sving_*`, `nu_vatten_*`, `nu_stjarna_*`, `nu_landning_*`, `nu_platser*`, `nu_luft`, `nu_torn`, `kim_flygturen`. Det läses som en tjej som rider på en flygödla. Dåligt: på håll är öns hus lådor och träden pyramider tills delarna laddats (spelets vanliga fjärrvy, mer synlig från luften); från terrassen rakt under tornet skyms ödlan av krönet.
+- Mätt från luften: gårdens djur går (11 av 22 mer än 0,2 m på 6 s); färjan uppdateras.
+- Domaren på ocommittad kod efter ändringarna: "60 av 60", "inga sidfel".
+
+**Steg 4, gjort: Ebbas röst.** 22 repliker med Piper på den här Macen (`sv_SE-alma-medium`, CC BY 4.0), i `web/public/assets/audio/voices/ebba/`. Resten av rollistan är ElevenLabs; `build_voices.py` har fått tabellen `LOCAL` för den som talar med Piper bredvid (ett namn i `CAST` går före), och manifestets krediter nämner då Piper-rösten och programmet. Kört med `--only Ebba`; de andras filer är orörda. Nivån mätt (M -18,1 till -17,7 LUFS, som de andra); **inte lyssnat på**. Vill Kim ha en ElevenLabs-röst åt Ebba: lägg henne i `CAST` och kör om.
+
+**Steg 5, gjort: bildtiden, mätt 2026-12-27 på nätström med `SLOT_EXCLUSIVE=1`, processorn bromsad 4 gånger** (`web/scripts/flygtur_fart.mjs`, svaren i `blender/cache/flygtur/fart_*.json`; `main` är `e5ae816` utlagd i en egen katalog med samma tillgångar). Två varv per plats, 8 s per mätning.
+
+| Var | CPU p50 (ms) | Ritanrop p50 | Not |
+|---|---|---|---|
+| `main`, står på terrassen | 15,9 och 16,5 | 444 och 468 | baslinjen |
+| grenen, står på terrassen | 16,0 och 16,9 | 452 och 476 | Ebba står 18 m bort: 8 anrop |
+| `main` och grenen, Kastellbacken (ödlan i bild på grenen) | 13,6 och 13,1 mot 13,3 och 13,7 | 238 mot 243 | ödlan är 1 anrop, Ebba resten |
+| `main` och grenen, gården | 16,5 och 15,9 mot 16,4 och 16,6 | 434 till 440 | ingen skillnad |
+| flyger in över Kastellet | 15,1 och 15,7 | 249 | som att stå där |
+| flyger över gården | 20,2 och 20,2 | 430 | 17,5 till 17,9 och 320 anrop utan `LEAD_M` |
+| flyger lågt över vattnet söder om Skeppsholmen | 21,1 och 27,4 | 578 | 17,9 och 24,3 och 452 anrop utan `LEAD_M` |
+| en hel flygning (bra bot, 81 s) | 22,9 (p95 30,8) | 493 (p95 755, högst 843) | längsta bildruta 83 ms, 40 av 3 296 över 33 ms, 10 över 50 ms |
+| en hel flygning utan `LEAD_M` | 18,7 (p95 29,6) | 445 (p95 677, högst 765) | längsta 133 ms (en gång, vid språnget), 24 över 33 ms |
+| en hel flygning, processorn inte bromsad | 5,6 (p95 7,3) | 616 (högst 866) | längsta 33 ms, ingen över |
+
+- **Där man går är det inte dyrare** utöver Ebba (8 anrop nära henne, som varje person med mössa och sak) och ödlan på tornet (1 anrop när den syns). Ebbas kikare är ett nät i stället för tre (10 anrop blev 8).
+- **Flygningen är dyrare än att stå på terrassen**, 5 till 11 ms CPU med bromsen över gården och vattnet, av tre skäl. Mätt: att ön laddas 130 m framför henne (`FLYGTUR.LEAD_M`) ger ungefär 110 ritanrop och 2,5 till 3 ms, i utbyte mot färre lådor i stället för hus i bild. Mätt: när en brontosaurie går flyttas dess låda i navet (`bronto.js` `_footprint`), navets generation räknas upp, folkets alla vägfält kastas och räknas om (`people.js`), 0,2 till 0,6 ms blir 7,5 ms per bildruta med bromsen; det händer inte när hon står på Kastellholmen (brontosaurierna står stilla långt från kameran) men gör det från luften, och sannolikt också när man går nära en brontosaurie på `main` (vid bron är `update` p95 10 till 11 ms på `main`; inte spårat där). Gissat: resten är att fler delar av ön är framme (38 till 40 mot 16 till 24).
+- **Ocklusionen gör varken till eller från i luften:** med `?ockludering=0` är det 445 till 450 ritanrop över gården mot 430, lika över vattnet och Kastellet, och CPU inom 0,5 ms.
+- Stilla vyer från luften med allt laddat (`flygtur_bilder.mjs` `VY=luft`): 357 ritanrop över Kastellet, 595 över gården, 699 över Skeppsholmen och 1 199 på väg hem från sydost med båda öarna i bild.
+
+**Steg 6, gjort: dokumenten och domarna på committad kod.**
+- Dokumenten: `CLAUDE.md` (beslutet om flygning, dinosaurier per ö, tabellen, genvägen), `docs/kastellholmen.md` avsnitt D (Kims ord mot påhitt, flygningen, rattarna, källorna om flygödlor, det svaga), `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`.
+- Domarna genom `domare.sh` på kodträdet `1dc200e780a1` (commit `e2ad915`), 2026-12-27, svaren ordagrant. Jämförelsen är `main` på träd `61fabf86cb9a` där en körning är sparad, annars det senast sparade trädet.
+
+| Domare | Svar på grenen | Jämförelsen |
+|---|---|---|
+| `kastell` (alla fyra äventyren, tangenter) | "inga sidfel", "101 av 101" | ingen med tangenter |
+| `kastell_pek` (`PEK=1`, alla fyra) | "inga sidfel", "103 av 103" | `main`: "inga sidfel", "57 av 57" (tre äventyr) |
+| `flygturen_pek_kille` (`PEK=1 HJALTE=kille QUESTS=flygturen`) | "inga sidfel", "60 av 60" | finns inte på `main` |
+| `skyddsnat`, första körningen | "FEL  profil      41 s  inget utfall", "5 av 6 kontroller gick igenom på 120 s" | `main`, en körning: "6 av 6 kontroller gick igenom på 122 s" |
+| `skyddsnat`, andra och tredje körningen (`OM=1`) | "6 av 6 kontroller gick igenom på 124 s", båda | |
+| `oppet` (`oppet_spel.mjs`) | "ok   alla: inga sidfel", "452 av 452 kontroller, 754 s" | träd `242b7355cfa2`: "452 av 452 kontroller, 718 s" |
+| `flygodlor` (`flygodlor_spel.mjs`) | "inga sidfel", "flygödlorna (tangenter): 28 av 28" | träd `bc5093752038`: "flygödlorna (tangenter): 28 av 28" |
+| `farja_dack` | "inga sidfel", "17 av 17" | `main`: "17 av 17" |
+| `vaktare_pek` (`PEK=1`) | "40 av 40 kontroller, 21 s" | `main`, två körningar: "39 av 40 kontroller, 21 s" och "40 av 40 kontroller, 21 s" |
+| `minispel_lamna` | "466 av 466 kontroller godkända (musklick på krysset, 1280 x 720, delar test, gard, sido, kastell)", "inga sidfel" | träd `dbc952d351c1`: "383 av 383 kontroller godkända" |
+
+- **Skyddsnätets första körning föll på `profil`:** loggen säger `page.reload: Timeout 30000ms exceeded` i `src/tests/profil.mjs` rad 76, efter att molnkopian svarat. De två följande körningarna på samma kod gick igenom. Orsaken är inte spårad; att det inte är flygturen är en gissning (kontrollen spelar inte på Skeppsholmen).
+- `oppet_spel.mjs` spelar bara de tre äldre äventyren; Flygturen bredvid gårdens dag prövas inte av någon domare. `kastell_spel.mjs` prövar den för sig.
+- **Ebbas röst i spelet, mätt i realtid:** under första samtalet hämtades hennes 22 filer (HTTP 200), fem repliker spelades genom ljudmotorn (`voices.stats.played` 5) och ingen replik saknade fil. Ingen har lyssnat.
+- **En hel flygning i realtid i bild** (en bild i sekunden, 84 bilder, och fem i sekunden över sträckan fram till stjärnan): `blender/cache/flygtur/nu_film_0.png`, `nu_film_1.png`, `nu_tat_0.png`, `nu_tat_1.png`, tagna med ett tillfälligt skript som inte ligger i repot. Sett: hon rider, ödlan glider och bankar i svängarna, stjärnan syns på håll och tas, tornet syns hela vägen hem, landningen slutar hopfälld på krönet med tre stjärnor. Dåligt: bruna lådor där Skeppsholmens hus ska stå tills de laddats (tydligast sekunderna 17 till 30), och med genvägen ligger gårdens uppdragstitel över de tre första sekunderna.
+- Den mörka fläcken på marken i `nu_stjarna_spel_003.png` (snabbläge) syntes inte i realtid.
+
+**Kvar, inte gjort eller inte prövat:**
+- Deploy: inte gjort, väntar på Kims ord. Ihopslaget och pushat 2026-12-27.
+- En riktig iPad. Pekspaken är bara prövad med fingrar genom CDP i domaren.
+- Ingen har lyssnat på Ebbas röst eller på ljuden (`flyg_vind`, `flyg_vinge`, `flyg_stank`); bara nivåerna är mätta.
+- Fjärrvyn från luften: lådor och pyramider tills delarna laddats. Inte åtgärdat utöver `LEAD_M`.
+- Bildtiden i luften (22,9 ms CPU i median med bromsen mot ungefär 16 där man går). Två saker att pröva: lägre `LEAD_M`, och att brontosauriernas fotavtryck inte kastar folkets alla vägfält (det rör också `main`).
+- `flyghojd.bin` måste bakas om efter varje ombyggnad av Skeppsholmens delar (`node web/scripts/flyghojd_bake.mjs`); ingen domare säger till om den är gammal.
+- `profil` i skyddsnätet: en av tre körningar föll, orsaken okänd (samma fel i 5 av 69 äldre körningar på andra kodträd).
+- `spark_pek`: "fastnade aldrig" faller ibland också på `main` (1 av 3), på (1008,02, -14,5) utan något i vägen; inte spårat.
+- `oppet_spel.mjs` spelar inte Flygturen bredvid gårdens dag; ingen domare prövar det.
+
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 
 **Kim 2026-12-16:** "vi få jobba vidare på detta efter fredagsreseten". Åtta agenter gick samtidigt den 14 december och stoppades av kvoten natten till den 15. Allt de gjort är committat på grenarna nedan; inget är igång. Produktionen står på deploy 16 (`d5b98b1`, 2026-12-21; förut deploy 15, `db801ac`).

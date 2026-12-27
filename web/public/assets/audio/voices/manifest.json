@@ -21,6 +21,20 @@
    "license": "ElevenLabs villkor, betald plan med kommersiell licens",
    "url": "https://elevenlabs.io",
    "note": "En röst per person; barnens röster är unga vuxna röster höjda i tonläge"
+  },
+  {
+   "title": "Piper-rösten sv_SE-alma-medium",
+   "author": "Daniel Nylander (yeagersthlm), tränad på NST:s svenska taldatabas (Språkbanken, Nasjonalbiblioteket)",
+   "license": "CC BY 4.0",
+   "url": "https://huggingface.co/yeagersthlm/piper-voice-sv-alma",
+   "note": "Rösten åt Ebba"
+  },
+  {
+   "title": "Piper (talsyntesen)",
+   "author": "Michael Hansen och Open Home Foundation",
+   "license": "GPL-3.0-or-later (piper-tts 1.9), körd lokalt",
+   "url": "https://github.com/OHF-Voice/piper1-gpl",
+   "note": "Programmet ger inga rättigheter till ljudet; rösternas licenser ovan gäller"
   }
  ],
  "engine": "eleven",
@@ -52,6 +66,15 @@
    "web_pitch": 0.8,
    "web_rate": 1.0,
    "dir": "bashqim"
+  },
+  "Ebba": {
+   "base": "alma",
+   "semi": -0.8,
+   "length": 1.02,
+   "noise": 0.66,
+   "web_pitch": 0.95,
+   "web_rate": 0.98,
+   "dir": "ebba"
   },
   "Ella": {
    "engine": "eleven",
@@ -460,6 +483,15 @@
    "web_pitch": 0.8,
    "web_rate": 1.0,
    "dir": "bashqim"
+  },
+  "Ebba@p05": {
+   "base": "alma",
+   "semi": -0.8,
+   "length": 1.02,
+   "noise": 0.66,
+   "web_pitch": 0.95,
+   "web_rate": 0.98,
+   "dir": "ebba"
   },
   "Ella@p09": {
    "engine": "eleven",
@@ -1119,6 +1151,204 @@
    "lufs_m": -18.1,
    "lufs_i": -24.1,
    "tp": -3.1
+  },
+  "Ebba|De största var tio meter mellan vingspetsarna. Som en liten buss!": {
+   "file": "ebba/cee4b3009906.m4a",
+   "dur": 4.073,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.4,
+   "tp": -7.7
+  },
+  "Ebba|Du har ju stjärnan! Flyg med henne en sväng och landa på tornet.": {
+   "file": "ebba/ac8f28479299.m4a",
+   "dur": 3.723,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.8,
+   "lufs_i": -20.5,
+   "tp": -5.6
+  },
+  "Ebba|Du klarar det! Jag väntar här.": {
+   "file": "ebba/28430476834b.m4a",
+   "dur": 2.121,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.1,
+   "lufs_i": -20.8,
+   "tp": -7.0
+  },
+  "Ebba|Då räknar jag fåglar så länge. En flygödla, fortfarande!": {
+   "file": "ebba/dcf110749cce.m4a",
+   "dur": 3.587,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -20.2,
+   "tp": -7.3
+  },
+  "Ebba|Flygödlor fanns på riktigt. De var inte dinosaurier, men de levde samtidigt.": {
+   "file": "ebba/9b4ec72a5f87.m4a",
+   "dur": 5.028,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -20.8,
+   "tp": -8.0
+  },
+  "Ebba|Hej igen! Hon sitter kvar på tornet.": {
+   "file": "ebba/f13bfbe2b54c.m4a",
+   "dur": 2.304,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.1,
+   "lufs_i": -21.4,
+   "tp": -7.3
+  },
+  "Ebba|Hej! Du ser upptagen ut.": {
+   "file": "ebba/db16a85e6520.m4a",
+   "dur": 2.118,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.1,
+   "lufs_i": -21.3,
+   "tp": -6.7
+  },
+  "Ebba|Hon bär dig gärna dit. Vågar du flyga?": {
+   "file": "ebba/7ee16a2192ff.m4a",
+   "dur": 2.519,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -22.2,
+   "tp": -8.3
+  },
+  "Ebba|Hon har inte bråttom. Säg till när du vill.": {
+   "file": "ebba/82c88af85425.m4a",
+   "dur": 2.43,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -8.0
+  },
+  "Ebba|Hon väntar på dig där uppe på tornet.": {
+   "file": "ebba/1cf32f637471.m4a",
+   "dur": 2.241,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.1,
+   "lufs_i": -23.5,
+   "tp": -9.1
+  },
+  "Ebba|Hon är snäll. Och hon har sett något som glittrar: en guldstjärna!": {
+   "file": "ebba/54316efd0496.m4a",
+   "dur": 3.576,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -20.7,
+   "tp": -7.9
+  },
+  "Ebba|Håll hårt om halsen. Du styr, men hon flyger själv.": {
+   "file": "ebba/829d0719f271.m4a",
+   "dur": 3.228,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.9,
+   "lufs_i": -21.2,
+   "tp": -8.5
+  },
+  "Ebba|Håll i dig! Hon landar på tornet när ni har flugit färdigt.": {
+   "file": "ebba/92a069237e74.m4a",
+   "dur": 3.502,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -22.3,
+   "tp": -8.5
+  },
+  "Ebba|Jag räknar fåglar. I dag räknade jag en flygödla.": {
+   "file": "ebba/2c0cb9f10279.m4a",
+   "dur": 3.389,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -7.8
+  },
+  "Ebba|Klokt att tänka efter. Hon sitter kvar en stund.": {
+   "file": "ebba/c5fc254eb080.m4a",
+   "dur": 3.151,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -20.7,
+   "tp": -6.9
+  },
+  "Ebba|Nere igen? Hon väntar på dig där uppe.": {
+   "file": "ebba/1b784b25a7fa.m4a",
+   "dur": 2.478,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.7,
+   "lufs_i": -21.5,
+   "tp": -8.1
+  },
+  "Ebba|Och de flög långt före fåglarna. Vad säger du om det?": {
+   "file": "ebba/8ed07f53af6b.m4a",
+   "dur": 3.36,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.9,
+   "lufs_i": -21.1,
+   "tp": -7.3
+  },
+  "Ebba|Tack igen för hjälpen!": {
+   "file": "ebba/7d3174391129.m4a",
+   "dur": 1.415,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -19.7,
+   "tp": -5.1
+  },
+  "Ebba|Titta upp! På tornet. Ser du henne?": {
+   "file": "ebba/6ad7f1b1d91d.m4a",
+   "dur": 2.425,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.5,
+   "tp": -6.9
+  },
+  "Ebba|Vilken landning! Mjukare än en mås.": {
+   "file": "ebba/5270dcc1e419.m4a",
+   "dur": 2.502,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.9,
+   "lufs_i": -20.2,
+   "tp": -8.4
+  },
+  "Ebba|Vill du flyga en tur till? Bara för att det är roligt.": {
+   "file": "ebba/7152b3b10a71.m4a",
+   "dur": 3.449,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.8,
+   "lufs_i": -21.5,
+   "tp": -8.1
+  },
+  "Ebba|Vill du upp igen?": {
+   "file": "ebba/e348c322f4ac.m4a",
+   "dur": 1.241,
+   "said": null,
+   "quest": "flygturen",
+   "lufs_m": -17.9,
+   "lufs_i": -21.0,
+   "tp": -7.2
   },
   "Ella|Och det är 36 trappsteg. Jag har räknat!": {
    "file": "ella/f9a0b51d2ac3.m4a",
@@ -3993,8 +4223,8 @@
   }
  },
  "totals": {
-  "lines": 350,
-  "seconds": 1355.5,
-  "bytes": 11658281
+  "lines": 372,
+  "seconds": 1419.3,
+  "bytes": 12203779
  }
 }

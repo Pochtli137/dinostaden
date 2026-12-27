@@ -52,13 +52,15 @@ Inget av detta är ändrat. Det som Kim kan vilja ta ställning till står förs
 | Berättelsens stunder | var och en spelas en gång per profil; sms:en kommer efter Pharmarium och efter Radion, kajen i Båten | `story.js` `due` rad 264, `interlude` rad 289 | Gamla stans uppdrag |
 | Vykorten i albumet | bara kort hon har fått går att öppna; albumet öppnas med V i spel | `sido/index.js` `cards()`, rad 558, `sido/vykort.js` | sidouppdragen |
 | Kastellholmens dinosaurier | finns bara som figurer i Larmets scener medan det äventyret pågår | `sido/quests/larmet.js`, minispelen | ett sidouppdrag (Kims beslut) |
+| Flygturen från Kastellets torn (Ebba vid trapptornet, 2026-12-26) | inget villkor: finns från början som de tre andra äventyren. Flygödlan sitter på tornet hela tiden. Flygningen börjar efter samtalet med Ebba; lämnar hon den mitt i står äventyret kvar på samtalet och en tagen stjärna är tagen. När äventyret är klart bjuder Ebba på fler turer, utan stjärna | `sido/quests/flygturen.js`, `minigames/flygtur.js`, `tornodla.js` | bron (väktaren), som allt på Kastellholmen |
 
 Dörrar, gömställen och interiörer (Pharmarium, skolan, Den Gyldene Fredens källare, Storkyrkan) har inget villkor i
-koden: de går att gå in i när som helst. Brontosaurierna, flygödlorna och svanödlan vid färjan har inga villkor
-som rör uppdrag.
+koden: de går att gå in i när som helst. Brontosaurierna, flygödlorna, flygödlan på Kastellets torn och svanödlan vid
+färjan har inga villkor som rör uppdrag.
 
 ## Växlar som går förbi ett lås
 
-`?uppdrag=0` (inga uppdrag, sidouppdragen alltid öppna), `?shortcut=<namn>` (rakt till en plats eller ett uppdrag),
-`?vaktare=0` (ingen väktare), `?sido=0`, `?farja=0`, `?kastell=0`. Testkrokarna `__game.mission(i)`,
+`?uppdrag=0` (inga uppdrag, sidouppdragen alltid öppna), `?shortcut=<namn>` (rakt till en plats eller ett uppdrag;
+`?shortcut=flygturen` börjar i flygningen från Kastellets torn), `?vaktare=0` (ingen väktare), `?sido=0`, `?farja=0`,
+`?kastell=0`, `?tornodla=0` (ingen flygödla på tornet). Testkrokarna `__game.mission(i)`,
 `__game.ferry(to)` och `__game.enterRegion(id)` hoppar förbi ordningen i skripten.

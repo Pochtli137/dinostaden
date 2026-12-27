@@ -57,7 +57,8 @@ const sfxF = await get('/assets/audio/sfx/manifest_fordon.json');    // the moto
 const sfxS = await get('/assets/audio/sfx/manifest_sido.json');      // the side quests' own (the apple's bite, tools/audio/sfx/apple_sfx.py)
 const sfxBr = await get('/assets/audio/sfx/manifest_bronto.json');   // the brontosaurs and the pterosaur (tools/audio/sfx/bronto_sfx.py)
 const sfxDy = await get('/assets/audio/sfx/manifest_dyk.json');      // the dive at the wreck (tools/audio/sfx/dyk_sfx.py)
-const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxF || {}), ...(sfxS || {}), ...(sfxBr || {}), ...(sfxDy || {}) };
+const sfxFl = await get('/assets/audio/sfx/manifest_flygtur.json');  // the flight from Kastellet's tower (tools/audio/sfx/flygtur_sfx.py)
+const sfx = { ...(sfx0 || {}), ...(sfxM || {}), ...(sfxD || {}), ...(sfxH || {}), ...(sfxG || {}), ...(sfxB || {}), ...(sfxC || {}), ...(sfxF || {}), ...(sfxS || {}), ...(sfxBr || {}), ...(sfxDy || {}), ...(sfxFl || {}) };
 let html = '';
 
 html += '<h2>Karta, fasader och texturer</h2><ul>';

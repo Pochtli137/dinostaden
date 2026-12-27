@@ -33,6 +33,7 @@ export const SHORTCUTS = {
   kastellet: [S, 1088, 272, 50],
   vraket: [S, 966, 228, 270],
   dyket: [S, 966, 228, 270, { side: ['vraket', 1] }],       // the adventure Vraket utan namn begun at its dive (minigames/dyk.js)
+  flygturen: [S, 1084.6, 255.2, 242, { side: ['flygturen', 1] }],   // the adventure Flygturen begun at its flight from Kastellet's tower (minigames/flygtur.js)
 };
 // uppdrag1..5 (Gamla stan's missions) and gard1..7 (the farm's): the mission started where it starts
 for (let i = 1; i <= 5; i++) SHORTCUTS['uppdrag' + i] = [G, null, null, null, { mission: i - 1 }];

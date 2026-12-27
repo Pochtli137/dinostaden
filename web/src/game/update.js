@@ -176,10 +176,18 @@ export function update(dt) {
     A.side.frame(dt, { t: G.t, hero: W.hero, camera });
     if (W.hero) { const g = groundAt(W.hero.pos.x, W.hero.pos.z); G.terrLift = G.terrLift == null || Math.abs(g - G.terrLift) > 2.5 ? g : damp(G.terrLift, g, 9, dt); }
     if (A.level.setFocus) A.level.setFocus(W.hero.pos.x, W.hero.pos.z, camera.position.x, camera.position.z);
+    // (a game that flies over the island: the tiles ahead of it are loaded too, as for the vehicles)
+    if (A.level.setLead) A.level.setLead(A.side.lead());
     if (typeof A.level.update === 'function') A.level.update(dt);
     indoorLight();
     updateView();
     if (A.crowd) A.crowd.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, sound: W.sound, nav: A.level.nav, heard: heard.splice(0), camera, listener: { x: W.hero.pos.x, z: W.hero.pos.z } });
+    // a game that shows the whole island from the air (the flight from Kastellet, minigames/flygtur.js): the farm's
+    // animals and the ferry go on under her, as they do when she walks
+    if (A.side.world) {
+      if (A.farm) A.farm.update(dt, { t: G.t, hero: W.hero, camera, held: true, ride: null });
+      if (W.ferry) W.ferry.update(dt, { t: G.t, hero: W.hero, camera, level: A.level });
+    }
     W.beacons.update(dt, { t: G.t, camera, hero: W.hero });
     A.dusk.update(dt);
     W.sound.setThreat(0);

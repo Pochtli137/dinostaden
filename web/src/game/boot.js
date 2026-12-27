@@ -146,6 +146,8 @@ export async function boot() {
   W.svan = new Svan({ scene, camera, canvas, ferry: () => W.ferry, hero: () => W.hero, sound: W.sound, saves, log, params, setLine: setGoalLine });
   // the pterosaur that flies past the ferry (flygodla.js): after the swan lizard's stretch of the way
   W.flyg = new Flyg({ scene, camera, renderer, ferry: () => W.ferry, hero: () => W.hero, svan: () => W.svan, sound: W.sound, log, params });
+  // the roof flight (docs/takflyg.md): a prototype behind ?takflyg=1; without the switch nothing of it is loaded
+  if (params.get('takflyg') === '1') { const { TakflygHost } = await import('../takflyg/index.js'); W.takflyg = new TakflygHost(); }
 
   // the bicycle outside Gamla Stans Cykel (bike.js); the game goes on without it if the model fails
   // (other: she rides one at a time)

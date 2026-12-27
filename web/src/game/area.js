@@ -90,15 +90,19 @@ export function applyBackdrop() {
   // the island it replaces, wider round the ferry's berth (ferry.js widenHole: the backdrop's shore stood up through her hull)
   const rings = (A.level && A.level.data && A.level.data.outline) || A.region.outline || null;
   W.backdrop.setHole(W.ferry && A.region.pier ? W.ferry.widenHole(A.region.id, rings) : rings);
+  if (W.gamlaFar && W.gamlaFar.userData.noMat) { const m = W.backdrop.farMaterial(); W.gamlaFar.traverse((o) => { if (o.isMesh) o.material = m; }); W.gamlaFar.userData.noMat = false; }
   W.backdrop.setFar(A.region.id !== 'gamla_stan' ? W.gamlaFar : null);
 }
 // Gamla stan's silhouette (city.js silhouette.glb) on the hills, baked while
 // the island's height model is still loaded: what she sees of it from another area.
 function farSilhouette(L) {
-  if (!L || !L.silhouette || !W.backdrop) return null;
+  // (?takflyg=1: a shortcut leaves Gamla stan before the backdrop is in, and the flight would have no island to fly
+  // to: the blocks are made all the same, and applyBackdrop() gives them the backdrop's material when it comes)
+  if (!L || !L.silhouette || !(W.backdrop || W.takflyg)) return null;
   const g = new THREE.Group();
   g.name = 'gamla_stan_far';
-  const mat = W.backdrop.farMaterial();
+  const mat = W.backdrop ? W.backdrop.farMaterial() : new THREE.MeshBasicMaterial({ visible: false });
+  g.userData.noMat = !W.backdrop;
   L.silhouette.updateMatrixWorld(true);
   const v = new THREE.Vector3();
   L.silhouette.traverse((o) => {
@@ -339,6 +343,7 @@ function sideQuests() {
     setPhase: (p) => { G.phase = p; if (p === 'play') G.camSnap = true; }, phase: () => G.phase,
     main: () => A.missions, dinos: () => W.dinos, removeDino, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0),
     pause: (on) => ROUND.pause && ROUND.pause(on), riding: () => !!(W.rides && W.rides.riding),
+    takflyg: () => W.takflyg || null,
   });
   A.side.load().catch((e) => console.warn('side quests', e));
 }

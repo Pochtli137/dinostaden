@@ -4,7 +4,16 @@
 
 **Kim 2026-12-27**, på frågan vad som får ett barn att flyga en fjärde gång: "att hon blir anfallen av dinosar i luften och kan landa på hustak i gamla stan och där uppe är det fler uppdrag." Provet och allt som är mätt står i `docs/takflyg.md`. Inget är beslutat förrän Kim har sett det.
 
-**Läge: steg 0 gjort (mätt innan bygget).** Bildtiden från luften över Gamla stan är på en bromsad Mac upp till fyra gånger Flygturens (91 mot 23 ms med hela ön i bild), bytet av område tar 2,2 s obromsat och 7,0 s bromsat, taken är bakade för hela ön (30,5 % av takytan går att landa på, 1,43 MB med gzip). Nästa: bygget i steg 1 till 4.
+**Läge: provet är byggt (steg 0 till 4) och spelbart från tornet till tornet.** Prova: `http://127.0.0.1:5271/?takflyg=1&shortcut=flygturen&hjalte=tjej` mot en testserver.
+
+- **Steg 0, mätt innan bygget:** bildtiden från luften över Gamla stan är på en bromsad Mac upp till fyra gånger Flygturens (91 mot 23 ms med hela ön i bild), bytet av område tar 2,2 s obromsat och 7,0 s bromsat, taken är bakade för hela ön (30,5 % av takytan går att landa på, 1,43 MB med gzip).
+- **Steg 1:** flygningen går över Strömmen och Gamla stan byggs under henne i luften; hem till tornet som förut.
+- **Steg 2:** en mörkröd flygödla i taget anfaller över Gamla stan, syns och hörs i förväg, undviks med en sväng eller ett dyk; når den henne nödlandar flygödlan på närmaste tak och inget förloras.
+- **Steg 3:** flygödlan landar själv på tak, hon går där med takens regler (inga hopp, inga stuprör), E eller knappen "Flyg" vid flygödlan lyfter igen.
+- **Steg 4:** en guldstjärna på Börshusets tak vid Stortorget.
+- **Domaren** `web/scripts/takflyg_spel.mjs` spelar hela kedjan med tangenter och med fingrar (`PEK=1`).
+- **Inte gjort, och det som avgör om det kan bli mer än ett prov:** bildtiden på iPad (kräver en detaljnivå för luften), takytorna på nära håll (platta färgade ytor), bytet av område startar om områdets pågående uppdrag. Allt står i `docs/takflyg.md`.
+- **Väntar på Kims ord:** om det här är rätt sak, och i så fall valen i `docs/takflyg.md` (anfallarna är flygödlor, en träff är en nödlandning, flygödlan landar själv, stjärnan på Börshuset).
 
 ## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, inte deployad)
 

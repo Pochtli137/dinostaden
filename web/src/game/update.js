@@ -158,6 +158,8 @@ export function update(dt) {
     return;
   }
   if (G.phase === 'ferry') { updateFerry(dt, currentInput()); return; }
+  // the roof flight between the islands and over Gamla stan (takflyg/index.js, ?takflyg=1) has the frame as the ferry has
+  if (W.takflyg && W.takflyg.owns) { W.takflyg.frame(dt); return; }
 
   // a minigame on the farm has the frame (farm.js): the game, the animals, the mission, the light and the sound
   if (A.farm && A.farm.owns) {
@@ -208,9 +210,11 @@ export function update(dt) {
   // (bike: whichever she rides or may take, the bicycle, the motorcycle or the car: vehicles.js Garage)
   const bike = W.rides && W.rides.on ? W.rides : null;
   const riding = !!(bike && bike.riding);
+  // she walks on a roof (takflyg/index.js): nothing is locked on, the blaster is away, the roof's rules move her (hero.js)
+  const roof = W.takflyg && W.takflyg.onRoof ? W.takflyg : null;
   if (bike) bike.restore();
   if (riding) { IN.quickQueued = false; bike.before(R); }
-  re4Controls(dt, riding ? { ...input, forward: false, back: false, left: false, right: false, sprint: false, aim: false, quick: false } : input, playing);
+  re4Controls(dt, riding ? { ...input, forward: false, back: false, left: false, right: false, sprint: false, aim: false, quick: false } : roof ? { ...input, aim: false, quick: false } : input, playing);
   // After a quick turn on S + Shift, S does nothing until it is let go,
   // so she does not back into what she turned to face.
   if (R.backBlock && !riding) input.back = false;
@@ -223,7 +227,7 @@ export function update(dt) {
 
   // Lock-on target, then the hero.
   const prevTarget = G.target;
-  G.target = playing && !riding ? findTarget() : null;
+  G.target = playing && !riding && !roof ? findTarget() : null;
   if (G.target && G.target !== prevTarget) { W.sound.play('lockon', null); log({ type: 'game', name: 'lockon', id: G.target.id }); }
   const aimHeading = G.target ? headingOf(G.target.pos.x - W.hero.pos.x, G.target.pos.z - W.hero.pos.z) : G.camHeading;
   const bodies = A.crowd ? W.dinos.concat(A.crowd.bodies()) : W.dinos;
@@ -232,10 +236,10 @@ export function update(dt) {
   const steps = riding ? bike.ride(dt, G.t, playing ? input : {}, { nav: A.level.nav, bodies: A.farm ? bodies.concat(A.farm.bodies()) : bodies, noRide, touch: IN.touch }) : W.hero.update(dt, G.t, playing ? input : {}, {
     nav: A.level.nav, camHeading: G.ctrlHeading, aimHeading, target: G.target, frozen: !playing,
     pickup: G.pickup || (A.missions && A.missions.heroPose === 'pickup'), bodies: bike ? bodies.concat(bike.bodies()) : bodies,
-    tank: true, body: R.body, aimMode: R.aim, strafe: AD_STRAFE, crouch: !!(A.hide && A.hide.crouch),
+    tank: true, body: R.body, aimMode: R.aim, strafe: AD_STRAFE, crouch: !!(A.hide && A.hide.crouch), roofs: roof ? roof.roofs : null,
   });
   for (const s of steps) W.sound.play(s.name, { x: W.hero.pos.x, y: 0, z: W.hero.pos.z }, { gain: s.gain });
-  if (playing && input.fire && !riding && G.t >= G.nextShot && A.region.weapons !== false) { shoot(); G.nextShot = G.t + 0.25; }
+  if (playing && input.fire && !riding && !roof && G.t >= G.nextShot && A.region.weapons !== false) { shoot(); G.nextShot = G.t + 0.25; }
 
   // Dinosaurs (they stand still while the story has a moment: story.js).
   const story = G.phase === 'story';
@@ -262,7 +266,7 @@ export function update(dt) {
       W.starGhost.traverse((o) => { if (o.isMesh) o.material.opacity = op; });
     }
     if (W.chimeLoop) { W.chimeLoop.setPos(W.starObj.position); W.chimeLoop.setGain(G.starFound ? 0 : sd < 12 ? 1 : 0); }
-    if (!G.starFound && !G.noStar && playing && sd < 1.0) {
+    if (!G.starFound && !G.noStar && playing && sd < 1.0 && !roof) {
       G.starFound = true;
       G.pickup = true;
       W.hero.pickup();
@@ -335,6 +339,8 @@ export function update(dt) {
   updateCamera(dt);
   // the bicycle where it stands, her pose letting go after she stepped off, the E by it (bike.js)
   if (W.rides) W.rides.update(dt, { t: G.t, camera, playing });
+  // the pterosaur that waits on the roof, the star up there and the E by it (takflyg/index.js)
+  if (W.takflyg) W.takflyg.update(dt, { t: G.t, camera, playing });
   // the laser sight from the muzzle (combat.js), with the camera where it is this frame
   updateLaser();
   checkCamProxy();
@@ -369,11 +375,12 @@ export function update(dt) {
   // zones near her; then the missions, the beacons and the evening.
   // while a side quest runs no dinosaurs come (sido/index.js hold) and the evening's mission waits;
   // while the story has a moment (story.js) nothing comes and nothing runs either
-  const side = !!(A.side && A.side.hold);
+  // (and while she is up on the roofs: takflyg/index.js hold)
+  const side = !!(A.side && A.side.hold) || !!(W.takflyg && W.takflyg.hold);
   if (!side && !story) activateZones();
   if (!story) A.director.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, view, playing: playing && !side });
   if (A.side) A.side.update(dt, { t: G.t, hero: W.hero });
-  if (A.missions && !(A.side && A.side.hold) && !story) {
+  if (A.missions && !side && !story) {
     const mctx = { t: G.t, hero: W.hero, dinos: W.dinos, input };
     if (A.missionBot) A.missions.bot(dt, mctx, botHooks); else A.missions.update(dt, mctx);
   }

@@ -6,6 +6,9 @@ byggt står i avsnittet Byggt nedan, underlaget står kvar som det skrevs. Sedan
 och spelas i vilken ordning som helst (avsnittet När äventyren finns); det underlaget säger om upplåsning efter
 gårdens gryning gäller inte längre.
 
+Kim beställde 2026-12-26 ett fjärde: flygturen med flygödlan från Kastellets topp (avsnitt D). Det finns också från
+början och rör inte de tre andra.
+
 ## Byggt 2026-12-01
 
 ### Grunden utan bakning (steg 1)
@@ -329,6 +332,79 @@ Vykortet: "Kastellet byggdes 1848, sedan det gamla flög i luften 1845 när krut
 `kastell_spel.mjs` med `QUESTS=flaggkuppen` och `QUESTS=larmet`: 25 av 25 och 24 av 24, med tangenter och med fingrar, inga sidfel. Smygandet spelas med riktiga tangenter (W, A, D) och med spaken: först rakt in i vaktmästarens blick (hon skickas tillbaka), sedan vid sidan av vägen till porten. Minispelens botar på testsidan: `takt` bra 1,0 (3 stjärnor) mot dålig 0,39 till 0,55 (1 till 2), `lykta` utkik bra 0,97 mot dålig 0,40.
 
 Svagt, sett på bilderna: i kikaren syns simmarna mest som kölvatten och märken, själva raptorerna är små; från terrassen skymmer träden backen, så de tre raptorerna syns först när de är nära muren; marschen över bron är två par skor och två huvuden uppifrån, inte två gående figurer; Folke är en yngre man fast berättelsen vill ha en gammal sjöman.
+
+### D. Flygturen (2026-12-26 och 27)
+
+Kim 2026-12-26: "det ska finnas ett uppdrag som är att man flyger med en flygödla från kastellholmens fästnings topp." Fästningen är Kastellet, och toppen är trapptornets tak, 22 m över marken, där flaggstången står. Det här är det fjärde äventyret på Kastellholmen: `web/src/sido/quests/flygturen.js`, `id: 'flygturen'`, `order: 16`, finns från början som de tre andra. Ingen jagas, inget kan förloras, och det går att flyga igen när det är klart.
+
+**Vad som är Kims ord och vad som är påhitt.** Kims ord är uppdraget självt: man flyger med en flygödla från fästningens topp. Allt annat är byggarens val och går att ändra: Ebba och hennes repliker, att ödlan sitter på tornet hela tiden, guldstjärnan som mål, vägen hem, landningen, rattarna, kameran och ljuden.
+
+**Beslutet om flygning.** Raden i `CLAUDE.md` sa "Ingen flygning över riktiga Stockholm; innerstaden väntar." Kims beställning gäller flygningen från Kastellets topp, och den håller sig över de två öarna (Skeppsholmen och Kastellholmen) och det närmaste vattnet: 130 m ut från öarnas stränder och aldrig närmare en annan strand än 70 m (`FALT.OUT`, `FALT.KEEP`). Innerstaden väntar som förut.
+
+| Vem | Var | Vad |
+|---|---|---|
+| Flygödlan | trapptornets västra krön (1098,35, 255,3), 22,6 m över marken | sitter hopfälld medan området finns, 11,55 m mellan vingspetsarna, ser sig om, sträcker vingarna ibland, ropar när hon kommer nära. Ett nät, 1 368 trianglar, inga skuggor |
+| Ebba, fågelskådare (keps och kikare) | gräset väster om trapptornet (1083,0, 254,0) | "Jag räknar fåglar. I dag räknade jag en flygödla." Ödlan har sett en guldstjärna och bär henne dit |
+| Flygningen | från krönet ut över öarna | minispelet `flygtur`: till en guldstjärna över en av områdets riktiga stjärnplatser och hem till tornet |
+| Ebba | samma plats | historien och vykortet; därefter en tur till när man vill, utan stjärna |
+
+**Flygödlan på tornet** (`web/src/tornodla.js`, rattarna i `TORN`; ägs av `kastellholmen.js` som `A.kastell.odla`; `?tornodla=0` utan). Figuren är färjans flygödla (`flygodla.js` `FlygFigure`) i storlek 1,75. Den poseras bara när den syns, och den ritas bara när tornets egna nät ritas: på mer än ungefär 150 m är tornets del av ön inte laddad, eller dold av den bakade synligheten, och då stod ödlan i tomma luften bredvid flaggan. Därför frågar den i varje ritning om tornet ritas (`_towerShown`). Följden är att "syns på håll" bara räcker så långt som tornet syns: från färjan när den går förbi Kastellet (116 till 128 m), från Kastellbacken och vid Ebba sitter den där; från brons ände på Skeppsholmen (201 m) och från färjans brygga (260 m) syns bara flaggan, som på `main`. Medan flygningen pågår lånar minispelet figuren (`lend`, `back`), så det finns aldrig två.
+
+**Flygningen** (`web/src/minigames/flygtur.js`, rattarna i `FLYGTUR` överst). Hon sitter grensle vid halsroten, lutad framåt, med håret i fartvinden. Ödlan breder ut vingarna, hukar och kastar sig ut från krönet, dyker och fångar luften; spelaren styr från första sekunden. Den flyger alltid framåt: 13 m/s i planflykt, 20 i dyk, 9 i stigning; svänger högst 55 grader i sekunden med 40 graders lutning; stiger och dyker högst 25 grader. Den glider med stilla vingar i planflykt och nedåt och slår när den stiger eller går sakta. Utan styrning planar den ut.
+
+| | |
+|---|---|
+| Tangenter | A och D eller pilarna svänger; W, pil upp eller mellanslag stiger; S, pil ner eller C sjunker |
+| Fingrar | en spak där vänster tumme landar: åt sidan svänger, upp stiger, ner sjunker |
+| Tipset | `hud.hint` med tangenterna och handen, de första sekunderna |
+| Målraden | "Stjärnan: <platsens namn>", sedan "Du har stjärnan! Flyg hem till tornet" |
+
+- **Golvet.** Hon kommer aldrig in i mark, vatten, hus eller träd. `web/src/flygtur/falt.js` läser en bakad höjdkarta (`web/public/assets/regions/skeppsholmen/flyghojd.bin`, 2 m rutor, det högsta i varje ruta ur öns delar) och gör ett golv som hon och kameran hålls över: `FLYGTUR.CLEAR` 2,8 m under kroppen, mer i sväng, och en lutning ner från varje sak som hon hinner stiga över. Silhuettblocken dög inte: de har Kastellet som ett enda block på 7 m. **Kartan bakas om efter varje ombyggnad av Skeppsholmens delar:** `cd web && zsh scripts/slot.sh node scripts/flyghojd_bake.mjs`.
+- **Taket** är 75 m över havet (`CEIL`).
+- **Gränsen** är mjuk: 75 m innanför börjar ödlan vända själv, 32 m innanför vänder den vad spelaren än gör (`EDGE_BAND`, `EDGE_HARD`). Ingen vägg och ingen text.
+- **Stjärnan** är en guldstjärna, 4 m bred, över en av områdets riktiga `star_spots`, slumpad per flygning (fast med `seed`, vald med `?flygstjarna=<id>`). Platsen ska ligga minst 250 m från tornet och stjärnan får inte hänga högre än 30 m över marken. Sex av åtta platser duger: `svensksundsmonumentet` (300 m från tornet), `vega` (395 m), `paradiset` (451 m), `leninmonument` (494 m), `styckekranen` (592 m) och `kanonerna` (650 m). `kastellet` ligger 4 m från tornet, och över `af-chapman` skulle stjärnan hänga 44 m över marken (troligen för masterna i höjdkartan). Spelets guldtriangel (`sido/marker.js`) står över målet, och en liten triangel i bildens kant visar åt vilket håll när målet är utanför bilden (`PIL`). Hon tar stjärnan genom att svepa förbi inom 11 m.
+- **Hem.** När stjärnan är tagen är tornet målet. 80 m från tornet tar ödlan över: den ställer upp sig, flyger in från västnordväst, bromsar med resta vingar, sätter fötterna på krönet, vänder sig om och fäller ihop. Sedan stjärnorna. Varje landning ger tre: ingen kan misslyckas.
+- **Hjälpen.** Efter 70 s utan att målet nåtts hittar ödlan vägen själv, mer och mer (`HELP_S`). Den som inte styr alls får stjärnan och landar ändå.
+- **Lämnar hon** (Escape eller krysset) står hon hos Ebba igen, och en tagen stjärna är tagen (`M.flags.flygtur`, som dykets minne).
+- **Skuggan** är en mjuk fläck rakt under henne på marken, taken och vattnet. Nära vattnet drar vingspetsarna stänk.
+- **Kameran** ligger bakom och över och hålls 2,2 m över det som står under den.
+- **Världen under henne lever:** gårdens djur och färjan uppdateras medan flygningen har bilden (`A.side.world`, `game/update.js`), och öns delar laddas också 130 m framför henne (`LEAD_M`, samma väg som fordonens `setLead`).
+- **Ljuden:** färjans flygödlerop (`flygodla_call`), och vind, vingslag och stänk i egen syntes (`tools/audio/sfx/flygtur_sfx.py`, `manifest_flygtur.json`, raden i `krediter.html`).
+
+**Spelas:** prata med Ebba vid Kastellet, eller `?shortcut=flygturen` (rakt in i flygningen). Ensam på testsidan: `tests/minispel.html?spel=flygtur` (`&bot=bra` eller `&bot=dalig`, `&hjalte=kille`), där en rund ö med ett torn står i stället för Skeppsholmen.
+
+**Det som går att ändra** står överst i filerna: `FLYGTUR` (farter, sväng, tak, golvets marginal, gränsen, starten, stjärnan, hjälpen, landningen, kameran, var hon sitter, skuggan, ljudens nivåer), `TORN` (storlek, plats, åt vilket håll den sitter, när den ropar), `FALT` (kartans rutor, hur långt ut gränsen går) och `FLYGTUREN` i äventyrets fil (var Ebba står). Replikerna står i äventyrets fil; efter en ändrad replik körs rösterna om (`tools/audio/voices/build_voices.py --only Ebba`).
+
+#### Vad som är belagt om flygödlor
+
+Hämtat 2026-12-26 (Firecrawl). Båda källorna är sekundära (uppslagsverk), och varje påstående vilar på en av dem.
+
+| Påstående i spelet | Källa | Typ |
+|---|---|---|
+| "De var inte dinosaurier, men de levde samtidigt." | sv.wikipedia "Flygödlor": "endast avlägsna släktingar till dinosaurier" och "levde under större delen av mesozoikum"; en.wikipedia "Pterosaur": "from the Late Triassic to the end of the Cretaceous" | sekundär |
+| "Och de flög långt före fåglarna." Vykortet: "de första ryggradsdjur man känner till som kunde flyga" | en.wikipedia "Pterosaur": "Pterosaurs are the earliest vertebrates known to have evolved powered flight" | sekundär, en källa |
+| "De största var tio meter mellan vingspetsarna." Vykortet: "omkring tio meter" | en.wikipedia "Pterosaur": "reached wingspans of at least nine metres"; sv.wikipedia "Flygödlor" om Quetzalcoatlus: "vingspann på upp till 12-14 meter" | sekundär; källorna säger minst nio och upp till 12 till 14, spelet säger tio |
+
+**Påhittat:** Ebba, att en flygödla sitter på Kastellet, guldstjärnan, och att en flygödla kan bära en femtonåring. Spelets ödla är 11,55 m mellan vingspetsarna, alltså i storlek med de största.
+
+#### Domaren, bilderna och det som är svagt
+
+`cd web && zsh scripts/domare.sh kastell node scripts/kastell_spel.mjs` spelar alla fyra äventyren; `QUESTS=flygturen` bara det här (stegen i `web/scripts/kastell_spel/flygturen.mjs`), `PEK=1` med fingrar, `HJALTE=kille`, `FLYG_KORT=1` hoppar över den långa turen utan styrning. På kodträdet `1dc200e780a1` (2026-12-27): 101 av 101 med tangenter och 103 av 103 med fingrar för alla fyra, 60 av 60 för Flygturen med fingrar och killen, inga sidfel. Domaren prövar varje bildruta: aldrig under golvet (minst 5,91 m över det i den styrda flygningen, 2,82 m i turen utan styrning, mot rattens 2,8), aldrig utanför gränsen (minst 51,3 m innanför utan styrning), kameran aldrig inne i något (minst 6,3 m över), vingspetsarna aldrig i vattnet, fötterna 0 m från krönet efter landningen, stjärnan kvar efter att hon lämnat, flaggan orörd, inga dinosaurier före eller efter.
+
+De andra domarna på samma kodträd, genom `domare.sh` 2026-12-27: `minispel_lamna.mjs` 466 av 466 (Flygturen lämnas med Escape och med krysset, på testsidan och i äventyret: hon står där hon stod, inget är räknat som klart, äventyret står kvar vid samtalet); `oppet_spel.mjs` 452 av 452; `flygodlor_spel.mjs` 28 av 28 (färjans flock delar figuren `FlygFigure` med tornödlan); `farja_dack.mjs` 17 av 17; `vaktare_spel.mjs` med fingrar 40 av 40; skyddsnätet 6 av 6 i två körningar av tre (i den första föll `profil` på sidans omladdning, `page.reload: Timeout 30000ms exceeded`; orsaken är inte spårad).
+
+`web/scripts/flygtur_bilder.mjs` tar bilderna till `blender/cache/flygtur/` (`VY=start,sving,vatten,stjarna,landning,platser,luft,torn,kim`): serier var 0,5 s ur spelets kamera och från sidan, stjärnan över var och en av sina platser, vyer från luften, ödlan på tornet på håll, och arket till Kim (`kim_flygturen.png`, tolv bilder ur en hel flygning). `web/scripts/flygtur_fart.mjs` mäter bildtiden; talen från 2026-12-27 står i `TODO.md`.
+
+Svagt, sett på bilderna eller mätt:
+
+- **På håll är ön lådor och pyramider.** Öns delar strömmas in inom 150 m; längre bort står silhuettblocken (lådor för hus, pyramider för träd). Det är spelets vanliga fjärrvy, men från luften syns mer av den, och hus som blir till ur lådor syns när man flyger mot dem. `LEAD_M` laddar 130 m framför henne och hjälper en bit.
+- **Flygningen kostar mer än att gå.** Med processorn bromsad 4 gånger: 22,9 ms CPU i median över en hel flygning mot 15,9 till 16,5 stående på terrassen på `main`, och upp till 843 ritanrop mot ungefär 470. Ocklusionen hjälper inte i luften (inget skymmer uppifrån). Skälen står i `TODO.md`.
+- **Från terrassen rakt under tornet** skyms ödlan av krönet, och från gården och bron av trädkronor.
+- **Vid `kanonerna`** hamnar stjärnan bakom henne i bilden de sista metrarna.
+- **En mörk fläck på marken i en bildruta.** I serien mot stjärnan över Paradiset (snabbläge, `nu_stjarna_spel_003.png`) är marken under träden mörkgrå i en bild och grön i nästa. I realtid, fem bilder i sekunden över samma sträcka, syntes den inte. Gissat: en del av ön som just laddats och vars marktextur inte hunnit upp.
+- **Ebbas röst** är Piper (lokal talsyntes) medan de andra är ElevenLabs. Mätt i spelet i realtid: hennes 22 filer hämtades och fem repliker i det första samtalet spelades genom ljudmotorn, ingen replik saknade fil. Nivån är mätt men ingen har lyssnat.
+- **Ljuden** är inte avlyssnade, bara nivåmätta.
+- **Brontosaurierna och folket:** när en brontosaurie går räknas folkets vägfält om, och det syns i bildtiden från luften (`TODO.md`). Det är inte flygningens kod, men flygningen visar det.
 
 ## Underlaget (2026-11-30)
 

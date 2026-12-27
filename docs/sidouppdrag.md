@@ -54,7 +54,15 @@ Inkopplat (små ändringar): `game/area.js` (`sideQuests()` i `regionDrama`, `di
 
 ## Uppdrag i andra områden (2026-12-01)
 
-Ramverket byggs i varje område med folk (`game/area.js` `sideQuests`). Ett uppdrag med `region: 'skeppsholmen'` finns bara där; utan `region` hör det till Gamla stan. Kastellholmens tre äventyr (`quests/vraket.js`, `flaggkuppen.js`, `larmet.js`, `docs/kastellholmen.md`) är sådana uppdrag. De finns från början, alla tre på en gång (2026-12-14; `when(side)` finns kvar i ramverket för ett uppdrag som bara ska finnas ibland, som Dukningen). Det som delas ligger i `sido/kastell.js`, och `card.hello` för vykortets hälsning ("Hälsningar från Kastellholmen!"). De spelas headless av `web/scripts/kastell_spel.mjs`, som `sido_bilder.mjs` spelar Gamla stans, och i tre ordningar och mitt i gårdens dag av `web/scripts/oppet_spel.mjs`.
+Ramverket byggs i varje område med folk (`game/area.js` `sideQuests`). Ett uppdrag med `region: 'skeppsholmen'` finns bara där; utan `region` hör det till Gamla stan. Kastellholmens äventyr (`quests/vraket.js`, `flaggkuppen.js`, `larmet.js` och sedan 2026-12-26 `flygturen.js`, `docs/kastellholmen.md`) är sådana uppdrag. De finns från början, alla på en gång (2026-12-14; `when(side)` finns kvar i ramverket för ett uppdrag som bara ska finnas ibland, som Dukningen). Det som delas ligger i `sido/kastell.js`, och `card.hello` för vykortets hälsning ("Hälsningar från Kastellholmen!"). De spelas headless av `web/scripts/kastell_spel.mjs`, som `sido_bilder.mjs` spelar Gamla stans, och i tre ordningar och mitt i gårdens dag av `web/scripts/oppet_spel.mjs`.
+
+Flygturen (`order: 16`) lade tre saker till ramverket (`sido/index.js`), som ett annat uppdrag kan använda:
+
+- **`again(T, side)` får lämna tillbaka ett minispelssteg.** Ett klart uppdrags `again` är annars bara ett samtal. Lämnar det tillbaka `playGame(...)` med `free: true` startas spelet, utan att resultatet sparas och utan att uppdraget blir oklart (Ebbas turer till).
+- **`world`.** Ett minispel som sätter `world` låter gårdens djur och färjan gå vidare medan det har bilden (`game/update.js`), och dess `lead()` ger en punkt som öns delar laddas runt.
+- **`env`** finns i det som ges till uppdragen och minispelen (`game/area.js`): himlens spegelbild, för ett material som ska blänka som spelets guldstjärna.
+
+Ebbas röst är Piper och inte ElevenLabs som de andras (avsnittet Rösterna): `tools/audio/voices/build_voices.py` har tabellen `LOCAL` för en person som talar med Piper bredvid rollistan `CAST`, och ett namn i `CAST` går före.
 
 ## Ett nytt sidouppdrag (för nästa agent)
 

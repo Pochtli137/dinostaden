@@ -127,6 +127,19 @@ Tre saker skiljer det från de andra minispelen:
 
 Hjälpfilerna ligger i `web/src/dyk/` och inte i `minigames/`, för att runnern laddar varje fil i `minigames/` som ett spel. Testsidan: `?spel=dyk` (`&hjalte=kille` för killen). Botarna: `bra` tar flaggorna i tur och ordning, lyser på havsödlan när den kommer och går upp vid stegen; `dalig` simmar rakt ut över djupet förbi aktern och blir tagen.
 
+### Flygturen (`flygtur.js` och `src/flygtur/`, från Kastellets torn)
+
+Äventyret Flygturen (`docs/kastellholmen.md`, avsnitt D, där allt om flygningen, rattarna och källorna står). Hon sitter på en stor flygödla som kastar sig ut från trapptornets krön och flyger över Skeppsholmen och Kastellholmen till en guldstjärna över en av områdets riktiga stjärnplatser och hem till tornet, där ödlan själv landar. A och D eller pilarna svänger, W, pil upp eller mellanslag stiger, S, pil ner eller C sjunker; med fingrar en spak där vänster tumme landar. Ingen klocka, ingenting att krocka med, och efter 70 s hittar ödlan vägen själv. Varje landning ger poäng 1 och tre stjärnor (`thresholds` 0,2, 0,4 och 0,6): ingen kan misslyckas.
+
+Fyra saker skiljer det från de andra minispelen:
+
+- **Det spelas i världens egen scen, över hela ön.** Allt spelets eget ligger i en grupp med sanna höjder (`userData.terrSkip`), och kameran ställs så mycket lägre som kullarna lyfter den (hon står gömd hos Ebba och `game/render.js` lyfter kameran med marken under henne).
+- **Världen går vidare under henne.** Spelet sätter `world` (`sido/index.js` `get world()`), och då uppdaterar `game/update.js` gårdens djur och färjan också medan minispelet har bilden. Spelets `lead()` ger en punkt 130 m framför henne som öns delar laddas runt (`city.js` `setLead`, som för fordonen).
+- **Det lånar en figur ur världen.** Flygödlan på tornet (`tornodla.js`) lånas ut när spelet börjar och lämnas tillbaka när det slutar eller lämnas (`lend`, `back`).
+- **Minns mellan försöken.** Stjärnan hon tagit ligger i äventyrets `M.flags.flygtur` (på testsidan i `ctx.spot`), som dykets.
+
+Hjälpfilen ligger i `web/src/flygtur/` och inte i `minigames/`, av samma skäl som dykets. Testsidan: `?spel=flygtur` (`&hjalte=kille`), med en rund ö och ett torn i stället för Skeppsholmen och en enda stjärnplats. Botarna, mätt 2026-12-27: `bra` flyger till stjärnan och hem och landar efter 35 s; `dalig` styr inte alls, hjälps av ödlan från 70 s och landar efter 137 s. Båda får tre stjärnor, som det är tänkt. I spelet sköter `kastell_spel.mjs` flygningen med riktiga tangenter eller med spaken.
+
 ### Meta (`meta.js`, kajen vid Mälartorget)
 
 Sidouppdrag 14 (`docs/sidouppdrag.md`): fiskarna simmar förbi i fyra led, Olle vill ha en sort i taget (bubblan), och hon lägger flötet framför rätt fisk med pilarna eller ett finger på vattnet. Rätt fisk i hinken, fel fisk tillbaka i sjön. Rattarna i `METE` överst i filen. Botar på testsidan (`?spel=meta`, fyra frön): bra 0,93 till 1,0 (3 stjärnor), dålig 0,60 till 0,76 (2 stjärnor).

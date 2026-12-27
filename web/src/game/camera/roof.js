@@ -3,8 +3,8 @@
 // walkable cells, and over a house there are none. While she walks on a roof (takflyg/index.js onRoof)
 // this one has the frame instead: behind her and a little above, the same keys, mouse and touch (R.body,
 // R.lookYaw and R.lookPitch are re4Controls'), the boom drawn in where a chimney, a dormer or a taller
-// house stands in its line (the roofs' own heights, roofs.js). It comes in from where the picture was
-// (the flight's camera) over RC.blend s.
+// house stands in its line (the roofs' own heights, roofs.js). It cuts in (RC.blend 0): brought in from where
+// the picture was (the flight's camera) over 0.9 s it went through the pterosaur's head, which stands beside her.
 //
 // Heights here are the picture's (metres over the sea); the camera is set that much lower than the
 // hills lift it (game/render.js lifts it by G.terrLift, the street under her).
@@ -24,7 +24,7 @@ export const RC = {
   fov: 60,
   minBoom: 0.9,
   clear: 0.5,         // m the camera keeps over what is under it
-  blend: 0.9,         // s in from the flight's camera
+  blend: 0,           // s in from the flight's camera; 0 = a cut
 };
 const S = { k: 0, yaw: 0, boom: RC.boom, on: false };
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _p0 = new THREE.Vector3(), _q0 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _t = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -37,12 +37,12 @@ export function roofCamOff() { S.on = false; S.k = 0; }
 export function roofCamera(dt, snap, roofs) {
   const h = W.hero, terr = G.terrLift || 0;
   if (!S.on) {
-    S.on = true; S.k = snap ? 1 : 0; S.boom = RC.boom;
+    S.on = true; S.k = snap || RC.blend <= 0 ? 1 : 0; S.boom = RC.boom;
     S.yaw = wrap(R.bodyCam + R.lookYaw);
     // where the picture was: the camera as it stands, in the picture's heights
     _p0.copy(camera.position); _p0.y += terr; _q0.copy(camera.quaternion);
   }
-  S.k = snap ? 1 : clamp(S.k + dt / RC.blend, 0, 1);
+  S.k = snap || RC.blend <= 0 ? 1 : clamp(S.k + dt / RC.blend, 0, 1);
   const goal = wrap(R.bodyCam + R.lookYaw);
   S.yaw = snap ? goal : dampAngle(S.yaw, goal, 16, dt);
   const fx = Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = Math.sin(S.yaw);

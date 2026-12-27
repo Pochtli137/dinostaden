@@ -104,17 +104,35 @@ Flygödlor, inte dinosaurier på marken: samma figur som över färjan, mindre (
 
 ### 3. Landa och gå på tak
 
-Flygödlan sätter sig på ett tak på tre sätt, alla med samma landning som på tornet (flygödlan flyger själv, raden säger "Hon landar själv. Håll i dig!"):
+Flygödlan sätter sig på ett tak på tre sätt, alla med samma landning som på tornet (flygödlan flyger själv, raden säger "Hon landar själv. Håll i dig!", efter en träff "Hon landar på ett tak. Håll i dig!"):
 
 - nära stjärnan (75 m): den tar över och landar 14 till 30 m från stjärnan på samma tak;
 - när hon håller spaken neråt så lågt den flyger (0,6 s) över ett tak där den får plats;
 - när en anfallare har nått henne: närmaste tak inom 160 m.
 
-På taket står hon bredvid flygödlan och spelet är det vanliga: hon går med samma tangenter och samma spak i sina vanliga farter, med kameran bakom sig (`web/src/game/camera/roof.js`). Reglerna (`web/src/roofs.js`, rattarna i `ROOF`): hon går på tak under 56 grader och glider nerför brantare, tar ett steg på högst 0,7 m upp och 0,8 m ner, och takfoten är en vägg. Inga hopp och inga stuprör. Flygödlan väntar hopfälld och vänder sig mot det håll där det är fritt att lyfta. Vid den visas E (med finger: knappen som sidouppdragen använder, med ordet "Flyg"), och då sitter hon på ryggen och den lyfter. Ingen ny ruta.
+På taket står hon bredvid flygödlan och spelet är det vanliga: hon går med samma tangenter och samma spak i sina vanliga farter, med kameran bakom sig (`web/src/game/camera/roof.js`; bilden klipper dit, för när kameran gled in från flygningens kamera gick den genom flygödlans huvud). Reglerna (`web/src/roofs.js`, rattarna i `ROOF`): hon går på tak under 56 grader och glider nerför brantare, tar ett steg på högst 0,7 m upp och 0,8 m ner, och takfoten är en vägg. Inga hopp och inga stuprör. Flygödlan väntar hopfälld och vänder sig mot det håll där det är fritt att lyfta. Vid den visas E (med finger: knappen som sidouppdragen använder, med ordet "Flyg"), och då sitter hon på ryggen och den lyfter. Ingen ny ruta.
 
 ### 4. Ett uppdrag på taken
 
 En guldstjärna på **Börshusets tak vid Stortorget** (10, -33, 33,7 m över havet). Raden säger "Stjärnan: Börshusets tak, vid Stortorget", flygödlan landar på taket, raden säger "Gå till stjärnan", hon går dit och tar den, raden säger "Du har stjärnan! Flyg hem till tornet". Inga nya röster, inga nya figurer. Platserna står i `TAKFLYG.STARS`; fler riktiga platser läggs till där.
+
+## Provets egen flygning, mätt
+
+Mätt med `web/scripts/takflyg_fart.mjs` på det byggda provet (`SLOT_EXCLUSIVE=1`, nätström, 1280 x 720, en Mac, processorn bromsad 4 gånger; siffrorna i `blender/cache/takflyg/fart_prov.json`). Processortid per bildruta, median och 95:e percentilen:
+
+| Var | Bromsad 4 gånger | Obromsad | Ritanrop, median |
+|---|---|---|---|
+| Över Strömmen medan Gamla stan byggs | 13,5 ms (p95 16,6) | | 352 |
+| In över Skeppsbron på 55 m | 37,6 ms (p95 43,2) | 12,7 ms | 1779 |
+| Längs Västerlånggatan på 50 m | 44,6 ms (p95 52,8) | 12,8 ms | 1779 |
+| Lågt över taken vid Österlånggatan | 45,0 ms (p95 51,9) | 13,0 ms | 1774 |
+| In över Skeppsbron med en anfallare | 56,8 ms (p95 65,6) | | 2522 |
+| Till fots på Börshusets tak, vyn panoreras | 41,1 ms (p95 51,8) | | 1382 |
+| Jämförelse: Flygturen över Skeppsholmen | 22,9 ms | | 493 |
+
+- **Mätt:** bromsat ligger provets flygning över Gamla stan på 38 till 57 ms per bildruta, det vill säga 15 till 20 bilder i sekunden, mot Flygturens 22,9 ms. Obromsat håller den 60 bilder i sekunden utan en enda bildruta över 33 ms. Raden med anfallaren mättes sist, med fler delar av ön laddade (41 mot 24): skillnaden mot raden utan anfallare är mest det, inte anfallaren (antaget av ritanropen).
+- **Mätt:** bytet i luften tog bromsat 6,5 s (obromsat 2,2 till 2,6 s i domarens körningar). Längsta bildrutan under bytet var 0,73 s, och 15 bildrutor tog över 50 ms. Hon hann till x 360 innan ön stod; flygödlan hölls kvar över vattnet av spärren vid kajen och flög vidare när ön var klar.
+- **Antaget:** en riktig iPad är inte mätt. Bromsningen är en ersättning, och siffrorna säger att flygningen över Gamla stan behöver luftens egen detaljnivå (Steg 0) för att gå jämnt där.
 
 ## Val som agenten har gjort åt Kim
 
@@ -140,8 +158,8 @@ En guldstjärna på **Börshusets tak vid Stortorget** (10, -33, 33,7 m över ha
 ## Vad som ser fel ut och vad som inte är gjort
 
 - **Takytorna på nära håll är platta färgade ytor** utan tegel eller plåt (sett: `blender/cache/takflyg/kim_takflyg.png`, bilderna på Börshusets tak). Inte åtgärdat. En åtgärd kräver takmaterial i stadens bygge: en kaklad textur per takslag (tegel, plåt, koppar) med normalkarta, lagd på takens ytor i `tools/slice`, och nockar och takfot som geometri där man går.
-- **Gamla stan på håll är grova block** tills delarna har laddats, och delarna får sina fasader några sekunder efter att hon kommit in över ön (sett).
-- **Bildtiden på iPad** är inte mätt på provets flygning. Steg 0 säger att den blir dålig utan en egen detaljnivå för luften.
+- **Gamla stan är grova block tills delarna har laddats** (sett: `blender/cache/takflyg/byte_i_flygningen.png`, bromsat 4 gånger). När bytet är klart står bara de fyra delarna närmast Skeppsbron; resten av ön är färgade lådor på en brun platta och blir riktiga hus del för del medan hon flyger in. På en snabb Mac hinner det mesta laddas innan hon når kajen, på en långsam maskin flyger hon in över lådorna i flera sekunder. Att hålla kvar henne över vattnet tills allt är laddat prövades inte: det tog upp till en minut bromsat. Vägen runt är luftens detaljnivå (Steg 0): då finns en riktig, enkel bild av ön från första bildrutan. Ingen dimma.
+- **Bildtiden:** 15 till 20 bilder i sekunden över Gamla stan på en bromsad Mac (se Provets egen flygning, mätt). En riktig iPad är inte mätt.
 - **Flygödlans huvud hänger över henne** när hon just har stigit av (sett). Inte åtgärdat.
 - **Anfallaren är liten i bilden** när den först syns på 100 m håll, omkring 50 bildpunkter bred i 1280 x 720 (sett). Skrinet bär varningen; mot himlen syns den, mot hustaken är den svårare att se.
 - **Röken från nödblosset på Stortorget** (Gamla stans första uppdrag, som väntar) syns från luften och från Börshusets tak (sett).
@@ -172,7 +190,7 @@ En guldstjärna på **Börshusets tak vid Stortorget** (10, -33, 33,7 m över ha
 | `web/src/roofs.js`, `web/src/game/camera/roof.js` | taken som golv och kameran på taket; `ROOF`, `RC` |
 | `web/scripts/tak_baka.mjs`, `tak_karta.mjs`, `flyghojd_bake.mjs` | bakningarna; **baka om efter varje ombyggnad av Gamla stans delar** |
 | `web/scripts/takflyg_spel.mjs` | domaren: hela kedjan med tangenter och med fingrar (`PEK=1`) |
-| `web/scripts/takflyg_matt.mjs` | mätningarna i steg 0 |
+| `web/scripts/takflyg_matt.mjs`, `takflyg_fart.mjs` | mätningarna i steg 0, och bildtiden i provets egen flygning |
 | `tools/takflyg_blad.py` | bladet till Kim ur domarens bilder (`REALTID=1`): `blender/cache/takflyg/kim_takflyg.png` |
 
 Krokar i delad kod, alla utan verkan utan växeln: `game/boot.js` (skapar `W.takflyg`), `game/update.js` (bildrutan är flygningens när den bär den; taket), `game/area.js` (siluetten), `game/hooks.js` (snabbläget väntar på bytet), `game/camera/index.js`, `game/touch.js`, `game/input.js`, `sido/index.js`, `hero.js` (`alt`, `rise`, `aloft`), `dinos.js`, `level.js`, `bike.js`.

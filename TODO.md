@@ -27,7 +27,27 @@
 
 **Steg 4, gjort: Ebbas röst.** 22 repliker med Piper på den här Macen (`sv_SE-alma-medium`, CC BY 4.0), i `web/public/assets/audio/voices/ebba/`. Resten av rollistan är ElevenLabs; `build_voices.py` har fått tabellen `LOCAL` för den som talar med Piper bredvid (ett namn i `CAST` går före), och manifestets krediter nämner då Piper-rösten och programmet. Kört med `--only Ebba`; de andras filer är orörda. Nivån mätt (M −18,1 till −17,7 LUFS, som de andra); **inte lyssnat på**. Vill Kim ha en ElevenLabs-röst åt Ebba: lägg henne i `CAST` och kör om.
 
-**Kvar på grenen:** dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod; bildtiden på nätström.
+**Steg 5, gjort: bildtiden, mätt 2026-12-27 på nätström med `SLOT_EXCLUSIVE=1`, processorn bromsad 4 gånger** (`web/scripts/flygtur_fart.mjs`, svaren i `blender/cache/flygtur/fart_*.json`; `main` är `e5ae816` utlagd i en egen katalog med samma tillgångar). Två varv per plats, 8 s per mätning.
+
+| Var | CPU p50 (ms) | Ritanrop p50 | Not |
+|---|---|---|---|
+| `main`, står på terrassen | 15,9 och 16,5 | 444 och 468 | baslinjen |
+| grenen, står på terrassen | 16,0 och 16,9 | 452 och 476 | Ebba står 18 m bort: 8 anrop |
+| `main` och grenen, Kastellbacken (ödlan i bild på grenen) | 13,6 och 13,1 mot 13,3 och 13,7 | 238 mot 243 | ödlan är 1 anrop, Ebba resten |
+| `main` och grenen, gården | 16,5 och 15,9 mot 16,4 och 16,6 | 434 till 440 | ingen skillnad |
+| flyger in över Kastellet | 15,1 och 15,7 | 249 | som att stå där |
+| flyger över gården | 20,2 och 20,2 | 430 | 17,5 till 17,9 och 320 anrop utan `LEAD_M` |
+| flyger lågt över vattnet söder om Skeppsholmen | 21,1 och 27,4 | 578 | 17,9 och 24,3 och 452 anrop utan `LEAD_M` |
+| en hel flygning (bra bot, 81 s) | 22,9 (p95 30,8) | 493 (p95 755, högst 843) | längsta bildruta 83 ms, 40 av 3 296 över 33 ms, 10 över 50 ms |
+| en hel flygning utan `LEAD_M` | 18,7 (p95 29,6) | 445 (p95 677, högst 765) | längsta 133 ms (en gång, vid språnget), 24 över 33 ms |
+| en hel flygning, processorn inte bromsad | 5,6 (p95 7,3) | 616 (högst 866) | längsta 33 ms, ingen över |
+
+- **Där man går är det inte dyrare** utöver Ebba (8 anrop nära henne, som varje person med mössa och sak) och ödlan på tornet (1 anrop när den syns). Ebbas kikare är ett nät i stället för tre (10 anrop blev 8).
+- **Flygningen är dyrare än att stå på terrassen**, 5 till 11 ms CPU med bromsen över gården och vattnet, av tre skäl. Mätt: att ön laddas 130 m framför henne (`FLYGTUR.LEAD_M`) ger ungefär 110 ritanrop och 2,5 till 3 ms, i utbyte mot färre lådor i stället för hus i bild. Mätt: när en brontosaurie går flyttas dess låda i navet (`bronto.js` `_footprint`), navets generation räknas upp, folkets alla vägfält kastas och räknas om (`people.js`), 0,2 till 0,6 ms blir 7,5 ms per bildruta med bromsen; det händer inte när hon står på Kastellholmen (brontosaurierna står stilla långt från kameran) men gör det från luften, och sannolikt också när man går nära en brontosaurie på `main` (vid bron är `update` p95 10 till 11 ms på `main`; inte spårat där). Gissat: resten är att fler delar av ön är framme (38 till 40 mot 16 till 24).
+- **Ocklusionen gör varken till eller från i luften:** med `?ockludering=0` är det 445 till 450 ritanrop över gården mot 430, lika över vattnet och Kastellet, och CPU inom 0,5 ms.
+- Stilla vyer från luften med allt laddat (`flygtur_bilder.mjs` `VY=luft`): 357 ritanrop över Kastellet, 595 över gården, 699 över Skeppsholmen och 1 199 på väg hem från sydost med båda öarna i bild.
+
+**Kvar på grenen:** dokumenten (`CLAUDE.md`, `docs/kastellholmen.md` D, `docs/minispel.md`, `docs/las.md`, `docs/sidouppdrag.md`, `docs/struktur.md`); domarna på committad kod.
 
 ## Läge 2026-12-21 (återupptaget efter pausen 16 till 20 december; en gren i taget)
 

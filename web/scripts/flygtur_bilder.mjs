@@ -211,9 +211,10 @@ for (const vy of VY) {
       await F.g(([x, z, y, deg]) => window.__game.sido().run.game.place(x, z, y, deg), [x, z, y, deg]);
       await F.g(() => window.__game.run(1 / 60, { state: false }));
       const ok = await streamed(F, 20);
-      const info = await F.g(() => ({ r: window.__game.state().renderer, tiles: window.__dbg.level.tiles.filter((t) => t.state === 'shown').length }));
       files.push(await F.K.shot(path.join(OUT, `${TAG}_luft_${name}.png`)));
-      console.log(`  ${name}: (${x}, ${z}) ${y} m över havet, kurs ${deg}; ${info.tiles} delar visade, ${info.r.calls} ritanrop, ${info.r.triangles} trianglar${ok ? '' : '; delarna hann inte laddas'}`);
+      // (the scene's own draw calls, render.js G.sceneDrawn: renderer.info is the last post pass's by now)
+      const info = await F.g(() => ({ calls: window.__dbg.G.sceneDrawn, tiles: window.__dbg.level.tiles.filter((t) => t.state === 'shown').length }));
+      console.log(`  ${name}: (${x}, ${z}) ${y} m över havet, kurs ${deg}; ${info.tiles} delar visade, ${info.calls} ritanrop${ok ? '' : '; delarna hann inte laddas'}`);
       if (name === 'garden') {
         // the world under her: the flight held still for 6 s of the game's clock
         const a = await F.g(() => ({ farm: window.__game.farm().animals.map((q) => [q.kind, q.x, q.z]), ferry: window.__game.region().ferry }));

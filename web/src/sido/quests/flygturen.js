@@ -15,6 +15,7 @@
 // FLYGTUREN below and in the lines. After a changed line: the voices (tools/audio/voices/build_voices.py).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { talkTo, playGame } from '../index.js';
 import { ART, P2, along, hdg, walkable } from '../kastell.js';
 import { defineProp } from '../props.js';
@@ -41,17 +42,21 @@ const EBBA = {
   moreNo: 'Då räknar jag fåglar så länge. En flygödla, fortfarande!',
 };
 
-// her binoculars, on a strap round the neck
+// her binoculars, on a strap round the neck: one mesh (a person's props are drawn one by one, and once more for their shadows)
 defineProp('kikare', (p) => {
-  const g = new THREE.Group();
-  const black = new THREE.MeshStandardMaterial({ color: '#23272a', roughness: 0.6 });
-  for (const s of [-1, 1]) {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.09, 10), black);
-    t.rotation.x = Math.PI / 2 - 0.5; t.position.set(s * 0.03, p.neck - 0.27, 0.15); g.add(t);
-  }
-  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 6, 20, Math.PI * 1.2), new THREE.MeshStandardMaterial({ color: '#5b4028', roughness: 0.9 }));
-  strap.rotation.set(-1.15, 0, Math.PI * 0.4 - Math.PI / 2 - 0.25); strap.position.set(0, p.neck - 0.08, 0.06); g.add(strap);
-  return { bone: 'spine_03', obj: g };
+  const part = (geo, color, pos, rot) => {
+    geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1)));
+    const c = new THREE.Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    return geo;
+  };
+  const parts = [];
+  for (const s of [-1, 1]) parts.push(part(new THREE.CylinderGeometry(0.022, 0.028, 0.09, 10), '#23272a', [s * 0.03, p.neck - 0.27, 0.15], [Math.PI / 2 - 0.5, 0, 0]));
+  parts.push(part(new THREE.TorusGeometry(0.1, 0.006, 6, 20, Math.PI * 1.2), '#5b4028', [0, p.neck - 0.08, 0.06], [-1.15, 0, Math.PI * 0.4 - Math.PI / 2 - 0.25]));
+  const geo = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  return { bone: 'spine_03', obj: new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })) };
 });
 
 // the flight's place: she stands (hidden) in front of Ebba while she flies, and is back there afterwards

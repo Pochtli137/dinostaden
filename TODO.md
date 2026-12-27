@@ -1,5 +1,11 @@
 # TODO
 
+## Takflyg, prov (2026-12-27; grenen `takflyg`, bakom `?takflyg=1`, inte ihopslagen, inte pushad, inte deployad)
+
+**Kim 2026-12-27**, på frågan vad som får ett barn att flyga en fjärde gång: "att hon blir anfallen av dinosar i luften och kan landa på hustak i gamla stan och där uppe är det fler uppdrag." Provet och allt som är mätt står i `docs/takflyg.md`. Inget är beslutat förrän Kim har sett det.
+
+**Läge: steg 0 gjort (mätt innan bygget).** Bildtiden från luften över Gamla stan är på en bromsad Mac upp till fyra gånger Flygturens (91 mot 23 ms med hela ön i bild), bytet av område tar 2,2 s obromsat och 7,0 s bromsat, taken är bakade för hela ön (30,5 % av takytan går att landa på, 1,43 MB med gzip). Nästa: bygget i steg 1 till 4.
+
 ## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, inte deployad)
 
 **Kim 2026-12-26:** "det ska finnas ett uppdrag som är att man flyger med en flygödla från kastellholmens fästnings topp." Allt utöver den meningen är påhitt av agenten och står som rattar överst i filerna (`docs/kastellholmen.md` avsnitt D säger vad som är vad).

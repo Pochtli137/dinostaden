@@ -1,0 +1,10 @@
+{
+ "file": "flyghojd.bin",
+ "x0": -380,
+ "z0": -372,
+ "cell": 2,
+ "w": 369,
+ "h": 422,
+ "step": 0.5,
+ "note": "The highest thing in each 2 m cell as the tiles have it (flat heights in m over the flat ground, before the hills), one byte a cell in 0.5 m steps rounded up, row 0 is z0. Built by web/scripts/flyghojd_bake.mjs from the tiles; read by web/src/flygtur/falt.js."
+}

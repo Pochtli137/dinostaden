@@ -324,7 +324,8 @@ export class Dino {
   _sees(ctx, d, hide) {
     const { hero, nav, t } = ctx;
     const R = this.rules;
-    if (hero.dead || d > R.detect || t < (this.restUntil || 0)) return false;
+    // (up on a roof she is out of sight and out of reach: roofs.js, ?takflyg=1)
+    if (hero.dead || hero.aloft || d > R.detect || t < (this.restUntil || 0)) return false;
     if (!nav.los(this.pos.x, this.pos.z, hero.pos.x, hero.pos.z)) return false;
     if (!hide) return true;
     return hide.canSee(t, this.pos.x, this.pos.z, this.heading, R.detect, hero.pos.x, hero.pos.z);
@@ -491,7 +492,7 @@ export class Dino {
     }
     if (hero.dead && this.state !== 'wander') { this.state = 'wander'; this.goal = null; this.search = null; }
     // Inside a house and unseen: track the trail, not her (see the top).
-    const hidden = !sees && !!(hide && hide.inside) && !hero.dead && !!this.lastKnown;
+    const hidden = !sees && (!!(hide && hide.inside) || !!hero.aloft) && !hero.dead && !!this.lastKnown;
     this.hiddenChase = hidden && this.state === 'chase';
     if (this.state === 'chase' && hidden && t - this.lastSeen > SEARCH.LOST && this.attackT < 0) this._startSearch(t, ctx);
     if (this.state === 'chase' && !hidden && t - this.lastSeen > CHASE_FORGET && d > CHASE_FAR) { this.state = 'wander'; this.goal = null; }
@@ -511,7 +512,7 @@ export class Dino {
       const dur = a ? a.getClip().duration / a.timeScale : 0.8;
       const prev = this.attackT;
       this.attackT += dt;
-      if (prev < dur * R.hitAt && this.attackT >= dur * R.hitAt && headD < reach + 0.9 && !hero.dead) {
+      if (prev < dur * R.hitAt && this.attackT >= dur * R.hitAt && headD < reach + 0.9 && !hero.dead && !hero.aloft) {
         ctx.damageHero(R.bite, this);
         this._bit(t);
       }

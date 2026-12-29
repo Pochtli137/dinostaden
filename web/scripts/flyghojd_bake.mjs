@@ -3,9 +3,9 @@
 // crowns, masts, lamps, the ground itself at 0) as the tiles have it: flat heights, before the hills.
 // The game lifts them onto the hills when it reads the file (terrain.js liftAt).
 //   scripts/slot.sh node scripts/flyghojd_bake.mjs                        (from web/)
-//   URL=http://127.0.0.1:5195  REGION=skeppsholmen
+//   URL=http://127.0.0.1:5195  REGION=skeppsholmen   (REGION=gamla_stan: Gamla stan, for the roof flight, docs/takflyg.md)
 // Out: public/assets/regions/<region>/flyghojd.bin (one byte a cell, 0.5 m steps, rounded up, row 0 is z0)
-//      and flyghojd.json ({ x0, z0, cell, w, h, step }).
+//      and flyghojd.json ({ x0, z0, cell, w, h, step }); Gamla stan's in public/assets/city/.
 // Bake again after the tiles are rebuilt (as scripts/pvs_bake.mjs). The silhouette blocks are not used:
 // they have Kastellet as one 7 m block, and the stair tower is 22.
 import { createRequire } from 'module';
@@ -18,18 +18,19 @@ const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const REGION = process.env.REGION || 'skeppsholmen';
-const OUT = path.resolve(here, '../public/assets/regions', REGION);
+const GAMLA = REGION === 'gamla_stan';
+const OUT = GAMLA ? path.resolve(here, '../public/assets/city') : path.resolve(here, '../public/assets/regions', REGION);
 const CELL = 2, STEP = 0.5, MARGIN = 16;
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 page.on('pageerror', (e) => console.log('pageerror: ' + e.message));
 // (the game on the island, so that the level, its loader and its decoder are the game's own)
-await page.goto(`${BASE}/?seed=1&debug=1&shortcut=kastellet&hjalte=tjej&sido=0`);
+await page.goto(`${BASE}/?seed=1&debug=1&shortcut=${GAMLA ? 'stortorget' : 'kastellet'}&hjalte=tjej&sido=0`);
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
-const res = await page.evaluate(async ({ CELL, STEP, MARGIN, REGION }) => {
+const res = await page.evaluate(async ({ CELL, STEP, MARGIN, REGION, GAMLA }) => {
   const level = window.__dbg.level, THREE = window.__dbg.THREE;
-  if (!level.base.includes(REGION)) return { error: 'fel område: ' + level.base };
+  if (!level.base.includes(GAMLA ? '/city/' : REGION)) return { error: 'fel område: ' + level.base };
   const b = level.data.bounds;
   const x0 = Math.floor((b.min[0] - MARGIN) / CELL) * CELL, z0 = Math.floor((b.min[1] - MARGIN) / CELL) * CELL;
   const w = Math.ceil((b.max[0] + MARGIN - x0) / CELL), h = Math.ceil((b.max[1] + MARGIN - z0) / CELL);
@@ -100,8 +101,8 @@ const res = await page.evaluate(async ({ CELL, STEP, MARGIN, REGION }) => {
   // a few known places, to read in the log: the stair tower, the round tower, the terrace, open water
   const at = (x, z) => out[Math.floor((z - z0) / CELL) * w + Math.floor((x - x0) / CELL)] * STEP;
   return { x0, z0, w, h, tris, meshes, top: +top.toFixed(1), over, skipped, tiles: level.tiles.length, b64: btoa(s),
-    known: { trapptornet: at(1100.2, 255.3), rundtornet: at(1103, 262), terrassen: at(1102, 272), vatten: at(1000, 340), kyrkan: at(700, -100) } };
-}, { CELL, STEP, MARGIN, REGION });
+    known: GAMLA ? { stortorget: at(-12, -3), storkyrkan: at(-22, -65), tyska_kyrkan: at(60, 130), slottet: at(60, -200), skeppsbron: at(295, -60) } : { trapptornet: at(1100.2, 255.3), rundtornet: at(1103, 262), terrassen: at(1102, 272), vatten: at(1000, 340), kyrkan: at(700, -100) } };
+}, { CELL, STEP, MARGIN, REGION, GAMLA });
 await browser.close();
 if (res.error) { console.log(res.error); process.exit(1); }
 const bin = Buffer.from(res.b64, 'base64');

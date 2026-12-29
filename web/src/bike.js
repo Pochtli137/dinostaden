@@ -382,6 +382,7 @@ export class Bike {
   blocked() {
     const A = this.env.area(), h = this.env.hero();
     if (!h || h.dead) return 'hero';
+    if (h.aloft) return 'roof';                       // (she is up on a roof: takflyg/index.js)
     if (this.env.phase() !== 'play') return 'phase';
     if (this.env.other && this.env.other(this)) return 'other';     // she rides another vehicle (vehicles.js)
     if (A.level.interiorAt && A.level.interiorAt(h.pos.x, h.pos.z)) return 'inside';

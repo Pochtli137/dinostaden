@@ -37,6 +37,7 @@ function behind() {
   if (G.t < (FAST.ignoreUntil || 0)) return null;
   if (G.phase === 'loading') return 'området';
   if (W.ferry && W.ferry.swapped && !W.ferry.ready) return 'färjan';
+  if (W.takflyg && W.takflyg.swapping) return 'takflyg';      // (the roof flight's area swap in the air, takflyg/index.js)
   // the tiles and the camera's proxy only when asked (fast(true, { stream: true })): they are
   // pictures and the camera's walls, and the bots played the same game without them (docs/kod.md)
   const L = A.level;

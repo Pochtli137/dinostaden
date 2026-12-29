@@ -241,7 +241,8 @@ export class SideQuests {
     // the running quest
     if (this.active && !this.owns) this._tickQuest(dt, ctx);
     this._target(h);
-    this._markers(dt, ctx.t, this.c.phase() === 'play' && !this.owns);
+    // (from up on a roof the street's markers would show through the roof under her: takflyg/index.js)
+    this._markers(dt, ctx.t, this.c.phase() === 'play' && !this.owns && !(h && h.aloft));
   }
 
   // The triangle over everyone she can get a task from now, or has to talk
@@ -456,13 +457,18 @@ export class SideQuests {
     const sp = step.spot(q.P);
     if (!sp) { this.c.log({ type: 'side', name: 'minigame_no_spot', game }); return null; }
     const hero = this.c.hero();
+    // the roof flight (?takflyg=1, takflyg/index.js): the flight from Kastellet is its game, and one that is in the air
+    // already (it has been over Gamla stan, and this island was built again under it) comes back into this adventure
+    const tf = game === 'flygtur' && this.c.takflyg ? this.c.takflyg() : null;
+    const back = tf ? tf.flying() : null;
+    if (tf) game = 'takflyg';
     // where she stood: back there if she leaves the game (Escape or the cross)
-    const from = hero ? { x: hero.pos.x, z: hero.pos.z, h: hero.heading / DEG } : null;
-    if (hero && this.c.teleport) this.c.teleport(sp.stand.x, sp.stand.z, sp.stand.h);
+    const from = back ? back._from : hero ? { x: hero.pos.x, z: hero.pos.z, h: hero.heading / DEG } : null;
+    if (hero && this.c.teleport && !back) this.c.teleport(sp.stand.x, sp.stand.z, sp.stand.h);
     if (hero && !step.keepHero) hero.model.visible = false;
     if (step.hide) for (const nm of step.hide) { const n = this.npcs.get(nm); if (n) n.model.visible = false; }
     const bot = new URLSearchParams(location.search).get('minibot');
-    const run = new MinigameRunner({
+    const run = back || new MinigameRunner({
       scene: this.c.scene, camera: this.c.camera, origin: new THREE.Vector3(sp.x, 0, sp.z), heading: sp.rot || 0, full: false,
       sound: this.c.sound, parent: document.body, inputEl: this.c.canvas || window, log: this.c.log, rng: this.c.rng, bot: bot || null,
       hero, heroKind: hero ? hero.kind : 'tjej', npcs: this.npcs, side: this, P: q.P, spot: sp,
@@ -470,7 +476,7 @@ export class SideQuests {
     this.run = run;
     this.c.setPhase('minigame');
     if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
-    run.start(game).catch((e) => { console.warn('side minigame', game, e); run.state = 'done'; run.result = { game, stars: 3, score: 1, passed: true, detail: { error: String(e) } }; });
+    if (!back) run.start(game).catch((e) => { console.warn('side minigame', game, e); run.state = 'done'; run.result = { game, stars: 3, score: 1, passed: true, detail: { error: String(e) } }; });
     const done = () => {
       if (this.run !== run) return;
       this.run = null;
@@ -482,9 +488,11 @@ export class SideQuests {
       this.c.setPhase('play');
     };
     run._sideDone = done; run._from = from;
-    const cancel = run.cancel.bind(run), skip = run.skip.bind(run);
+    // (the runner's own two, kept on it: a flight that comes back is wrapped once more, round the same ones)
+    const cancel = run._cancel0 || (run._cancel0 = run.cancel.bind(run)), skip = run._skip0 || (run._skip0 = run.skip.bind(run));
     run.cancel = () => { cancel(); done(); };
     run.skip = (s) => { skip(s); done(); };
+    if (tf) tf.hosted(run, this, step, q);
     return run;
   }
 
@@ -508,7 +516,7 @@ export class SideQuests {
   // who she could talk to: the nearest person within PROMPT_R in front of her, whose talk makes sense now
   _target(h) {
     let best = null;
-    const play = h && this.c.phase() === 'play' && !this.owns;
+    const play = h && this.c.phase() === 'play' && !this.owns && !h.aloft;      // (not from up on a roof: takflyg/index.js)
     if (play) {
       let bd = SIDE.PROMPT_R;
       for (const n of this.npcs.values()) {

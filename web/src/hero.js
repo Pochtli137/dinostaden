@@ -124,6 +124,8 @@ export class Hero {
     this.dominant = 'idle';
     this.crouch = false;
     this.crouchW = 0;
+    // on a roof (roofs.js, ?takflyg=1): the roof's height under her as drawn, and what her figure is raised by; 0 on the street
+    this.alt = 0; this.rise = 0;
     if (this.actions.death) this.actions.death.stop().play().setEffectiveWeight(0);
     if (this.actions.pickup) this.actions.pickup.stop().play().setEffectiveWeight(0);
     this._place();
@@ -131,10 +133,13 @@ export class Hero {
 
   _place() {
     this.model.position.copy(this.pos);
+    if (this.rise) this.model.position.y += this.rise;
     this.model.rotation.set(0, yawOfHeading(this.heading), 0);
   }
 
   get radius() { return RADIUS; }
+  // up on a roof: nothing on the street reaches her (dinos.js)
+  get aloft() { return this.alt > 0; }
 
   // Movement, collision and animation for one step. Returns step sounds.
   update(dt, t, input, ctx) {
@@ -174,12 +179,17 @@ export class Hero {
     // Dinosaur bodies are solid (judged before the walls, so walls win). A
     // push is not her own running, so it is left out of the leg speed.
     let px = 0, pz = 0;
-    for (const d of this.dead ? [] : ctx.bodies || []) {
+    // up on a roof its rules hold (roofs.js: chimneys, slopes and the eaves), not the street's
+    const roofs = this.alt > 0 && ctx.roofs ? ctx.roofs : null;
+    for (const d of this.dead || roofs ? [] : ctx.bodies || []) {
       if (d.dead) continue;
       const q = d.bodyPush(d.pos.x, d.pos.z, p.x, p.z, RADIUS);
       if (q) { p.x += q.x; p.z += q.z; px += q.x; pz += q.z; }
     }
-    if (nav) {
+    if (roofs) {
+      this.alt = roofs.walk(p, ox, oz, this.alt, dt);
+      this.rise = roofs.rise(p.x, p.z, this.alt);
+    } else if (nav) {
       nav.collide(p, RADIUS);
       // what stands in the street (obstacles.js): solid, and the walls once more if it pushed her into one
       solid(nav, p, RADIUS, ox, oz);

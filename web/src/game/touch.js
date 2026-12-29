@@ -199,7 +199,11 @@ tapButton(el.pause, () => { if (G.phase === 'play') setPaused(true, 'touch'); })
 // the bicycle (bike.js): onto the one she stands by, or off the one she rides
 tapButton(el.bike, () => { if (G.phase === 'play' && W.rides) { const r = W.rides.act(); log({ type: 'game', name: 'touch_bike', r }); } });
 // a thing a side quest offers her where she stands (sido/index.js take: the apple at Bashqim's stand)
-tapButton(el.take, () => { if (G.phase === 'play' && A.side) { const r = A.side.take(); log({ type: 'game', name: 'touch_take', r }); } });
+tapButton(el.take, () => {
+  // (by the pterosaur that waits on a roof the button is its own: takflyg/index.js)
+  if (G.phase === 'play' && W.takflyg && W.takflyg.label()) { const r = W.takflyg.act(); log({ type: 'game', name: 'touch_fly', r }); return; }
+  if (G.phase === 'play' && A.side) { const r = A.side.take(); log({ type: 'game', name: 'touch_take', r }); }
+});
 
 // ---------------------------------------------------------------- each frame
 // What shows, read off the game a frame at a time (not from update.js, so
@@ -226,13 +230,13 @@ function tick() {
   }
   el.root.classList.toggle('look-only', lookOnly);
   if (!play) return;
-  const armed = A.region.weapons !== false;
+  const armed = A.region.weapons !== false && !(W.takflyg && W.takflyg.onRoof);      // (no blaster up on the roofs)
   if (armed !== armedWas) { el.fire.hidden = !armed; armedWas = armed; if (!armed && T.fire != null) { keys.fire = false; T.fire = null; } }
   const c = !!(A.hide && A.hide.crouch);
   if (c !== crouchWas) { el.crouch.classList.toggle('on', c); crouchWas = c; }
   // the door's button: only at a door she can shut or open
   let door = null;
-  if (A.doors && W.hero && !W.hero.dead) { const d = A.doors.near(W.hero.pos.x, W.hero.pos.z); if (d && !d.it._broken) door = d.closed ? 'Öppna' : 'Stäng'; }
+  if (A.doors && W.hero && !W.hero.dead && !W.hero.aloft) { const d = A.doors.near(W.hero.pos.x, W.hero.pos.z); if (d && !d.it._broken) door = d.closed ? 'Öppna' : 'Stäng'; }
   if (door !== doorWas) { el.door.hidden = !door; if (door) el.doorLabel.textContent = door; doorWas = door; }
   // the bicycle's button, and the fire button rings its bell while she rides (her hands are on the bars)
   const bk = W.rides && W.rides.ready ? W.rides.label() : null;
@@ -240,7 +244,7 @@ function tick() {
   // (the button's picture: the bicycle's own, or the motorcycle's or the car's: vehicles.js)
   const ic = bk ? W.rides.icon() : iconWas;
   if (ic !== iconWas) { const svg = el.bike.querySelector('svg'); if (bikeIcon == null) bikeIcon = svg.innerHTML; svg.innerHTML = ic || bikeIcon; iconWas = ic; }
-  const tk = A.side && A.side.ready ? A.side.takeLabel() : null;
+  const tk = (W.takflyg && W.takflyg.label()) || (A.side && A.side.ready ? A.side.takeLabel() : null);
   if (tk !== takeWas) { el.take.hidden = !tk; if (tk) el.takeLabel.textContent = tk; takeWas = tk; }
   const ring = W.rides ? W.rides.fireWord() : null;      // Plinga on the bicycle, Tuta on the motorcycle and in the car
   if (ring !== ringWas) { el.fireLabel.textContent = ring || 'Skjut'; ringWas = ring; }

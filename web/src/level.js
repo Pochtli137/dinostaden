@@ -750,6 +750,8 @@ export class Level {
   // The interior whose floor (rooms and the doorway inside the facade line)
   // contains (x, z), or null. A bounding box test first, then a crossing test.
   interiorAt(x, z) {
+    // (on the roof over a room she is not in it: takflyg/index.js sets above while she is up there)
+    if (this.above && this.above(x, z)) return null;
     for (const it of this.interiors) {
       const b = it._bb;
       if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;

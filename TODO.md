@@ -1,5 +1,44 @@
 # TODO
 
+## Takflyg, prov (2026-12-27; bakom `?takflyg=1`; ihopslagen i `main` och pushad 2026-12-29, inte deployad)
+
+**Kim 2026-12-27**, på frågan vad som får ett barn att flyga en fjärde gång: "att hon blir anfallen av dinosar i luften och kan landa på hustak i gamla stan och där uppe är det fler uppdrag." Provet och allt som är mätt står i `docs/takflyg.md`. Inget är beslutat förrän Kim har sett det.
+
+**Ihopslaget 2026-12-29, på Kims "commita, pusha och deploya allting nytt vi gjort".** Kim har inte sagt något om provet i sig: det ligger kvar bakom växeln, och regeln "Ingen flygning över riktiga Stockholm" gäller utan den. Grenen `takflyg` är ihopslagen i `main` med samma webbträd som domarna gick på (`e658d21ff35d`; `main` hade inte rört sig sedan grenen togs). Samordnaren har läst ändringarna i den delade koden (varje krok hänger på `W.takflyg` eller `hero.aloft`, som bara finns med växeln), sett bladen (`kim_takflyg.png`, `byte_i_flygningen.png`, `ark_anfall.png`, `ark_traff.png`, `ark_pa_taket_efter_klipp.png`) och läst slutraderna i loggarna (`blender/cache/domare/e658d21ff35d/`). Resten av kedjan på samma kodträd genom `domare.sh`, nätström, svaren ordagrant:
+
+| Domare | Svar på det ihopslagna kodträdet | `main` före (`1dc200e780a1`) |
+|---|---|---|
+| `kamera` | "alla 121 körningar gick igenom" | samma |
+| `gard` | "7 av 7 gårdsuppdrag spelade med tangenterna", "inga sidfel" | samma |
+| `cykel_pek` | "32 av 32 kontroller, 122 s", "inga sidfel" | 32 av 32 |
+| `fordon_bil` | "39 av 39 kontroller, 178 s", "inga sidfel" | 39 av 39 |
+| `fordon_motorcykel` | "35 av 35 kontroller, 135 s", "inga sidfel" | 35 av 35 |
+| `pipelines` | "ok  pipelines: 0 frames without the mirror image over 94; 0 with it over 94" | samma |
+| `figurer_sok` | "ok  figurer_sok" | samma |
+| `vaktare_pek` | "40 av 40 kontroller, 23 s", "inga sidfel" | |
+| `oppet` | "452 av 452 kontroller, 727 s", "alla: inga sidfel" | |
+| `farja_dack` | "17 av 17", "inga sidfel" | |
+| `minispel_lamna` | "474 av 474 kontroller godkända", "inga sidfel" | |
+| `flygturen_pek_kille` | "60 av 60", "inga sidfel" | |
+| `spark_pek`, en körning | "43 av 44 kontroller, 200 s", "inga sidfel" | tre körningar: 42 av 44, 44 av 45, 44 av 44 |
+
+- **`spark_pek`:** det som föll är "fastnade aldrig" ("2 gånger stilla över 1 s med gasen i (vid (1008.02, -14.5) mot ingen sak; (954.02, 142.13) mot vaktare), längsta stund stilla 1.00 s"), samma två ställen som i körningarna på `main` (se Flygturen nedan). Grenen rör `bike.js` med en rad som bara gäller på ett tak.
+- **Inte körda vid ihopslagningen:** `hornkamera`, `fasader_sok` och `skyltar_sok`. Grenen lägger till filer under `web/public/assets/city` (`roofs/`, `flyghojd.bin`, `flyghojd.json`) men ändrar ingen som fanns, och gatans kamera går samma väg som förut utan växeln (läst i `web/src/game/camera/index.js`).
+- **Inte prövat med växeln:** en sparad profil (genvägen `?shortcut=flygturen` stänger av profilerna), Ebbas "en tur till", att lämna flygningen mitt i ett byte av område, en riktig iPad.
+
+**Läge: provet är byggt (steg 0 till 4) och spelbart från tornet till tornet.** Prova: `http://127.0.0.1:5271/?takflyg=1&shortcut=flygturen&hjalte=tjej` mot en testserver.
+
+- **Steg 0, mätt innan bygget:** bildtiden från luften över Gamla stan är på en bromsad Mac upp till fyra gånger Flygturens (91 mot 23 ms med hela ön i bild), bytet av område tar 2,2 s obromsat och 7,0 s bromsat, taken är bakade för hela ön (30,5 % av takytan går att landa på, 1,43 MB med gzip).
+- **Steg 1:** flygningen går över Strömmen och Gamla stan byggs under henne i luften; hem till tornet som förut.
+- **Steg 2:** en mörkröd flygödla i taget anfaller över Gamla stan, syns och hörs i förväg, undviks med en sväng eller ett dyk; når den henne nödlandar flygödlan på närmaste tak och inget förloras.
+- **Steg 3:** flygödlan landar själv på tak, hon går där med takens regler (inga hopp, inga stuprör), E eller knappen "Flyg" vid flygödlan lyfter igen.
+- **Steg 4:** en guldstjärna på Börshusets tak vid Stortorget.
+- **Domarna på webbträdet `e658d21ff35d`** (`web/scripts/domare.sh`): `takflyg_spel.mjs` "41 av 41" med tangenter, "41 av 41" med fingrar (`PEK=1`) och "41 av 41" i realtid, alla "inga sidfel". Utan växeln som `main`: `kastell` "101 av 101", `kastell_pek` "103 av 103", `flygodlor` "28 av 28", `skyddsnat` "6 av 6 kontroller gick igenom på 124 s".
+- **Mätt på provets egen flygning** (`web/scripts/takflyg_fart.mjs`, processorn bromsad 4 gånger): 38 till 57 ms per bildruta över Gamla stan mot Flygturens 22,9; bytet i luften 6,5 s bromsat och 2,2 till 2,6 s obromsat.
+- **Bladet till Kim:** `blender/cache/takflyg/kim_takflyg.png` (16 bildrutor i realtid, `python3 tools/takflyg_blad.py` efter en körning med `REALTID=1`).
+- **Inte gjort, och det som avgör om det kan bli mer än ett prov:** bildtiden på iPad (kräver en detaljnivå för luften), ön är färgade lådor i flera sekunder när den byggs under henne på en långsam maskin, takytorna på nära håll (platta färgade ytor), bytet av område startar om områdets pågående uppdrag. Inte prövat: en riktig iPad, Ebbas "en tur till" med växeln, en sparad profil. Allt står i `docs/takflyg.md`.
+- **Väntar på Kims ord:** om det här är rätt sak, och i så fall valen i `docs/takflyg.md` (anfallarna är flygödlor, en träff är en nödlandning, flygödlan landar själv, stjärnan på Börshuset).
+
 ## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, inte deployad)
 
 **Kim 2026-12-26:** "det ska finnas ett uppdrag som är att man flyger med en flygödla från kastellholmens fästnings topp." Allt utöver den meningen är påhitt av agenten och står som rattar överst i filerna (`docs/kastellholmen.md` avsnitt D säger vad som är vad).

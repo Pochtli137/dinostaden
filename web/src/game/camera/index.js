@@ -6,11 +6,17 @@ import { clamp } from '../../util.js';
 import { camera } from '../render.js';
 import { updateCameraRE4 } from './re4.js';
 import { cameraTail } from './common.js';
+import { roofCamera } from './roof.js';
+import { holeUniforms } from '../../level.js';
 
 export function updateCamera(dt, snap) {
-  updateCameraRE4(dt, snap || G.camSnap);
+  // on a roof its own camera (camera/roof.js; ?takflyg=1, takflyg/index.js), instead of the street's
+  const roof = W.takflyg && W.takflyg.onRoof ? W.takflyg : null;
+  if (roof) roofCamera(dt, snap, roof.roofs); else updateCameraRE4(dt, snap || G.camSnap);
   G.camSnap = false;
   cameraTail(dt, snap);
+  // (no hole in the houses round her up there: the walls it looks through are under her)
+  if (roof) { G.hole = 0; holeUniforms.uHoleOn.value = 0; }
   dinosNearLens();
 }
 

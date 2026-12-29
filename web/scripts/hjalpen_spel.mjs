@@ -306,7 +306,11 @@ const lead = async (S, who) => { await S.page.waitForTimeout(520); return S.g((w
   const a = M.guide && M.guide.ready ? M.guide.ahead(h.pos.x, h.pos.z, 8) : null;
   const tr = window.__game.beacons().find((b) => b.kind === 'trail') || null;
   const e = document.getElementById('goal');
-  return { id: M.mission && M.mission.id, line: M.line, shown: e && e.classList.contains('on') ? e.textContent || '' : '', goalD: gl && at ? +Math.hypot(gl.x - at.x, gl.z - at.z).toFixed(1) : null, left: a ? +a.left.toFixed(0) : null,
+  // how far off her heading the paper's first ten metres lie (degrees)
+  const a10 = M.guide && M.guide.ready ? M.guide.ahead(h.pos.x, h.pos.z, 10) : null;
+  const hd = ((h.heading * 180 / Math.PI) % 360 + 360) % 360, to = a10 ? ((Math.atan2(a10.x - h.pos.x, -(a10.z - h.pos.z)) * 180 / Math.PI) + 360) % 360 : null;
+  const off = to == null ? null : Math.round(Math.abs(((to - hd + 540) % 360) - 180));
+  return { id: M.mission && M.mission.id, line: M.line, shown: e && e.classList.contains('on') ? e.textContent || '' : '', goalD: gl && at ? +Math.hypot(gl.x - at.x, gl.z - at.z).toFixed(1) : null, left: a ? +a.left.toFixed(0) : null, off,
     trail: tr ? { on: tr.on, live: tr.live } : null, kinds: window.__game.beacons().map((b) => b.kind), dusk: window.__game.dusk().goal, list: M.list.map((m) => m.id), sideOpen: !!(M.mission && M.mission.sideOpen) };
 }, who); };
 const guideReady = (S) => S.until(() => { const M = window.__dbg.missions; return !!(M.guide && M.guide.ready); }, null, 15, 'spåret räknat');
@@ -345,14 +349,19 @@ async function linje() {
   check('1 listan är hjälpen och färjan', L.list.join(',') === 'hjalpen,farjan' && L.id === 'hjalpen', L.list.join(','));
   check('1 inget nödbloss', !L.kinds.some((k) => /flare|bloss/.test(k)), L.kinds.join(','));
   check('1 målraden pekar på prästen', L.line === TEXT.quests.stolar.goal && L.shown.includes(TEXT.quests.stolar.goal), `"${L.line}" / visad "${L.shown}"`);
-  check('1 pappersspåret blåser till prästen', L.goalD != null && L.goalD < 3 && L.trail && L.trail.on, `spårets mål ${L.goalD} m från prästen, ${L.left} m kvar, spåret ${JSON.stringify(L.trail)}`);
+  check('1 pappersspåret blåser till prästen', L.goalD != null && L.goalD < 3 && L.trail && L.trail.on, `spårets mål ${L.goalD} m från prästen, ${L.left} m kvar, spåret ${JSON.stringify(L.trail)}; spårets första tio meter ligger ${L.off} grader från hennes riktning efter introt`);
   check('4 huvudordningen i spelet är den i texterna', (await g(async () => { try { return (await import('/src/hjalp_missions.js')).HJALP.ORDER.join(','); } catch { return null; } })) === ORDER.join(','), ORDER.join(','));
   check('8 dagen vid noll klara', L.dusk === DUSK[0], `kvällen ${L.dusk}`);
   await shot('malrad_spar_mot_prasten', true);
 
   // ---- the five, on foot between them
   let dinoShot = false;
-  const lookForDino = async (r) => { if (!dinoShot && r.onScreen) { dinoShot = true; await shot('dinosaurie_pa_vagen', true); log(`  i bild på vägen: ${JSON.stringify(r.onScreen)}`); } return false; };
+  let trailShot = false;
+  const lookForDino = async (r, i) => {
+    if (!trailShot && i === 5) { trailShot = true; await shot('sparet_mot_prasten', true); }
+    if (!dinoShot && r.onScreen) { dinoShot = true; await shot('dinosaurie_pa_vagen', true); log(`  i bild på vägen: ${JSON.stringify(r.onScreen)}`); }
+    return false;
+  };
   let from = 'Stortorget';
   for (let n = 0; n < FIVE.length; n++) {
     const id = FIVE[n];
@@ -414,7 +423,7 @@ async function linje() {
   // ---- 6: the quay
   let farShot = false;
   const quay = () => g(() => { const S = window.__game.sido(), P = window.__dbg.missions.P; return (S.quay || []).map((n) => ({ name: n.name, clip: n.cur, visible: n.model.visible, d: +Math.hypot(n.pos.x - P.gangway.x, n.pos.z - P.gangway.z).toFixed(1), walk: !!n.walk })); });
-  const toQuay = await walk(S, `${from} -> kajen`, { stopR: 2, maxS: 400, each: async (r) => { await lookForDino(r); if (!farShot && r.left != null && r.left < 45) { farShot = true; await shot('kajen_pa_hall', true); } return false; } });
+  const toQuay = await walk(S, `${from} -> kajen`, { stopR: 2, maxS: 400, each: async (r) => { await lookForDino(r, -1); if (!farShot && r.left != null && r.left < 45) { farShot = true; await shot('kajen_pa_hall', true); } return false; } });
   check('6 hon kom ner till kajen längs spåret', /fasen|framme/.test(toQuay.why), toQuay.why);
   check('6 kajscenen börjar när hon kommer ner till landgången', await until(() => { const h = window.__game.harbour(); return !!(h && h.active); }, null, 20, 'kajscenen'), JSON.stringify(await S.main()));
   let q = await quay();
@@ -627,6 +636,24 @@ async function genvag() {
 async function kvall() {
   log('\n######## ?uppdrag=kvall, ?uppdrag=0 och genvägen uppdrag3');
   for (const [q, test] of [
+    ['', async (S) => {
+      const at = () => S.g(() => { const M = window.__dbg.missions, h = window.__dbg.hero, b = M.P.brunnen; const a = M.guide && M.guide.ready ? M.guide.ahead(h.pos.x, h.pos.z, 10) : null;
+        const hd = ((h.heading * 180 / Math.PI) % 360 + 360) % 360, to = a ? ((Math.atan2(a.x - h.pos.x, -(a.z - h.pos.z)) * 180 / Math.PI) + 360) % 360 : null;
+        return { id: M.mission.id, d: +Math.hypot(h.pos.x - b.x, h.pos.z - b.z).toFixed(1), off: to == null ? null : Math.round(Math.abs(((to - hd + 540) % 360) - 180)), left: a ? Math.round(a.left) : null }; });
+      await guideReady(S);
+      let r = await at();
+      check('1 utan introt börjar hon också på Stortorget, vänd längs spåret', r.id === 'hjalpen' && r.d < 9 && r.off != null && r.off < 50, JSON.stringify(r));
+      await S.g(() => { window.__game.hurt(1000); });
+      await S.until(() => window.__game.state().phase === 'dead', null, 10, 'död');
+      await S.wait(2500);
+      await S.page.waitForTimeout(200);
+      await S.clickEl('#retry');
+      await S.until(() => window.__game.state().phase === 'play', null, 10, 'Försök igen');
+      await S.settle(30);
+      await guideReady(S);
+      r = await at();
+      check('9 Försök igen innan någon är hjälpt börjar på Stortorget', r.id === 'hjalpen' && r.d < 9, JSON.stringify(r));
+    }],
     ['&uppdrag=kvall', async (S) => {
       const r = await S.g(() => ({ list: window.__dbg.missions.list.map((m) => m.id), m: window.__game.missions(), line: window.__game.story().line }));
       check('12 ?uppdrag=kvall: kvällens fem, Nödblosset först, den gamla berättelsens tråd', r.list.join(',') === 'nodblosset,pharmarium,radion,kallaren,baten' && r.m.id === 'nodblosset' && r.line === 'kvall', `${r.list.join(',')}; ${r.m.id}; tråden ${r.line}`);
@@ -657,7 +684,8 @@ async function blad() {
   const page = await ctx.newPage();
   const cols = 4, cw = Math.floor(W / cols), ch = Math.round(cw * H / W);
   const cells = sheet.map((s) => `<figure><img src="data:image/png;base64,${fs.readFileSync(s.file).toString('base64')}"><figcaption>${s.name}</figcaption></figure>`).join('');
-  await page.setContent(`<style>body{margin:0;background:#111;color:#eee;font:12px/1.2 sans-serif;display:grid;grid-template-columns:repeat(${cols},${cw}px)}figure{margin:0;position:relative}img{width:${cw}px;height:${ch}px;display:block}figcaption{position:absolute;left:4px;bottom:3px;background:#000a;padding:1px 4px}</style>${cells}`);
+  // (the caption under the picture: the goal line is in the picture's lower left corner)
+  await page.setContent(`<style>body{margin:0;background:#111;color:#eee;font:12px/1.2 sans-serif;display:grid;grid-template-columns:repeat(${cols},${cw}px)}figure{margin:0}img{width:${cw}px;height:${ch}px;display:block}figcaption{padding:3px 4px 6px}</style>${cells}`);
   const file = path.join(OUT, 'blad.png');
   await page.screenshot({ path: file, fullPage: true });
   await ctx.close();

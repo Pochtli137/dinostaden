@@ -114,7 +114,15 @@ function startAt(P, M) {
     const x = g.x + Math.sin(hd) * HJALP.FRONT, z = g.z - Math.cos(hd) * HJALP.FRONT;
     return { x, z, heading: hdgDeg({ x, z }, g) };
   }
-  return { x: P.start.x, z: P.start.z, heading: P.start.heading };
+  // nobody helped yet: on Stortorget, where the intro leaves her (story.js intro: 7 m from the fountain on the side of
+  // the level's start, which is on Västerlånggatan), facing the way to the first one so that the paper lies before her
+  const b = P.brunnen, st = P.start;
+  if (!b) return { x: st.x, z: st.z, heading: st.heading };
+  const dx = st.x - b.x, dz = st.z - b.z, l = Math.hypot(dx, dz) || 1;
+  const at = { x: b.x + dx / l * 7, z: b.z + dz / l * 7 };
+  let first = null;
+  try { const hs = helpState(M); first = hs.next ? giverHome(sq, hs.next) : null; } catch { first = null; }
+  return { x: at.x, z: at.z, heading: hdgDeg(at, first || b) };
 }
 
 const duskOf = (n) => HJALP.DUSK[Math.max(0, Math.min(HJALP.DUSK.length - 1, n))];

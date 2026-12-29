@@ -1,5 +1,7 @@
 # Uppdrag, fyrar och regissören (design 2026-10-29)
 
+**Not 2026-12-29 (grenen `hjalpen`, inte ihopslagen):** Kim: "låt oss ta bort alla uppdrag förutom sidouppdragen i gamla stan. spelet handlar om att lösa sidouppdragen, dom blir istället main quest." Kvällens fem uppdrag i Gamla stan är avstängda, inte rivna: de går med `?uppdrag=kvall` (och med boten `?uppdrag=test` och genvägarna `uppdrag1` till `uppdrag5`). Standardlistan är `web/src/hjalp_missions.js` (`docs/hjalpen.md`). Motorn (`missions.js`), regissören och fyrarna är desamma.
+
 Kim 2026-10-29 kväll: "vi behöver också uppdrag med beacons osv. det är för lite drama. och mer dinosar." Tidigare samma dag: "det ska komma fler dinosar hela tiden och dom ska kunna gå in i husen" och "människorna ska inte bli rädda när man skjuter".
 
 Det här är en design, ingen kod. Byggagenterna följer specarna i avsnitt 9 och 10. Kartan över kedjan ligger i `docs/uppdrag-karta.png` (ritad ur `city.json`, tittad på).

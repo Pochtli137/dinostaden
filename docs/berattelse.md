@@ -1,5 +1,7 @@
 # Berättelsen: mormor, telefonen och att klara sig själv (2026-11-22)
 
+**Ny berättelse på grenen `hjalpen` (Kim 2026-12-29, `docs/hjalpen.md`; inte ihopslagen):** sidouppdragen i Gamla stan är huvudlinjen. Berättelsen har då tre stunder på telefonen och bryggan: `intro` ("Hej [namn]! Middagen dröjer. Prästen vid Storkyrkan behöver hjälp med stolar. Kan du springa dit? Kram Mormor"), `sms5` efter fem klara sidouppdrag ("Nu är maten klar. Nu kan du komma! Färjan går från Slussen. Kram Mormor") och `kaj` i kajscenen ("Jag står på bryggan och väntar på dig. Kram ❤️"), sedan `brygga` med replikerna "Där är du ju, [namn]!", "Hela vägen själv. Och så många du har hjälpt!" och "Kom nu, middagen står framme." Texterna står i `web/src/hjalp_text.js`. Det som står nedan är kvällens fem med sin tråd, som finns kvar bakom `?uppdrag=kvall`.
+
 Kim sa ja 2026-11-22: huvudpersonen (15 år, flicka eller pojke, profilens namn) bor hos mormor över sommaren, och mormor driver gården på Skeppsholmen. I dag har hen för första gången fått åka in till stan själv och lovat att ta färjan från Slussen hem till middagen. Önskan att klara sig själv bär berättelsen: i första uppdraget flyr hen ensam, i sista följer folket hen till båten.
 
 Inga nya rutor på skärmen. Det som sägs står på telefonen i hens hand (en riktig telefonmodell, skärmen ritas i spelet) eller, på bryggan, på målraden som mormors andra repliker.

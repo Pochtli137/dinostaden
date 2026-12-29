@@ -1,5 +1,7 @@
 # Lås: vad som kräver något annat (2026-12-14)
 
+**Not 2026-12-29 (grenen `hjalpen`, inte ihopslagen, `docs/hjalpen.md`):** med sidouppdragen som huvudlinje finns ett nytt villkor och inget nytt lås. Mormors sms "Nu kan du komma" och kajscenen kräver fem klara sidouppdrag i Gamla stan (vilka fem som helst) och att hon inte redan varit på Skeppsholmen. Färjan går ändå hela tiden: den som tar den före fem klara kommer över som förut, utan sms och utan kajscen. Ordningen bland de tolv är en uppmaning, inget lås. Från sms:et tills hon gått ombord vilar tidtabellen vid Slussen (kajscenen har sin egen båt, som i Båten). Kvällens fem med sin ordning finns bakom `?uppdrag=kvall`.
+
 Kim 2026-12-14: "jag vill att alla saker ska vara spelbara innan man klarat alla mormors." Här står varje ställe i
 spelet där en sak kräver att något annat är gjort: profilens flaggor, uppdragens ordning, sidouppdragens villkor,
 färjan, fordonen, väktaren, vykorten. Först de lås som hängde på mormors uppdrag (gårdens dag på Skeppsholmen) och

@@ -104,6 +104,7 @@ export class SideQuests {
     this.doneNow = new Set();      // quests finished this session without a profile
     this.results = {};             // the side minigames' last results (the tests read them)
     this.extras = [];              // what a quest keeps alive beside its steps (quests/bashqim.js: the apple, sido/apple.js)
+    this.quay = [];                // the ones she has helped, standing on the quay when the ferry takes her (hjalp_missions.js gather)
     // the people of the quests are solid to her as the crowd is
     const cr = ctx.crowd;
     if (cr && cr.bodies && !cr._sideBodies) {
@@ -159,20 +160,28 @@ export class SideQuests {
     n.model.visible = !s.hidden;
     n.look = null; n.walk = null;
     n.calling = false;
+    if (n.onQuay) { n.onQuay = false; this.quay = this.quay.filter((x) => x !== n); }
   }
 
   // the nearest walkable point (the hero's cells on the island's whole grid) within 4 m; (x, z) where none
   snap(x, z, R = 4) {
     const nav = this.level.nav;
     if (!nav || !nav.full) return { x, z };
-    // (a cell that only a thing took counts, obstacles.js floor(): the cook stands behind his own counter)
-    const T = nav.things;
-    const c = nav.cell, ok = (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && ((nav.full[i * nav.fw + j] & 1) !== 0 || !!(T && T.floor(px, pz))); };
-    // a little room round them: the cell and its neighbours at 0.35 m
-    const roomy = (px, pz) => ok(px, pz) && ok(px + 0.35, pz) && ok(px - 0.35, pz) && ok(px, pz + 0.35) && ok(px, pz - 0.35);
+    const roomy = (px, pz) => this.roomy(px, pz);
     if (roomy(x, z)) return { x, z };
     for (let d = 0.25; d <= R; d += 0.25) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (roomy(px, pz)) return { x: px, z: pz }; }
     return { x, z };
+  }
+
+  // can a person stand at (x, z): a walkable cell of the island's whole grid with a little room round it
+  // (the cell and its neighbours at 0.35 m); true where the level has no such grid
+  roomy(x, z) {
+    const nav = this.level.nav;
+    if (!nav || !nav.full) return true;
+    // (a cell that only a thing took counts, obstacles.js floor(): the cook stands behind his own counter)
+    const T = nav.things;
+    const c = nav.cell, ok = (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && ((nav.full[i * nav.fw + j] & 1) !== 0 || !!(T && T.floor(px, pz))); };
+    return ok(x, z) && ok(x + 0.35, z) && ok(x - 0.35, z) && ok(x, z + 0.35) && ok(x, z - 0.35);
   }
 
   // where a person stands now: {x, z}
@@ -215,6 +224,7 @@ export class SideQuests {
   update(dt, ctx) {
     this.t = ctx.t;
     if (!this.group.visible) this.group.visible = true;   // (hidden while the ferry had the frame, ferryflow.js)
+    if (this._ferryHid) { for (const c of this._ferryHid) c.visible = true; this._ferryHid = null; }
     if (!this.ready) return;
     const h = ctx.hero;
     const open = this.open();
@@ -225,7 +235,9 @@ export class SideQuests {
     if (cam) { cam.updateMatrixWorld(); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
     const camAt = cam ? cam.getWorldPosition(_ca) : null;
     for (const n of this.npcs.values()) {
-      if (n.spec.giver && !this.active) {
+      // (one who stands on the quay to see her off keeps the place and the wave: hjalp_missions.js)
+      if (n.onQuay) n.calling = false;
+      else if (n.spec.giver && !this.active) {
         n.calling = open && !this.isDone(n.quest) && n.quest._there !== false;
         // a hunt near her: they crouch where they stand (why nobody wants to talk now), and stand up after
         const want = this.hunted ? 'crouch' : n.restPose;
@@ -329,6 +341,18 @@ export class SideQuests {
     if (m) m.hero = null;         // its paper trail rests (missions.js _trail: off without her)
   }
 
+  // The ferry has the frame (game/ferryflow.js): nothing of the quests is drawn from the water, except
+  // the ones who stand on the quay to see her off (hjalp_missions.js): they wave until the island is torn down.
+  ferryFrame(dt, hero) {
+    if (!this.quay.length) { if (this.group.visible) this.group.visible = false; return; }
+    if (!this._ferryHid) {
+      const keep = new Set(this.quay.map((n) => n.model));
+      this._ferryHid = [];
+      for (const c of this.group.children) if (!keep.has(c) && c.visible) { c.visible = false; this._ferryHid.push(c); }
+    }
+    for (const n of this.quay) { n.model.visible = true; n.update(dt, { t: this.t, hero, always: true }); }
+  }
+
   // ------------------------------------------------------------ the quests' extras (sido/apple.js)
   restore() { for (const x of this.extras) if (x.restore) x.restore(); }
   _taking() { if (this.owns) return null; for (const x of this.extras) if (x.can && x.can()) return x; return null; }
@@ -419,6 +443,20 @@ export class SideQuests {
     if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
     const have = this.cards();
     if (q.card) await showCard({ ...q.card, id: q.id, place: q.place }, { n: have.length, of: QUESTS.length });
+    // the main line counts it (hjalp_missions.js onSide: its goal line, its paper and the evening), and
+    // the one she helped says who needs help next, in the talk as their other lines (no new thing on the screen)
+    const main = this.c.main && this.c.main();
+    const mm = main && main.mission;
+    if (mm && mm.onSide) try { mm.onSide(main, q, this); } catch (e) { console.warn('side onSide', e); }
+    let ho = null;
+    if (mm && mm.handover) try { ho = mm.handover(main, q, this); } catch (e) { console.warn('side handover', e); }
+    const hn = ho && ho.text ? this.npcs.get(ho.who) : null;
+    if (hn && hn.model.visible && this.active === A) {
+      this.c.log({ type: 'side', name: 'handover', id: q.id, who: ho.who, next: ho.next || null, named: !!ho.named });
+      this.talk.begin(hn, this.c.hero());
+      try { await this.talk.say(ho.text); } catch (e) { console.warn('side handover talk', e); }
+      this.talk.end();
+    }
     this.c.setPhase('play');
     // the people of the quest back home, the evening's line back
     this._drop(A.M);

@@ -7,6 +7,7 @@ import { TitleMenu } from '../titlemenu.js';
 import { DEG, headingOf } from '../util.js';
 import { REGIONS } from '../region.js';
 import { checkpointIn } from '../save.js';
+import { HJALP } from '../hjalp_missions.js';
 import { loadScreen } from '../loadscreen.js';
 import { Dino, freshDinoId } from '../dinos.js';
 import { resetBreaks } from '../breakin.js';
@@ -48,6 +49,8 @@ function resumeMissions() {
   if (!A.missions) return;
   const id = A.region.id, rec = W.areaMissions[id];
   const p = saves.enabled && saves.current;
+  // (the help line is never done with: it leads her to the next one until nobody is left, and begins where what is done says; hjalp_missions.js)
+  if (A.missions.list.first) { A.missions.reset(); return; }
   const done = rec ? rec.done : !!(p && (id === 'gamla_stan' ? p.won : p.regions && p.regions[id] && p.regions[id].done));
   if (done) { freeArea(); return; }
   const at = rec ? Math.max(0, rec.index) : p ? checkpointIn(p, id).index : 0;
@@ -217,7 +220,11 @@ export function start(kind) {
   resetRound();
   A.director.reset('new');
   // a new game: first the afternoon on Stortorget and the message from Mormor (story.js), then Nödblosset
-  if (!sc && A.missions && from === 0 && W.story && W.story.intro(() => A.missions.reset())) { lockPointer(); return; }
+  // (the help line: only when nobody is helped yet and she has not been across; an old profile goes straight on)
+  const fresh = !A.missions || !A.missions.list.fresh || A.missions.list.fresh(A.missions);
+  if (!sc && A.missions && from === 0 && fresh && W.story && W.story.intro(() => A.missions.reset())) { lockPointer(); return; }
+  // a shortcut into the help line (shortcut.js help): so many done, Mormor's message come or not, before the line reads where it stands
+  if (sc && sc.help) helpShortcut(sc.help);
   if (A.missions) A.missions.reset();
   if (A.missions && from > 0) A.missions.start(from, 'jump');
   if (sc) takeShortcut(sc);
@@ -236,7 +243,34 @@ export function jumpTo(x, z, heading) {
   G.camSnap = true;
   W.hero._place();
 }
+// ?shortcut=hjalp3 and the like (shortcut.js): the first n of the line's order done this session (the
+// profiles are off with a shortcut), and Mormor's "nu kan du komma" counted as come when sms is set.
+function helpShortcut(hs) {
+  const S = A.side;
+  if (!S || !A.missions || A.missions.list.line !== 'hjalpen') return;
+  for (const id of HJALP.ORDER.slice(0, hs.done || 0)) S.doneNow.add(id);
+  if (hs.sms && W.story) W.story.mark('sms5');
+}
+// where a help shortcut puts her: in front of the giver of the line's nth quest (at: n), or on Skeppsbron
+// a little way in from the gangway (at: 'kaj')
+function helpPlace(hs) {
+  const S = A.side, M = A.missions;
+  if (!S || !M) return;
+  if (hs.at === 'kaj') {
+    const P = M.P, q = P.quay, l = Math.hypot(q.nx, q.nz) || 1;
+    const p = M.snap({ x: P.gangway.x - q.nx / l * 22, z: P.gangway.z - q.nz / l * 22 });
+    jumpTo(p.x, p.z, ((Math.atan2(P.gangway.x - p.x, -(P.gangway.z - p.z)) / DEG) + 360) % 360);
+    return;
+  }
+  const q = S.quests.find((x) => x.id === HJALP.ORDER[hs.at]);
+  const s = q && q.giver, at = s ? (typeof s.at === 'function' ? s.at(q.P, A.level) : s.at) : null;
+  if (!at) return;
+  const gx = at[0] ?? at.x, gz = at[1] ?? at.z, hd = (s.heading ?? 0) * DEG;
+  const p = M.snap({ x: gx + Math.sin(hd) * 3, z: gz - Math.cos(hd) * 3 });
+  jumpTo(p.x, p.z, ((Math.atan2(gx - p.x, -(gz - p.z)) / DEG) + 360) % 360);
+}
 function takeShortcut(sc) {
+  if (sc.help && sc.help.at != null) helpPlace(sc.help);
   if (sc.mission != null && A.missions && A.missions.list[sc.mission]) A.missions.start(sc.mission, 'jump');
   if (sc.x != null) jumpTo(sc.x, sc.z, sc.heading);
   if (sc.ferry && W.ferry) {

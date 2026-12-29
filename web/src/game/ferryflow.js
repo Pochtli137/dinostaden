@@ -38,12 +38,16 @@ export function crossTo(to, from = null) {
   if (W.ferry.at !== A.region.id) W.ferry.place(A.region.id, true);
   // where this area's missions were, so they go on there when she comes back (round.js arriveAshore)
   if (A.missions) W.areaMissions[A.region.id] = { index: A.missions.index, done: A.missions.done };
+  // how many she has helped in Gamla stan (Mormor's words on the pier, story.js), and that she has been across (hjalp_missions.js)
+  if (A.region.id === 'gamla_stan' && A.side) G.helped = A.side.quests.filter((q) => A.side.isDone(q)).length;
+  const wasAcross = G.across;
+  if (to === 'skeppsholmen') G.across = true;
   const was = G.phase;
   G.phase = 'ferry';
   G.target = null;
   setGoalLine('');
   const ok = W.ferry.begin({ to, hero: W.hero, from, swap: () => enterRegion(to), arrive: (p) => { if (W.flyg) W.flyg.cancel(); ROUND.ashore(p); } });
-  if (!ok) G.phase = was;
+  if (!ok) { G.phase = was; G.across = wasAcross; }
   // does the swan lizard come up beside her this time (svanodla.js)
   else { if (W.svan) W.svan.begin(); if (W.flyg) W.flyg.begin(); }
   return ok;
@@ -74,8 +78,9 @@ export function boardFromBoat() {
 export function updateFerry(dt, input = null) {
   const look = [IN.lookDX, IN.lookDY];
   IN.lookDX = IN.lookDY = 0;
-  // the side quests' people and things are not drawn from the water (nothing culls them while the ferry has the frame)
-  if (A.side && A.side.group.visible) A.side.group.visible = false;
+  // the side quests' people and things are not drawn from the water (nothing culls them while the ferry has the frame),
+  // except the ones she has helped, waving on the quay (sido/index.js ferryFrame)
+  if (A.side) A.side.ferryFrame(dt, W.hero);
   // the swan lizard beside the ferry, and her minigame when it has the frame (svanodla.js)
   if (W.svan) W.svan.update(dt, G.t);
   // (input: the keys and the stick, update.js: she walks the deck while the ferry crosses)

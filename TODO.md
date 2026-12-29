@@ -4,9 +4,9 @@
 
 Kim 2026-12-29: "låt oss ta bort alla uppdrag förutom sidouppdragen i gamla stan. spelet handlar om att lösa sidouppdragen, dom blir istället main quest." och "bygg den större versionen. japp dinosarna är på hela tiden." Allt står i `docs/hjalpen.md`.
 
-- **Gjort:** steg 0, läsningen av hur motorn, sidouppdragen, berättelsen, kajscenen, färjan, regissören och sparfilen hänger ihop, och designen (`docs/hjalpen.md`). Ingen kod är ändrad.
-- **Nästa steg:** den nya listan `web/src/hjalp_missions.js`, växeln `?uppdrag=kvall`, överlämningen efter varje sidouppdrag, mormors sms efter fem, kajscenen med de hjälpta, sparfilen, genvägarna, rösterna, domaren `web/scripts/hjalpen_spel.mjs`, bilderna och dokumenten.
-- **Overifierat:** allt. Ingen domare är körd på grenen. Macen gick på batteri (20 %) när steg 0 skrevs; headless-körningar väntar på nätström.
+- **Gjort:** steg 0 (läsningen och designen, `docs/hjalpen.md`) och huvudlinjens kod: `web/src/hjalp_missions.js` (två uppdrag, `hjalpen` och `farjan`, rattarna i `HJALP`), texterna i `web/src/hjalp_text.js`, växeln `?uppdrag=kvall` (`KVALL` i `game/state.js`; boten `?uppdrag=test` och genvägarna `uppdrag1` till `uppdrag5` spelar också kvällens fem), överlämningen efter varje sidouppdrag och de hjälpta på kajen (`sido/index.js`), mormors sms efter fem och bryggans nya repliker (`story.js`), återkomsten från Skeppsholmen (`game/round.js`), genvägarna `hjalp1` till `hjalp5`, `hjalpsms` och `hjalpkaj`.
+- **Nästa steg:** rösterna (Piper), domaren `web/scripts/hjalpen_spel.mjs`, de befintliga testerna som spelar kvällens fem över till `?uppdrag=kvall`, bilderna och dokumenten.
+- **Overifierat:** allt som kräver en webbläsare. Koden är syntaxkontrollerad, och listans lägeslogik är prövad i Node med en låtsad sidouppdragshanterare (överlämningen, fem klara, sms:et, efter överfarten). Ingen domare är körd: Macen gick på batteri (13 %) när koden skrevs, och headless-körningar väntar på nätström.
 
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 

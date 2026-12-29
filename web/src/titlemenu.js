@@ -90,6 +90,8 @@ export class TitleMenu {
   indexOf(cp) {
     const L = this.missionsFn() || [];
     if (!cp) return 0;
+    // the help line begins where what is done says, not at a checkpoint (hjalp_missions.js first)
+    if (L.first) return 0;
     const k = cp.id ? L.findIndex((m) => m.id === cp.id) : -1;
     if (k >= 0) return k;
     return Math.max(0, Math.min(cp.index || 0, Math.max(0, L.length - 1)));
@@ -114,6 +116,8 @@ export class TitleMenu {
   where(p) {
     const L = this.missionsFn() || [];
     if (p.region === 'skeppsholmen') return 'På Skeppsholmen';
+    // the help line: how many of Gamla stan's she has helped
+    if (L.where) return L.where(p);
     if (p.won) return 'Ni kom undan';
     const i = this.indexOf(p.checkpoint);
     return L.length ? (L[i] ? L[i].name + ', ' : '') + 'uppdrag ' + (i + 1) + ' av ' + L.length : '';

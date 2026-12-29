@@ -151,7 +151,7 @@ function gather(M, list, at, how, opts = {}) {
 // Djurgårdsfärjan's own way (region.js FERRY_ROUTE, OSM), where it waits
 // (WAIT) and far out where it comes from (FAR). The way is open water; the
 // old points off the quay normal lay over Stadsgården.
-function ferryAt(P, m) {
+export function ferryAt(P, m) {
   const b = P.berth, q = FERRY_ROUTE.path[1];
   const dx = q[0] - b.x, dz = q[1] - b.z, l = Math.hypot(dx, dz) || 1;
   return P2(b.x + dx / l * m, b.z + dz / l * m);

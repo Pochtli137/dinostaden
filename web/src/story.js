@@ -33,6 +33,7 @@
 //   st.state()              // tests (__game.story())
 
 import * as THREE from 'three';
+import { HJALP_TEXT } from './hjalp_text.js';
 
 export const STORY = {
   SHOT: { right: 0.30, up: 0.16, fwd: -0.12, fov: 14 },     // the camera over her right shoulder, from the head bone (m), and its field
@@ -44,18 +45,33 @@ export const STORY = {
   SKIP_AFTER: 0.35,                                        // s (real time) before a key or a tap skips: not the key that started the game
 };
 
-// The thread on her phone, in order. text(name).
-const THREAD = [
-  { id: 'intro', from: 'mormor', clock: '16:12', text: (n) => `Hej${n ? ' ' + n : ''}! Färjan går från Slussen kl 18. Middag kl 19. Kram Mormor` },
-  { id: 'sms1', from: 'mormor', clock: '17:04', text: () => 'Var är du? Det står konstiga saker på nyheterna' },
-  { id: 'sms2', from: 'me', clock: '17:31', text: () => 'Kommer med färjan. Jag har folk med mig' },
-  { id: 'kaj', from: 'mormor', clock: '17:58', text: () => 'Jag står på bryggan och väntar på er. Kram ❤️' },
-];
-const GREET = [
-  (n) => `Mormor: Där är du ju${n ? ', ' + n : ''}!`,
-  () => 'Mormor: Hela vägen själv. Och med sällskap!',
-  () => 'Mormor: Kom nu, middagen står framme.',
-];
+// The thread on her phone, in order. text(name). Two tellings (Kim 2026-12-29, docs/hjalpen.md):
+// the help line, where she helps the people of Gamla stan until Mormor writes "nu kan du komma"
+// (the words are in hjalp_text.js), and the evening's five behind ?uppdrag=kvall, as it was.
+const THREADS = {
+  hjalpen: [
+    { id: 'intro', from: 'mormor', clock: '16:12', text: HJALP_TEXT.sms.intro },
+    { id: 'sms5', from: 'mormor', clock: '17:41', text: HJALP_TEXT.sms.kom },
+    { id: 'kaj', from: 'mormor', clock: '17:58', text: HJALP_TEXT.sms.kaj },
+  ],
+  kvall: [
+    { id: 'intro', from: 'mormor', clock: '16:12', text: (n) => `Hej${n ? ' ' + n : ''}! Färjan går från Slussen kl 18. Middag kl 19. Kram Mormor` },
+    { id: 'sms1', from: 'mormor', clock: '17:04', text: () => 'Var är du? Det står konstiga saker på nyheterna' },
+    { id: 'sms2', from: 'me', clock: '17:31', text: () => 'Kommer med färjan. Jag har folk med mig' },
+    { id: 'kaj', from: 'mormor', clock: '17:58', text: () => 'Jag står på bryggan och väntar på er. Kram ❤️' },
+  ],
+};
+// Mormor on the pier: (name, helped)
+const GREETS = {
+  hjalpen: HJALP_TEXT.brygga,
+  kvall: [
+    (n) => `Mormor: Där är du ju${n ? ', ' + n : ''}!`,
+    () => 'Mormor: Hela vägen själv. Och med sällskap!',
+    () => 'Mormor: Kom nu, middagen står framme.',
+  ],
+};
+// which message comes between two missions (missions.js _nextStep), by the mission done
+const BETWEEN = { hjalpen: { hjalpen: 'sms5' }, kvall: { pharmarium: 'sms1', radion: 'sms2' } };
 
 const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const ramp = (t, a, b) => smooth((t - a) / (b - a));
@@ -219,8 +235,11 @@ function makeSounds(e) {
 
 // ---------------------------------------------------------------- the story
 export class Story {
-  constructor({ scene, sound, saves, log = () => {}, env, params }) {
+  // kvall: the evening's five and their telling (?uppdrag=kvall), else the help line's
+  constructor({ scene, sound, saves, log = () => {}, env, params, kvall = false }) {
     this.scene = scene; this.sound = sound; this.saves = saves; this.log = log; this.env = env;
+    this.line = kvall ? 'kvall' : 'hjalpen';
+    this.thread = THREADS[this.line]; this.greet = GREETS[this.line];
     const p = params || new URLSearchParams(location.search);
     this.on = p.get('berattelse') === '1' || (p.get('berattelse') !== '0' && !navigator.webdriver);
     this.nameParam = p.get('namn');
@@ -261,6 +280,8 @@ export class Story {
     if (p) this.saves.update((q) => { q.story = { ...(q.story || {}), [id]: true }; });
     else this.mem.add(id);
   }
+  // a moment counted as seen without being played (the story off, a shortcut: hjalp_missions.js reads sms5)
+  mark(id) { if (!this.seen(id)) this._mark(id); }
   due(id) { return this.on && !!this.phone && !this.seen(id) && !this.m; }
   get active() { return !!this.m; }
 
@@ -278,7 +299,7 @@ export class Story {
     const h = this.env.hero();
     if (h) h.armed(false);
     this.iceDrop = null;
-    const msg = THREAD.findIndex((q) => q.id === 'intro');
+    const msg = this.thread.findIndex((q) => q.id === 'intro');
     this._begin({ id: 'intro', kind: 'intro', msg, go, spot, hd, phase: 'story', wide: true });
     return true;
   }
@@ -286,10 +307,10 @@ export class Story {
   // Between two missions (missions.js _nextStep): after Pharmarium the
   // message, after Radion her answer. True: go() starts the next one.
   interlude(done, next, go) {
-    const id = done && done.id === 'pharmarium' ? 'sms1' : done && done.id === 'radion' ? 'sms2' : null;
+    const id = (done && BETWEEN[this.line][done.id]) || null;
     if (!id || !this.due(id)) return false;
-    const msg = THREAD.findIndex((q) => q.id === id);
-    this._begin({ id, kind: THREAD[msg].from === 'me' ? 'write' : 'read', msg, go, phase: 'story' });
+    const msg = this.thread.findIndex((q) => q.id === id);
+    this._begin({ id, kind: this.thread[msg].from === 'me' ? 'write' : 'read', msg, go, phase: 'story' });
     return true;
   }
 
@@ -297,7 +318,7 @@ export class Story {
   // look at the phone. The harbour keeps its phase and its camera under this.
   harbourPhone() {
     if (!this.due('kaj')) return false;
-    const msg = THREAD.findIndex((q) => q.id === 'kaj');
+    const msg = this.thread.findIndex((q) => q.id === 'kaj');
     this._begin({ id: 'kaj', kind: 'read', msg, go: null, phase: null });
     return true;
   }
@@ -353,7 +374,7 @@ export class Story {
   // The timeline of a phone moment: when the phone comes up, the camera
   // comes in, the message pops (or is written), and when it all goes back.
   _plan(m) {
-    const th = THREAD[m.msg], txt = th.text(this.name());
+    const th = this.thread[m.msg], txt = th.text(this.name());
     m.text = txt;
     const wide = m.wide ? 1.8 : 0;           // the intro opens wide on her and the square
     const t0 = wide + (m.kind === 'write' ? 0 : 0.5);
@@ -490,7 +511,7 @@ export class Story {
     this._fire(m, 'walk', 1.0, () => { mm.walkTo(m.meet.x, m.meet.z, () => { if (m.arrived == null) { m.arrived = m.t; this._bryggaTimes(m, m.t); } this._ev('mormor_here'); }, 1.3); });
     // not there in time (a wall, a bollard): she is put there
     if (mm && m.arrived == null && m.t >= m.latest - 0.05) { mm.place(m.meet.x, m.meet.z, mm.heading); mm.stay('stand'); m.arrived = m.t; this._ev('mormor_placed'); }
-    m.lines.forEach((t, i) => this._fire(m, 'line' + i, t, () => { this.speaking = true; this.env.setLine(GREET[i](n)); this._ev('line', { i }); }));
+    m.lines.forEach((t, i) => this._fire(m, 'line' + i, t, () => { this.speaking = true; this.env.setLine(this.greet[i](n, this.env.helped ? this.env.helped() : 0)); this._ev('line', { i }); }));
     this._fire(m, 'fadeOut', m.fade[0], () => this._fadeTo(1, m.fade[1] - m.fade[0]));
     this._fire(m, 'go', m.goAt, () => {
       this.speaking = false; this.env.setLine('');
@@ -744,7 +765,7 @@ export class Story {
     const msgs = [];
     let delivered = false, typing = null, hi = null;
     for (let i = 0; i <= m.msg; i++) {
-      const th = THREAD[i];
+      const th = this.thread[i];
       if (i < m.msg) { msgs.push({ from: th.from, text: th.text(n) }); continue; }
       if (m.kind === 'write') {
         if (m.t < m.sendAt) {
@@ -756,7 +777,7 @@ export class Story {
         } else { msgs.push({ from: 'me', text: m.text, pop: Math.min(1, (m.t - m.sendAt) / 0.3) }); delivered = m.t > m.sendAt + 0.5; }
       } else if (m.t >= m.popAt) msgs.push({ from: th.from, text: m.text, pop: Math.min(1, (m.t - m.popAt) / 0.3) });
     }
-    const s = { clock: THREAD[m.msg].clock, msgs, typing, hi, delivered };
+    const s = { clock: this.thread[m.msg].clock, msgs, typing, hi, delivered };
     const key = JSON.stringify([s.clock, msgs.map((q) => [q.text, q.pop == null ? 1 : +q.pop.toFixed(2)]), typing, hi, delivered, typing != null ? (performance.now() / 500 | 0) % 2 : 0]);
     if (key === this._screenKey) return;
     this._screenKey = key;
@@ -840,7 +861,7 @@ export class Story {
     const m = this.m;
     return {
       on: this.on, loaded: !!this.phone, active: !!m, id: m ? m.id : null, t: m ? +m.t.toFixed(2) : 0, end: m ? +m.end.toFixed(2) : 0,
-      camW: +this.cam.w.toFixed(2), name: this.name(), seen: THREAD.map((q) => q.id).concat('brygga').filter((id) => this.seen(id)),
+      camW: +this.cam.w.toFixed(2), name: this.name(), line: this.line, seen: this.thread.map((q) => q.id).concat('brygga').filter((id) => this.seen(id)),
       speaking: !!this.speaking, events: this.events.slice(-40),
     };
   }

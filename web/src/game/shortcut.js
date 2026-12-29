@@ -2,6 +2,7 @@
 // Not for players: no menu shows it. With a shortcut the profiles are off (state.js), so nothing of a
 // real game is overwritten; the story's opening is skipped, and the guard on the bridge is not asked.
 //   ?shortcut=kastellholmen           ?shortcut=gard3 (the farm's third mission)     ?shortcut=uppdrag4
+//   ?shortcut=hjalp3 (the help line with two done, at the third one's giver)    ?shortcut=hjalpkaj
 //   ?shortcut=lista                   writes the names in the console
 // Add ?hjalte=tjej or ?hjalte=kille to skip the title as well.
 import { params } from './state.js';
@@ -35,11 +36,19 @@ export const SHORTCUTS = {
   dyket: [S, 966, 228, 270, { side: ['vraket', 1] }],       // the adventure Vraket utan namn begun at its dive (minigames/dyk.js)
   flygturen: [S, 1084.6, 255.2, 242, { side: ['flygturen', 1] }],   // the adventure Flygturen begun at its flight from Kastellet's tower (minigames/flygtur.js)
 };
-// uppdrag1..5 (Gamla stan's missions) and gard1..7 (the farm's): the mission started where it starts
+// uppdrag1..5 (the evening's five in Gamla stan, which the shortcut also turns on: state.js KVALL) and
+// gard1..7 (the farm's): the mission started where it starts
+// hjalp1..5 (the help line, docs/hjalpen.md): the ones before it in the line's order done, and she stands
+// in front of the one whose turn it is. hjalpsms: five done on Stortorget, Mormor's message comes at once.
+// hjalpkaj: five done and the message come, on Skeppsbron a little way from the gangway, the ones she
+// helped on the quay: the quiet by the water begins when she walks down to it.
+for (let i = 1; i <= 5; i++) SHORTCUTS['hjalp' + i] = [G, null, null, null, { help: { done: i - 1, at: i - 1 } }];
+SHORTCUTS.hjalpsms = [G, null, null, null, { help: { done: 5 } }];
+SHORTCUTS.hjalpkaj = [G, null, null, null, { help: { done: 5, sms: true, at: 'kaj' } }];
 for (let i = 1; i <= 5; i++) SHORTCUTS['uppdrag' + i] = [G, null, null, null, { mission: i - 1 }];
 for (let i = 1; i <= 7; i++) SHORTCUTS['gard' + i] = [S, null, null, null, { mission: i - 1 }];
 
-// The shortcut asked for: { name, region, x, z, heading, ferry, mission, side: [quest id, step] } or null.
+// The shortcut asked for: { name, region, x, z, heading, ferry, mission, side: [quest id, step], help: { done, sms, at } } or null.
 export function shortcut() {
   const name = (params.get('shortcut') || params.get('genvag') || '').toLowerCase().trim();
   if (!name) return null;

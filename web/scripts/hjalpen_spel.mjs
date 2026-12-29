@@ -88,7 +88,7 @@ async function session(label) {
   const side = () => g(() => window.__game.side());
   const story = () => g(() => window.__game.story());
   const main = () => g(() => { const m = window.__game.missions(); return m ? { id: m.id, index: m.index, step: m.step, line: m.line, result: m.result || null } : null; });
-  const goalText = () => g(() => { const e = document.getElementById('goal'); return e && !e.hidden ? e.textContent : ''; });
+  const goalText = () => g(() => { const e = document.getElementById('goal'); return e && e.classList.contains('on') ? e.textContent : ''; });
   // every event since the last call (hooks.js events() empties the log), kept here
   const events = [];
   const drain = async () => { const e = await g(() => window.__game.events().filter((x) => x.src !== 'audio')); events.push(...e); return e; };
@@ -237,8 +237,16 @@ async function playQuest(S, id, n, { handover = true, pic = false } = {}) {
   check(`${id}: antaget`, st.active && st.active.id === id, JSON.stringify(st.active));
   check(`2 ${id}: inga dinosaurier inne i sidouppdraget`, (await g(() => window.__game.state().dinos.length)) === 0);
   const h = { g, page, cdp: S.cdp, PEK, W, H, tap: S.tap, tapEl: S.tapEl, rectOf: S.rectOf, press: S.press, lift: S.lift, move: S.move, wait, shot: S.noShot, until, log, check, side: S.side, goTo: S.goTo, talkThrough: S.talkThrough, settle: S.settle };
-  if (spel && spel.play) await spel.play(h);
-  else if (DRIVE[id]) await DRIVE[id](h);
+  try {
+    if (spel && spel.play) await spel.play(h);
+    else if (DRIVE[id]) await DRIVE[id](h);
+  } catch (e) {
+    // what the game stood in when the player's hands failed
+    const dump = await g(() => { const S = window.__game.sido(), r = S.run, G = r && r.game; return { phase: window.__dbg.G.phase, active: window.__game.side().active, run: r ? { state: r.state, group: !!(G && G.group), done: G && G.done, k: G && G.k } : null, main: window.__game.missions().id, story: window.__game.story().id, dinos: window.__game.state().dinos.length, events: window.__game.events().filter((x) => x.src !== 'audio').slice(-14).map((x) => `${x.type}:${x.name}${x.id ? ':' + x.id : ''}`) }; }).catch((x) => String(x));
+    // (the shared players read the game once more after its last frame: a game played to its end is not a fall)
+    const played = dump && typeof dump === 'object' && (!dump.run || dump.run.state === 'done');
+    if (!played) { log(`  ${id}: spelarens händer föll: ${String(e.message).split('\n')[0]}\n  läget: ${JSON.stringify(dump)}`); throw e; }
+  }
   await until(() => { const s = window.__game.side(); return !s.run && !s.talk.on; }, null, 40, 'spelet klart');
   await S.goTo(giver);
   await S.talkThrough(giver, 0, id + '_slut');
@@ -280,16 +288,17 @@ async function playQuest(S, id, n, { handover = true, pic = false } = {}) {
 }
 
 // where the line points: the goal line, the paper's goal against a person (or a point), the paper itself
-const lead = (S, who) => S.g((who) => {
+// (the goal line fades to a new text over 0.4 s on the wall clock, state.js setGoalLine: that long first, also in fast mode)
+const lead = async (S, who) => { await S.page.waitForTimeout(520); return S.g((who) => {
   const M = window.__dbg.missions, S = window.__game.sido(), h = window.__dbg.hero;
   const n = typeof who === 'string' ? S.npc(who) : null, at = n ? n.pos : who ? { x: who[0], z: who[1] } : null;
   const gl = M.guide && M.guide.goal;
   const a = M.guide && M.guide.ready ? M.guide.ahead(h.pos.x, h.pos.z, 8) : null;
   const tr = window.__game.beacons().find((b) => b.kind === 'trail') || null;
   const e = document.getElementById('goal');
-  return { id: M.mission && M.mission.id, line: M.line, shown: e ? e.textContent || '' : '', goalD: gl && at ? +Math.hypot(gl.x - at.x, gl.z - at.z).toFixed(1) : null, left: a ? +a.left.toFixed(0) : null,
+  return { id: M.mission && M.mission.id, line: M.line, shown: e && e.classList.contains('on') ? e.textContent || '' : '', goalD: gl && at ? +Math.hypot(gl.x - at.x, gl.z - at.z).toFixed(1) : null, left: a ? +a.left.toFixed(0) : null,
     trail: tr ? { on: tr.on, live: tr.live } : null, kinds: window.__game.beacons().map((b) => b.kind), dusk: window.__game.dusk().goal, list: M.list.map((m) => m.id), sideOpen: !!(M.mission && M.mission.sideOpen) };
-}, who);
+}, who); };
 const guideReady = (S) => S.until(() => { const M = window.__dbg.missions; return !!(M.guide && M.guide.ready); }, null, 15, 'spåret räknat');
 
 // ================================================================ 1: the line, from a new game to the farm's first morning
@@ -419,12 +428,14 @@ async function linje() {
   await shot('ombord_kajen_bakom', true);
   // across, the pier, the farm's first morning
   const lines = [];
+  let pierOn = false;
   for (let i = 0; i < 600; i++) {
-    await wait(500);
-    if (!K.realtid) await page.waitForTimeout(20);
-    const r = await g(() => ({ phase: window.__dbg.G.phase, region: window.__game.region(), story: window.__game.story(), goal: (document.getElementById('goal') || {}).textContent || '', won: !document.getElementById('won').hidden }));
+    await wait(pierOn ? 250 : 500);
+    if (!K.realtid) await page.waitForTimeout(pierOn ? 450 : 20);
+    const r = await g(() => ({ phase: window.__dbg.G.phase, region: window.__game.region(), story: window.__game.story(), goal: (() => { const e = document.getElementById('goal'); return e && e.classList.contains('on') ? e.textContent : ''; })(), won: !document.getElementById('won').hidden }));
     phases.add(r.phase); wonShown = wonShown || r.won;
-    if (r.story.active && r.story.id === 'brygga' && r.goal && lines[lines.length - 1] !== r.goal) { lines.push(r.goal); if (lines.length === 2) await shot('bryggan', true); }
+    pierOn = r.story.active && r.story.id === 'brygga';
+    if (pierOn && /^Mormor:/.test(r.goal) && lines[lines.length - 1] !== r.goal) { lines.push(r.goal); if (lines.length === 2) await shot('bryggan', true); }
     if (r.region.id === 'skeppsholmen' && r.region.phase === 'play' && !r.story.active) break;
   }
   check('6 ingen slutskärm', !wonShown && !phases.has('won') && !phases.has('dead'), `faser ${[...phases].join(',')}`);
@@ -489,13 +500,14 @@ async function farja() {
   check('13 genvägen hjalp2: ett klart, hon står framför nästa', st.done.join(',') === FIVE[0] && (await S.main()).line === TEXT.quests[FIVE[1]].goal, `klara ${st.done.join(',')}; "${(await S.main()).line}"`);
   log('  färjan: ' + JSON.stringify(await g(() => window.__game.ferry('skeppsholmen'))));
   const lines = [];
-  let seenStory = new Set();
+  let seenStory = new Set(), pierOn = false;
   for (let i = 0; i < 600; i++) {
-    await wait(500);
-    if (!K.realtid) await page.waitForTimeout(20);
-    const r = await g(() => ({ region: window.__game.region(), story: window.__game.story(), goal: (document.getElementById('goal') || {}).textContent || '', hb: window.__game.harbour() }));
+    await wait(pierOn ? 250 : 500);
+    if (!K.realtid) await page.waitForTimeout(pierOn ? 450 : 20);
+    const r = await g(() => ({ region: window.__game.region(), story: window.__game.story(), goal: (() => { const e = document.getElementById('goal'); return e && e.classList.contains('on') ? e.textContent : ''; })(), hb: window.__game.harbour() }));
     if (r.story.active) seenStory.add(r.story.id);
-    if (r.story.active && r.story.id === 'brygga' && r.goal && lines[lines.length - 1] !== r.goal) lines.push(r.goal);
+    pierOn = r.story.active && r.story.id === 'brygga';
+    if (pierOn && /^Mormor:/.test(r.goal) && lines[lines.length - 1] !== r.goal) lines.push(r.goal);
     if (r.region.id === 'skeppsholmen' && r.region.phase === 'play' && !r.story.active) break;
   }
   check('7 färjan före fem: bryggan som förut, med de justerade replikerna', lines.join(' | ') === [TEXT.brygga[0](NAME), TEXT.brygga[1](NAME, 1), TEXT.brygga[2](NAME)].join(' | '), lines.join(' | '));

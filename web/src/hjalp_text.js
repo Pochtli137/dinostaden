@@ -15,7 +15,8 @@ export const HJALP_TEXT = {
   // Mormor on the pier (story.js, the goal line): (name, helped) with helped the number she has helped
   brygga: [
     (n) => `Mormor: Där är du ju${n ? ', ' + n : ''}!`,
-    (n, helped) => (helped > 0 ? 'Mormor: Hela vägen själv. Och så många du har hjälpt!' : 'Mormor: Hela vägen själv.'),
+    // ("så många" is true from three; one or two is "folk på vägen")
+    (n, helped) => (helped >= 3 ? 'Mormor: Hela vägen själv. Och så många du har hjälpt!' : helped > 0 ? 'Mormor: Hela vägen själv. Och du har hjälpt folk på vägen!' : 'Mormor: Hela vägen själv.'),
     () => 'Mormor: Kom nu, middagen står framme.',
   ],
   // the goal line once Mormor has written, and when nobody in Gamla stan is left to help

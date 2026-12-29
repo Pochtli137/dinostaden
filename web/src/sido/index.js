@@ -458,9 +458,13 @@ export class SideQuests {
     const hn = ho && ho.text ? this.npcs.get(ho.who) : null;
     if (hn && hn.model.visible && this.active === A) {
       this.c.log({ type: 'side', name: 'handover', id: q.id, who: ho.who, next: ho.next || null, named: !!ho.named });
-      this.talk.begin(hn, this.c.hero());
-      try { await this.talk.say(ho.text); } catch (e) { console.warn('side handover talk', e); }
-      this.talk.end();
+      // (the postcard fades for 0.4 s after it is put away, vykort.js: the words come when it is gone, not through it)
+      if (q.card) await new Promise((r) => setTimeout(r, 450));
+      if (this.active === A) {
+        this.talk.begin(hn, this.c.hero());
+        try { await this.talk.say(ho.text); } catch (e) { console.warn('side handover talk', e); }
+        this.talk.end();
+      }
     }
     this.c.setPhase('play');
     // the people of the quest back home, the evening's line back

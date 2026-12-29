@@ -254,6 +254,8 @@ async function playQuest(S, id, n, { handover = true, pic = false } = {}) {
   await wait(1500);
   await realWait(950);
   if (PEK) await S.tap(W / 2, H / 2); else await page.keyboard.press('Space');
+  // (the postcard fades for 0.4 s on the wall clock before the giver speaks: that long here too, also in fast mode)
+  await page.waitForTimeout(650);
   // the handover: the one she helped says who needs help next, in the talk (no new thing on the screen)
   const next = FIVE[n + 1] || null;
   let said = null;

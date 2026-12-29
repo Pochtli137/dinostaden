@@ -117,7 +117,7 @@ Mormors sms:
 - Efter fem: "Nu är maten klar. Nu kan du komma! Färjan går från Slussen. Kram Mormor"
 - På kajen: "Jag står på bryggan och väntar på dig. Kram ❤️"
 
-Bryggan: "Mormor: Där är du ju, [namn]!", sedan "Mormor: Hela vägen själv. Och så många du har hjälpt!" (har hon inte hjälpt någon: "Mormor: Hela vägen själv."), sist "Mormor: Kom nu, middagen står framme."
+Bryggan: "Mormor: Där är du ju, [namn]!", sedan "Mormor: Hela vägen själv. Och så många du har hjälpt!" när hon hjälpt minst tre (en eller två: "Mormor: Hela vägen själv. Och du har hjälpt folk på vägen!"; ingen: "Mormor: Hela vägen själv."), sist "Mormor: Kom nu, middagen står framme."
 
 Målraden efter sms:et: "Ta färjan från Slussen till mormor". Den allmänna överlämningen: "Jag vet fler som behöver hjälp. Följ lapparna!". Titelns rad för en profil: "Har hjälpt N av 12 i Gamla stan".
 

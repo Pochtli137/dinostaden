@@ -258,11 +258,12 @@ async function playQuest(S, id, n, { handover = true, pic = false } = {}) {
   await page.waitForTimeout(650);
   // the handover: the one she helped says who needs help next, in the talk (no new thing on the screen)
   const next = FIVE[n + 1] || null;
-  let said = null;
+  let said = null, heard = null;
   for (let i = 0; i < 60; i++) {
     const s = await S.side();
     if (!s.active) break;
     const t = s.talk;
+    if (t.on && t.voice) heard = t.voice;
     if (t.on && t.line && t.full) {
       said = { who: t.who, text: t.line, voice: t.voice };
       if (pic) await shot('overlamning_efter_' + id, true);
@@ -281,8 +282,15 @@ async function playQuest(S, id, n, { handover = true, pic = false } = {}) {
     const want = next ? TEXT.quests[next].say : null;
     check(`3 ${id}: ${giver} säger vem som behöver hjälp härnäst`, said && said.who === giver && said.text === want, said ? `${said.who}: "${said.text}"` : 'ingen rad');
     check(`3 ${id}: överlämningen nämner nästa vid namn`, ho && ho.named && ho.next === next, JSON.stringify(ho));
-    // a child who does not read: the line is spoken from a file (a missing file is read by the browser's own voice, or not at all)
-    check(`3 ${id}: överlämningen har en röstfil`, said && said.voice && said.voice.file && !said.voice.web, said ? JSON.stringify(said.voice) : '');
+    // a child who does not read: the line is spoken from a file. The game finds it by speaker and line in the voices'
+    // manifest (voices.js); in fast mode the sound itself seldom has time to start, so the file is asked for here.
+    const vf = said ? await g(async ([who, text]) => {
+      const m = await (await fetch('/assets/audio/voices/manifest.json')).json(), e = m.lines[who + '|' + text];
+      if (!e) return { entry: false };
+      const r = await fetch('/assets/audio/voices/' + e.file, { method: 'HEAD' });
+      return { entry: true, file: e.file, dur: e.dur, status: r.status };
+    }, [said.who, said.text]) : null;
+    check(`3 ${id}: överlämningen har en röstfil`, vf && vf.entry && vf.status === 200, `${JSON.stringify(vf)}; spelad av ljudmotorn i den här körningen: ${heard ? heard.file + (heard.web ? ' (webbläsarens röst)' : '') : 'nej'}`);
   } else {
     check(`5 ${id}: ingen överlämning när mormor ska skriva`, !said && !ho, said ? `${said.who}: "${said.text}"` : '');
   }

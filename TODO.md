@@ -1,6 +1,18 @@
 # TODO
 
-## Takflyg, prov (2026-12-27; bakom `?takflyg=1`; ihopslagen i `main` och pushad 2026-12-29, inte deployad)
+## Läge 2026-12-29: deploy 17, allt i `main` är ute
+
+**Deploy 17 (`b296b09`, webbträd `e658d21ff35d`) 2026-12-29 på https://dinostaden.vercel.app, på Kims "commita, pusha och deploya allting nytt vi gjort":** allt i `main` sedan deploy 16 (`d5b98b1`): figurerna i backar (`skyltar`), kameran i hörn (`hornkamera`), vattnets spegelbild (`spegel`), ryckigheterna (`ryck`), husens nivåer (`hus-nivaer`), äventyret Flygturen och provet Takflyg bakom `?takflyg=1`. Det som står som "inte deployad" i avsnitten längre ner är därmed deployat. Inget ocommittat fanns i något arbetsträd.
+
+- **Före deployen, mot det byggda spelet (`vite preview`):** röktestet "alla 17 kontroller gick igenom", "404: []", "inga konsolfel"; `takflyg_spel.mjs` "41 av 41"; Flygturen (`QUESTS=flygturen`) "60 av 60", "inga sidfel". Bygget: "deploy: 2800 files, 478 MB, 1 files over 50 MB" (filen är `assets/level/vasterlanggatan.glb`, den gamla provstaden).
+- **Mot produktionen efter deployen:** röktestet "alla 17 kontroller gick igenom", "404: []", "inga konsolfel"; `takflyg_spel.mjs` "41 av 41" med tangenter och "41 av 41" med fingrar; `kastell_spel.mjs` "101 av 101", "inga sidfel"; `farja_dack.mjs` "17 av 17", "inga sidfel"; cykeln med fingrar "31 av 32 kontroller, 140 s" och i en andra körning "32 av 32 kontroller, 121 s". Det som föll första gången är "hon tog den igen (ingen knapp)", som har fallit i fem äldre körningar på fyra kodträd från före Takflyg (`61fabf86cb9a` två gånger, `b097ad27e91f`, `d400bde71b54`, `dbc952d351c1`).
+- **Deployens förkontroll stannade en gång:** "263 one-shots, 5 without an up-to-date .m4a". Flygturens fem m4a-kopior (`flyg_vinge_1` till `3`, `flyg_stank_1` och `2`) var 0 till 2 ms äldre än sina wav-filer efter utcheckningen; innehållet i git var rätt, och filerna fick ny tidsstämpel med `touch`. Händer det igen efter en ihopslagning med nya ljud: samma sak.
+- **Prova Takflyg i produktionen:** `https://dinostaden.vercel.app/?takflyg=1&shortcut=flygturen&hjalte=tjej`. Genvägen stänger av profilerna; växeln utan genväg är inte prövad med en sparad profil.
+- **Overifierat:** iPad (ingen riktig är mätt eller prövad sedan deploy 16), bildtiden över Gamla stan i Takflyg på en iPad, och Kims ord om provet.
+- **Väntar på Kim:** om Takflyg är rätt sak (valen står i `docs/takflyg.md`), vilka uppdrag på taken (underlaget med tio kandidater ligger i `blender/cache/takflyg/underlag_uppdrag.md`, utanför git), husens utseende (`?lutning=0`), bilden i vattnet (`?vattenprov=0`), vart W ska leda när kameran står framför henne, och om Ebba ska få en ElevenLabs-röst.
+- **Spelare i dag, läst 2026-12-29 ur molnkopians tabell `profiles`:** 23 profiler sedan 2026-11-21, 18 spelade de senaste 30 dagarna, 1 de senaste 7, och 1 spelad mer än ett dygn efter att den skapades. Sidan har ingen besöksräknare. Kim frågade samma dag efter draget som ger tio gånger fler spelare; frågan är öppen.
+
+## Takflyg, prov (2026-12-27; bakom `?takflyg=1`; ihopslagen i `main`, pushad och deployad 2026-12-29, deploy 17)
 
 **Kim 2026-12-27**, på frågan vad som får ett barn att flyga en fjärde gång: "att hon blir anfallen av dinosar i luften och kan landa på hustak i gamla stan och där uppe är det fler uppdrag." Provet och allt som är mätt står i `docs/takflyg.md`. Inget är beslutat förrän Kim har sett det.
 
@@ -39,7 +51,7 @@
 - **Inte gjort, och det som avgör om det kan bli mer än ett prov:** bildtiden på iPad (kräver en detaljnivå för luften), ön är färgade lådor i flera sekunder när den byggs under henne på en långsam maskin, takytorna på nära håll (platta färgade ytor), bytet av område startar om områdets pågående uppdrag. Inte prövat: en riktig iPad, Ebbas "en tur till" med växeln, en sparad profil. Allt står i `docs/takflyg.md`.
 - **Väntar på Kims ord:** om det här är rätt sak, och i så fall valen i `docs/takflyg.md` (anfallarna är flygödlor, en träff är en nödlandning, flygödlan landar själv, stjärnan på Börshuset).
 
-## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, inte deployad)
+## Flygturen (2026-12-26 och 27; ihopslagen i `main` och pushad 2026-12-27, deployad 2026-12-29, deploy 17)
 
 **Kim 2026-12-26:** "det ska finnas ett uppdrag som är att man flyger med en flygödla från kastellholmens fästnings topp." Allt utöver den meningen är påhitt av agenten och står som rattar överst i filerna (`docs/kastellholmen.md` avsnitt D säger vad som är vad).
 

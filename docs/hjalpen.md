@@ -169,6 +169,19 @@ Sms:en och bryggans repliker är text utan röst, som förut. Överlämningarna 
 - Målradernas längd räknad: 35 till 45 tecken.
 - `tools/audio/voices/build_voices.py --check`: "23 repliker saknar röst", just överlämningens 23.
 
+**Den nya domaren `web/scripts/hjalpen_spel.mjs` är skriven men aldrig körd.** Den spelar som `sido_bilder.mjs` (tangenter, eller fingrar med `PEK=1`; snabbläge, eller väggklockan med `REALTID=1`) och har en kontroll per punkt, med punktens nummer först i kontrollens namn:
+
+| Del (`DEL=`) | Vad den spelar |
+|---|---|
+| `linje` | Nytt spel med en profil (molnet av, `moln=0`): introt ospolat, sms-texten, målraden och spåret mot prästen. Sedan de fem första: hon går till var och en längs pappersspåret (uppdragets egen vägvisare, boten skjuter skum på det som jagar), väntar tills sidouppdraget öppnar, spelar samtalen och minispelet, får vykortet och hör överlämningen. Efter fem: mormors sms, målraden och spåret mot landgången, ett sidouppdrag till går att ta, vägen ner till kajen, kajscenen med de fem på kajen, telefonen, ombord, bryggans repliker, gårdens första morgon, profilens innehåll, och tillbaka i Gamla stan. |
+| `forsok` | Inne i `linje` efter det första: hon dör av spelets egen skada, Försök igen, och ska stå framför prästen med uppdraget kvar som klart. |
+| `farja` | Genvägen `hjalp2` (ett klart), färjan före fem: bryggan med de justerade replikerna, inget sms och ingen kajscen, gårdens dag börjar; tillbaka: det klara är kvar, fem klara efter överfarten ger inget sms, alla tolv klara pekar på färjan. |
+| `profil` | En profil gjord i kvällens fem (tredje uppdraget, fem sidouppdrag klara, aldrig över) öppnas i den nya linjen: titelns rad, sms:et direkt, färjans uppdrag, framstegen har inte sjunkit, Försök igen. |
+| `genvag` | `hjalp3`, `hjalpsms`, `hjalpkaj`. |
+| `kvall` | `?uppdrag=kvall` ger kvällens fem med sin tråd, genvägen `uppdrag3` ger Radion, `?uppdrag=0` inga uppdrag. |
+
+Per väg skriver den sekunder, meter, regissörens ankomster och antal djur, hur många hon såg, hur många som jagade henne, närmaste avstånd, bett, och hur länge hon väntade vid givaren innan sidouppdraget öppnade. Kontrollerna "dinosaurier kommer på vägarna (noll är fel)", "hon blir jagad (noll är fel)" och "högst 6 nära och 8 på ön" läser de talen. Kontrollen "överlämningen har en röstfil" faller tills röstfilerna är gjorda. Bilderna hamnar i `<OUT>/<tangent|pek>/` och bladet i `blad.png`.
+
 Testerna som spelar kvällens fem har fått `uppdrag=kvall` i sin adress (testerna ändrade, inte beteendet): `src/tests/genomspel.mjs`, `src/tests/profil.mjs`, `src/tests/ihop.mjs` (avsnittet uppdrag), `scripts/sido_bilder.mjs` (och därmed `sido_spel/freden.mjs`, som startar Källaren), `scripts/berattelse_bilder.mjs`, `scripts/pek_bilder.mjs`, `scripts/anrop.mjs`, `scripts/fart.mjs` (uppdragssidan: `kaj` och `samtal`), `scripts/farja_tur.mjs` och `scripts/gard_spel.mjs` med `VAG=baten`. En egen `uppdrag=` i `EXTRA` går före. Skyddsnätets kedja till gården körde redan `uppdrag=test`. Orörda, så att de går på den nya linjen: `oppet_spel.mjs`, `minispel_lamna.mjs`, `ploja_spel.mjs`, `gard_spel.mjs` med färjan, `markor_prov.mjs`, `vatten_bilder.mjs`.
 
 ## Valen åt Kim (mina, inget är beslutat)
@@ -200,6 +213,7 @@ Jag har inte sett något av det: inga bilder är tagna. Det som koden gör men s
 - Allt som kräver en webbläsare: att spelet startar med den nya listan, introt, överlämningen i samtalet, sms:et efter fem, kajscenen med de hjälpta, överfarten, bryggan, gårdens första morgon, Försök igen, en sparad profil, genvägarna.
 - Hur ofta dinosaurier kommer och jagar på vägarna mellan de fem första. Inget är mätt.
 - Om en jakt inom 40 m håller ett sidouppdrag stängt så länge att ett barn fastnar utanför.
+- Domaren `hjalpen_spel.mjs` själv: aldrig körd, den kan ha egna fel.
 - Röstfilerna finns inte: tills de är gjorda läser webbläsarens egen röst överlämningen, och i en webbläsare utan svensk röst är den tyst. Ljudet är inte hört.
 - Riktig iPad: inget är prövat.
 - `tools/kontroll.sh`, skyddsnätet och de övriga domarna: inte körda.

@@ -27,7 +27,8 @@ const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 const g = (fn, a) => page.evaluate(fn, a);
 // the missions on (the side quests live only with them), the director quiet
-await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&titlar=0&farja=1&farjetid=40' + (process.env.EXTRA || ''));
+// (uppdrag=kvall since 2026-12-29: 'kaj' counts Båten's quay scene, and the other places keep the evening's first mission as before)
+await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&titlar=0&farja=1&farjetid=40' + (/uppdrag=/.test(process.env.EXTRA || '') ? '' : '&uppdrag=kvall') + (process.env.EXTRA || ''));
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });
 const settle = async () => { for (let i = 0; i < 160; i++) { if (await g(() => window.__game.ready(60))) return; await page.waitForTimeout(250); await g(() => window.__game.step(1)); } };
 await g(() => { window.__game.quiet(true); window.__game.clearDinos(); window.__game.immortal(true); });

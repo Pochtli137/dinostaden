@@ -422,7 +422,8 @@ async function skipStory() {
   if (PEK) await tap(W * 0.5, H * 0.4); else await press('Space');
   for (let i = 0; i < 60; i++) { if (!(await snap()).story) break; await step(10); }
 }
-const common = '?seed=1&debug=1&berattelse=1&farja=1&farjetid=12&namn=Alva' + (process.env.EXTRA || '');
+// (VAG=baten plays Båten of the evening's five, behind ?uppdrag=kvall since 2026-12-29; the ferry's way goes by the help line)
+const common = '?seed=1&debug=1&berattelse=1&farja=1&farjetid=12&namn=Alva' + (VAG === 'baten' && !/uppdrag=/.test(process.env.EXTRA || '') ? '&uppdrag=kvall' : '') + (process.env.EXTRA || '');
 log(`Gården spelad som ett barn: ${PEK ? 'fingrar, ' + W + ' x ' + H : 'tangenter, ' + W + ' x ' + H}${FORTS ? ', Fortsätt ur en sparad profil' : ''}, ${VAG === 'baten' ? 'Båten och båten över' : 'färjan från Slussen'}`);
 if (FORTS) {
   await load(common + '&profil=1&moln=0');

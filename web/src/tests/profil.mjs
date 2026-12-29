@@ -18,7 +18,9 @@ const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(here, '../../../blender/cache');
 const BASE = process.env.URL || 'http://127.0.0.1:5173/';
-const Q = '?seed=1&debug=1&profil=1';
+// (the evening's five behind ?uppdrag=kvall since 2026-12-29, docs/hjalpen.md: a profile is told apart here by
+// its mission; the help line's profiles are judged by scripts/hjalpen_spel.mjs)
+const Q = '?seed=1&debug=1&profil=1&uppdrag=kvall';
 const MI = 2;   // uppdrag 3
 
 const results = [];

@@ -28,7 +28,8 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-const q = '?seed=1&debug=1&hjalte=tjej&profil=0&titlar=0' + (process.env.EXTRA || '');
+// (uppdrag=kvall since 2026-12-29: the trips are made in Gamla stan's third mission of the evening's five)
+const q = '?seed=1&debug=1&hjalte=tjej&profil=0&titlar=0' + (/uppdrag=/.test(process.env.EXTRA || '') ? '' : '&uppdrag=kvall') + (process.env.EXTRA || '');
 await page.goto(BASE + '/' + q);
 const ok = await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 }).then(() => true).catch(() => false);
 if (!ok) { console.log('not playing', JSON.stringify(errors.slice(0, 10))); await browser.close(); process.exit(1); }

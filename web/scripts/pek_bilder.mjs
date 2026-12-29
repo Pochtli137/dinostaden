@@ -48,7 +48,8 @@ const rectOf = (sel) => g((s) => { const e = document.querySelector(s); if (!e) 
 async function tapEl(sel) { const r = await rectOf(sel); if (!r) return false; await tap(r.x, r.y); return true; }
 const wrap = (a) => { while (a > 180) a -= 360; while (a < -180) a += 360; return a; };
 
-await page.goto(BASE + '/?seed=1&debug=1&profil=1&moln=0&farja=1&farjetid=12');
+// (uppdrag=kvall since 2026-12-29: the part 'uppdrag' walks the evening's first mission with the fingers)
+await page.goto(BASE + '/?seed=1&debug=1&uppdrag=kvall&profil=1&moln=0&farja=1&farjetid=12');
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'title', null, { timeout: 120000 });
 await page.waitForTimeout(800);
 const env = await g(() => ({ coarse: matchMedia('(pointer: coarse)').matches, touchPoints: navigator.maxTouchPoints, touch: window.__game.touch() }));

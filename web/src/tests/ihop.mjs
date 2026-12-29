@@ -576,7 +576,7 @@ if (!SKIP.has('hus')) {
 // Försök igen in a mission puts her on its checkpoint. The star does not end
 // the round with the missions on. The control row says what the keys do.
 if (!SKIP.has('uppdrag')) {
-  const p = await openPage('?seed=1&debug=1');
+  const p = await openPage('?seed=1&debug=1&uppdrag=kvall');   // (the evening's five: behind the switch since 2026-12-29)
   const goalTitle = await ev(p, () => ({ hidden: document.getElementById('goal').hidden || document.getElementById('keys').hidden, inKeys: document.getElementById('goal').parentElement.id }));
   await p.keyboard.press('Enter');
   await ev(p, () => window.__game.step(30));

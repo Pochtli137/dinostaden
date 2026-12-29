@@ -1,5 +1,13 @@
 # TODO
 
+## Läge på grenen `hjalpen` 2026-12-29: sidouppdragen blir huvudlinjen (inte ihopslagen, inte pushad, inte deployad)
+
+Kim 2026-12-29: "låt oss ta bort alla uppdrag förutom sidouppdragen i gamla stan. spelet handlar om att lösa sidouppdragen, dom blir istället main quest." och "bygg den större versionen. japp dinosarna är på hela tiden." Allt står i `docs/hjalpen.md`.
+
+- **Gjort:** steg 0, läsningen av hur motorn, sidouppdragen, berättelsen, kajscenen, färjan, regissören och sparfilen hänger ihop, och designen (`docs/hjalpen.md`). Ingen kod är ändrad.
+- **Nästa steg:** den nya listan `web/src/hjalp_missions.js`, växeln `?uppdrag=kvall`, överlämningen efter varje sidouppdrag, mormors sms efter fem, kajscenen med de hjälpta, sparfilen, genvägarna, rösterna, domaren `web/scripts/hjalpen_spel.mjs`, bilderna och dokumenten.
+- **Overifierat:** allt. Ingen domare är körd på grenen. Macen gick på batteri (20 %) när steg 0 skrevs; headless-körningar väntar på nätström.
+
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 
 **Deploy 17 (`b296b09`, webbträd `e658d21ff35d`) 2026-12-29 på https://dinostaden.vercel.app, på Kims "commita, pusha och deploya allting nytt vi gjort":** allt i `main` sedan deploy 16 (`d5b98b1`): figurerna i backar (`skyltar`), kameran i hörn (`hornkamera`), vattnets spegelbild (`spegel`), ryckigheterna (`ryck`), husens nivåer (`hus-nivaer`), äventyret Flygturen och provet Takflyg bakom `?takflyg=1`. Det som står som "inte deployad" i avsnitten längre ner är därmed deployat. Inget ocommittat fanns i något arbetsträd.

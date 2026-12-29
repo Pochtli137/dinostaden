@@ -861,6 +861,7 @@ export class Story {
     const m = this.m;
     return {
       on: this.on, loaded: !!this.phone, active: !!m, id: m ? m.id : null, t: m ? +m.t.toFixed(2) : 0, end: m ? +m.end.toFixed(2) : 0,
+      text: m && m.text ? m.text : null, popAt: m && m.popAt != null ? m.popAt : null,     // the message on the phone now, and when it shows (the tests)
       camW: +this.cam.w.toFixed(2), name: this.name(), line: this.line, seen: this.thread.map((q) => q.id).concat('brygga').filter((id) => this.seen(id)),
       speaking: !!this.speaking, events: this.events.slice(-40),
     };

@@ -48,6 +48,11 @@ const FILES = import.meta.glob('./quests/*.js', { eager: true });
 export const QUESTS = Object.values(FILES).map((m) => m.default).filter((q) => q && q.id).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 
 // what the manager itself says for the people (tools/audio/voices reads these too)
+// Without a profile (?profil=0, a shortcut, automation) what is done is remembered here for the session: the
+// quests' handler is built again with every area, and the help line (hjalp_missions.js) counts what is done
+// when she comes back from Skeppsholmen. A reload forgets it, as before.
+const SESSION_DONE = new Set();
+
 export const GENERIC_LINES = { busyOwn: 'Du klarar det! Jag väntar här.', busyOther: 'Hej! Du ser upptagen ut.', again: 'Tack igen för hjälpen!' };
 
 export const SIDE = {
@@ -101,7 +106,7 @@ export class SideQuests {
     this._albumButton();
     this.target = null;            // the person she could talk to now
     this.t = 0;
-    this.doneNow = new Set();      // quests finished this session without a profile
+    this.doneNow = SESSION_DONE;   // quests finished this session without a profile (kept over a trip to the other island)
     this.results = {};             // the side minigames' last results (the tests read them)
     this.extras = [];              // what a quest keeps alive beside its steps (quests/bashqim.js: the apple, sido/apple.js)
     this.quay = [];                // the ones she has helped, standing on the quay when the ferry takes her (hjalp_missions.js gather)

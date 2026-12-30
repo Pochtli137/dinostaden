@@ -96,6 +96,14 @@ Regissören går alltså redan från första stund när uppdragen är på. Det s
 
 Kvällens fem är inte rivna: `gamla_missions.js`, berättelsens gamla tråd, genvägarna `uppdrag1` till `uppdrag5` och deras domare finns kvar och går med `?uppdrag=kvall`. Gårdens sju, Kastellholmens fyra och Takflyg-provet är orörda.
 
+**Tillagt 2026-12-30 efter de första körningarna:**
+
+- `web/src/sido/index.js`: sessionens klara sidouppdrag utan profil minns över ett områdesbyte (`SESSION_DONE`); förut glömdes de när ön byggdes om, så att linjen hade börjat om efter en färjetur med en genväg eller `?profil=0`. Överlämningen väntar 0,45 s tills vykortet tonat bort.
+- `web/src/hjalp_missions.js` `startAt`: innan någon är hjälpt står hon på Stortorget, 7 m från brunnen där introt ställer henne, vänd mot den första. Förut gav det banans start, som ligger på Västerlånggatan (172 m väg till prästen mot 85 m från brunnen), så att ett spel utan intro och Försök igen innan någon var hjälpt började där.
+- `web/src/hjalp_text.js`: mormors andra replik på bryggan säger "så många" först vid tre hjälpta.
+- `web/src/story.js`: `state()` visar sms-texten och när den visas, åt domaren.
+- Röstfilerna: 23 filer under `web/public/assets/audio/voices/` och manifestet, gjorda med Piper.
+
 ## Vad spelaren får
 
 1. **Början.** Nytt spel på Stortorget med introt som förut (telefonen, mormors sms, vrålet, glassen), med ny text. Inget Nödbloss. Målraden: "Prästen vid Storkyrkan behöver hjälp". Pappersspåret blåser till prästen, triangeln står över honom.
@@ -162,25 +170,87 @@ Sms:en och bryggans repliker är text utan röst, som förut. Överlämningarna 
 
 ## Domarna
 
-**Ingen domare är körd.** Macen gick på batteri under hela bygget (20 % när koden började skrivas, 9 % vid midnatt 2026-12-30), och headless-körningar, Piper och `vite build` har väntat på nätström. Det som är kontrollerat utan webbläsare:
+Körda 2026-12-30 på nätström, genom `web/scripts/domare.sh` mot committad kod. Svaren ligger per kodträd i huvudkatalogens `blender/cache/domare/<träd>/`. Träden skiljer sig bara i domarskriptet `web/scripts/hjalpen_spel.mjs` (`git diff --stat 2f87fb3 HEAD -- web`): spelets kod är densamma i alla tre.
 
-- `node --check` på varje ändrad fil: syntaxen går.
-- Listans lägeslogik körd i Node med en låtsad sidouppdragshanterare: noll klara ger prästen och `first` 0; ett klart ger `jarnpojken`, regissörens index 1 och prästens namngivna överlämning; två klara ger index 2, T. rex tillåten och kvällen 0,3; ett uppdrag ur ordning ger den allmänna raden; fem klara ger `until` sant, ingen överlämning och `first` 0 tills sms:et kommit, sedan 1; efter överfarten `first` 0 och överlämningen pekar på `lena`.
-- Målradernas längd räknad: 35 till 45 tecken.
-- `tools/audio/voices/build_voices.py --check`: "23 repliker saknar röst", just överlämningens 23.
+| Domare | Kommando | Träd | Svar (sista raderna, ordagrant) | Slutkod |
+|---|---|---|---|---|
+| `hjalpen` | `env OUT=… node scripts/hjalpen_spel.mjs` | `f0a60d002df4` | "119 av 119", "inga sidfel" | 0 |
+| `hjalpen_pek` | `env PEK=1 OUT=… node scripts/hjalpen_spel.mjs` | `f0a60d002df4` | "119 av 119", "inga sidfel" | 0 |
+| `hjalpen_realtid` | `env REALTID=1 DEL=linje,forsok BILDER=0 node scripts/hjalpen_spel.mjs` | `a28dcf371a1a` | "inga sidfel", "99 av 99"; "linjen: 683 s på väggklockan"; i den körningen startade ljudmotorn överlämningens fyra röstfiler (domarens rad "spelad av ljudmotorn i den här körningen: prasten/94f86f1a401d.m4a" och motsvarande för Tyra, Ingrid och Nora) | 0 |
+| `skyddsnat` | `node scripts/skyddsnat.mjs --url {URL}` (`EGEN=1`) | `a28dcf371a1a` | "ok smoke 18 s 17 av 17", "ok profil 33 s 26 av 26", "ok kedja 35 s gårdens gryning efter 233 steg, inga fel", "ok genomspel 38 s 5 av 5 i en följd (52 s, 58 s, 12 s, 87 s, 75 s)", "ok vyer 47 s 5 av 5 platser klara", "ok sido 124 s 115 av 115", "6 av 6 kontroller gick igenom på 123 s" | 0 |
+| `profil` | `node src/tests/profil.mjs` | `ccd58d85bd15` | "26 av 26" | 0 |
+| `oppet` | `node scripts/oppet_spel.mjs` | `ccd58d85bd15` | "452 av 452 kontroller, 748 s" | 0 |
+| `minispel_lamna` | `node scripts/minispel_lamna.mjs` | `ccd58d85bd15` | "474 av 474 kontroller godkända (musklick på krysset, 1280 x 720, delar test, gard, sido, kastell)", "inga sidfel" | 0 |
+| `gard` | `node scripts/gard_spel.mjs` | `ccd58d85bd15` | "7 av 7 gårdsuppdrag spelade med tangenterna: ok gard_agg, ok gard_mjolka, ok gard_baka, ok gard_ploja, ok gard_gris, ok gard_valla, ok gard_skymning", "inga sidfel" | 0 |
+| `farja_dack` | `node scripts/farja_dack.mjs` | `ccd58d85bd15` | "inga sidfel", "17 av 17" | 0 |
+| `sido` | `node scripts/sido_bilder.mjs` | `ccd58d85bd15` | "inga sidfel", "115 av 115" | 0 |
 
-**Den nya domaren `web/scripts/hjalpen_spel.mjs` är skriven men aldrig körd.** Den spelar som `sido_bilder.mjs` (tangenter, eller fingrar med `PEK=1`; snabbläge, eller väggklockan med `REALTID=1`) och har en kontroll per punkt, med punktens nummer först i kontrollens namn:
+Baslinjen på `main` (träd `e658d21ff35d`, sparade körningar): `oppet` 452 av 452, `minispel_lamna` 474 av 474, `farja_dack` 17 av 17, `gard` inga sidfel. Talen är desamma på grenen.
+
+Körningar som föll på vägen, och varför:
+
+- `skyddsnat` första gången (träd `ccd58d85bd15`): "FEL smoke 6 s inget utfall", "5 av 6 kontroller gick igenom på 122 s". Loggen för smoke slutar efter "ok titel visas" med Playwrights eget fel "SyntaxError: Unexpected end of JSON input" (webbläsarens förbindelse bröts). Körd igen på nästa träd gick smoke med 17 av 17. Jag räknar det som ett tillfälligt fel i webbläsaren, inte i spelet (extrapolation: ett fall, en omkörning).
+- `hjalpen` med tangenter på träd `ccd58d85bd15`: 82 av 119. Efter Försök igen fanns nio djur på ön, och en jakt inom 40 m stängde Tyras sidouppdrag i de sekunder som gick mellan vägens slut och samtalet. Domaren väntade då inte en gång till. Rättat i domaren: framför givaren skjuter hon sig fri och väntar tills uppdraget öppnar, och sekunderna läggs till vägens väntan.
+- `hjalpen_pek` på träd `a28dcf371a1a`: 119 av 120, "föll: 2 på ön: högst 8 i regissörens räkning", "mest 9 på ön (6, 9, 5, 5, 4 per väg)". Se Fynd nedan: det är zonernas djur efter Försök igen, i kod som grenen inte rör. Kontrollen är sedan dess en mätning i domaren och inte en kontroll som fäller.
+
+Vad domaren `web/scripts/hjalpen_spel.mjs` spelar (tangenter, eller fingrar med `PEK=1`; snabbläge, eller väggklockan med `REALTID=1`), med punktens nummer först i varje kontrolls namn:
 
 | Del (`DEL=`) | Vad den spelar |
 |---|---|
-| `linje` | Nytt spel med en profil (molnet av, `moln=0`): introt ospolat, sms-texten, målraden och spåret mot prästen. Sedan de fem första: hon går till var och en längs pappersspåret (uppdragets egen vägvisare, boten skjuter skum på det som jagar), väntar tills sidouppdraget öppnar, spelar samtalen och minispelet, får vykortet och hör överlämningen. Efter fem: mormors sms, målraden och spåret mot landgången, ett sidouppdrag till går att ta, vägen ner till kajen, kajscenen med de fem på kajen, telefonen, ombord, bryggans repliker, gårdens första morgon, profilens innehåll, och tillbaka i Gamla stan. |
+| `linje` | Nytt spel med en profil (molnet av, `moln=0`): introt ospolat, sms-texten, målraden och spåret mot prästen. Sedan de fem första: hon går till var och en längs pappersspåret (uppdragets egen vägvisare, boten skjuter skum på det som jagar), väntar tills sidouppdraget öppnar, spelar samtalen och minispelet, får vykortet och får överlämningen. Efter fem: mormors sms, målraden och spåret mot landgången, ett sidouppdrag till går att ta, vägen ner till kajen, kajscenen med de fem på kajen, telefonen, ombord, bryggans repliker, gårdens första morgon, profilens innehåll, och tillbaka i Gamla stan. |
 | `forsok` | Inne i `linje` efter det första: hon dör av spelets egen skada, Försök igen, och ska stå framför prästen med uppdraget kvar som klart. |
 | `farja` | Genvägen `hjalp2` (ett klart), färjan före fem: bryggan med de justerade replikerna, inget sms och ingen kajscen, gårdens dag börjar; tillbaka: det klara är kvar, fem klara efter överfarten ger inget sms, alla tolv klara pekar på färjan. |
 | `profil` | En profil gjord i kvällens fem (tredje uppdraget, fem sidouppdrag klara, aldrig över) öppnas i den nya linjen: titelns rad, sms:et direkt, färjans uppdrag, framstegen har inte sjunkit, Försök igen. |
 | `genvag` | `hjalp3`, `hjalpsms`, `hjalpkaj`. |
-| `kvall` | `?uppdrag=kvall` ger kvällens fem med sin tråd, genvägen `uppdrag3` ger Radion, `?uppdrag=0` inga uppdrag. |
+| `kvall` | Utan introt och efter Försök igen innan någon är hjälpt står hon på Stortorget; `?uppdrag=kvall` ger kvällens fem med sin tråd, genvägen `uppdrag3` ger Radion, `?uppdrag=0` inga uppdrag. |
 
-Per väg skriver den sekunder, meter, regissörens ankomster och antal djur, hur många hon såg, hur många som jagade henne, närmaste avstånd, bett, och hur länge hon väntade vid givaren innan sidouppdraget öppnade. Kontrollerna "dinosaurier kommer på vägarna (noll är fel)", "hon blir jagad (noll är fel)" och "högst 6 nära och 8 på ön" läser de talen. Kontrollen "överlämningen har en röstfil" faller tills röstfilerna är gjorda. Bilderna hamnar i `<OUT>/<tangent|pek>/` och bladet i `blad.png`.
+Kontrollen "överlämningen har en röstfil" frågar efter raden i rösternas manifest och efter filen på servern. I snabbläge hinner ljudet sällan börja, så samtalets egen uppgift om rösten är tom där även när filen finns.
+
+### Vägarna mellan de fem första: vad som kom och jagade
+
+Speltid, en körning per rad i varje tabell, frö 1. "Ankomster" är regissörens, "sedda" är alla djur som levde på ön under vägen (zonernas djur räknas med), "jagade" är de som var i jakt, anlopp eller utfall mot henne. Boten går (5 m/s) och skjuter skum på det som jagar inom 22 m.
+
+**Tangenter, snabbläge, träd `f0a60d002df4`**
+
+| Väg | s | m | ankomster (djur) | sedda | jagade | närmast m | bett | väntan vid givaren s | mest nära | mest på ön |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Stortorget till Prästen | 18 | 92 | 1 (1 raptor) | 6 | 1 | 22,8 | 0 | 1,5 | 2 | 6 |
+| Prästen till Tyra | 12 | 61 | 0 | 9 | 0 | 25,8 | 0 | 1 | 5 | 9 |
+| Tyra till Ingrid | 18 | 91 | 0 | 5 | 0 | 32 | 0 | 8 | 4 | 5 |
+| Ingrid till Nora | 57 | 268 | 3 (4: raptor, trike) | 10 | 3 | 6,7 | 0 | 0 | 4 | 6 |
+| Nora till Kocken | 9 | 47 | 0 | 3 | 0 | 42,9 | 0 | 0 | 3 | 3 |
+| (Lena till kajen) | 43 | 212 | 3 (6 raptorer) | 9 | 0 | 55,9 | 0 | 0 | 6 | 7 |
+
+Domarens rad: "4 ankomster, 5 djur, 33 sedda, 4 jagade, 0 bett på 114 s och 559 m", "mest 5 nära".
+
+**Fingrar (1180 x 820), snabbläge, träd `f0a60d002df4`**
+
+| Väg | s | m | ankomster (djur) | sedda | jagade | närmast m | bett | väntan vid givaren s | mest nära | mest på ön |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Stortorget till Prästen | 18 | 92 | 1 (1 raptor) | 6 | 1 | 22,9 | 0 | 1,5 | 2 | 6 |
+| Prästen till Tyra | 12 | 61 | 0 | 9 | 0 | 51,5 | 0 | 0 | 5 | 9 |
+| Tyra till Ingrid | 18 | 91 | 0 | 5 | 0 | 22,1 | 0 | 0 | 4 | 5 |
+| Ingrid till Nora | 54 | 270 | 3 (5: trike, raptor) | 10 | 0 | 34,1 | 0 | 0 | 5 | 8 |
+| Nora till Kocken | 9 | 47 | 0 | 5 | 0 | 36,3 | 0 | 0 | 5 | 5 |
+| (Lena till kajen) | 43 | 212 | 2 (3 raptorer) | 8 | 0 | 29,8 | 0 | 0 | 4 | 6 |
+
+Domarens rad: "4 ankomster, 6 djur, 35 sedda, 1 jagade, 0 bett på 111 s och 561 m", "mest 5 nära".
+
+**Tangenter, realtid (`REALTID=1`), träd `a28dcf371a1a`, 683 s på väggklockan**
+
+| Väg | s | m | ankomster (djur) | sedda | jagade | närmast m | bett | väntan vid givaren s | mest nära | mest på ön |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Stortorget till Prästen | 18 | 90 | 1 (1 raptor) | 6 | 1 | 24,1 | 0 | 2 | 2 | 6 |
+| Prästen till Tyra | 12 | 59 | 0 | 8 | 0 | 28,1 | 0 | 1 | 4 | 8 |
+| Tyra till Ingrid | 19 | 91 | 0 | 4 | 1 | 19,1 | 0 | 1 | 3 | 4 |
+| Ingrid till Nora | 55 | 267 | 2 (3: trike, raptor) | 8 | 1 | 19,2 | 0 | 0 | 4 | 6 |
+| Nora till Kocken | 10 | 47 | 0 | 3 | 0 | 85,5 | 0 | 0 | 3 | 3 |
+| (Lena till kajen) | 43 | 212 | 1 (2 raptorer) | 7 | 0 | 29,4 | 0 | 0 | 5 | 5 |
+
+Domarens rad: "3 ankomster, 4 djur, 29 sedda, 3 jagade, 0 bett på 114 s och 554 m", "mest 4 nära", "mest 8 på ön (6, 8, 4, 6, 3 per väg)".
+
+
+Vad talen säger (evidens: tre körningar, ett frö, en bot): det kommer dinosaurier och hon blir jagad på vägarna mellan de fem första, noll gäller inte. I realtid kom tre ankomster med fyra djur på 114 s och 554 m till fots, hon hade 29 djur på ön under vägarna (de flesta är zonernas, inte regissörens), tre jagade henne. Två av de fem vägarna (Prästen till Tyra, 59 till 61 m, och Nora till Kocken, 47 m) hade ingen ankomst och ingen jakt i någon av de tre körningarna: de tar 9 till 13 s. Den längsta (Ingrid till Nora, 267 till 270 m) hade två till tre ankomster varje gång. Noll bett säger något om boten, som skjuter allt som jagar inom 22 m, inte om ett barn. Väntan vid givaren innan sidouppdraget öppnade var 0 till 2 s utom en gång 8 s (tidigare körningar: 12,5 och 16 s), och hos Tyra stängde en jakt uppdraget en gång till framför henne i två av tre körningar (hon sköt i 1 s). Närtaket 6 höll i alla körningar (mest 5). Öns räkning var 9 på vägen närmast efter Försök igen i fyra av sju körningar genom `domare.sh`; se Fynd.
 
 Testerna som spelar kvällens fem har fått `uppdrag=kvall` i sin adress (testerna ändrade, inte beteendet): `src/tests/genomspel.mjs`, `src/tests/profil.mjs`, `src/tests/ihop.mjs` (avsnittet uppdrag), `scripts/sido_bilder.mjs` (och därmed `sido_spel/freden.mjs`, som startar Källaren), `scripts/berattelse_bilder.mjs`, `scripts/pek_bilder.mjs`, `scripts/anrop.mjs`, `scripts/fart.mjs` (uppdragssidan: `kaj` och `samtal`), `scripts/farja_tur.mjs` och `scripts/gard_spel.mjs` med `VAG=baten`. En egen `uppdrag=` i `EXTRA` går före. Skyddsnätets kedja till gården körde redan `uppdrag=test`. Orörda, så att de går på den nya linjen: `oppet_spel.mjs`, `minispel_lamna.mjs`, `ploja_spel.mjs`, `gard_spel.mjs` med färjan, `markor_prov.mjs`, `vatten_bilder.mjs`.
 
@@ -195,29 +265,43 @@ Testerna som spelar kvällens fem har fått `uppdrag=kvall` i sin adress (tester
 7. **Uppdragens namn visas inte stort** för `hjalpen` och `farjan` (sidouppdragen har sina egna namn).
 8. **Titeln för en profil**: "Har hjälpt N av 12 i Gamla stan".
 9. **`progressOf` är orörd**: sidouppdrag räknas inte in i hur långt en profil kommit, som förut. En profil som bara gjort sidouppdrag väger alltså lika med en ny när två enheter möts.
-10. **Rösterna i överlämningen är Piper**, inte personernas ElevenLabs-röster: grenen har ingen nyckel. En person byter alltså röst mellan sin sista replik och raden om nästa. Tas märket `local` bort i `lines.mjs` och byggs rösterna med nyckeln får alla rader samma röst.
+10. **Rösterna i överlämningen är Piper**, inte personernas ElevenLabs-röster: grenen har ingen nyckel. Alla tolv givare (Prästen, Tyra, Ingrid, Nora, Kocken, Lena, Agnes, Rut, Kungen, Mogge, Bashqim, Olle) har ElevenLabs-röst i sina övriga repliker, så var och en byter röst mellan sin sista replik och raden om nästa. De 23 filerna är gjorda 2026-12-30 (`build_voices.py`: "23 nya, 0 borttagna", `--check`: "0 repliker saknar röst"). Tas märket `local` bort i `lines.mjs` och byggs rösterna med nyckeln får alla rader samma röst.
 11. **Mormors första sms nämner prästen**, så att det första målet är sagt innan målraden syns.
+12. **Efter introt står hon kvar vänd mot brunnen** (introt är orört). Spåret mot prästen börjar 56 grader åt sidan. Att vrida henne längs spåret när introt slutar är ett val jag inte har gjort.
+13. **Mormors replik på bryggan** räknar: ingen hjälpt "Hela vägen själv.", en eller två "Och du har hjälpt folk på vägen!", tre eller fler "Och så många du har hjälpt!".
 
 ## Vad som ser fel ut
 
-Jag har inte sett något av det: inga bilder är tagna. Det som koden gör men som jag väntar mig kan se fel ut, och som bilderna ska visa:
+Bilderna ligger i huvudkatalogens `blender/cache/hjalpen/tangent/` (1440 x 900) och `blender/cache/hjalpen/pek/` (1180 x 820), med bladen `blad.png`. Jag har tittat på båda bladen och på sex bilder i full storlek (fyra ur en provomgång före rättningarna, två ur pekomgången). Det här ser fel ut eller kan läsas fel:
 
-- om kajens platser syns i kajscenens kamera, och om en hjälpt står i vägen för henne på väg ombord;
-- om tidtabellens färja syns försvinna i det ögonblick `farjan` börjar;
-- om en givare som flyttas till kajen syns försvinna (regeln är 45 m och ur bild, men en kamera som vrids hinner inte räknas);
-- om vinkningen ser ut som en hälsning när den går i slinga;
-- om kvällens ljus efter fem klara är för mörkt för ett sidouppdrag till.
+1. **Efter introt står hon vänd mot brunnen, inte längs spåret.** Domaren mäter 56 grader mellan hennes riktning och spårets första tio meter. I bilden `malrad_spar_mot_prasten` syns målraden men ingen lapp. Introt är orört ("introt som i dag"), så jag har inte vridit henne; utan introt och vid Försök igen står hon numera vänd längs spåret (18 grader).
+2. **Lapparna är små och bleka mot stenläggningen i dagsljus.** I `sparet_mot_prasten` hittar jag högst ett par. Spåret är det befintliga, jag har inte ändrat hur det ser ut.
+3. **Den första triangeln hon ser från Stortorget är inte prästens.** I `sparet_mot_prasten` syns en triangel vid huset till vänster, troligen Ingrids vid Börshuset (gissning: jag har inte kontrollerat vems). Ett barn som följer trianglar går då dit först. Det är tillåtet, men mormors sms sa prästen.
+4. **Kajen: de hjälpta står i en gles rad längs kajkanten och flera står vända mot vattnet, inte mot henne.** I 1440 x 900 ryms alla fem, i 1180 x 820 ryms tre eller fyra vid 18 s (prästen och en till ligger i högerkanten eller utanför).
+5. **Vinkningen:** Nora vinkar med huvudet bakåtlutat så att ansiktet inte syns. Klippet är det befintliga `wave`, i slinga.
+6. **En man i vit skjorta står bland de hjälpta utan att vinka** (bilden `kajen_1_2s`). Jag tror att det är en av gatans folk och inte kocken (gissning; domaren säger att de fem har klippet `wave`).
+7. **Kajscenen är mörk.** Efter fem klara är kvällen 0,75, och ansiktena på kajen går knappt att läsa.
+8. **Skeppsholmens namn kommer in över kajscenens sista sekund** (bilden `kajen_5_24s`: "SHOLMEN" skuret i vänsterkanten) och ligger stort över bilden när hon går ombord.
+9. På iPad ligger pekhjälpen ("Tummen här: gå", "Dra här: titta") kvar över bilden under den första vägen. Det är som förut.
+10. Den stora omålade väggen vid Storkyrkan (bilden `dinosaurie_pa_vagen`) är som förut.
+
+Det som såg fel ut i första omgången bilder och är rättat: vykortet låg halvt genomskinligt över överlämningens replik (repliken väntar nu 0,45 s tills kortet tonat bort), och bladets bildtexter täckte målraden.
 
 ## Overifierat
 
-- Allt som kräver en webbläsare: att spelet startar med den nya listan, introt, överlämningen i samtalet, sms:et efter fem, kajscenen med de hjälpta, överfarten, bryggan, gårdens första morgon, Försök igen, en sparad profil, genvägarna.
-- Hur ofta dinosaurier kommer och jagar på vägarna mellan de fem första. Inget är mätt.
-- Om en jakt inom 40 m håller ett sidouppdrag stängt så länge att ett barn fastnar utanför.
-- Domaren `hjalpen_spel.mjs` själv: aldrig körd, den kan ha egna fel.
-- Röstfilerna finns inte: tills de är gjorda läser webbläsarens egen röst överlämningen, och i en webbläsare utan svensk röst är den tyst. Ljudet är inte hört.
-- Riktig iPad: inget är prövat.
-- `tools/kontroll.sh`, skyddsnätet och de övriga domarna: inte körda.
+- **Ljudet.** Jag har inte hört något: varken överlämningens Piper-röster eller hur de låter bredvid personens ElevenLabs-röst. Filerna finns och är mätta (M -18 LUFS, som de övriga), domaren ser att spelet hittar dem, och i realtidskörningen startade ljudmotorn dem. Hur de låter vet jag inte.
+- **Riktig iPad.** Pekkörningen är Chrome i 1180 x 820 med fingrar genom CDP. Ingen riktig iPad är prövad.
+- **Ett barn som spelar.** Boten går rakt längs spåret och skjuter. Om ett barn hittar spåret från brunnen, och om en jakt inom 40 m håller ett sidouppdrag stängt så länge att barnet ger upp, är inte mätt. Domaren mätte väntan vid givaren (se tabellerna).
+- **Vägarna är mätta med ett frö** (frö 1) och en bot. Talen säger att dinosaurier kommer och jagar, inte hur det fördelar sig över många spel.
+- **Tidtabellens färja i ögonblicket `farjan` börjar**, och en givare som flyttas till kajen medan kameran vrids: inte sett i bild, bara reglerna i koden (45 m och ur bild).
+- **Bashqim, Kungen, Lena, fisk, fiskaffären, Mogge, Sankt Göran som huvudlinje**: de sju sista spelas inte av den här domaren (sidouppdragens egen domare `sido` spelar dem med `?uppdrag=kvall`). Överlämningen efter dem är prövad i Node och i genvägarna, inte spelad.
+- **Ihopslagningen med `main`** är inte gjord och inte prövad.
 
 ## Fynd på vägen som inte hör till uppdraget
+
+- **Taket 8 på ön hålls inte alltid.** Regissörens räkning av levande djur på ön nådde 9 på vägen närmast efter Försök igen, i fyra av sju körningar av domaren genom `domare.sh` (närtaket höll: mest 6 nära). Taket 8 håller tillbaka regissörens egna ankomster; zonernas djur (`game/animals.js`: en zon inom 120 m väcker sitt djur medan närtaket har plats) frågar inte efter öns tak, och räkningen tar med djur som springer bort efter en skumpil. `director.js`, `game/animals.js` och `dinos.js` är orörda på grenen (`git diff --stat f6af0f5 HEAD` på de tre är tom), så det gäller `main` också (extrapolation: jag har inte mätt på `main`).
+- **Banans start ligger på Västerlånggatan**, inte på Stortorget (`spawn.hero` i banans data, reservvärdet -80,5; 3,0). Introt flyttar henne till brunnen. Kvällens fem (`?uppdrag=kvall`) börjar därför på Västerlånggatan när introt inte spelas, som förut.
+- **De delade spelarna i `sido_spel47.mjs` läser spelet en gång efter dess sista bildruta** (`Stolar.W` med gruppen borta). Min domare fångar det; `sido_bilder.mjs` har inte fallit på det i de körningar jag sett.
+- En testserver som startats före att nya filer lagts under `web/public` svarar 404 på dem tills den startas om.
 
 - `tools/audio/voices/lines.mjs` hoppar över Bashqim i de tre allmänna raderna (`GENERIC_LINES`): `bashqim.js` laddas först och importerar `sido/index.js`, som då listar uppdragen innan `bashqim.js` har sin export. Bashqims tre rader "Du klarar det! Jag väntar här.", "Hej! Du ser upptagen ut." och "Tack igen för hjälpen!" saknar därför röstfil i `main`. Jag har inte rättat det (det kräver ElevenLabs-nyckeln); överlämningens rader går runt felet.

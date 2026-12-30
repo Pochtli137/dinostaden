@@ -231,6 +231,19 @@ async function playQuest(S, id, n, { handover = true, pic = false } = {}) {
   const far = await S.side();
   check(`3 ${id}: triangeln över ${giver} när hon kommer`, (far.npcs.find((x) => x.name === giver) || {}).marker, `öppet ${far.open}`);
   await S.goTo(giver);
+  // a hunt that came within 40 m while she took the last steps closes the quests again (sido/index.js): she shoots
+  // until they open, as on the way; the seconds are added to the way's wait at the giver
+  const lg = legs[legs.length - 1];
+  for (let k = 0; k < 3; k++) {
+    const s0 = await S.side();
+    if (s0.open && s0.target === giver && s0.prompt) break;
+    const w = { wait: 0 };
+    await g(() => window.__game.fight(true));
+    const open = await waitOpen(S, w, 60);
+    if (lg) { lg.wait += w.wait; lg.closedAgain = (lg.closedAgain || 0) + 1; }
+    log(`  ${id}: stängt framför ${giver} (jakt inom 40 m), hon sköt i ${w.wait} s${open ? '' : ' och djuren togs bort'}`);
+    await S.goTo(giver);
+  }
   if (pic) await shot(id + '_framme');
   await S.talkThrough(giver, 0, id);
   const st = await S.side();
@@ -391,7 +404,10 @@ async function linje() {
   const tot = (k) => five.reduce((s, l) => s + (l[k] || 0), 0);
   check('2 dinosaurier kommer på vägarna mellan de fem första (noll är fel)', tot('arrivals') > 0 && tot('seen') > 0, `${tot('arrivals')} ankomster, ${tot('came')} djur, ${tot('seen')} sedda, ${tot('chased')} jagade, ${tot('bites')} bett på ${tot('s')} s och ${tot('m')} m`);
   check('2 hon blir jagad på vägarna (noll är fel)', tot('chased') > 0, `${tot('chased')} jagade`);
-  check('2 taken håller: högst 6 nära och 8 på ön', Math.max(...five.map((l) => l.maxNear)) <= 6 && Math.max(...five.map((l) => l.maxAlive)) <= 8, `mest ${Math.max(...five.map((l) => l.maxNear))} nära, ${Math.max(...five.map((l) => l.maxAlive))} på ön`);
+  check('2 taket nära henne håller: högst 6 inom 120 m', Math.max(...five.map((l) => l.maxNear)) <= 6, `mest ${Math.max(...five.map((l) => l.maxNear))} nära`);
+  // (the director's own count of the island: every animal not dead or removed, also one that runs away after a dart and
+  // one a spawn zone woke; its cap of 8 holds back its own arrivals, the zones go by the near cap: game/animals.js)
+  check('2 på ön: högst 8 i regissörens räkning', Math.max(...five.map((l) => l.maxAlive)) <= 8, `mest ${Math.max(...five.map((l) => l.maxAlive))} på ön (${five.map((l) => l.maxAlive).join(', ')} per väg)`);
 
   // ---- 5: Mormor writes after five
   check('5 mormors sms kommer efter fem klara', await until(() => { const s = window.__game.story(); return s.active && s.id === 'sms5'; }, null, 20, 'sms5'), JSON.stringify(await S.main()));
@@ -703,8 +719,8 @@ await browser.close();
 
 if (legs.length) {
   log('\nVägarna (speltid, ' + (process.env.REALTID === '1' ? 'realtid' : 'snabbläge') + '):');
-  log('  väg | s | m | ankomster | djur | sedda | jagade | närmast m | bett | väntan vid givaren s | mest nära | mest på ön | slut');
-  for (const l of legs) log(`  ${l.name} | ${l.s} | ${l.m} | ${l.arrivals} | ${l.came} (${l.kinds}) | ${l.seen} | ${l.chased} | ${l.minD ?? '-'} | ${l.bites} | ${l.wait} | ${l.maxNear} | ${l.maxAlive} | ${l.why}`);
+  log('  väg | s | m | ankomster | djur | sedda | jagade | närmast m | bett | väntan vid givaren s | stängt igen framför givaren | mest nära | mest på ön | slut');
+  for (const l of legs) log(`  ${l.name} | ${l.s} | ${l.m} | ${l.arrivals} | ${l.came} (${l.kinds}) | ${l.seen} | ${l.chased} | ${l.minD ?? '-'} | ${l.bites} | ${l.wait} | ${l.closedAgain || 0} | ${l.maxNear} | ${l.maxAlive} | ${l.why}`);
 }
 log(allErrors.length ? '\nsidfel: ' + allErrors.slice(0, 12).join('\n  ') : '\ninga sidfel');
 const bad = res.filter((r) => !r.ok);

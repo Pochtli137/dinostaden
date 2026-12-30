@@ -106,11 +106,11 @@ Kvällens fem är inte rivna: `gamla_missions.js`, berättelsens gamla tråd, ge
 
 ## Vad spelaren får
 
-1. **Början.** Nytt spel på Stortorget med introt som förut (telefonen, mormors sms, vrålet, glassen), med ny text. Inget Nödbloss. Målraden: "Prästen vid Storkyrkan behöver hjälp". Pappersspåret blåser till prästen, triangeln står över honom.
+1. **Början.** Nytt spel på Stortorget med introt som förut (telefonen, mormors sms, vrålet, glassen), med ny text. Inget Nödbloss. Målraden: "Prästen vid Storkyrkan behöver hjälp". När telefonen går ner står hon vänd längs vägen till prästen, med pappersspåret framför sig. Triangeln står över prästen och, tills hon har hjälpt någon, bara över honom; de andra svarar om hon går fram till dem.
 2. **Dinosaurierna kommer hela tiden** utanför ett sidouppdrag: regissören går från första sekunden med Kims tak (6 nära, 8 på ön) och orörda farter. I ett sidouppdrag eller ett samtal hålls de borta som förut.
 3. **Efter varje klarat sidouppdrag** säger den hon hjälpt en rad om vem som behöver hjälp härnäst, målraden byts, spåret blåser dit. Nästa är den första oklarade i huvudordningen. Följer hon ordningen nämns nästa vid namn och plats, annars sägs den allmänna raden.
 4. **Efter fem klara** (vilka fem som helst) skriver mormor "Nu kan du komma", om hon inte redan varit på Skeppsholmen. Målraden blir "Ta färjan från Slussen till mormor" och spåret blåser till landgången. De andra sidouppdragen går fortfarande att ta.
-5. **Kajen.** När hon kommer ner till landgången spelas kajscenen ur Båten: stillheten, telefonen ("Jag står på bryggan och väntar på dig"), färjan som lägger till. De hon hjälpt står längs kajen och vinkar. De går inte ombord. Hon går ombord, färjan går, mormor står på bryggan, gårdens dag börjar. Ingen slutskärm.
+5. **Kajen.** När hon kommer ner till landgången spelas kajscenen ur Båten: stillheten, telefonen ("Jag står på bryggan och väntar på dig"), färjan som lägger till. De hon hjälpt står längs kajen, vända mot henne: de vinkar då och då när hon kommer ner, står stilla under scenens stillhet och vinkar en efter en när hon går ombord och färjan går, och de vänder sig efter henne hela vägen. De går inte ombord. Hon går ombord, färjan går, mormor står på bryggan, gårdens dag börjar. Ingen slutskärm.
 6. **Färjan går hela tiden.** Tar hon den före fem klara spelas bryggan som förut, inget sms kommer i efterhand och kajscenen krävs inte. Tillbaka i Gamla stan fortsätter uppmaningarna tills alla tolv är klara.
 7. **Kvällen** mörknar med antalet klara (`HJALP.DUSK`).
 8. **Försök igen** ställer henne framför den hon senast hjälpte (Stortorget om ingen). Ett klart sidouppdrag förblir klart.
@@ -161,6 +161,8 @@ Sms:en och bryggans repliker är text utan röst, som förut. Överlämningarna 
 | `MOVE_R` | 45 m | En hjälpt flyttas till kajen bara när hon är så långt från båda platserna och ser ingen av dem. |
 | `FRONT` | 2,2 m | Så långt framför den senast hjälpta ställer Försök igen henne. |
 
+Avskedet på kajen har sina egna rattar i `SIDE.BYE` överst i `web/src/sido/index.js`: `NEAR` 30 m (så nära ska hon vara för att de ska vinka när hon kommer ner), `COME` 4 till 8 s mellan en persons vinkningar då, `GO` 0,5 till 2 s när hon gått ombord. En vinkning är 2,4 s.
+
 ## Växlar och genvägar
 
 - `?uppdrag=kvall`: kvällens fem med sin berättelse (`sms1`, `sms2`, `kaj`, `brygga`). `?uppdrag=test` (boten) och genvägarna `uppdrag1` till `uppdrag5` ger också kvällens fem. `?uppdrag=0` som förut.
@@ -184,6 +186,38 @@ Körda 2026-12-30 på nätström, genom `web/scripts/domare.sh` mot committad ko
 | `gard` | `node scripts/gard_spel.mjs` | `ccd58d85bd15` | "7 av 7 gårdsuppdrag spelade med tangenterna: ok gard_agg, ok gard_mjolka, ok gard_baka, ok gard_ploja, ok gard_gris, ok gard_valla, ok gard_skymning", "inga sidfel" | 0 |
 | `farja_dack` | `node scripts/farja_dack.mjs` | `ccd58d85bd15` | "inga sidfel", "17 av 17" | 0 |
 | `sido` | `node scripts/sido_bilder.mjs` | `ccd58d85bd15` | "inga sidfel", "115 av 115" | 0 |
+
+### Slutträdet efter granskningen (träd `cd6956a56b31`, commit `8d34fd1`, 2026-12-30 på nätström)
+
+Granskningen ändrade spelets kod (kajens avsked, riktningen efter introt, den första triangeln), så hela kedjan kördes om på det nya trädet, en domare i taget.
+
+| Domare | Kommando | Svar (sista raderna, ordagrant) | Slutkod |
+|---|---|---|---|
+| `hjalpen` | `env OUT=… node scripts/hjalpen_spel.mjs` | "inga sidfel", "120 av 120" | 0 |
+| `hjalpen_pek` | `env PEK=1 OUT=… node scripts/hjalpen_spel.mjs` | "inga sidfel", "120 av 120" | 0 |
+| `hjalpen_realtid` | `env REALTID=1 DEL=linje,forsok BILDER=0 node scripts/hjalpen_spel.mjs` | "inga sidfel", "99 av 99"; "linjen: 692 s på väggklockan"; ljudmotorn spelade överlämningens fyra röstfiler | 0 |
+| `skyddsnat` | `node scripts/skyddsnat.mjs --url {URL}` (`EGEN=1`) | "ok smoke 18 s 17 av 17", "ok profil 34 s 26 av 26", "ok kedja 35 s gårdens gryning efter 235 steg, inga fel", "ok genomspel 38 s 5 av 5 i en följd (52 s, 59 s, 12 s, 87 s, 74 s)", "ok vyer 39 s 5 av 5 platser klara", "ok sido 122 s 115 av 115", "6 av 6 kontroller gick igenom på 122 s" | 0 |
+| `profil` | `node src/tests/profil.mjs` | "26 av 26" | 0 |
+| `sido` | `node scripts/sido_bilder.mjs` | "inga sidfel", "115 av 115" | 0 |
+| `gard` | `node scripts/gard_spel.mjs` | "7 av 7 gårdsuppdrag spelade med tangenterna: ok gard_agg, ok gard_mjolka, ok gard_baka, ok gard_ploja, ok gard_gris, ok gard_valla, ok gard_skymning", "inga sidfel" | 0 |
+| `farja_dack` | `node scripts/farja_dack.mjs` | "inga sidfel", "17 av 17" | 0 |
+| `minispel_lamna` | `node scripts/minispel_lamna.mjs` | "474 av 474 kontroller godkända (musklick på krysset, 1280 x 720, delar test, gard, sido, kastell)", "inga sidfel" | 0 |
+| `oppet` | `node scripts/oppet_spel.mjs` | "452 av 452 kontroller, 751 s" | 0 |
+
+De nya kontrollerna om kajen svarade likadant i alla tre körningarna av `hjalpen`: "6 de fem hon hjälpt står på kajen, vända mot henne" med riktningen 1 för alla fem, och "6 från däck: de hjälpta vänder sig efter henne och vinkar, var och en" med "vinkat 3" för var och en, "sedda vinka 5, vända mot henne som mest 5". Spårets första tio meter ligger 18 grader från hennes riktning efter introt (förut 56).
+
+Fyra av de ändrade testerna som inte hade körts (de spelar kvällens fem bakom `?uppdrag=kvall`), på samma träd:
+
+| Körning | Kommando | Svar (ordagrant) | Slutkod |
+|---|---|---|---|
+| `gard_baten` | `env VAG=baten node scripts/gard_spel.mjs` | "7 av 7 gårdsuppdrag spelade med tangenterna: ok gard_agg, ok gard_mjolka, ok gard_baka, ok gard_ploja, ok gard_gris, ok gard_valla, ok gard_skymning", "inga sidfel" (vägen dit går genom kvällens Båten och den gamla kajscenen) | 0 |
+| `farja_tur` | `env TURER=1 node scripts/farja_tur.mjs` | "tur 1 gamla_stan -> skeppsholmen: väntade 0 s, ombord 0.25 s, i land efter 221.5 s", "tur 1 skeppsholmen -> gamla_stan: … uppdrag {\"id\":\"radion\",\"index\":2,\"step\":0}", "errors []" | 0 |
+| `ihop_uppdrag` | `env ISLAND_ONLY=1 SKIP=studs,gator,mesh,walk,gom,regi,folk,hus node src/tests/ihop.mjs` | "1 av 7 kontroller föll": "FAIL uppdragen: boten når båten, \"Ni kom undan\"  Djuren är trygga, uppdrag gard_agg, …, gard_skymning, 15 s vägg, fel 0" | 1 |
+| `berattelse` | `node scripts/berattelse_bilder.mjs` | "page.evaluate: TypeError: Cannot read properties of null (reading 'tiles') at Object.ready (…/src/game/hooks.js:326:30)" | 1 |
+
+**De två som föll faller likadant på `main`** (träd `e658d21ff35d`, commit `f6af0f5`, körda samma natt som baslinje genom `domare.sh` i huvudkatalogen): `ihop_uppdrag` "1 av 7 kontroller föll" med samma rad (13 s vägg), `berattelse` samma TypeError på samma rad. De kommer alltså inte från grenen. Orsakerna, lästa i koden: `ihop.mjs` väntar sig slutskärmen "Ni kom undan" och nio uppdrag, men boten går sedan gårdens kedja byggdes vidare ombord och spelar gårdens sju till "Djuren är trygga"; `berattelse_bilder.mjs` frågar `__game.ready()` medan färjan byter område, och då är `A.level` tomt. Båda är gamla tester som inte följt med spelet. De är inte rättade här (se Fynd).
+
+Inte körda: `pek_bilder.mjs`, `anrop.mjs` och `fart.mjs` (bilder och mätningar, ingen dom; de har fått `uppdrag=kvall` i sin adress).
 
 Baslinjen på `main` (träd `e658d21ff35d`, sparade körningar): `oppet` 452 av 452, `minispel_lamna` 474 av 474, `farja_dack` 17 av 17, `gard` inga sidfel. Talen är desamma på grenen.
 
@@ -267,25 +301,33 @@ Testerna som spelar kvällens fem har fått `uppdrag=kvall` i sin adress (tester
 9. **`progressOf` är orörd**: sidouppdrag räknas inte in i hur långt en profil kommit, som förut. En profil som bara gjort sidouppdrag väger alltså lika med en ny när två enheter möts.
 10. **Rösterna i överlämningen är Piper**, inte personernas ElevenLabs-röster: grenen har ingen nyckel. Alla tolv givare (Prästen, Tyra, Ingrid, Nora, Kocken, Lena, Agnes, Rut, Kungen, Mogge, Bashqim, Olle) har ElevenLabs-röst i sina övriga repliker, så var och en byter röst mellan sin sista replik och raden om nästa. De 23 filerna är gjorda 2026-12-30 (`build_voices.py`: "23 nya, 0 borttagna", `--check`: "0 repliker saknar röst"). Tas märket `local` bort i `lines.mjs` och byggs rösterna med nyckeln får alla rader samma röst.
 11. **Mormors första sms nämner prästen**, så att det första målet är sagt innan målraden syns.
-12. **Efter introt står hon kvar vänd mot brunnen** (introt är orört). Spåret mot prästen börjar 56 grader åt sidan. Att vrida henne längs spåret när introt slutar är ett val jag inte har gjort.
+12. **Efter introt står hon vänd längs vägen till prästen** (ändrat i granskningen 2026-12-30; förut mot brunnen, med spåret 56 grader åt sidan). Introts bilder är annars orörda: telefonen, vrålet och glassen spelas på samma plats, 7 m från brunnen.
+14. **Bara prästen har triangel tills hon har hjälpt någon** (granskningen 2026-12-30). Kim: "första sidouppdraget ska vara prästen". Det är en tolkning: ingenting är låst, Ingrid på torget svarar om hon går fram, men den första triangeln ett barn ser ska vara den mormor skrev om. Från den första hjälpta står trianglarna över alla som förut.
 13. **Mormors replik på bryggan** räknar: ingen hjälpt "Hela vägen själv.", en eller två "Och du har hjälpt folk på vägen!", tre eller fler "Och så många du har hjälpt!".
 
 ## Vad som ser fel ut
 
 Bilderna ligger i huvudkatalogens `blender/cache/hjalpen/tangent/` (1440 x 900) och `blender/cache/hjalpen/pek/` (1180 x 820), med bladen `blad.png`. Jag har tittat på båda bladen och på sex bilder i full storlek (fyra ur en provomgång före rättningarna, två ur pekomgången). Det här ser fel ut eller kan läsas fel:
 
-1. **Efter introt står hon vänd mot brunnen, inte längs spåret.** Domaren mäter 56 grader mellan hennes riktning och spårets första tio meter. I bilden `malrad_spar_mot_prasten` syns målraden men ingen lapp. Introt är orört ("introt som i dag"), så jag har inte vridit henne; utan introt och vid Försök igen står hon numera vänd längs spåret (18 grader).
-2. **Lapparna är små och bleka mot stenläggningen i dagsljus.** I `sparet_mot_prasten` hittar jag högst ett par. Spåret är det befintliga, jag har inte ändrat hur det ser ut.
-3. **Den första triangeln hon ser från Stortorget är inte prästens.** I `sparet_mot_prasten` syns en triangel vid huset till vänster, troligen Ingrids vid Börshuset (gissning: jag har inte kontrollerat vems). Ett barn som följer trianglar går då dit först. Det är tillåtet, men mormors sms sa prästen.
-4. **Kajen: de hjälpta står i en gles rad längs kajkanten och flera står vända mot vattnet, inte mot henne.** I 1440 x 900 ryms alla fem, i 1180 x 820 ryms tre eller fyra vid 18 s (prästen och en till ligger i högerkanten eller utanför).
-5. **Vinkningen:** Nora vinkar med huvudet bakåtlutat så att ansiktet inte syns. Klippet är det befintliga `wave`, i slinga.
-6. **En man i vit skjorta står bland de hjälpta utan att vinka** (bilden `kajen_1_2s`). Jag tror att det är en av gatans folk och inte kocken (gissning; domaren säger att de fem har klippet `wave`).
-7. **Kajscenen är mörk.** Efter fem klara är kvällen 0,75, och ansiktena på kajen går knappt att läsa.
-8. **Skeppsholmens namn kommer in över kajscenens sista sekund** (bilden `kajen_5_24s`: "SHOLMEN" skuret i vänsterkanten) och ligger stort över bilden när hon går ombord.
-9. På iPad ligger pekhjälpen ("Tummen här: gå", "Dra här: titta") kvar över bilden under den första vägen. Det är som förut.
-10. Den stora omålade väggen vid Storkyrkan (bilden `dinosaurie_pa_vagen`) är som förut.
+1. **Lapparna är små och bleka mot stenläggningen i dagsljus.** Efter granskningens ändring ligger tre eller fyra framför henne när introt slutar (bilden nedan), men de är fortfarande små. Spåret är det befintliga, jag har inte ändrat hur det ser ut.
+2. **Avskedet från däck är kort.** Ombordstigningens kamera ser tillbaka mot kajen i ungefär tio sekunder; sedan är färjan ute och kameran ser framåt. I bilden `fran_dack_kajen` ryms alla fem i 1440 x 900 och fyra i 1180 x 820 (Nora skuren i högerkanten). Kameran är den gamla scenens.
+3. **En man i vit skjorta står bland de hjälpta utan att vinka** (bilden `kajen_1_2s`). Jag tror att det är en av gatans folk och inte kocken (gissning).
+4. **Kajscenen är mörk.** Efter fem klara är kvällen 0,75, och ansiktena på kajen går knappt att läsa.
+5. **Skeppsholmens namn kommer in över kajscenens sista sekund** (bilden `kajen_5_24s`: "SHOLMEN" skuret i vänsterkanten) och ligger stort över bilden när hon går ombord.
+6. På iPad ligger pekhjälpen ("Tummen här: gå", "Dra här: titta") kvar över bilden under den första vägen. Det är som förut.
+7. Den stora omålade väggen vid Storkyrkan (bilden `dinosaurie_pa_vagen`) är som förut.
 
 Det som såg fel ut i första omgången bilder och är rättat: vykortet låg halvt genomskinligt över överlämningens replik (repliken väntar nu 0,45 s tills kortet tonat bort), och bladets bildtexter täckte målraden.
+
+### Granskningen 2026-12-30 (samordnaren, i bild och med en sond i realtid)
+
+Tre saker i listan ovan var fel på riktigt och är rättade i `8d34fd1`:
+
+- **Kajens avsked.** En sond i realtid (genvägen `hjalpkaj`, en rad per sekund med varje persons riktning mot henne) visade att de hjälpta stod vända mot henne under kajscenen men slutade vända sig när hon gått ombord: riktningen föll till mellan -0,75 och -1,0 för alla fem, så de vinkade med ryggen mot färjan. Vinkningen var dessutom klippet `wave` som stående pose i slinga, vilket gav böjda kroppar (prästen och Tyra framåtböjda, Nora bakåtlutad). Nu står de i sin vanliga hållning och vinkar som gest (`web/src/sido/index.js` `seeOff`, rattarna i `SIDE.BYE`): då och då när hon kommer ner mot kajen, inte alls under stillheten, och en efter en från att hon går ombord. De vänder sig efter henne också i färjans bildruta. Sonden efter ändringen: riktningen 1,00 för alla fem från start till att färjan är 400 m ut.
+- **Riktningen efter introt.** Hon stod vänd mot brunnen med spåret 56 grader åt sidan och ingen lapp i bild. Nu ställs hon vänd mot vägen till den första (`web/src/story.js` `intro`, listans egen start): 18 grader från spårets första tio meter, lapparna rakt fram.
+- **Den första triangeln.** Den enda triangeln i bild från Stortorget var Ingrids, 23 m bort, medan mormor skrev om prästen. Nu står triangeln bara över den första tills hon har hjälpt någon (`only` i `web/src/hjalp_missions.js`, läst i `_marked` i `web/src/sido/index.js`).
+
+Domaren kontrollerar det nya: de fem står vända mot henne på kajen, och från däck vänder sig var och en efter henne och vinkar.
 
 ## Overifierat
 
@@ -298,6 +340,8 @@ Det som såg fel ut i första omgången bilder och är rättat: vykortet låg ha
 - **Ihopslagningen med `main`** är inte gjord och inte prövad.
 
 ## Fynd på vägen som inte hör till uppdraget
+
+- **Två gamla tester faller på `main`** (2026-12-30, se Domarna): `src/tests/ihop.mjs` avsnittet uppdrag (väntar sig "Ni kom undan" efter Båten, spelet fortsätter till gården) och `scripts/berattelse_bilder.mjs` (`__game.ready()` kastar när området byts på färjan, `web/src/game/hooks.js` rad 326). Att rätta dem ändrar testerna respektive en testkrok, inte spelet.
 
 - **Taket 8 på ön hålls inte alltid.** Regissörens räkning av levande djur på ön nådde 9 på vägen närmast efter Försök igen, i fyra av sju körningar av domaren genom `domare.sh` (närtaket höll: mest 6 nära). Taket 8 håller tillbaka regissörens egna ankomster; zonernas djur (`game/animals.js`: en zon inom 120 m väcker sitt djur medan närtaket har plats) frågar inte efter öns tak, och räkningen tar med djur som springer bort efter en skumpil. `director.js`, `game/animals.js` och `dinos.js` är orörda på grenen (`git diff --stat f6af0f5 HEAD` på de tre är tom), så det gäller `main` också (extrapolation: jag har inte mätt på `main`).
 - **Banans start ligger på Västerlånggatan**, inte på Stortorget (`spawn.hero` i banans data, reservvärdet -80,5; 3,0). Introt flyttar henne till brunnen. Kvällens fem (`?uppdrag=kvall`) börjar därför på Västerlånggatan när introt inte spelas, som förut.

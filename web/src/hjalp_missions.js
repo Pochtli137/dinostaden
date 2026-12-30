@@ -189,12 +189,13 @@ function gather(M, force = false) {
     }
     n.place(to.x, to.z, hdgDeg(to, h ? h.pos : M.P.tullEast));
     n.onQuay = true; n.calling = false; n.walk = null; n.model.visible = true;
-    n.pose('wave');
+    // (they stand as they stand at home; the wave is a gesture now and then, sido/index.js seeOff)
+    n.pose(n.restPose && n.restPose !== 'crouch' ? n.restPose : 'idle');
     sq.quay.push(n);
     M.log({ type: 'mission', name: 'helped_on_quay', id: q.id, who: n.name, n: sq.quay.length, force });
   }
   // they look at her and turn to her as she comes
-  if (h) for (const n of sq.quay) { n.look = h; if (d2(n.pos, h.pos) > 1.5) n.face(h.pos.x, h.pos.z); if (n.base !== 'wave') n.pose('wave'); }
+  if (h) for (const n of sq.quay) { n.look = h; if (d2(n.pos, h.pos) > 1.5) n.face(h.pos.x, h.pos.z); }
   return true;
 }
 
@@ -214,6 +215,9 @@ const hjalpen = {
     return { who: q.giver.name, text: named || TEXT.more, next: s.next.id, named: !!named };
   },
   onSide,
+  // Kim 2026-12-29: "första sidouppdraget ska vara prästen". Until she has helped somebody the triangle stands
+  // over the first one alone (sido/index.js _marked); the others answer if she walks up to them, nothing is locked.
+  only(M) { const s = helpState(M); return s.n === 0 && !s.across && s.next ? s.next.id : null; },
   setup(M) {
     M.persist.boat = M.persist.boat || new Set();
     M.flags.helpKey = null;
@@ -255,7 +259,7 @@ const farjan = {
   steps: [
     {
       line: TEXT.ferry, type: 'wait', at: (P) => P.gangway,
-      start(M) { M.flags.helpKey = null; refresh(M, true); },
+      start(M) { M.flags.helpKey = null; refresh(M, true); const sq = sideOf(M); if (sq) sq.bye = 'come'; },
       tick(M, dt) {
         refresh(M);
         if ((M.flags.gatherT = (M.flags.gatherT || 0) - dt) > 0) return;
@@ -275,9 +279,10 @@ const farjan = {
         M.dir('request', 'scare', { x: P.gangway.x, z: P.gangway.z, r: 140, s: 25 });
         for (const d of M.dinos || []) if (!d.dead && d.scare && d2(d.pos, P.gangway) < 140) d.scare(M.T, P.gangway.x, P.gangway.z, 25);
         gather(M, false);
+        if (sq) sq.bye = 'quiet';     // they stand with her while the ferry comes in
         const dock = () => { const q = M.named('boat'); if (q) q.dock(0, 0, null, { from: { x: q.pos.x, z: q.pos.z }, s: 22, berth: P.berth }); };
-        // nobody goes aboard with her: they stay on the quay and wave
-        const board = (after) => { if (after) after(); };
+        // nobody goes aboard with her: they stay on the quay and wave her off from the moment she goes
+        const board = (after) => { if (sq) sq.bye = 'go'; if (after) after(); };
         const n = helpState(M).n;
         // won as Båten was (round.js endByBoat boards the ferry on 'baten', and the save opens Skeppsholmen)
         const win = (o = {}) => M.finish({ won: 'baten', line: 'hjalpen', helped: n, star: !!M.persist.star, starId: M.persist.starId || null, aboard: 1, ...o });

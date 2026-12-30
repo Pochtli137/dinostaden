@@ -291,10 +291,16 @@ export class Story {
     const A = this.env.area();
     if (!this.due('intro') || !A.missions || !A.missions.P || A.region.id !== 'gamla_stan') return false;
     const P = A.missions.P, b = P.brunnen, s = P.start;
-    // on Stortorget, 7 m from the fountain on the side she comes from, facing it
+    // on Stortorget, 7 m from the fountain on the side she comes from, facing it (the evening's five)
     let dx = s.x - b.x, dz = s.z - b.z, l = Math.hypot(dx, dz) || 1;
     const spot = A.missions.snap({ x: b.x + dx / l * 7, z: b.z + dz / l * 7 });
-    const hd = ((Math.atan2(b.x - spot.x, -(b.z - spot.z)) * 180 / Math.PI) + 360) % 360;
+    let hd = ((Math.atan2(b.x - spot.x, -(b.z - spot.z)) * 180 / Math.PI) + 360) % 360;
+    // the help line (hjalp_missions.js): she faces the way to the first one to help instead of the fountain,
+    // so that the paper on the wind lies before her when the phone goes down (the list's own start, startAt)
+    const L = A.missions.list;
+    if (L && L.line === 'hjalpen' && L[0] && L[0].checkpoint) {
+      try { const cp = L[0].checkpoint(P, A.missions); if (cp && Number.isFinite(cp.heading)) hd = ((cp.heading % 360) + 360) % 360; } catch { /* the fountain */ }
+    }
     this.env.teleport(spot.x, spot.z, hd);
     const h = this.env.hero();
     if (h) h.armed(false);

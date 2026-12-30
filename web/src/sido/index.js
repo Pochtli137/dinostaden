@@ -62,6 +62,9 @@ export const SIDE = {
   // with sideOpen: true is open at all of its steps and needs no line here (the farm's seven)
   OPEN: { nodblosset: [0], pharmarium: [0] },
   HUNTING: new Set(['chase', 'windup', 'charge', 'search', 'breach']),
+  // the ones she has helped, seeing her off on the quay (seeOff below): m within which they wave as she comes down,
+  // and the pause between two waves (s) while she comes and when she is aboard
+  BYE: { NEAR: 30, COME: [4, 8], GO: [0.5, 2.0] },
 };
 
 // ---------------------------------------------------------------- step helpers for the quests
@@ -110,6 +113,7 @@ export class SideQuests {
     this.results = {};             // the side minigames' last results (the tests read them)
     this.extras = [];              // what a quest keeps alive beside its steps (quests/bashqim.js: the apple, sido/apple.js)
     this.quay = [];                // the ones she has helped, standing on the quay when the ferry takes her (hjalp_missions.js gather)
+    this.bye = 'come';             // how they see her off (seeOff): 'come', 'quiet' or 'go'
     // the people of the quests are solid to her as the crowd is
     const cr = ctx.crowd;
     if (cr && cr.bodies && !cr._sideBodies) {
@@ -235,6 +239,7 @@ export class SideQuests {
     const open = this.open();
     this.isOpen = open;
     this._places();
+    if (this.quay.length) this.seeOff(dt, ctx.hero);
     // the people: the givers call while their quest can be taken; drawn near and in view (npc.js cull)
     const cam = this.c.camera;
     if (cam) { cam.updateMatrixWorld(); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
@@ -267,7 +272,14 @@ export class SideQuests {
   _marked(n) {
     if (!n.model.visible) return false;
     const A = this.active;
-    if (!A) return !!(n.spec.giver && n.calling);
+    if (!A) {
+      if (!(n.spec.giver && n.calling)) return false;
+      // the main line may point at one alone (hjalp_missions.js only: the priest, until she has helped
+      // somebody). The others can still be talked to and their quests taken: it is the triangle that waits.
+      const main = this.c.main && this.c.main(), mm = main && main.mission;
+      const only = mm && mm.only ? mm.only(main) : null;
+      return !only || !n.quest || n.quest.id === only;
+    }
     const s = A.M.mission && A.M.mission.steps[A.M.step];
     if (!s) return false;
     if (s.talk && s.talk.who === n.name) return true;
@@ -355,7 +367,34 @@ export class SideQuests {
       this._ferryHid = [];
       for (const c of this.group.children) if (!keep.has(c) && c.visible) { c.visible = false; this._ferryHid.push(c); }
     }
+    this.bye = 'go';
+    this.seeOff(dt, hero);
     for (const n of this.quay) { n.model.visible = true; n.update(dt, { t: this.t, hero, always: true }); }
+  }
+
+  // The ones on the quay (hjalp_missions.js gather) turn to her wherever she is, on the quay or on the deck,
+  // and wave her off: a wave now and then as she comes down to them (this.bye 'come'), none in the quiet by
+  // the water ('quiet': they stand with her while the ferry comes in), and one after the other from the
+  // moment she is aboard ('go'). The wave is the one-shot gesture (npc.js), each at their own time.
+  seeOff(dt, hero) {
+    if (!hero) return;
+    const B = SIDE.BYE, mode = this.bye || 'come';
+    // (she goes aboard: the first waves come at once, one after the other, not when their old pauses run out)
+    if (this._byeWas !== mode) { this._byeWas = mode; if (mode === 'go') this.quay.forEach((n, i) => { n.byeT = 0.15 + i * 0.3 + Math.random() * 0.25; }); }
+    for (const n of this.quay) {
+      const d = Math.hypot(hero.pos.x - n.pos.x, hero.pos.z - n.pos.z);
+      n.look = hero;
+      if (d > 1.5) n.face(hero.pos.x, hero.pos.z);
+      if (n.byeT == null) n.byeT = Math.random() * 2.5;
+      if (mode === 'quiet' || n.once || n.walk) continue;
+      if (mode === 'come' && d > B.NEAR) continue;
+      n.byeT -= dt;
+      if (n.byeT > 0) continue;
+      n.gesture('wave');
+      n.byeN = (n.byeN || 0) + 1;
+      const r = mode === 'go' ? B.GO : B.COME;
+      n.byeT = 2.4 + r[0] + Math.random() * (r[1] - r[0]);   // (2.4 s: the wave itself, npc.js)
+    }
   }
 
   // ------------------------------------------------------------ the quests' extras (sido/apple.js)
@@ -497,7 +536,7 @@ export class SideQuests {
     try { M._clearWorld('side'); } catch (e) { console.warn(e); }
     if (M._trailId != null && this.c.beacons) { this.c.beacons.remove(M._trailId, 0); M._trailId = null; }
   }
-  reset() { this.cancel('reset'); for (const n of this.npcs.values()) this._home(n); for (const q of this.quests) q._there = undefined; for (const x of this.extras) if (x.reset) x.reset(); }
+  reset() { this.cancel('reset'); this.bye = 'come'; for (const n of this.npcs.values()) { this._home(n); n.byeT = null; n.byeN = 0; } for (const q of this.quests) q._there = undefined; for (const x of this.extras) if (x.reset) x.reset(); }
 
   // ------------------------------------------------------------ side minigames
   _minigame(game, step, q) {

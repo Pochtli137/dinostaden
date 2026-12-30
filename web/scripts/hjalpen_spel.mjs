@@ -439,12 +439,13 @@ async function linje() {
   }
   // ---- 6: the quay
   let farShot = false;
-  const quay = () => g(() => { const S = window.__game.sido(), P = window.__dbg.missions.P; return (S.quay || []).map((n) => ({ name: n.name, clip: n.cur, visible: n.model.visible, d: +Math.hypot(n.pos.x - P.gangway.x, n.pos.z - P.gangway.z).toFixed(1), walk: !!n.walk })); });
+  // (to: how squarely each one faces her, 1 straight at her and -1 the back to her; waves: the gestures so far)
+  const quay = () => g(() => { const S = window.__game.sido(), P = window.__dbg.missions.P, h = window.__dbg.hero; return (S.quay || []).map((n) => { const dx = h.pos.x - n.pos.x, dz = h.pos.z - n.pos.z, l = Math.hypot(dx, dz) || 1; return { name: n.name, clip: n.cur, visible: n.model.visible, d: +Math.hypot(n.pos.x - P.gangway.x, n.pos.z - P.gangway.z).toFixed(1), walk: !!n.walk, to: +((Math.sin(n.heading) * dx - Math.cos(n.heading) * dz) / l).toFixed(2), waves: n.byeN || 0, bye: S.bye }; }); });
   const toQuay = await walk(S, `${from} -> kajen`, { stopR: 2, maxS: 400, each: async (r) => { await lookForDino(r, -1); if (!farShot && r.left != null && r.left < 45) { farShot = true; await shot('kajen_pa_hall', true); } return false; } });
   check('6 hon kom ner till kajen längs spåret', /fasen|framme/.test(toQuay.why), toQuay.why);
   check('6 kajscenen börjar när hon kommer ner till landgången', await until(() => { const h = window.__game.harbour(); return !!(h && h.active); }, null, 20, 'kajscenen'), JSON.stringify(await S.main()));
   let q = await quay();
-  check('6 de fem hon hjälpt står på kajen och vinkar', q.length === 5 && q.every((x) => x.visible && x.clip === 'wave' && !x.walk && x.d < 40), q.map((x) => `${x.name} ${x.clip} ${x.d} m`).join(', '));
+  check('6 de fem hon hjälpt står på kajen, vända mot henne', q.length === 5 && q.every((x) => x.visible && !x.walk && x.d < 40 && x.to > 0.7), q.map((x) => `${x.name} ${x.clip} ${x.d} m mot ${x.to}`).join(', '));
   const phases = new Set();
   let kaj = null, shots = 0, wonShown = false;
   const at = [1.5, 6.5, 12, 18, 24, 30];
@@ -462,6 +463,18 @@ async function linje() {
   const hb = await g(() => window.__game.harbour());
   check('6 hon går ombord, de hjälpta står kvar på kajen', [...phases].includes('ferry') || (await g(() => window.__game.region().id)) !== 'gamla_stan', `faser ${[...phases].join(',')}; kajen ${q.map((x) => x.name).join(',')}; kajscenens händelser ${hb ? hb.events.map((e) => e.name || e).join(',') : ''}`);
   await shot('ombord_kajen_bakom', true);
+  // aboard: they turn after her and wave, each in turn, while the ferry lies alongside and leaves
+  let deck = [], waved = new Set(), turned = 0;
+  for (let i = 0; i < 16; i++) {
+    await wait(500);
+    if (!K.realtid) await page.waitForTimeout(10);
+    if ((await g(() => window.__game.region().id)) !== 'gamla_stan') break;
+    deck = await quay();
+    for (const x of deck) if (x.clip === 'wave') waved.add(x.name);
+    turned = Math.max(turned, deck.filter((x) => x.to > 0.5).length);
+    if (i === 5) await shot('fran_dack_kajen', true);
+  }
+  check('6 från däck: de hjälpta vänder sig efter henne och vinkar, var och en', deck.length === 5 && waved.size === 5 && turned === 5 && deck.every((x) => x.bye === 'go' && x.waves > 0), deck.map((x) => `${x.name} mot ${x.to} vinkat ${x.waves}`).join(', ') + `; sedda vinka ${waved.size}, vända mot henne som mest ${turned}`);
   // across, the pier, the farm's first morning
   const lines = [];
   let pierOn = false;

@@ -27,13 +27,19 @@ import numpy as np
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.environ.get('DINO_BLOCK_ROOT') or os.path.dirname(os.path.dirname(HERE))   # the builder runs a frozen copy of this file
 sys.path.insert(0, os.path.join(ROOT, 'blender', 'landmarks'))
 
 MODE = os.environ.get('DINO_BLOCK_LIGHT') or 'ground'
 STATS = dict(mode=MODE, trees=0, tree_tris=0, barriers_m=0.0, ground={}, walls={}, merged_slots=0, empty_ground=0, slot_tris={},
-             windows=0)
-WINDOWS = os.environ.get('DINO_BLOCK_WINDOWS') or 'light'
+             windows=0, windows_far=0, roofs={}, barriers={})
+# far (default): windows above the first upper floor are one textured face each; light: every window modelled in 12
+# triangles (the first build of the blocks); full: the pilot's windows
+WINDOWS = os.environ.get('DINO_BLOCK_WINDOWS') or 'far'
+CUR = dict(m=None, far=None, zkeep=1e9)      # the house whose facade is being built, and the far window being dressed
+ATLAS = (4, 2)                               # columns and rows of tex/window_face.webp (tools/innerstad/build_block.py make_textures)
+WHITE_UV = (0.5 / ATLAS[0], 1 - 0.5 / ATLAS[1])     # cell 0 is white: untextured slots (frames, metal) share the material
+WIN_CELLS = {'stone': (1, 2, 3), 'funkis': (4, 5), 'band': (6,), 'wood': (7,)}
 P = LS = LM = KIT = CF = None
 PLANJ = CJ = TILE = None
 UP = Vector((0, 0, 1))
@@ -55,11 +61,12 @@ GROUND_ORDER = ('planks', 'kerb', 'asphalt', 'setts', 'paving', 'gravel', 'fores
 # material slots that share a texture become one slot (one draw call): the colour is in the vertex colours already
 MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'stone',
          'leaves': 'stone', 'bark': 'door', 'benchwood': 'frame',
-         'shopframe': 'frame', 'metal': 'frame', 'roofmetal': 'frame', 'gold': 'frame', 'bronze': 'frame',
+         'roofmetal': 'plaster',      # sheet metal takes the plaster's grain under its own colour (it was flat black)
+         'shopframe': 'frame', 'metal': 'frame', 'gold': 'frame', 'bronze': 'frame',
          'signboard': 'frame', 'fabric': 'frame', 'lampglass': 'frame', 'enamel': 'frame', 'white': 'frame'}
 LEAF_GREENS = [(0.27, 0.40, 0.16), (0.30, 0.43, 0.17), (0.24, 0.36, 0.15), (0.33, 0.44, 0.19), (0.28, 0.38, 0.13)]
 BARRIER = {   # kind -> (half width m, height m, kit material)
-    'wall': (0.18, 1.3, 'stone'), 'retaining_wall': (0.25, 1.1, 'stone'), 'fence': (0.03, 1.2, 'metal'),
+    'wall': (0.18, 1.3, 'stone'), 'retaining_wall': (0.25, 1.1, 'stone'), 'fence': (0.03, 1.1, 'metal'),
     'hedge': (0.4, 1.2, 'leaves'), 'cliff': (0.0, 0.0, None), 'guard_rail': (0.0, 0.0, None)}
 
 
@@ -121,12 +128,36 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
         if 'roof:shape' not in m.tags and 'roof:height' not in m.tags:
             # the pilot's 40 to 50 degrees is Gamla stan's; the inner city's sheet-metal roofs are low (a rule)
             m.pitch = math.radians(24 + 8 * CF.hval('pitch', m.oid))
+        why = None if m.shape == 'flat' else roof_unsound(m)
+        if why:
+            # one ridge over this outline is a broken roof: the walls follow the ridge's profile, so every step in the
+            # outline becomes a gable. The sound roof for any outline is the skirt (skirt_roof below)
+            m.shape, m.skirt, m.dormers = 'flat', why, 0
+        m.roof_rule = 'flat' if m.shape == 'flat' and not why else ('skirt: ' + why if why else ('hipped' if m.shape == 'hipped' else 'ridge'))
     P.mass_setup = mass_setup
-    if WINDOWS == 'light':
+    _build_roof = P.build_roof
+
+    def build_roof(mb, m):
+        STATS['roofs'][str(m.oid)] = getattr(m, 'roof_rule', '?')
+        if getattr(m, 'skirt', None):
+            return skirt_roof(mb, m)
+        return _build_roof(mb, m)
+    P.build_roof = build_roof
+    if WINDOWS in ('light', 'far'):
         P.window_frame = window_frame
         _fbox = P.fbox
 
         def fbox(mb, F, u0, u1, z0, z1, d0, d1, mat, skip_back=True):
+            fr = CUR['far']
+            if fr is not None and u0 >= fr[0] - 0.3 and u1 <= fr[1] + 0.3 and z0 >= fr[2] - 0.12 and z1 <= fr[3] + 0.4:
+                return      # the sill and the surround of a window that is one textured face (they are in the face)
+            if WINDOWS == 'far' and skip_back and d0 < -0.1 and 0.05 < d1 < 0.08 and z1 - z0 < 0.12:
+                # a sill: its top and its front, 4 triangles for 10
+                P.quad(mb, [F.p(u0, z1, d0), F.p(u1, z1, d0), F.p(u1, z1, d1), F.p(u0, z1, d1)], mat,
+                       [(u0, d0), (u1, d0), (u1, d1), (u0, d1)], UP)
+                P.quad(mb, [F.p(u0, z0, d1), F.p(u1, z0, d1), F.p(u1, z1, d1), F.p(u0, z1, d1)], mat,
+                       [(u0, z0), (u1, z0), (u1, z1), (u0, z1)], F.n)
+                return
             # a band thinner than 5 cm (window surrounds, quoins, the plinth's face) is its front only: 2 triangles for 10
             if skip_back and abs(d1 - d0) <= 0.05:
                 P.quad(mb, [F.p(u0, z0, d1), F.p(u1, z0, d1), F.p(u1, z1, d1), F.p(u0, z1, d1)], mat,
@@ -134,6 +165,38 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
                 return
             _fbox(mb, F, u0, u1, z0, z1, d0, d1, mat, skip_back)
         P.fbox = fbox
+    if WINDOWS == 'far':
+        LS.SPEC['winface'] = dict(tex='window_face', tile=1.0, attr='frame', rough=0.45, rgb=True)
+        if 'winface' not in P.S:
+            P.SLOTS.append('winface')
+            P.S['winface'] = len(P.SLOTS) - 1
+        _mk = P.make_materials
+
+        def make_materials():
+            _mk()
+            P.MATS['winface'] = bpy.data.materials.new('winface')
+        P.make_materials = make_materials
+        _poly2d, _reveal, _bf = P.poly2d, P.reveal, P.build_facade
+
+        def poly2d(mb, F, outline, holes, d, mat, normal_sign=1):
+            if holes and CUR['m'] is not None:
+                holes = [h for h in holes if far_rect(h) is None]      # no hole behind a window that is a face
+            return _poly2d(mb, F, outline, holes, d, mat, normal_sign)
+
+        def reveal(mb, F, hole, d0, d1, mat):
+            CUR['far'] = far_rect(hole)
+            if CUR['far'] is None:
+                _reveal(mb, F, hole, d0, d1, mat)
+
+        def build_facade(mb, m, a, b, ctx, props):
+            CUR['m'], CUR['far'] = m, None
+            # modelled: the ground floor and the floor above it (where she is close); above that a window is a face
+            CUR['zkeep'] = m.zb + m.gf_h + (m.fh if m.n_up >= 1 else 0.0) + 0.3
+            try:
+                _bf(mb, m, a, b, ctx, props)
+            finally:
+                CUR['m'], CUR['far'] = None, None
+        P.poly2d, P.reveal, P.build_facade = poly2d, reveal, build_facade
     # ---- brick where OSM says so; the plinth colour per house (city_build.py calls post_objects only for Gamla stan)
     from shapely.geometry import Polygon as _Poly
     wall_of = {}
@@ -193,9 +256,142 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
         LS.join = join
 
 
+def roof_unsound(m):
+    """Why one ridge over the whole footprint would be a broken roof, or None when it is sound."""
+    poly = m.poly
+    if len(poly.interiors):
+        return 'courtyard'
+    if poly.area < 0.8 * max(poly.minimum_rotated_rectangle.area, 1e-6):
+        return 'outline'            # an L, a U, a wedge: under 80 % of its own rectangle
+    return None
+
+
+def skirt_roof(mb, m):
+    """The roof that is sound on any outline: sheet metal rising from the eave all round (the outline set in by up to
+    2.4 m) to a flat top, as the stone city's roofs are seen from the street. A wing too narrow for the offset stays
+    flat at the eave. Fascia and chimneys as the pilot's."""
+    import mathutils.geometry as mgeo
+    from shapely.geometry import Point
+    mat = P.S['roofmetal']
+    rp = m.poly.buffer(0.3, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon':
+        rp = max(rp.geoms, key=lambda g: g.area)
+    z0 = m.z_eave
+    inner, d = None, 0.0
+    for d_ in (2.4, 1.7, 1.1):
+        q = rp.buffer(-d_, join_style=2, mitre_limit=2.0)
+        if not q.is_empty and q.area > 0.1 * rp.area:
+            inner, d = q, d_
+            break
+    h = min(2.6, math.tan(math.radians(40 + 12 * CF.hval('skirt', m.oid))) * d)
+    bnd = rp.boundary
+
+    def surface(g, mode):
+        for pg in (g.geoms if hasattr(g, 'geoms') else [g]):
+            if pg.geom_type != 'Polygon' or pg.area < 1e-3:
+                continue
+            loops = [[Vector((x, y, 0)) for x, y in list(pg.exterior.coords)[:-1]]]
+            loops += [[Vector((x, y, 0)) for x, y in list(hh.coords)[:-1]] for hh in pg.interiors]
+            flat = [q_ for lp in loops for q_ in lp]
+            if mode == 'skirt':
+                zs = [z0 + h if bnd.distance(Point(q_.x, q_.y)) > 0.5 * d else z0 for q_ in flat]
+            else:
+                zs = [z0 + (h if mode == 'top' else 0.0)] * len(flat)
+            for tri in mgeo.tessellate_polygon(loops):
+                pts = [Vector((flat[i].x, flat[i].y, zs[i])) for i in tri]
+                nrm = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+                if nrm.length < 1e-9:
+                    continue
+                if nrm.z < 0:
+                    pts = pts[::-1]
+                mb.face(pts, mat, [(q_.x, q_.y + q_.z) for q_ in pts], [P.hag_of(q_) for q_ in pts])
+    if inner is None:
+        surface(rp, 'eave')
+    else:
+        surface(rp.difference(inner), 'skirt')
+        surface(inner, 'top')
+    for ring in [rp.exterior] + list(rp.interiors):
+        c = list(ring.coords)
+        for (xa, ya), (xb, yb) in zip(c, c[1:]):
+            L = math.hypot(xb - xa, yb - ya)
+            if L < 1e-4:
+                continue
+            P.quad(mb, [Vector((xa, ya, z0 - 0.18)), Vector((xb, yb, z0 - 0.18)), Vector((xb, yb, z0)), Vector((xa, ya, z0))], mat,
+                   [(0, 0), (L, 0), (L, 0.18), (0, 0.18)], Vector((yb - ya, xa - xb, 0)))
+    if inner is not None and m.poly.area > 60:
+        rng = random.Random(m.oid * 7 + 3)
+        core = inner.buffer(-0.7)
+        if not core.is_empty:
+            xa, ya, xb, yb = core.bounds
+            n, tries = rng.choice([1, 2, 2, 3]) + (2 if m.poly.area > 900 else 0), 0
+            while n and tries < 40:
+                tries += 1
+                x, y = rng.uniform(xa, xb), rng.uniform(ya, yb)
+                if not core.contains(Point(x, y)):
+                    continue
+                hz = rng.uniform(0.9, 1.5) / 2
+                P.wbox(mb, Vector((x, y, z0 + h + hz)), m.r.to_3d(), m.a.to_3d(), UP, 0.45, 0.3, hz, P.S['plaster'])
+                P.wbox(mb, Vector((x, y, z0 + h + 2 * hz + 0.06)), m.r.to_3d(), m.a.to_3d(), UP, 0.52, 0.37, 0.06, P.S['metal'])
+                n -= 1
+
+
+def railing(mb, cs, h):
+    """A fence as what can be built honestly without a see-through texture: iron posts and three rails (a solid sheet
+    1.2 m high, which it was, reads as a black wall)."""
+    mat = KIT.K['metal']
+    for (xa, ya), (xb, yb) in zip(cs, cs[1:]):
+        A, B = Vector((xa, ya)), Vector((xb, yb))
+        L = (B - A).length
+        if L < 0.05:
+            continue
+        ax = (B - A) / L
+        mid = ((A + B) / 2).to_tuple()
+        for z, t in ((h, 0.025), (0.55 * h, 0.015), (0.14, 0.015)):
+            bx(mb, mid, ax, L / 2, t, z - 2 * t, z, mat, top=True, bottom=True)
+        n = max(1, round(L / 2.4))
+        for k in range(n):
+            bx(mb, (A + ax * (L * k / n)).to_tuple(), ax, 0.03, 0.03, 0.0, h + 0.03, mat, top=True)
+        STATS['barriers_m'] += L
+        STATS['barriers']['fence'] = STATS['barriers'].get('fence', 0.0) + L
+
+
+def cell_uv(k, mirror=False, inset=0.006):
+    """The UV box (u0, v0, u1, v1) of cell k of the window atlas."""
+    c, r = k % ATLAS[0], k // ATLAS[0]
+    u0, u1 = c / ATLAS[0] + inset, (c + 1) / ATLAS[0] - inset
+    v0, v1 = 1 - (r + 1) / ATLAS[1] + inset, 1 - r / ATLAS[1] - inset
+    return (u1, v0, u0, v1) if mirror else (u0, v0, u1, v1)
+
+
+def far_rect(hole):
+    """(u0, u1, z0, z1) when the hole is a window above the floors that are built in full, else None."""
+    if CUR['m'] is None or len(hole) != 4:
+        return None
+    us, zs = [q[0] for q in hole], [q[1] for q in hole]
+    if min(zs) < CUR['zkeep']:
+        return None
+    return min(us), max(us), min(zs), max(zs)
+
+
 def window_frame(mb, F, u0, u1, z0, z1, dr, rng):
     """A window in 12 triangles in the place of the pilot's about 170 (its frame, two sashes and glazing bars as
-    boxes): one pane of glass, the frame as four flat strips and a mullion. A block has hundreds of windows a tile."""
+    boxes): one pane of glass, the frame as four flat strips and a mullion. A block has hundreds of windows a tile.
+    Above the first upper floor (WINDOWS == 'far') a window is one face with the window atlas on it, 5 cm proud of
+    the wall, the sill in the picture, and the surround one face behind it: 2 or 4 triangles."""
+    fr = CUR['far']
+    if fr is not None and abs(fr[0] - u0) < 1e-3 and abs(fr[2] - z0) < 1e-3:
+        m = CUR['m']
+        r = rng.random()
+        if getattr(m, 'surrounds', False):
+            sw = 0.12
+            P.quad(mb, [F.p(u0 - sw, z0 - 0.06, 0.02), F.p(u1 + sw, z0 - 0.06, 0.02), F.p(u1 + sw, z1 + sw, 0.02), F.p(u0 - sw, z1 + sw, 0.02)],
+                   P.S['trim'], P.rect(u0 - sw, z0 - 0.06, u1 + sw, z1 + sw), F.n)
+        cells = WIN_CELLS.get(getattr(m, 'win_kind', 'stone'), WIN_CELLS['stone'])
+        a0, b0, a1, b1 = cell_uv(cells[int(r * 2 * len(cells)) % len(cells)], r < 0.5)
+        P.quad(mb, [F.p(u0, z0 - 0.05, 0.05), F.p(u1, z0 - 0.05, 0.05), F.p(u1, z1, 0.05), F.p(u0, z1, 0.05)], P.S['winface'],
+               [(a0, b0), (a1, b0), (a1, b1), (a0, b1)], F.n)
+        STATS['windows_far'] += 1
+        return
     fw = 0.085
     d = -dr - 0.04
     fm = P.S['frame']
@@ -214,11 +410,14 @@ def merge_slots(ob):
     names = [m.name.split('.')[0] if m is not None else 'frame' for m in me.materials]
     if not names:
         return
-    new, lut = [], []
-    for n in names:
+    new, lut, white = [], [], []
+    for i, n in enumerate(names):
         key = MERGE.get(n, n)
         if key not in LS.SPEC:
             key = 'frame'
+        if key == 'frame' and 'winface' in LS.SPEC:
+            key = 'winface'          # no texture of its own: the white cell of the window atlas, the colour stays in the vertices
+            white.append(i)
         if key not in new:
             new.append(key)
         lut.append(new.index(key))
@@ -227,6 +426,14 @@ def merge_slots(ob):
     mi = np.clip(mi, 0, len(lut) - 1)
     lt = np.empty(len(me.polygons), np.int32)
     me.polygons.foreach_get('loop_total', lt)
+    if white and 'UVMap' in me.uv_layers:
+        sel = np.isin(mi, white)[np.repeat(np.arange(len(me.polygons)), lt)]
+        uvl = me.uv_layers['UVMap']
+        uv = np.empty(len(me.loops) * 2, np.float32)
+        uvl.data.foreach_get('uv', uv)
+        uv = uv.reshape(-1, 2)
+        uv[sel] = WHITE_UV
+        uvl.data.foreach_set('uv', uv.ravel())
     for i, n in enumerate(names):            # triangles per slot before the merge, for the report
         t = int((lt[mi == i] - 2).sum())
         if t:
@@ -437,6 +644,10 @@ def barrier_part(tile):
             if g.geom_type != 'LineString' or g.length < 0.2:
                 continue
             cs = list(g.coords)
+            if b['kind'] == 'fence':
+                railing(part.mb, cs, min(2.0, b.get('h') or h))
+                n += 1
+                continue
             for (xa, ya), (xb, yb) in zip(cs, cs[1:]):
                 A, B = Vector((xa, ya)), Vector((xb, yb))
                 L = (B - A).length
@@ -444,6 +655,7 @@ def barrier_part(tile):
                     continue
                 bx(part.mb, ((A + B) / 2).to_tuple(), (B - A) / L, L / 2, hw, 0.0, h, KIT.K[mat])
                 STATS['barriers_m'] += L
+                STATS['barriers'][b['kind']] = STATS['barriers'].get(b['kind'], 0.0) + L
                 n += 1
     return part if n else None
 

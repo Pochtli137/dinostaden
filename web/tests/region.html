@@ -29,7 +29,9 @@ const q = new URLSearchParams(location.search);
 const REGION = q.get('region') || 'skeppsholmen';
 const FROM = '/assets/city/', TO = q.get('bas') || `/assets/regions/${REGION}/`;   // bas: another folder, e.g. /assets/world/block_0_0/
 const _fetch = window.fetch.bind(window);
+const UP = q.get('bas') ? TO.replace(/[^/]+\/$/, 'tex/') : null;   // a block's tiles point at the shared tex/ beside the block folders (../../tex/)
 window.fetch = (input, init) => {
+  if (UP && typeof input === 'string' && input.includes('/assets/tex/')) input = input.replace(/^.*\/assets\/tex\//, UP);
   if (typeof input === 'string' && input.includes(FROM)) input = input.replace(FROM, TO);
   else if (input instanceof URL && input.pathname.includes(FROM)) input = new URL(input.href.replace(FROM, TO));
   else if (input instanceof Request && input.url.includes(FROM)) input = new Request(input.url.replace(FROM, TO), input);

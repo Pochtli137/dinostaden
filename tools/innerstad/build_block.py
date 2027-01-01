@@ -811,12 +811,7 @@ def step_plan(B, a):
     with open(os.path.join(B['assets'], 'city.json'), 'w') as f:
         json.dump(level, f, ensure_ascii=False, separators=(',', ':'))
     Image.fromarray(nav_out, 'L').save(os.path.join(B['assets'], 'nav.png'), optimize=True)
-    tex = os.path.join(B['assets'], 'tex')
-    os.makedirs(tex, exist_ok=True)
-    for rel in ('web/public/assets/city/tex', 'web/public/assets/regions/skeppsholmen/tex'):
-        for fn in os.listdir(os.path.join(ROOT, rel)):
-            if not os.path.exists(os.path.join(tex, fn)):
-                shutil.copyfile(os.path.join(ROOT, rel, fn), os.path.join(tex, fn))
+    shared_tex(B)
 
     H_rules = house_rules(B, houses, ntags, nodes)
     json.dump(dict(source='tools/innerstad/build_block.py: OSM-taggar och regler, inget mätt', houses=H_rules),
@@ -1227,6 +1222,115 @@ def on_mains():
         return True
 
 
+TEX_GEN = 2        # raise when make_textures changes: the generated textures are written again
+
+
+def shared_tex(B):
+    """One tex/ for every block, beside the block folders (src_assets/innerstad/world/tex/), and the block's own tex a
+    link to it: the region folder still has a tex/, and the tiles' GLBs point at ../../tex/ (share_uris), so a browser
+    fetches a texture once for all blocks."""
+    shared = os.path.join(os.path.dirname(B['assets']), 'tex')
+    own = os.path.join(B['assets'], 'tex')
+    os.makedirs(shared, exist_ok=True)
+    if os.path.isdir(own) and not os.path.islink(own):      # a block built before the textures were shared
+        for fn in os.listdir(own):
+            if not os.path.exists(os.path.join(shared, fn)):
+                shutil.move(os.path.join(own, fn), os.path.join(shared, fn))
+        shutil.rmtree(own)
+    if not os.path.islink(own):
+        os.symlink(os.path.join('..', 'tex'), own)
+    for rel in ('web/public/assets/city/tex', 'web/public/assets/regions/skeppsholmen/tex'):
+        for fn in os.listdir(os.path.join(ROOT, rel)):
+            if not os.path.exists(os.path.join(shared, fn)):
+                shutil.copyfile(os.path.join(ROOT, rel, fn), os.path.join(shared, fn))
+    mark = os.path.join(shared, 'generated.json')
+    if not os.path.exists(mark) or json.load(open(mark)).get('gen') != TEX_GEN:
+        json.dump(dict(gen=TEX_GEN, files=make_textures(shared), by='tools/innerstad/build_block.py make_textures'), open(mark, 'w'))
+    return shared
+
+
+def make_textures(out):
+    """Textures drawn here (nothing fetched, nothing photographed): the window atlas for windows that are one face."""
+    rnd = random.Random(7)
+    W, N = 128, (4, 2)
+    im = Image.new('RGB', (W * N[0], W * N[1]), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+
+    def glass(x0, y0, x1, y1, curtain=0, blind=0.0):
+        for y in range(y0, y1):               # the sky in the pane: lighter at the top
+            t = (y - y0) / max(1, y1 - y0 - 1)
+            d.line([(x0, y), (x1 - 1, y)], fill=(int(128 - 62 * t), int(142 - 64 * t), int(156 - 66 * t)))
+        if curtain:                            # a pale curtain drawn to one side
+            cw = int((x1 - x0) * 0.34)
+            xs = range(x0, x0 + cw) if curtain > 0 else range(x1 - cw, x1)
+            for x in xs:
+                t = abs(x - (x0 if curtain > 0 else x1 - 1)) / cw
+                d.line([(x, y0), (x, y1 - 1)], fill=(int(208 - 60 * t), int(203 - 60 * t), int(190 - 58 * t)))
+        if blind:
+            yb = y0 + int((y1 - y0) * blind)
+            d.rectangle([x0, y0, x1 - 1, yb], fill=(212, 206, 194))
+            for y in range(y0 + 3, yb, 4):
+                d.line([(x0, y), (x1 - 1, y)], fill=(186, 180, 168))
+
+    def window(k, kind, curtain=0, blind=0.0):
+        X, Y = (k % N[0]) * W, (k // N[0]) * W
+        sill, fw = 5, 8
+        gx0, gy0, gx1, gy1 = X + fw, Y + fw, X + W - fw, Y + W - sill - fw
+        if kind == 'stone':                    # two casements with three panes each
+            mid = X + W // 2
+            for a_, b_ in ((gx0, mid - 3), (mid + 3, gx1)):
+                glass(a_, gy0, b_, gy1, curtain if a_ == gx0 else 0, blind)
+                for kk in (1, 2):
+                    yb = gy0 + (gy1 - gy0) * kk // 3
+                    d.rectangle([a_, yb - 1, b_ - 1, yb + 1], fill=(255, 255, 255))
+        elif kind == 'funkis':                 # one wide pane and one narrow, no bars
+            sp = X + int(W * 0.64)
+            glass(gx0, gy0, sp - 3, gy1, curtain, blind)
+            glass(sp + 3, gy0, gx1, gy1, 0, blind)
+        elif kind == 'band':                   # one pane in a thin frame
+            glass(X + 4, Y + 4, X + W - 4, Y + W - sill - 4, curtain, blind)
+        elif kind == 'wood':                   # small panes, two by three, thick bars
+            mid = X + W // 2
+            for a_, b_ in ((gx0, mid - 4), (mid + 4, gx1)):
+                glass(a_, gy0, b_, gy1, curtain if a_ == gx0 else 0, 0.0)
+                for kk in (1, 2):
+                    yb = gy0 + (gy1 - gy0) * kk // 3
+                    d.rectangle([a_, yb - 2, b_ - 1, yb + 2], fill=(255, 255, 255))
+        d.rectangle([X, Y, X + W - 1, Y + 1], fill=(168, 168, 168))                    # the reveal's shade along the top
+        d.rectangle([X, Y + W - sill, X + W - 1, Y + W - 1], fill=(120, 122, 124))     # the sill
+        d.line([(X, Y + W - sill), (X + W - 1, Y + W - sill)], fill=(176, 178, 180))
+
+    window(1, 'stone')
+    window(2, 'stone', curtain=1)
+    window(3, 'stone', blind=0.45)
+    window(4, 'funkis')
+    window(5, 'funkis', curtain=1)
+    window(6, 'band', blind=0.3)
+    window(7, 'wood', curtain=-1)
+    px = im.load()
+    for y in range(im.size[1]):                 # a little grain, so that the panes are not flat
+        for x in range(W, im.size[0]) if y < W else range(im.size[0]):
+            r_, g_, b_ = px[x, y]
+            if r_ < 240:
+                n = rnd.randint(-4, 4)
+                px[x, y] = (max(0, min(255, r_ + n)), max(0, min(255, g_ + n)), max(0, min(255, b_ + n)))
+    im.save(os.path.join(out, 'window_face.webp'), 'WEBP', quality=92, method=6)
+    return ['window_face.webp']
+
+
+def share_uris(TB, path):
+    """The tile's images point at the shared tex/ one level above the block (post_tile wrote ../tex/)."""
+    j, rest = TB.read_glb(path)
+    n = 0
+    for im in j.get('images', []):
+        if im.get('uri', '').startswith('../tex/'):
+            im['uri'] = '../' + im['uri']
+            n += 1
+    if n:
+        TB.write_glb(path, j, rest)
+    return n
+
+
 def step_tiles(B, a):
     if not a.battery_ok and not on_mains():
         raise SystemExit('on battery: Blender builds run on mains power only (--battery-ok to override)')
@@ -1240,7 +1344,14 @@ def step_tiles(B, a):
     os.makedirs(B['tiles_cache'], exist_ok=True)
     logf = open(os.path.join(B['tiles_cache'], 'build_log.jsonl'), 'a')
     lock = threading.Lock()
+    shared_tex(B)
     env = dict(os.environ)
+    # Blender runs a frozen copy of the region module: the file can be edited while a block builds
+    run_mod = os.path.join(B['cache'], 'region_block_run.py')
+    shutil.copyfile(os.path.join(HERE, 'region_block.py'), run_mod)
+    env.update(DINO_REGION_MODULE=run_mod, DINO_BLOCK_ROOT=ROOT)
+    if a.windows:
+        env['DINO_BLOCK_WINDOWS'] = a.windows
     cmd0 = [BLENDER, '-b', '-P', os.path.join(ROOT, 'blender', 'city_build.py'), '--', '--density', str(a.density), '--samples', str(a.samples)]
     if a.light == 'none':
         cmd0.append('--no-bake')
@@ -1276,6 +1387,7 @@ def step_tiles(B, a):
         if rec['ok'] and (a.force or not os.path.exists(pj) or rec['attempts']):
             try:
                 p = TB.post_tile(tid)
+                share_uris(TB, os.path.join(B['assets'], 'tiles', f'{tid}.glb'))
                 rec.update(blender_s=p['build_seconds'], post_s=p['post_seconds'], glb_kb=p['glb_bytes'] // 1024, lm_kb=p['lm_bytes'] // 1024,
                            tris=p['triangles'], calls=p['drawcalls'])
             except SystemExit as e:
@@ -1337,7 +1449,11 @@ def step_check(B, a):
         size = [t['glb_bytes'] + t['lm_bytes'] for t in T]
         lm_files = sum(len(t['lm']) for t in T)
         runs = [json.loads(l) for l in open(os.path.join(B['tiles_cache'], 'build_log.jsonl'))] if os.path.exists(os.path.join(B['tiles_cache'], 'build_log.jsonl')) else []
-        built = [r for r in runs if r.get('attempts')]
+        last = {}
+        for r in runs:                       # the log keeps every run: the numbers are of the latest build of each tile
+            if r.get('attempts'):
+                last[r['tile']] = r
+        built = list(last.values())
         out['numbers'] = dict(
             tiles=f'{len(T)} of {n_plan}', triangles=stat([t['triangles'] for t in T]), drawcalls=stat([t['drawcalls'] for t in T]),
             glb_bytes=stat([t['glb_bytes'] for t in T]), lm_bytes=stat([t['lm_bytes'] for t in T]), lm_files=lm_files,
@@ -1363,6 +1479,25 @@ def step_check(B, a):
         print(f"Blender s   min {N['blender_seconds']['min']}  median {N['blender_seconds']['median']}  max {N['blender_seconds']['max']}  summa {N['blender_seconds']['sum']:.0f}"
               f"   | Gamla stan median {GS['blender_med']}")
         print(f"körningar {N['builds']}, delar som behövde nytt försök {N['retried']} ({N['extra_attempts']} extra försök), misslyckade {N['failed']}")
+        # ---- what the region module counted while it built: roofs per mass (a house or a building part), barriers
+        roofs, bars, far = {}, {}, 0
+        for t in T:
+            tp = os.path.join(B['tiles_cache'], t['id'], 'tile.json')
+            rg = (json.load(open(tp)).get('region') or {}) if os.path.exists(tp) else {}
+            roofs.update(rg.get('roofs') or {})
+            far += rg.get('windows_far') or 0
+            for k, v in (rg.get('barriers') or {}).items():
+                bars[k] = bars.get(k, 0.0) + v
+        rc = {}
+        for v in roofs.values():
+            rc[v] = rc.get(v, 0) + 1
+        out['roofs'] = dict(sorted(rc.items(), key=lambda kv: -kv[1]))
+        out['barriers_m'] = {k: round(v) for k, v in sorted(bars.items())}
+        out['windows_far'] = far
+        print('== TAK, STAKET, FÖNSTER (räknat i bygget) ==')
+        print(f"tak per huskropp ({len(roofs)}): " + ', '.join(f'{k} {v}' for k, v in out['roofs'].items()))
+        print('murar och staket, meter: ' + ', '.join(f'{k} {v}' for k, v in out['barriers_m'].items()))
+        print(f'fönster som en yta (över första våningen ovan bottenvåningen): {far}')
     # ---- reachability and houses, from the files on disk
     nv = city['nav']
     R = np.array(Image.open(os.path.join(B['assets'], 'nav.png')))
@@ -1507,6 +1642,7 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--fetch', action='store_true')
     ap.add_argument('--osm', choices=['auto', 'shared', 'overpass'], default='auto')
+    ap.add_argument('--windows', choices=['far', 'light', 'full'], default=None)
     ap.add_argument('--jobs', type=int, default=6)
     ap.add_argument('--only')
     ap.add_argument('--force', action='store_true')
@@ -1520,6 +1656,9 @@ def main():
     a = ap.parse_args()
     B = block_of(a)
     steps = ['plan', 'terrain', 'tiles', 'check'] if 'all' in a.steps else a.steps
+    bad = [x for x in steps if x not in ('plan', 'terrain', 'tiles', 'check')]
+    if bad:       # an option written after "--" (which a negative bx needs) is read as a step: say so instead of skipping it
+        raise SystemExit(f'unknown step {bad}: options go before "--", as in  build_block.py --force -- -1 0 tiles')
     log(B['name'], 'box', [B['x0'], B['z0'], B['x1'], B['z1']], 'steps', steps, '->', B['assets'])
     for s in steps:
         dict(plan=step_plan, terrain=step_terrain, tiles=step_tiles, check=step_check)[s](B, a)

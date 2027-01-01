@@ -81,7 +81,7 @@ Gator som Götgatan och Sveavägen ger sikt på över en kilometer. Bortom de la
 
 ### 5. Leverans
 
-Rakt skalat väger världen flera GB. Den ligger inte i git och troligen inte på Vercel (gränsen är inte mätt). Var den ska ligga avgörs när provblocket har gett talen.
+Rakt skalat väger världen flera GB i tiotusentals filer. Den ligger inte i git, och den ryms inte i en deploy på Vercel: källfilerna i en deploy får väga högst 1 GB på Pro (100 MB på Hobby) och vara högst 15 000 (Vercels dokument Limits, läst 2027-01-01; dagens deploy är 478 MB i 2 800 filer). Världen behöver alltså en egen lagring som spelet hämtar bitar och delar från, till exempel Vercel Blob (0,023 dollar per GB och månad enligt Vercels guide, läst samma dag). Valet görs när provblocket har gett talen.
 
 ## Stegen och deras domare
 
@@ -119,11 +119,11 @@ Stegen 1, 2 och 3 går parallellt. Steg 4 är det första Kim kan prova.
 3. **Riktiga höjder och takformer.** Lantmäteriets laserdata är öppna (CC0) men hämtas med en inloggning i Geotorget. Stockholms stads 3D-block ligger bakom inloggning på dataportalen. Samordnaren hämtar inte bakom inloggningar; ett konto är Kims.
 4. **Trafiken.** Läsningen ovan (trafik som rör sig, och fordon att ta) är samordnarens.
 5. **Grenen `hjalpen`** (sidouppdragen som huvudlinje) är byggd och dömd men inte ihopslagen. Innerstaden byggs ur `main`.
-6. **Var världen ska ligga** när den är större än Vercel tål.
+6. **Var världen ska ligga.** Den ryms inte i en deploy på Vercel (högst 1 GB och 15 000 filer); en egen lagring kostar lite men är ett konto och ett val.
 
 ## Overifierat
 
-- Vercels gräns för storlek och antal filer.
+- Om dagens deploy redan ligger nära Vercels gräns på 1 GB när världen läggs utanför (478 MB i dag).
 - En riktig iPad: ingen är mätt, varken i dag eller med världen.
 - Om regelfasaderna håller bredvid Gamla stans: provblocket visar det.
 - Höjderna ur våningsantal mot verkligheten.

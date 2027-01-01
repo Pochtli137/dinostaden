@@ -108,8 +108,10 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
     KIT, CF = KIT_, CF_
     cache = os.path.dirname(args['out'])           # blender/cache/regions/<block>/
     # ---- materials
-    metal = dict(LS.SPEC['plaster'])               # sheet metal: the plaster's grain under the roof's own colour (it was flat black)
-    metal.update(attr=LS.SPEC['roofmetal'].get('attr', 'roof'), rough=LS.SPEC['roofmetal'].get('rough', 0.5))
+    # sheet metal: the plaster's grain under the roof's own colour (it was flat black), and the plaster's roughness too:
+    # at 0.5 the black roofs lost the sun's broad sheen and read as holes from above (half as bright in the pictures)
+    metal = dict(LS.SPEC['plaster'])
+    metal.update(attr=LS.SPEC['roofmetal'].get('attr', 'roof'))
     NEW_SPEC['roofmetal'] = (metal, LS.ALBEDO_SCALE.get('plaster'))
     for k, (sp, alb) in NEW_SPEC.items():
         LS.SPEC[k] = sp

@@ -605,11 +605,13 @@ def main():
     for b in blocks:
         if b['ring'] is not None:
             ring_grid[b['bz'] - G.bz0, b['bx'] - G.bx0] = b['ring']
-    compact = dict(about='world.json i korthet: platta listor rad för rad (j, sedan i) över hela rutan',
+    compact = dict(about='world.json i korthet: platta listor rad för rad (j, sedan i) över hela rutan; land i procent, -1 där '
+                         'cellen inte är hämtad; district och hand är index i districts och regions (0 ingen); block_ring -1 ingen ring',
                    frame=frame, bit=W.BIT, block=W.BLOCK, extent=extent,
                    districts=[None] + [d['name'] for d in W.DISTRICTS], regions=[None] + [r['name'] for r in regions],
                    fetched=fetched_bit.astype(int).ravel().tolist(),
-                   district=dist_bit.ravel().tolist(), land=np.round((1 - water_bit) * 100).astype(int).ravel().tolist(),
+                   district=dist_bit.ravel().tolist(),
+                   land=np.where(fetched_bit, np.round((1 - water_bit) * 100), -1).astype(int).ravel().tolist(),
                    hand=hand_bit.ravel().tolist(), block_ring=ring_grid.ravel().tolist())
     json.dump(compact, open(W.WORLD_COMPACT, 'w'), ensure_ascii=False, separators=(',', ':'))
     log(f"skrev world.json {os.path.getsize(W.WORLD_JSON) // 1024} kB ({len(blocks)} block, {len(rows)} bitar), "

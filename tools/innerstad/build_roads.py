@@ -18,6 +18,7 @@ import time
 from collections import Counter
 
 import numpy as np
+import shapely
 from shapely.geometry import LineString, Polygon, box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -244,7 +245,7 @@ def main():
             add_point(kind, c.x, c.y, w['tags'], f'w{wid}', round(g.area) if D.closed(wid) and g.is_valid else None)
 
     # how connected the nets are (undirected, over all edges once)
-    def components(flag):
+    def components(flag, keep=None):
         parent = {}
 
         def find(a):
@@ -252,7 +253,7 @@ def main():
                 parent[a] = parent[parent[a]]
                 a = parent[a]
             return a
-        sel = [e for e in edges.values() if e[flag]]
+        sel = [e for e in edges.values() if e[flag] and (keep is None or (e['a'] in keep and e['b'] in keep))]
         for e in sel:
             parent[find(e['a'])] = find(e['b'])
         size = Counter()
@@ -263,12 +264,20 @@ def main():
         return dict(edges=len(sel), km=round(tot / 1000, 1), components=len(size), largest_share=round(top / tot, 4) if tot else None)
     conn = {f: components(f) for f in ('car', 'bike', 'foot')}
     log('näten:', conn)
+    # the same inside the 20 districts only: the margin holds pieces (Lidingö, Nacka, Solna) whose links lie in cells not fetched
+    U = W.union()
+    shapely.prepare(U)
+    ends = sorted({k for e in edges.values() for k in (e['a'], e['b'])})
+    inside = shapely.contains_xy(U, np.array([XZ[k][0] for k in ends]), np.array([XZ[k][1] for k in ends]))
+    in_union = {k for k, ok in zip(ends, inside.tolist()) if ok}
+    conn_union = {f: components(f, in_union) for f in ('car', 'bike', 'foot')}
+    log('näten i de 20 stadsdelarna:', conn_union)
 
     gl = sorted(gnodes)
     gx = np.array([XZ[k][0] for k in gl])
     gz = np.array([XZ[k][1] for k in gl])
     gy = dict(zip(gl, hojd.sample(gx, gz).tolist())) if os.path.exists(os.path.join(W.HOJD, 'index.json')) else {}
-    index = dict(built=time.strftime('%Y-%m-%dT%H:%M:%S%z'), osm_base=sorted(D.osm_base), connectivity=conn,
+    index = dict(built=time.strftime('%Y-%m-%dT%H:%M:%S%z'), osm_base=sorted(D.osm_base), connectivity=conn, connectivity_in_districts=conn_union,
                  total=dict(nodes=len(gnodes), edges=len(edges),
                             km={c: round(sum(e['len'] for e in edges.values() if e['class'] == c) / 1000, 1) for c in O.STREET_CLASSES}),
                  blocks={})

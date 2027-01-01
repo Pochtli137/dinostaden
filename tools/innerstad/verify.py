@@ -368,9 +368,13 @@ def main():
         check('vägnätet: kanternas längder är linjens, för varje linje som ligger helt i cellerna', max(dev) < 0.1,
               f'{len(dev)} linjer, största skillnad {max(dev):.3f} m; kanter per klass: '
               + ', '.join(f'{k} {by.get(k, 0) / 1000:.1f} km' for k in O.STREET_CLASSES))
-        cn = ridx['connectivity']
-        check('vägnätet: bilnätet hänger ihop', cn['car']['largest_share'] >= 0.9,
-              '; '.join(f"{k}: {cn[k]['km']} km, {cn[k]['components']} delar, största {cn[k]['largest_share'] * 100:.1f} %" for k in ('car', 'bike', 'foot')))
+        cn, cu = ridx['connectivity'], ridx['connectivity_in_districts']
+
+        def nets(c):
+            return '; '.join(f"{k}: {c[k]['km']} km, {c[k]['components']} delar, största {c[k]['largest_share'] * 100:.1f} %" for k in ('car', 'bike', 'foot'))
+        note('näten över alla celler (marginalen har lösa bitar vars förbindelser ligger i celler som inte är hämtade): ' + nets(cn))
+        check('vägnätet: bilnätet och gångnätet hänger ihop i de 20 stadsdelarna (minst 98 % av längden i en del)',
+              cu['car']['largest_share'] >= 0.98 and cu['foot']['largest_share'] >= 0.98, nets(cu))
     else:
         check('vägnätet finns', False, rp)
 

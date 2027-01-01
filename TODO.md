@@ -35,7 +35,10 @@ Allt står i `docs/innerstad-data.md`. Koden i `tools/innerstad/`, datan i `src_
 
 ### Spår långt håll (grenen `innerstad-fjarr`, steg 6)
 
-- Inte börjat.
+- **Gjort 2027-01-01** (`docs/innerstad-fjarr.md`): lagret är byggt för hela innerstaden med marginal: 18 057 hus (11 801 i stadsdelarna) i två nivåer, 806 närbitar på 320 m (3,34 miljoner trianglar, 41,0 MB) och 62 fjärrbitar på 1 280 m (760 000 trianglar, 10,3 MB), i `src_assets/innerstad/world/fjarr/`. Bygget `tools/innerstad/build_fjarr.py`, modulen `web/src/fjarr.js` (`Fjarr.create`, `update(camera, covered)`, `setEvening`, `dispose`, `Fjarr.attach`), testsidan `web/tests/fjarr.html`. Inget är inkopplat i spelet och spelets filer är inte rörda.
+- **Domarna**: höjdens källa: taggen 2 240 hus, våningstalet 8 695, gissning 7 122; 21 av 23 kända hus inom 1 m från sin tagg (Kaknästornet 4,3 m, förklarat av marken); Gamla stans 418 hus finns alla i lagret, 397 av 416 inom 1 m; 10,3 MB en gång och 1,1 till 1,3 MB per gången kilometer (räknat ur filerna); bildtid för lagret ensamt 3,1 till 4,4 ms, 6,5 med spegelbild, och 1,8 till 2,6 ms ovanpå Gamla stan i spelet (processorn bromsad 4 gånger, nätström, maskinen belastad av de andra spåren).
+- **Nästa steg**: koppla in `Fjarr.attach` i spelet bakom en växel (kamerans bortre plan till 7 560 m, kulissens horisontring av, vattnets plan 1,8 gånger); marken på nära håll (en suddig bild på 1 m, det svagaste från gatan); fönstertyper och portar; rundare skog; krön på fler broar än tre; trianglräknaren i `fjarr_fart.mjs`.
+- **Overifierat**: iPad; broarnas däckhöjder (segelfri höjd ur sekundära källor som går isär om Västerbron, balkhöjden gissad); djupet med det långa planet; sömmen mot kulissen på nära håll; lagret i spelet i rörelse; om lagrets svaga dis (kulissens tal) får finnas under "ingen dimma": ett tal stänger av det.
 
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 

@@ -50,14 +50,21 @@ NEW_SPEC = {
     'ground_gravel': (dict(tex='gravel_diff', tile=2.5, color=(1, 1, 1), rough=0.9, rgb=True), None),
     'ground_planks': (dict(tex='planks_diff', tile=2.0, color=(1, 1, 1), rough=0.8, rgb=True), None),
     'ground_forest': (dict(tex='forest_diff', tile=3.0, color=(1, 1, 1), rough=0.95, rgb=True), None),
-    'ground_paving': (dict(tex='sidewalk_setts', tile=2.0, color=(1, 1, 1), rough=0.85, rgb=True), None),
+    # pavements, squares and pedestrian streets without a surface tag: concrete slabs (sett is Gamla stan's mark)
+    'ground_paving': (dict(tex='slabs_diff', tile=2.4, color=(1, 1, 1), rough=0.85, rgb=True), None),
+    'ground_rock': (dict(tex='rock_diff', tile=7.0, color=(1, 1, 1), rough=0.9, rgb=True), None),
+    'ground_mark': (dict(color=(0.69, 0.69, 0.64), rough=0.6), None),      # lane paint (linear)
     'ground_kerb': (dict(tex='kerb_granite', tile=1.0, color=(1, 1, 1), rough=0.8, rgb=True), None),
     'leaves': (dict(tex='stone_detail', tile=1.4, attr='tint', seed=True, rough=0.9), 1.4),
     'bark': (dict(tex='wood_detail', tile=1.2, attr='trim', seed=True, rough=0.9), 1.3),
 }
 GROUND_KEY = {'grass': 'ground_grass', 'gravel': 'ground_gravel', 'asphalt': 'ground_asphalt', 'setts': 'ground_setts',
-              'planks': 'ground_planks', 'forest': 'ground_forest', 'paving': 'ground_paving', 'kerb': 'ground_kerb'}
-GROUND_ORDER = ('planks', 'kerb', 'asphalt', 'setts', 'paving', 'gravel', 'forest', 'grass')
+              'planks': 'ground_planks', 'forest': 'ground_forest', 'paving': 'ground_paving', 'kerb': 'ground_kerb',
+              'rock': 'ground_rock', 'mark': 'ground_mark'}
+GROUND_ORDER = ('planks', 'mark', 'kerb', 'asphalt', 'setts', 'paving', 'rock', 'gravel', 'forest', 'grass')
+# the ground's colour per class on top of its texture (linear, at most 1: the tiles' colours are packed 0..1)
+GROUND_COL = {'mark': (0.69, 0.69, 0.64)}
+PAVE_ZONE, YARD_ZONE = 7.0, 10.0       # m: what no class covers is pavement this near a carriageway, yard gravel this near a house
 # material slots that share a texture become one slot (one draw call): the colour is in the vertex colours already
 MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'stone',
          'leaves': 'stone', 'bark': 'door', 'benchwood': 'frame',
@@ -135,6 +142,12 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
             m.shape, m.skirt, m.dormers = 'flat', why, 0
         m.roof_rule = 'flat' if m.shape == 'flat' and not why else ('skirt: ' + why if why else ('hipped' if m.shape == 'hipped' else 'ridge'))
     P.mass_setup = mass_setup
+    _lm_uv = LS.lightmap_uv
+
+    def lightmap_uv(ob, size):
+        _lm_uv(ob, size)
+        kerb_lm(ob)
+    LS.lightmap_uv = lightmap_uv
     _build_roof = P.build_roof
 
     def build_roof(mb, m):
@@ -335,6 +348,44 @@ def skirt_roof(mb, m):
                 n -= 1
 
 
+def kerb_lm(ob):
+    """The kerb's faces take the lightmap of the pavement's edge above them. The unwrap gives every upright face an
+    island of its own, a fraction of a texel high at the ground's 2 px/m, and it bakes black."""
+    from mathutils import kdtree
+    me = ob.data
+    n = len(me.polygons)
+    if 'ground' not in ob.name or 'LM' not in me.uv_layers or not n:
+        return
+    nz = np.empty(n * 3, np.float32)
+    me.polygons.foreach_get('normal', nz)
+    up = np.abs(nz.reshape(-1, 3)[:, 2]) > 0.5
+    if up.all():
+        return
+    lt = np.empty(n, np.int32)
+    me.polygons.foreach_get('loop_total', lt)
+    lv = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get('vertex_index', lv)
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    uv = np.empty(len(me.loops) * 2, np.float32)
+    me.uv_layers['LM'].data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2)
+    level = up[np.repeat(np.arange(n), lt)]
+    zmid = 0.5 * float(co[:, 2].max())
+    src = [li for li in np.nonzero(level)[0] if co[lv[li], 2] > zmid]       # loops of the pavement's level faces
+    if not src:
+        return
+    kd = kdtree.KDTree(len(src))
+    for k, li in enumerate(src):
+        kd.insert((co[lv[li], 0], co[lv[li], 1], 0.0), k)
+    kd.balance()
+    for li in np.nonzero(~level)[0]:
+        _, k, _ = kd.find((co[lv[li], 0], co[lv[li], 1], 0.0))
+        uv[li] = uv[src[k]]
+    me.uv_layers['LM'].data.foreach_set('uv', uv.ravel())
+
+
 def railing(mb, cs, h):
     """A fence as what can be built honestly without a see-through texture: iron posts and three rails (a solid sheet
     1.2 m high, which it was, reads as a black wall)."""
@@ -486,6 +537,21 @@ def clip_plan():
         if gs:
             surf[kind] = unary_union(gs)
     _CLIP['surf'] = surf
+    wide = _tile_sq().buffer(PAVE_ZONE + YARD_ZONE, join_style=2)
+    car = []
+    for rings in PLANJ.get('carriage', []):
+        g = Polygon(rings[0], rings[1:])
+        g = g if g.is_valid else g.buffer(0)
+        if g.intersects(wide):
+            car.append(g.intersection(wide))
+    _CLIP['carriage'] = unary_union(car) if car else Polygon()
+    hs = []
+    for v in PLANJ.get('footprints', {}).values():
+        g = Polygon(v)
+        if g.is_valid and g.intersects(wide):
+            hs.append(g)
+    _CLIP['houses'] = unary_union(hs) if hs else Polygon()
+    _CLIP['kerb_h'] = PLANJ.get('kerb_h', 0.0) if 'carriage' in PLANJ else 0.0
     return _CLIP
 
 
@@ -514,30 +580,75 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
                 zones.append((kind, part))
         rest = poly.difference(unary_union(covered)) if covered else poly
         if not rest.is_empty and rest.area > 0.01:
-            zones.append(('paving', rest))
+            # what no class covers: pavement near a carriageway, a yard's gravel near a house, grass beyond (a rule)
+            from shapely.geometry import Polygon
+            car_ = C['carriage']
+            pave = rest.intersection(car_.buffer(PAVE_ZONE)) if not car_.is_empty else Polygon()
+            yard = rest.difference(pave) if not pave.is_empty else rest
+            near = yard.intersection(C['houses'].buffer(YARD_ZONE)) if not C['houses'].is_empty else Polygon()
+            far = yard.difference(near) if not near.is_empty else yard
+            for kind, g in (('paving', pave), ('gravel', near), ('grass', far)):
+                if not g.is_empty and g.area > 0.01:
+                    zones.append((kind, g))
     keys = []
     mb = P.MB()
     n_faces = 0
+    fcol = []
+    car, kh = C['carriage'], C['kerb_h']
     for kind, part in zones:
         key = GROUND_KEY[kind]
         if key not in keys:
             keys.append(key)
         mi = keys.index(key)
-        tile = LS.SPEC[key]['tile']
-        for g in (part.geoms if hasattr(part, 'geoms') else [part]):
-            if g.geom_type != 'Polygon':
-                continue
-            for c in LS.grid_cells(g):
-                loops = [[Vector((x, y, 0)) for x, y in list(c.exterior.coords)[:-1]]]
-                loops += [[Vector((x, y, 0)) for x, y in list(h.coords)[:-1]] for h in c.interiors]
-                flat = [q for lp in loops for q in lp]
-                for tri in mg.tessellate_polygon(loops):
-                    pts = [flat[i] for i in tri]
-                    if (pts[1] - pts[0]).cross(pts[2] - pts[0]).z < 0:
-                        pts = pts[::-1]
-                    mb.face(pts, mi, [(p.x / tile, p.y / tile) for p in pts], [0, 0, 0])
-                    n_faces += 1
+        tile = LS.SPEC[key].get('tile', 1.0)
+        col = GROUND_COL.get(kind, (1.0, 1.0, 1.0))
+        # the carriageways lie at 0 and everything else a kerb's height above them
+        if kh and not car.is_empty:
+            levels = ((0.0, part.intersection(car)), (kh, part.difference(car)))
+        else:
+            levels = ((kh, part),)
+        for z, piece in levels:
+            for g in (piece.geoms if hasattr(piece, 'geoms') else [piece]):
+                if g.geom_type != 'Polygon' or g.area < 1e-4:
+                    continue
+                for c in LS.grid_cells(g):
+                    loops = [[Vector((x, y, z)) for x, y in list(c.exterior.coords)[:-1]]]
+                    loops += [[Vector((x, y, z)) for x, y in list(h.coords)[:-1]] for h in c.interiors]
+                    flat = [q for lp in loops for q in lp]
+                    for tri in mg.tessellate_polygon(loops):
+                        pts = [flat[i] for i in tri]
+                        if (pts[1] - pts[0]).cross(pts[2] - pts[0]).z < 0:
+                            pts = pts[::-1]
+                        mb.face(pts, mi, [(p.x / tile, p.y / tile) for p in pts], [0, 0, 0])
+                        fcol.append(col)
+                        n_faces += 1
         STATS['ground'][kind] = round(STATS['ground'].get(kind, 0.0) + part.area, 1)
+    if kh and not car.is_empty and not name.endswith('_ground_hi') and not poly.is_empty:
+        # the kerb's face: along the carriageway's edge inside this ground, turned to the carriageway
+        from shapely.geometry import Point
+        from shapely.prepared import prep
+        if 'ground_kerb' not in keys:
+            keys.append('ground_kerb')
+        mi, pc = keys.index('ground_kerb'), prep(car)
+        edge = car.boundary.intersection(poly.buffer(0.02))
+        for ln in (edge.geoms if hasattr(edge, 'geoms') else [edge]):
+            if ln.geom_type != 'LineString':
+                continue
+            cs = list(ln.coords)
+            for (xa, ya), (xb, yb) in zip(cs, cs[1:]):
+                L = math.hypot(xb - xa, yb - ya)
+                if L < 0.02:
+                    continue
+                nx, ny = (yb - ya) / L, (xa - xb) / L
+                if not pc.contains(Point((xa + xb) / 2 + nx * 0.05, (ya + yb) / 2 + ny * 0.05)):
+                    nx, ny = -nx, -ny
+                pts = [Vector((xa, ya, 0)), Vector((xb, yb, 0)), Vector((xb, yb, kh)), Vector((xa, ya, kh))]
+                if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(Vector((nx, ny, 0))) < 0:
+                    pts = [pts[1], pts[0], pts[3], pts[2]]
+                mb.face(pts, mi, [(0, 0), (L, 0), (L, kh), (0, kh)], [0, 0, 0, 0])
+                fcol.append((1.0, 1.0, 1.0))
+                n_faces += 1
+                STATS['kerb_face_m'] = round(STATS.get('kerb_face_m', 0.0) + L, 1)
     if not n_faces:
         # city_build.py asked for ground where the tile has only water: one hidden sliver under the tile's corner
         STATS['empty_ground'] += 1
@@ -545,12 +656,17 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
         x, y = TILE['x0'] + 1.0, -TILE['z0'] - 1.0
         pts = [Vector((x, y, -0.05)), Vector((x + 0.2, y, -0.05)), Vector((x, y + 0.2, -0.05))]
         mb.face(pts, 0, [(0, 0), (0.1, 0), (0, 0.1)], [0, 0, 0])
+        fcol.append((1.0, 1.0, 1.0))
     ob = mb.build(name, [LS.export_mat(k) for k in keys])
     me = ob.data
     if 'hag' in me.attributes:
         me.attributes.remove(me.attributes['hag'])
     ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
-    ca.data.foreach_set('color', np.ones(len(me.loops) * 4, np.float32))
+    lt = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get('loop_total', lt)
+    rgba = np.ones((len(me.loops), 4), np.float32)
+    rgba[:, :3] = np.repeat(np.array(fcol, np.float32).reshape(-1, 3), lt, axis=0)
+    ca.data.foreach_set('color', rgba.ravel())
     bm = bmesh.new()
     bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)

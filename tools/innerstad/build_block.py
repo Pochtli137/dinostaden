@@ -95,6 +95,7 @@ SKIP_BUILDING = {'roof', 'ship', 'no', 'bridge', 'houseboat'}
 SMALL_BUILDING = {'shed', 'garage', 'garages', 'kiosk', 'hut', 'service', 'carport', 'toilets', 'greenhouse', 'bunker'}
 CHURCH = {'church', 'cathedral', 'chapel'}
 T0 = time.time()
+GROUND_INFO = {}        # what surfaces() hands to the rest of the plan step: the carriageways, the slope raster, counts
 
 
 def log(*a):
@@ -547,7 +548,8 @@ def step_plan(B, a):
     lap(f'{len(barriers)} barrier runs ({sum(b["line"].length for b in barriers):.0f} m), {len(openings)} openings')
 
     # ---- roads and surfaces
-    surf, road_u = surfaces(B, nodes, allw, land, U, piers)
+    surf, road_u = surfaces(B, nodes, allw, land, U, piers, barriers, deck_all)
+    car_m2 = write_kerb(B, GROUND_INFO['car_u'])
     lap('ground: ' + ', '.join(f'{k} {sum(p.area for p in v):.0f} m2' for k, v in surf.items()))
 
     # ---- trees: OSM's own, its tree rows, and parks and woods filled (invented positions there)
@@ -850,22 +852,123 @@ def step_plan(B, a):
         streets=[dict(name=m_['name'], kind=m_['kind'], line=[list(c) for c in m_['line'].coords],
                       width=round(m_['stats']['median'], 2) if m_['stats'] else None) for m_ in measured],
         surfaces={k: [rings_of(p) for p in v] for k, v in surf.items()},
+        carriage=[rings_of(p) for p in polys_of(GROUND_INFO['car_u'].intersection(sq.buffer(TILE)), 0.5)], kerb_h=KERB_H,
         trees=[dict(p=list(map(float, t['p'])), h=t['h'], crown=t['crown'], kind=t['kind'], seed=t['seed'], src=t['src']) for t in trees],
     )
     json.dump(plan, open(B['plan'], 'w'))
     write_pilot_src(B, nodes_ll, ntags, allw, houses, parts)
+    checks['ground'] = dict(m2={k: round(sum(p.area for p in v)) for k, v in surf.items()}, carriageway_m2=round(car_m2),
+                            car_ways=GROUND_INFO['car_ways'], junction_discs=GROUND_INFO['junction_discs'], marks=GROUND_INFO['marks'])
     json.dump(checks, open(B['checks'], 'w'), ensure_ascii=False, indent=1, default=str)
     plot(B, land, own, seams, houses, foot, play_c, quay, barriers, trees, surf, hero, miss, tile_list)
     lap(f"wrote {B['assets']}: city.json {os.path.getsize(os.path.join(B['assets'], 'city.json')) // 1024} kB, nav.png "
         f"{os.path.getsize(os.path.join(B['assets'], 'nav.png')) // 1024} kB; colours {srcs}; heights {hs}")
 
 
-def surfaces(B, nodes, allw, land, foot_u, piers):
-    """Ground classes that do not overlap: planks (piers), kerb (a granite line along the asphalt), asphalt
-    (carriageways, cycleways, parking), setts, paving (pedestrian streets, squares, pavements and steps), gravel
-    (park paths, playgrounds), forest, grass. What is left is paving in Blender (pavements and yards)."""
+KERB_H = 0.12             # m, Gamla stan's (tools/utseende/build_sidewalks.py): everything but the carriageways is this high
+PAVE_KEEP = 3.0           # m along a carriageway that stays pavement whatever the slope
+ROCK_SLOPE, GRASS_SLOPE = 0.6, 0.33       # rise per metre: bare rock over 31 degrees, grass over 18 (a rule)
+
+
+def steep_ground(B):
+    """Where the height model is steep, as polygons in the pilot's frame: (rock, rock and grass together). The lattice
+    is the data track's 1 m one, smoothed over a metre; patches under 40 m2 are dropped, and so is everything within
+    8 m of a cell below the water line (the pits under bridges and quays that the terrain step fills: their edges are
+    steep in the raw model and level in the built one)."""
+    m = TILE
+    x0, z0 = math.floor(B['x0'] - m), math.floor(B['z0'] - m)
+    w, h = int(B['x1'] + m - x0), int(B['z1'] + m - z0)
+    X, Z = np.meshgrid(x0 + np.arange(w) + 0.5, z0 + np.arange(h) + 0.5)
+    T = HD.sample(X, Z)
+    if not np.isfinite(T).any():
+        return Polygon(), Polygon()
+    T = np.where(np.isfinite(T), T, np.nanmedian(T))
+    try:
+        ref = float(json.load(open(os.path.join(ROOT, 'web', 'public', 'assets', 'city', 'terrain.json')))['ref_m'])
+    except (OSError, KeyError, ValueError):
+        ref = 1.312
+    dry = ~ndimage.binary_dilation(T < ref + 0.15, iterations=8)
+    gz, gx = np.gradient(ndimage.gaussian_filter(T, 1.0))
+    slope = np.where(dry, np.hypot(gx, gz), 0.0)
+
+    def poly_of(mask):
+        mask = ndimage.binary_closing(ndimage.binary_opening(mask, np.ones((3, 3), bool)), np.ones((3, 3), bool))
+        lab, n = ndimage.label(mask)
+        if not n:
+            return Polygon()
+        cnt = np.bincount(lab.ravel())
+        cnt[0] = 0
+        mask = (cnt >= 40)[lab]
+        boxes = []
+        for j in np.nonzero(mask.any(axis=1))[0]:
+            d = np.diff(np.concatenate([[0], mask[j].astype(np.int8), [0]]))
+            for a, b in zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]):
+                boxes.append(box(x0 + a, -(z0 + j + 1), x0 + b, -(z0 + j)))
+        g = unary_union(boxes) if boxes else Polygon()
+        return g.buffer(1.0).buffer(-1.0).simplify(0.4) if not g.is_empty else g
+    return poly_of(slope >= ROCK_SLOPE), poly_of(slope >= GRASS_SLOPE)
+
+
+def lane_marks(car_lines):
+    """Lane lines only where OSM gives the lanes: a dashed line between every two lanes of an asphalt way with
+    lanes >= 2 (3 m of paint, 9 m gap: the usual rule in a town, not measured), none within 8 m of the way's ends."""
+    from shapely.ops import substring
+    out, n_ways, m_tot = [], 0, 0.0
+    for ln, wd, kind, tg in car_lines:
+        lanes = fnum(tg.get('lanes'))
+        if kind != 'asphalt' or not lanes or lanes < 2 or tg.get('junction') == 'roundabout' or ln.length < 30:
+            continue
+        n_ways += 1
+        for k in range(1, int(lanes)):
+            off = -wd / 2 + k * wd / int(lanes)
+            try:
+                c = ln if abs(off) < 0.05 else ln.offset_curve(off, join_style='mitre', mitre_limit=2.0)
+            except Exception:
+                continue
+            if c.is_empty or c.geom_type != 'LineString':
+                continue
+            s_ = 8.0
+            while s_ + 3.0 <= c.length - 8.0:
+                out.append(substring(c, s_, s_ + 3.0).buffer(0.06, cap_style='flat'))
+                m_tot += 3.0
+                s_ += 12.0
+    return out, n_ways, m_tot
+
+
+def write_kerb(B, car_u):
+    """What lifts the figures onto the pavement, in the files the game already reads for Gamla stan (dressing.js,
+    terrain.js loadCurb): curb.png is the signed distance to the carriageway's edge (0.5 m a texel, 128 + 100 x metres,
+    positive on everything that is not carriageway), sidewalks.json names it and the kerb's height, and dressing.json
+    is the empty street furniture the loader asks for first. The pavement itself is in the tiles' ground."""
+    cell, m = 0.5, 8.0
+    x0, z0 = B['x0'] - m, B['z0'] - m
+    w, h = int(round((B['x1'] - B['x0'] + 2 * m) / cell)), int(round((B['z1'] - B['z0'] + 2 * m) / cell))
+    im = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(im)
+    px = lambda c: [((x - x0) / cell, (-y - z0) / cell) for x, y in c]
+    for p in polys_of(car_u):
+        d.polygon(px(p.exterior.coords), fill=1)
+        for r in p.interiors:
+            d.polygon(px(r.coords), fill=0)
+    road = np.array(im) > 0
+    sd = (ndimage.distance_transform_edt(~road) - ndimage.distance_transform_edt(road)) * cell
+    Image.fromarray(np.clip(128 + 100 * sd, 0, 255).astype(np.uint8), 'L').save(os.path.join(B['assets'], 'curb.png'), optimize=True)
+    src = 'tools/innerstad/build_block.py write_kerb'
+    json.dump(dict(kerb_h=KERB_H, kerb_w=0.3, sdf=dict(file='curb.png', x0=x0, z0=z0, cell=cell, w=w, h=h, zero=128, per_m=100),
+                   tiles={}, source=src, note='the pavements are in the tiles; this file carries the kerb lift only'),
+              open(os.path.join(B['assets'], 'sidewalks.json'), 'w'))
+    json.dump(dict(tiles={}, stats={}, source=src, note='no street furniture in a block yet'), open(os.path.join(B['assets'], 'dressing.json'), 'w'))
+    return float(road.sum()) * cell * cell
+
+
+def surfaces(B, nodes, allw, land, foot_u, piers, barriers=(), decks=None):
+    """Ground classes that do not overlap: planks (piers), mark (lane paint), kerb (the granite stones along a
+    carriageway), asphalt (carriageways, cycleways, parking), setts, paving (pedestrian streets, squares and steps:
+    slabs), rock (steep ground, cliffs, natural=bare_rock), gravel (park paths, playgrounds), forest, grass. What is
+    left is split in Blender: pavement within 7 m of a carriageway, yard gravel by a house, grass beyond."""
     area = B['sq'].buffer(TILE)
-    lay = {k: [] for k in ('asphalt', 'setts', 'paving', 'gravel', 'forest', 'grass')}
+    lay = {k: [] for k in ('asphalt', 'setts', 'paving', 'rock', 'gravel', 'forest', 'grass')}
+    car_lines = []
     green_polys = []
     for wid, w in allw.items():
         tg = w['tags']
@@ -877,7 +980,6 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
             green_polys.append(Polygon(pts).buffer(0))
     green_u = unary_union(green_polys) if green_polys else Polygon()
     shapely.prepare(green_u)
-    cars = []
     for wid, w in allw.items():
         tg = w['tags']
         pts = way_pts(nodes, w)
@@ -894,6 +996,8 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
             lay['forest'].append(Polygon(pts).buffer(0))
         elif closed and k in GRAVEL_AREA:
             lay['gravel'].append(Polygon(pts).buffer(0))
+        elif closed and k == 'bare_rock':
+            lay['rock'].append(Polygon(pts).buffer(0))
         elif closed and tg.get('amenity') == 'parking':
             lay['asphalt'].append(Polygon(pts).buffer(0))
         elif closed and (tg.get('place') == 'square' or (hw in ('pedestrian', 'footway') and tg.get('area') == 'yes')):
@@ -902,10 +1006,8 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
             ln = LineString(pts)
             wd = road_width(tg)
             if hw in CAR:
-                kind = 'setts' if SURF.get(tg.get('surface')) == 'setts' else 'asphalt'
-                g = ln.buffer(wd / 2, cap_style='round', join_style='round')
-                if kind == 'asphalt':
-                    cars.append(g)
+                car_lines.append((ln, wd, 'setts' if SURF.get(tg.get('surface')) == 'setts' else 'asphalt', tg))
+                continue
             elif hw == 'cycleway':
                 kind, g = 'asphalt', ln.buffer(wd / 2, cap_style='flat')
             elif hw == 'path':
@@ -914,13 +1016,46 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
                 kind = SURF.get(tg.get('surface'), 'gravel' if green_u.contains(ln.interpolate(0.5, normalized=True)) else 'paving')
                 g = ln.buffer(wd / 2, cap_style='round' if hw == 'pedestrian' else 'flat')
             lay.get(kind if kind in lay else 'paving').append(g)
-    car_u = unary_union(cars) if cars else Polygon()
-    road_u = unary_union([car_u] + lay['asphalt']) if lay['asphalt'] else car_u
-    kerb = car_u.buffer(0.3, join_style='mitre').difference(road_u) if not car_u.is_empty else Polygon()
+    # ---- carriageways with clean edges: every way with flat ends and mitred bends, and where ways meet a disc of the
+    # narrowest of them (OSM cuts a street at every junction and change of tag: round ends on each piece gave lobes)
+    ends = {}
+    for ln, wd, kind, tg in car_lines:
+        for q in (ln.coords[0], ln.coords[-1]):
+            ends.setdefault((round(q[0], 2), round(q[1], 2)), []).append((wd, kind))
+    cars = {'asphalt': [], 'setts': []}
+    for ln, wd, kind, tg in car_lines:
+        cars[kind].append(ln.buffer(wd / 2, cap_style='flat', join_style='mitre', mitre_limit=2.0))
+    for q, ws in ends.items():
+        if len(ws) >= 2:
+            cars['asphalt' if any(k_ == 'asphalt' for _, k_ in ws) else 'setts'].append(Point(q).buffer(min(w_ for w_, _ in ws) / 2, 12))
+
+    def tidy(gs):       # the notch a bend between two ways leaves is closed (under 1.2 m), nothing is widened
+        g = unary_union(gs) if gs else Polygon()
+        return g if g.is_empty else g.buffer(0.6, join_style='mitre', mitre_limit=2.0).buffer(-0.6, join_style='mitre', mitre_limit=2.0)
+    car_a, car_s = tidy(cars['asphalt']), tidy(cars['setts'])
+    car_u = unary_union([car_a, car_s])
+    lay['asphalt'].append(car_a)
+    lay['setts'].append(car_s.difference(car_a))
+    road_u = unary_union(lay['asphalt'])
+    kerb = car_u.buffer(0.3, join_style='mitre', mitre_limit=2.0).difference(road_u) if not car_u.is_empty else Polygon()
+    marks, n_mark_ways, mark_m = lane_marks(car_lines)
+    # ---- steep ground is rock or grass, not paving: the height model's slope, OSM's cliffs and bare rock; a strip along
+    # every carriageway stays pavement, and so does the 4 m along the shore (the quay's drop is not a cliff)
+    rock_s, steep_s = steep_ground(B)
+    keep = unary_union([g for g in (car_u.buffer(PAVE_KEEP) if not car_u.is_empty else None, decks.buffer(8.0) if decks is not None and not decks.is_empty else None) if g is not None] or [Polygon()])
+    inland = land.buffer(-4.0)
+    cliffs = [b['line'].buffer(2.5) for b in barriers if b['kind'] == 'cliff']
+    rock = unary_union([rock_s.intersection(inland)] + cliffs + lay['rock']).difference(keep)
+    lay['rock'] = [rock]
+    lay['grass'].append(steep_s.intersection(inland).difference(keep))
     base = land.intersection(area)
     taken = Polygon()
     out = {}
-    for kind, g in [('planks', piers), ('kerb', kerb)] + [(k, unary_union(lay[k]) if lay[k] else Polygon()) for k in ('asphalt', 'setts', 'paving', 'gravel', 'forest', 'grass')]:
+    GROUND_INFO.clear()
+    GROUND_INFO.update(car_u=car_u, marks=dict(ways_with_lanes=n_mark_ways, dashes=len(marks), paint_m=round(mark_m)),
+                       car_ways=len(car_lines), junction_discs=sum(1 for ws in ends.values() if len(ws) >= 2))
+    for kind, g in [('planks', piers), ('mark', unary_union(marks).intersection(car_a) if marks else Polygon()), ('kerb', kerb)] + \
+            [(k, unary_union(lay[k]) if lay[k] else Polygon()) for k in ('asphalt', 'setts', 'paving', 'rock', 'gravel', 'forest', 'grass')]:
         if g.is_empty:
             continue
         g = g.intersection(base).difference(taken)
@@ -1222,7 +1357,7 @@ def on_mains():
         return True
 
 
-TEX_GEN = 2        # raise when make_textures changes: the generated textures are written again
+TEX_GEN = 3        # raise when make_textures changes: the generated textures are written again
 
 
 def shared_tex(B):
@@ -1315,7 +1450,23 @@ def make_textures(out):
                 n = rnd.randint(-4, 4)
                 px[x, y] = (max(0, min(255, r_ + n)), max(0, min(255, g_ + n)), max(0, min(255, b_ + n)))
     im.save(os.path.join(out, 'window_face.webp'), 'WEBP', quality=92, method=6)
-    return ['window_face.webp']
+    made = ['window_face.webp']
+    # from Poly Haven's CC0 maps already fetched for the project (src_assets/polyhaven): the pavement's concrete slabs
+    # as they are, and bare granite from Lichen Rock taken to grey (Stockholm's rock is grey, the map is brown)
+    ph = os.path.join(ROOT, 'src_assets', 'polyhaven')
+    p_ = os.path.join(ph, 'concrete_pavement', 'diff.jpg')
+    if os.path.exists(p_):
+        Image.open(p_).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(os.path.join(out, 'slabs_diff.webp'), 'WEBP', quality=88, method=6)
+        made.append('slabs_diff.webp')
+    p_ = os.path.join(ph, 'lichen_rock', 'diff.jpg')
+    if os.path.exists(p_):
+        a_ = np.asarray(Image.open(p_).convert('RGB').resize((1024, 1024), Image.LANCZOS), np.float32) / 255
+        lum = a_ @ np.array([0.3, 0.55, 0.15], np.float32)
+        lum = 0.48 + (lum - lum.mean()) * 1.1                     # mean 0.48 sRGB: weathered grey granite
+        g_ = np.clip(lum[..., None] * np.array([1.0, 0.985, 0.95], np.float32) * 0.8 + a_ * 0.2, 0, 1)
+        Image.fromarray((g_ * 255).astype(np.uint8)).save(os.path.join(out, 'rock_diff.webp'), 'WEBP', quality=88, method=6)
+        made.append('rock_diff.webp')
+    return made
 
 
 def share_uris(TB, path):
@@ -1498,6 +1649,34 @@ def step_check(B, a):
         print(f"tak per huskropp ({len(roofs)}): " + ', '.join(f'{k} {v}' for k, v in out['roofs'].items()))
         print('murar och staket, meter: ' + ', '.join(f'{k} {v}' for k, v in out['barriers_m'].items()))
         print(f'fönster som en yta (över första våningen ovan bottenvåningen): {far}')
+    ck = json.load(open(B['checks'])) if os.path.exists(B['checks']) else {}
+    if ck.get('ground'):
+        g_ = ck['ground']
+        out['ground'] = g_
+        print('== MARK (planen) ==')
+        print('ytor m2: ' + ', '.join(f'{k} {v}' for k, v in g_['m2'].items()))
+        print(f"körbana {g_['carriageway_m2']} m2 ur {g_['car_ways']} vägar, {g_['junction_discs']} korsningar slutna; "
+              f"körfältslinjer på {g_['marks']['ways_with_lanes']} vägar med lanes>=2: {g_['marks']['dashes']} streck, {g_['marks']['paint_m']} m färg")
+    tj_p = os.path.join(B['assets'], 'terrain.json')
+    if os.path.exists(tj_p):
+        tj = json.load(open(tj_p))
+        gr = np.fromfile(os.path.join(B['assets'], tj['bin']), '<u2').reshape(tj['h'], tj['w'], len(tj['channels']))[..., 0] * tj['scale'] + tj['offset']
+        gz_, gx_ = np.gradient(ndimage.gaussian_filter(gr, 1.0), tj['cell'])
+        sl = np.hypot(gx_, gz_)
+        nv_ = json.load(open(os.path.join(B['assets'], 'city.json')))['nav']
+        R_ = np.array(Image.open(os.path.join(B['assets'], 'nav.png')))
+        jj, ii = np.nonzero(R_ & nv_['bits']['hero'])
+        sx = np.clip(((nv_['origin'][0] + (ii + 0.5) * nv_['cell'] - tj['x0']) / tj['cell']).astype(int), 0, tj['w'] - 1)
+        sz = np.clip(((nv_['origin'][1] + (jj + 0.5) * nv_['cell'] - tj['z0']) / tj['cell']).astype(int), 0, tj['h'] - 1)
+        v_ = sl[sz, sx]
+        a_ = nv_['cell'] ** 2
+        s_ = dict(walkable_m2=round(len(v_) * a_), over_18deg_m2=round(float((v_ >= GRASS_SLOPE).sum()) * a_),
+                  over_31deg_m2=round(float((v_ >= ROCK_SLOPE).sum()) * a_), over_45deg_m2=round(float((v_ >= 1.0).sum()) * a_),
+                  steepest=round(float(v_.max()), 2) if len(v_) else None)
+        out['slope'] = s_
+        print('== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==')
+        print(f"gångbart {s_['walkable_m2']} m2; brantare än 18 grader {s_['over_18deg_m2']} m2, än 31 grader {s_['over_31deg_m2']} m2, "
+              f"än 45 grader {s_['over_45deg_m2']} m2; brantast {s_['steepest']} (stigning per meter)")
     # ---- reachability and houses, from the files on disk
     nv = city['nav']
     R = np.array(Image.open(os.path.join(B['assets'], 'nav.png')))

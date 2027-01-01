@@ -662,7 +662,9 @@ export const groundAt = (x, z) => {
 export async function loadCurb(base, meta, kerbH) {
   if (!data || !meta) return null;
   if (bitsT) return curbBits(meta, kerbH);   // over bits: the window's field out of the packs (above)
-  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = versioned(base + meta.file); });
+  // crossOrigin: a block's files may come from the world's own storage (versions.js), and a canvas that drew
+  // another origin's image without it cannot be read
+  const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = versioned(base + meta.file); });
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;
   const g = c.getContext('2d', { willReadFrequently: true });

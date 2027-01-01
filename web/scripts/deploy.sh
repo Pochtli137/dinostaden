@@ -3,23 +3,33 @@
 # The whole island (assets/city) is the default level; the slice (assets/level) stays for ?stad=prov.
 # Left at home: listening files (audio/demo, music demo.wav), the island being rebuilt by another
 # workflow (assets/city_next), and the old grid city (assets/level.json, assets/nav.png).
-# The inner city's world (assets/world, a link to src_assets/innerstad/world, behind ?varld=1) follows when the
-# link is there: the bits, the blocks' tiles, the far layer and the traffic's net; not the build driver's log and
-# table, the builds' own caches and reports, or the trial cuts of the world (bitar/prov_*).
-# DRY=1 builds and reports size and file count without deploying.
+# The inner city's world (assets/world, a link to src_assets/innerstad/world, behind ?varld=1) does not ride in the
+# deploy: all of it is too large for one (1 GB and 15 000 files). scripts/world_publish.mjs puts it on a storage of
+# its own (Kim 2027-01-01: "lägg världen på egen lagring"), one folder per version of the world and never changed
+# once written, and the build carries that folder's address (VITE_WORLD_BASE, src/versions.js). Without the link
+# there is no world to publish and ?varld=1 would be dead in the deploy: that stops here unless UTAN_VARLD=1.
+# DRY=1 builds and reports size and file count without deploying, and uploads nothing (the build then carries
+# the address the world would get).
 set -e
 cd "$(dirname "$0")/.."
 # The one-shot sounds as AAC beside their WAVs (the engine loads the .m4a), and the figures packed:
 # a stale or missing copy would mean the old 34 MB of WAV or 21 MB of figures before the title.
 python3 -I ../tools/audio/sfx/to_m4a.py --check || { echo "run: python3 -I tools/audio/sfx/to_m4a.py"; exit 1; }
 python3 -I ../tools/figures/pack_figures.py
+if [ -e public/assets/world ]; then
+  WB=$(node scripts/world_publish.mjs ${DRY:+--dry} | tail -1)
+  case "$WB" in
+    WORLD_BASE=https://*) export VITE_WORLD_BASE="${WB#WORLD_BASE=}"; echo "world: $VITE_WORLD_BASE" ;;
+    *) echo "scripts/world_publish.mjs gave no address for the world"; exit 1 ;;
+  esac
+elif [ -z "$UTAN_VARLD" ]; then
+  echo "no public/assets/world (the link to src_assets/innerstad/world): ?varld=1 would be dead. UTAN_VARLD=1 deploys without it."; exit 1
+fi
 npm run build
 D="$(mktemp -d)/dinostaden"
 rsync -a --exclude 'assets/audio/demo/' --exclude 'demo.wav' --exclude 'assets/city_next/' \
   --exclude 'assets/level.json' --exclude 'assets/nav.png' --exclude '_build/' \
-  --exclude 'assets/world/build_all.*' --exclude 'assets/world/blocks.json' --exclude 'assets/world/bitar/prov_*/' \
-  --exclude 'assets/world/fjarr/_cache/' --exclude 'assets/world/fjarr/hus.json' --exclude 'assets/world/fjarr/report.json' \
-  --exclude 'assets/world/block_*/judges.json' dist/ "$D/"
+  --exclude 'assets/world/' dist/ "$D/"
 # Cache: every /assets/ URL the game asks for carries its file's content hash (?v=, the table
 # in index.html from scripts/asset_versions.mjs, added by src/versions.js), and the code's chunks
 # under /app/ have theirs in the name: both are cached for a year as immutable, so a return visit

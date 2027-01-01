@@ -33,6 +33,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { AIR } from './look.js';
 
+export { THREE };      // the page's one copy of three.js, for test pages
+
 export const FJARR = {
   BASE: '/assets/world/fjarr/',
   NEAR_IN: 640,                  // m from the camera to a near piece's square: load
@@ -142,8 +144,8 @@ void main() {
     float on = step(fract(h * 7.13 + 0.37), ${f4(FJARR.WINDOWS)} * uLit) * step(0.001, uLit);
     glass += WINDOW_E * on * (0.6 + 0.8 * fract(h * 31.7));
     c = mix(c, glass, w) + (1.0 - aa) * 0.2 * up * WINDOW_E * ${f4(FJARR.WINDOWS)} * uLit;
-    // the foot of the wall is darker (stone, splash): 0.16 of a storey
-    c *= 1.0 - 0.22 * aa * up * step(g.y, 0.16);
+    // the foot of the wall is darker (stone, splash), under the ground floor's panes
+    c *= 1.0 - 0.22 * aa * up * step(g.y, 0.07);
 #else
     // far: the windows' average
     c = c * 0.856 + vec3(0.006, 0.008, 0.011) * uSkyK + 0.2 * WINDOW_E * ${f4(FJARR.WINDOWS)} * uLit;
@@ -471,6 +473,43 @@ export class Fjarr {
       far: { shown: n(this.farPieces, 2), of: this.farPieces.length, triangles: t(this.farPieces) },
       loading: this.loading, failed: n(this.near, 3) + n(this.farPieces, 3), bytes: this.bytes,
     };
+  }
+
+  // The bits whose middle lies within r m of (x, z): a round `covered` (the reach of a backdrop, a loaded area).
+  static bitsWithin(x, z, r) {
+    const out = [];
+    for (let j = Math.floor((z - r) / 64); j <= Math.floor((z + r) / 64); j++) {
+      for (let i = Math.floor((x - r) / 64); i <= Math.floor((x + r) / 64); i++) {
+        if (Math.hypot((i + 0.5) * 64 - x, (j + 0.5) * 64 - z) < r) out.push([i, j]);
+      }
+    }
+    return out;
+  }
+
+  // The layer put into a scene that is already running, with nothing changed in the engine: it updates itself
+  // before each drawing of the scene with `camera` (the mirror image's camera does not move it). For trying it in
+  // the game from a test or the console (with ?debug=1):
+  //   const { Fjarr } = await import('/src/fjarr.js');
+  //   const fjarr = await Fjarr.attach({ scene: __dbg.scene, camera: __dbg.camera, covered: Fjarr.bitsWithin(-11, 50, 1700) });
+  // covered: as update()'s, or a function returning it. detach() takes it out again. The engine proper should call
+  // update() itself instead (docs/innerstad-fjarr.md).
+  static async attach({ scene, camera, covered = null, ...opts }) {
+    const f = await Fjarr.create(opts);
+    if (!f) return null;
+    scene.add(f.group);
+    const far0 = camera.far;
+    if (camera.far < f.far) { camera.far = f.far; camera.updateProjectionMatrix(); }
+    const prev = scene.onBeforeRender;
+    let frame = -1;
+    scene.onBeforeRender = function (renderer, sc, cam, target) {
+      if (cam === camera && renderer.info.render.frame !== frame) {
+        frame = renderer.info.render.frame;
+        f.update(cam, typeof covered === 'function' ? covered() : covered);
+      }
+      return prev.call(this, renderer, sc, cam, target);
+    };
+    f.detach = () => { scene.onBeforeRender = prev; camera.far = far0; camera.updateProjectionMatrix(); f.dispose(); };
+    return f;
   }
 
   dispose() {

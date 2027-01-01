@@ -67,6 +67,7 @@ SUPER = 4                   # far piece: 4 x 4 near pieces, 1 280 m
 G_NEAR, G_FAR = 8, 32       # ground lattice, m
 TEX = 320                   # pixels a side of both pictures: 1 m near, 4 m far
 COLOR_SCALE = 2.0           # colour = sqrt(radiance / COLOR_SCALE)
+FAC_GAIN = 0.85             # on a facade's albedo: a wall is not a flat colour card (windows' reveals, mouldings, dirt)
 WATER_Y = -1.35             # web/src/water.js WATER.Y
 LAND_MIN = WATER_Y + 0.3    # land never lies under the water plane
 SKIRT_Y = WATER_Y - 1.3
@@ -90,10 +91,15 @@ def hexlin(h):
 
 
 # ================================================================== the OSM layers (cached)
-GREEN = {'forest': '#3E5C35', 'park': '#6F8F4E', 'cemetery': '#668650', 'allot': '#7A9458', 'pitch': '#83A25F',
-         'sand': '#CDBE96', 'rock': '#8C8A86', 'railyard': '#6E675E', 'parking': '#6B6B6A', 'dirt': '#9A8468',
-         'yard': '#A29C90', 'square': '#B4AEA2'}
-C_LAND, C_PAVE, C_ASPHALT, C_PATH, C_RAIL, C_CROWN, C_FOOT = '#9A958C', '#ABA69C', '#5E5E60', '#B9B2A2', '#55504A', '#4C6B3C', '#4A4640'
+# sRGB; the albedos are what the backdrop's ground has (linear about 0.10 for paving, 0.11/0.15/0.05 for grass):
+# lighter ones burn out under the island's sun at the game's exposure
+GREEN = {'forest': '#3A5231', 'park': '#5C6E40', 'cemetery': '#566843', 'allot': '#667246', 'pitch': '#5E7A45',
+         'sand': '#9C8F72', 'rock': '#7A7874', 'railyard': '#5A554E', 'parking': '#555556', 'dirt': '#7A6A55',
+         'yard': '#78746B', 'square': '#86817A'}
+C_LAND, C_PAVE, C_ASPHALT, C_PATH, C_RAIL, C_CROWN, C_FOOT = '#6A675F', '#7F7B73', '#505052', '#9A927F', '#4C4843', '#3F5A33', '#4A4640'
+
+
+TOWERS = {'tower', 'chimney', 'communications_tower', 'water_tower', 'mast'}
 
 
 def land_kind(t):
@@ -175,6 +181,10 @@ def osm_layers(fresh=False):
         hw, rw = t.get('highway'), t.get('railway')
         if closed and t.get('building:part') not in (None, 'no'):
             g = osmdata.way_polygon(D, wid)
+            if g is not None:
+                Lr['parts'].append((f'w{wid}', t, shapely.to_wkb(g)))
+        elif closed and t.get('man_made') in TOWERS and t.get('building') in (None, 'no') and R.fnum(t.get('height')):
+            g = osmdata.way_polygon(D, wid)          # a chimney, a water tower: no building in OSM, but it stands there
             if g is not None:
                 Lr['parts'].append((f'w{wid}', t, shapely.to_wkb(g)))
         k = land_kind(t)
@@ -540,7 +550,7 @@ def solid_mesh(sp, s, far):
 
 
 # ------------------------------------------------------------------ bridges and trees
-DECK_TOP, DECK_SIDE, DECK_STEEL, PIER = np.array([0.20, 0.20, 0.21]), np.array([0.44, 0.43, 0.41]), np.array([0.25, 0.29, 0.28]), np.array([0.40, 0.39, 0.37])
+DECK_TOP, DECK_SIDE, DECK_STEEL, PIER = np.array([0.085, 0.085, 0.09]), np.array([0.27, 0.26, 0.245]), np.array([0.15, 0.19, 0.18]), np.array([0.24, 0.235, 0.22])
 
 
 def face(sp, a, b, c, d, n, alb, an):
@@ -584,31 +594,52 @@ def deck_mesh(sp, seg, an, ground_y):
             face(sp, v(a, yb), v(b, yb), v(b, yt), v(a, yt), out, PIER, an)
 
 
-_HEX = np.array([[math.cos(a), math.sin(a)] for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)])
-TRUNK, LEAF = np.array([0.10, 0.075, 0.055]), np.array([0.070, 0.115, 0.045])
+TRUNK, LEAF = np.array([0.10, 0.075, 0.055]), np.array([0.050, 0.085, 0.030])
 
 
-def tree_mesh(sp, x, z, y, r, h, an, u):
-    """A crown (two six-sided cones) on a three-sided trunk: 18 triangles."""
-    yc, yt, yl = y + h * 0.55, y + h, y + h * 0.27
-    ring = np.stack([x + _HEX[:, 0] * r, np.full(6, yc), z + _HEX[:, 1] * r], 1)
-    nxt = np.roll(ring, -1, 0)
-    ctr = np.array([x, yc, z])
-    leaf = LEAF * (0.8 + 0.5 * u)
-    for apex in (np.array([x, yt, z]), np.array([x, yl, z])):
-        P = np.stack([ring, nxt, np.broadcast_to(apex, (6, 3))], axis=1)
-        n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
-        fl = (n * (P.mean(1) - ctr)).sum(1) < 0
-        P[fl] = P[fl][:, [0, 2, 1]]
-        n[fl] = -n[fl]
-        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-7)[:, None]
-        sp.add(P.reshape(-1, 3), np.repeat(n, 3, axis=0), leaf, 0, None, an)
-    t = 0.22
-    tri = [(x + t, z), (x - t * 0.5, z + t * 0.87), (x - t * 0.5, z - t * 0.87)]
-    for i in range(3):
-        a, b = tri[i], tri[(i + 1) % 3]
-        out = ((a[0] + b[0]) / 2 - x, 0, (a[1] + b[1]) / 2 - z)
-        face(sp, (a[0], y - 0.3, a[1]), (b[0], y - 0.3, b[1]), (b[0], yl + 0.3, b[1]), (a[0], yl + 0.3, a[1]), out, TRUNK, an)
+def crown(sp, x, z, y0, y1, r, an, col, sides, rot, top=None):
+    """A tree's crown: a point at y0, a ring of radius r, and a point at y1; top = (height share, radius share) puts a
+    second ring between, for a round crown. Flat faces, so the sun's side and the shaded side differ."""
+    a = rot + np.arange(sides) * (2 * math.pi / sides)
+    cs, sn = np.cos(a), np.sin(a)
+    h = y1 - y0
+    A = np.stack([x + cs * r, np.full(sides, y0 + 0.42 * h), z + sn * r], 1)
+    An = np.roll(A, -1, 0)
+    bot, apex = np.broadcast_to(np.array([x, y0, z]), A.shape), np.broadcast_to(np.array([x, y1, z]), A.shape)
+    F = [np.stack([A, An, bot], 1)]
+    if top:
+        B = np.stack([x + cs * r * top[1], np.full(sides, y0 + top[0] * h), z + sn * r * top[1]], 1)
+        Bn = np.roll(B, -1, 0)
+        F += [np.stack([A, An, Bn], 1), np.stack([A, Bn, B], 1), np.stack([B, Bn, apex], 1)]
+    else:
+        F.append(np.stack([A, An, apex], 1))
+    P = np.concatenate(F)
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    fl = (n * (P.mean(1) - np.array([x, y0 + 0.5 * h, z]))).sum(1) < 0
+    P[fl] = P[fl][:, [0, 2, 1]]
+    n[fl] = -n[fl]
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-7)[:, None]
+    sp.add(P.reshape(-1, 3), np.repeat(n, 3, axis=0), col, 0, None, an)
+
+
+def tree_mesh(sp, x, z, y, kind, an, u, far):
+    """kind 0: a tree of OSM's (a street, a park): a round crown on a trunk, 30 triangles. kind 1: a crown in a wood,
+    no trunk, 10 triangles near and 16 far (far: fewer and bigger, build_fjarr main)."""
+    leaf = LEAF * (0.75 + 0.5 * u)
+    rot = u * 6.283
+    if kind < 0.5:
+        r, h = 2.9 + 1.5 * u, 8.0 + 4.0 * u
+        crown(sp, x, z, y + 0.24 * h, y + h, r, an, leaf, 6, rot, top=(0.80, 0.66))
+        t = 0.22
+        tri = [(x + t, z), (x - t * 0.5, z + t * 0.87), (x - t * 0.5, z - t * 0.87)]
+        for i in range(3):
+            a, b = tri[i], tri[(i + 1) % 3]
+            out = ((a[0] + b[0]) / 2 - x, 0, (a[1] + b[1]) / 2 - z)
+            face(sp, (a[0], y - 0.3, a[1]), (b[0], y - 0.3, b[1]), (b[0], y + 0.3 * h, b[1]), (a[0], y + 0.3 * h, a[1]), out, TRUNK, an)
+    elif far:
+        crown(sp, x, z, y + 1.0, y + 14.0 + 5.0 * u, 13.0 + 4.0 * u, an, leaf * 0.9, 4, rot, top=(0.78, 0.6))
+    else:
+        crown(sp, x, z, y + 1.5, y + 12.0 + 6.0 * u, 6.0 + 2.5 * u, an, leaf * 0.9, 5, rot)
 
 
 # ================================================================== the buildings as solids
@@ -679,7 +710,7 @@ def load_solids(Lr):
     tree = STRtree([unary_union(b['polys']) if len(b['polys']) > 1 else b['polys'][0] for b in live])
     for b in live:
         b['parts'] = []
-    orphans = 0
+    orphans = []
     for pid, t, wkb in Lr['parts']:
         g = shapely.from_wkb(wkb)
         for q in (g.geoms if g.geom_type == 'MultiPolygon' else [g]):
@@ -697,11 +728,11 @@ def load_solids(Lr):
                         own = cand
                         break
             if own is None:
-                orphans += 1
+                orphans.append((pid, t, q))
                 continue
             own['parts'].append(dict(id=pid, tags=t, poly=q))
     rep['parts_in_data'] = len(Lr['parts'])
-    rep['parts_without_house'] = orphans
+    rep['parts_without_house'] = len(orphans)
 
     # ---- heights: tag, storeys, kind, neighbours
     rows = []
@@ -751,6 +782,8 @@ def load_solids(Lr):
                 b['top'], b['src'] = R.top_from_levels(2 if b['area'] > 70 else 1, 'small', table), 'kind'      # a villa or a shed out in the margin
             else:
                 b['top'], b['src'] = dmed.get(b['district'], 12.0), 'district'
+        if b['src'] in ('neighbours', 'district'):
+            b['top'] = min(b['top'], 3.0 + 0.12 * b['area'])        # a shed among six-storey houses is still a shed
         if b['in_water'] and b['src'] in ('neighbours', 'district'):
             b['top'], b['src'] = min(b['top'], 4.0), 'kind'
 
@@ -776,8 +809,9 @@ def load_solids(Lr):
         wall_h = max(yeave - datum - base, 1.0)
         lv_eff = max(1.0, lv if (lv and lv >= 1) else round(wall_h / 3.4), math.ceil(wall_h / 6.0))
         s = dict(oid=b['id'], poly=poly, bot=(datum + base) if base > 0.5 else gmin - 0.6, yref=datum + base, eave=max(yeave, datum + base + 0.5),
-                 top=ytop, lifted=base > 0.5, shape=shape, fac=lin(fac), roof=lin(roof), win=R.has_windows(t, top - base),
-                 st=wall_h / lv_eff, bay=2.7 + 0.8 * R.rnd(oid, 'bay'), bit=b['bit'], jit=(R.rnd(b['id'], 'ax'), R.rnd(b['id'], 'az')))
+                 top=ytop, lifted=base > 0.5, shape=shape, fac=lin(fac) * FAC_GAIN, roof=lin(roof), win=R.has_windows(t, top - base),
+                 st=wall_h / lv_eff, bay=2.7 + 0.8 * R.rnd(oid, 'bay'), bit=b['bit'], jit=(R.rnd(b['id'], 'ax'), R.rnd(b['id'], 'az')),
+                 orphan=bool(b.get('orphan')))
         s['top'] = max(s['top'], s['eave'])
         S.append(s)
         return shape, rsrc, fac, fsrc, roof, csrc, s
@@ -827,13 +861,87 @@ def load_solids(Lr):
         hus[b['id']] = dict(bit=list(b['bit']), c=[round(b['c'][0], 1), round(b['c'][1], 1)], ground=round(b['gmin'], 2), eave=round(info[6]['eave'], 2),
                             top=round(top_y, 2), h_src=b['src'], roof=info[0], roof_src=info[1], fac_src=info[3], roofcol_src=info[5],
                             parts=len(b['parts']), district=b['district'], h_tag=b['h_tag'], lv_tag=b['lv_tag'])
+    # Parts with no building round them (Kaknästornet is sixteen parts and no building), and the towers and chimneys
+    # that are no buildings in OSM: drawn as they are tagged, where they have a height. They are not among the
+    # data's buildings and are counted apart.
+    drawn = 0
+    for pid, pt, q in orphans:
+        ph, plv = R.fnum(pt.get('height')), R.fnum(pt.get('building:levels'))
+        pbase = R.fnum(pt.get('min_height'))
+        if pbase is None:
+            pbase = (R.fnum(pt.get('building:min_level')) or 0.0) * 3.2
+        if ph is None and plv is None:
+            continue
+        ptop = ph if ph is not None else pbase + R.top_from_levels(plv, 'urban', table)
+        rp = q.representative_point()
+        if not (1.0 <= ptop <= 250) or ptop <= pbase + 0.3 or W.block_of(rp.x, rp.y) not in fetched:
+            continue
+        c = np.asarray(q.exterior.coords)
+        g = hojd.sample(np.append(c[:, 0], rp.x), np.append(c[:, 1], rp.y)) - REF_M
+        g = g[np.isfinite(g)]
+        gmin = float(max(g.min(), LAND_MIN)) if len(g) else LAND_MIN
+        tower = pt.get('man_made') in TOWERS or (ptop > 60 and q.area < 500)
+        tt = dict(pt)
+        tt['building'] = 'tower' if tower else 'yes'
+        if pt.get('man_made') == 'chimney' and not (R.colour(pt.get('building:colour')) or pt.get('building:material')):
+            tt['building:material'] = 'concrete'
+        fake = dict(id=pid, tags=tt, bit=(int(math.floor(rp.x / BIT)), int(math.floor(rp.y / BIT))), src=None, orphan=True)
+        make(fake, q, tt, ptop, gmin, gmin, pbase, pid, era='modern', kl='urban', lv=plv)
+        drawn += 1
+    rep['parts_without_house_drawn'] = drawn
     rep.update(built=len(hus), built_in_districts=sum(1 for v in hus.values() if v['district']), solids=len(S),
                height_source=src_n, roof=roof_n, facade_colour_source=fac_n, roof_colour_source=rc_n, era=era_n, shape_from=mode_n,
                in_water_built=sum(1 for b in live if b['in_water']))
     return S, hus, rep, water
 
 
-def bridge_segments(Lr):
+# The deck's height over the fairway, m over the sea (RH2000), of the bridges whose ends lie far below their crown:
+# the sailing clearance (Västerbron 26 m, Tranebergsbron 25.2 m, Liljeholmsbron 15.5 m: docs/innerstad-fjarr.md on
+# the sources) plus the deck's own depth. Every other bridge runs evenly between the ground at its ends.
+CROWNS = {'Västerbron': 30.0, 'Tranebergsbron': 28.5, 'Liljeholmsbron': 17.5}
+
+
+def crown_profiles(br, nodes, water):
+    """node id -> deck height, for the nodes of any bridge way within 24 m of a bridge in CROWNS."""
+    from shapely.geometry import Point
+    from shapely.ops import linemerge
+    out = {}
+    ids = list(nodes)
+    P = shapely.points(np.array([nodes[k] for k in ids]))
+    for name, crown in CROWNS.items():
+        ways = [LineString(b['pts']) for b in br if b['name'] == name and b['kind'] == 'road']
+        if not ways:
+            continue
+        merged = linemerge(ways)
+        line = max(shapely.get_parts(merged), key=lambda g: g.length)
+        Lt = line.length
+        ss = np.arange(0.0, Lt, 4.0)
+        pts = np.array([line.interpolate(float(v)).coords[0] for v in ss])
+        wet = shapely.contains_xy(water, pts[:, 0], pts[:, 1])
+        best, i = (0, 0), 0
+        while i < len(wet):             # the longest stretch over water: the fairway
+            j = i
+            while j < len(wet) and wet[j]:
+                j += 1
+            if j - i > best[1] - best[0]:
+                best = (i, j)
+            i = max(j, i + 1)
+        if best[1] == best[0]:
+            continue
+        sc = float(ss[(best[0] + best[1] - 1) // 2])
+        g = hojd.sample(pts[[0, -1], 0], pts[[0, -1], 1]) - REF_M
+        y0, y1 = [(max(float(v), LAND_MIN) if np.isfinite(v) else LAND_MIN) + 0.25 for v in g]
+        rise = max(0.0, crown - REF_M - (y0 + (y1 - y0) * sc / Lt))
+        near = shapely.distance(P, line) < 24.0
+        for k, on, q in zip(ids, near, P):
+            if on:
+                v = float(line.project(q))
+                bump = math.sin(0.5 * math.pi * v / sc) ** 2 if v < sc else math.sin(0.5 * math.pi * (Lt - v) / max(Lt - sc, 1.0)) ** 2
+                out[k] = y0 + (y1 - y0) * v / Lt + rise * bump
+    return out
+
+
+def bridge_segments(Lr, water):
     """The decks: each bridge way cut into stretches of at most 16 m with a height at both ends. The heights: where a
     bridge meets a way on the ground it has the ground's height, and between such points the height runs evenly
     along the deck (the height model has no bridges and OSM no heights for them)."""
@@ -853,6 +961,9 @@ def bridge_segments(Lr):
     gy = dict(zip(ids, g.tolist()))
     anchor = {k for k in ids if k in Lr['ground_nodes'] or len(adj.get(k, [])) <= 1}
     y = {k: gy[k] + 0.25 for k in ids}
+    prof = crown_profiles(br, nodes, water)
+    y.update(prof)
+    anchor |= set(prof)
     free = [k for k in ids if k not in anchor]
     for _ in range(600):
         mx = 0.0
@@ -949,7 +1060,8 @@ def build_houses(x0, z0, size, far, gr, light):
         s = dict(s)
         s['an'] = ((s['bit'][0] - bi0 + 0.25 + 0.5 * s['jit'][0]) / nb, (s['bit'][1] - bj0 + 0.25 + 0.5 * s['jit'][1]) / nb)
         solid_mesh(sp, s, far)
-        ids.add(s['oid'])
+        if not s['orphan']:
+            ids.add(s['oid'])
     n_house_tri = sum(len(p) for p in sp.P) // 3
     # bridge decks: by the bit of the stretch's middle
     D = G['DECKS']
@@ -967,20 +1079,15 @@ def build_houses(x0, z0, size, far, gr, light):
                 deck_mesh(sp, seg, an, max(float(g0), WATER_Y))
                 ndeck += 1
     ntree = 0
-    if not far:
-        T = G['TREES']
-        m = (T[:, 0] >= x0) & (T[:, 0] < x0 + size) & (T[:, 1] >= z0) & (T[:, 1] < z0 + size)
-        if m.any():
-            tx, tz, tk = T[m, 0], T[m, 1], T[m, 2]
-            ty = np.maximum(gr.at(gr.Y, tx, tz), LAND_MIN)
-            for x, z, y, k in zip(tx, tz, ty, tk):
-                u = R.rnd(f'{x:.1f},{z:.1f}', 't')
-                an = ((math.floor(x / BIT) - bi0 + 0.5) / nb, (math.floor(z / BIT) - bj0 + 0.5) / nb)
-                if k > 0.5:      # a wood: bigger crowns
-                    tree_mesh(sp, x, z, y, 3.6 + 1.6 * u, 11.0 + 5.0 * u, an, u)
-                else:
-                    tree_mesh(sp, x, z, y, 2.6 + 1.2 * u, 7.5 + 3.5 * u, an, u)
-                ntree += 1
+    T = G['TREES_FAR'] if far else G['TREES']
+    m = (T[:, 0] >= x0) & (T[:, 0] < x0 + size) & (T[:, 1] >= z0) & (T[:, 1] < z0 + size)
+    if m.any():
+        tx, tz, tk = T[m, 0], T[m, 1], T[m, 2]
+        ty = np.maximum(gr.at(gr.Y, tx, tz), LAND_MIN)
+        for x, z, y, k in zip(tx, tz, ty, tk):
+            an = ((math.floor(x / BIT) - bi0 + 0.5) / nb, (math.floor(z / BIT) - bj0 + 0.5) / nb)
+            tree_mesh(sp, x, z, y, k, an, R.rnd(f'{x:.1f},{z:.1f}', 't'), far)
+            ntree += 1
     P, PL, N, A, Wn, UV, AN = sp.arrays()
     if len(P) == 0:
         return None, dict(houses=0, decks=0, trees=0)
@@ -1170,9 +1277,11 @@ def build_picture(x0, z0, size, far, gr, light, path):
         r = 3.0 * k
         dr.ellipse(((x - x0) * k - r, (z - z0) * k - r, (x - x0) * k + r, (z - z0) * k + r), fill=C_CROWN)
     S = G['S']
+    under = Image.new('L', (n, n), 0)
+    du = ImageDraw.Draw(under)
     for i in (int(i) for i in G['S_TREE'].query(bx)):
         if not S[i]['lifted']:
-            px_poly(dr, S[i]['poly'], x0, z0, k, C_FOOT)
+            px_poly(du, S[i]['poly'], x0, z0, k, 255)
     alb = (np.asarray(im.resize((TEX, TEX), Image.BOX), np.float32) / 255.0) ** 2.2
     # a grain, so that no surface is one flat colour, stronger in the woods
     rng = np.random.default_rng(abs(hash((int(x0), int(z0), far))) % (2 ** 32))
@@ -1190,6 +1299,16 @@ def build_picture(x0, z0, size, far, gr, light, path):
     P = np.stack([XX, YY, ZZ], axis=2).reshape(-1, 3)
     rad, _ = light.shade(P, N.reshape(-1, 3), alb.reshape(-1, 3), sheen=False)
     out = np.sqrt(np.clip(rad / COLOR_SCALE, 0, 1)).reshape(TEX, TEX, 3)
+    # Under a house there is no light, and the picture's small copies (mip maps, seen along a street) would smear
+    # that black out over the street. So what a house covers takes the colour of the open ground round it.
+    m = ndimage.binary_dilation(np.asarray(under.resize((TEX, TEX), Image.BOX)) > 127)
+    if m.any():
+        w = (~m).astype(np.float32)
+        den = ndimage.gaussian_filter(w, 5, mode='nearest')
+        num = ndimage.gaussian_filter(out * w[:, :, None], sigma=(5, 5, 0), mode='nearest')
+        mean = out[~m].mean(0) if (~m).any() else np.array([0.3, 0.3, 0.3], np.float32)
+        fill = np.where(den[:, :, None] > 0.03, num / np.maximum(den, 1e-3)[:, :, None], mean[None, None, :])
+        out[m] = fill[m]
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGB').save(path, 'WEBP', quality=84, method=6)
     return os.path.getsize(path)
 
@@ -1337,37 +1456,45 @@ def main():
     S, hus, rep, water = load_solids(Lr)
     log(f"hus: {rep['in_data']} i datat, {rep['in_fetched']} i hämtade block, {rep['in_districts']} i stadsdelarna; byggda {rep['built']} "
         f"({rep['built_in_districts']} i stadsdelarna) som {rep['solids']} kroppar; höjdens källa {rep['height_source']}")
-    decks = bridge_segments(Lr)
-    log(f'broar: {len(Lr["bridges"])} linjer, {len(decks)} sträckor')
+    decks = bridge_segments(Lr, water)
     fetched = unary_union([box(*W.block_bounds(*c)) for c in osmdata.cells_on_disk()])
-    # trees: OSM's, and crowns scattered in the woods (one per 11 m, jittered)
-    trees = [(x, z, 0.0) for x, z in Lr['trees']]
+    log(f'broar: {len(Lr["bridges"])} linjer, {len(decks)} sträckor')
+    # trees: OSM's, and crowns scattered in the woods (one per 14 m near and per 30 m far, jittered)
     land_polys = [shapely.from_wkb(w) for _, w in Lr['land']]
     land_kind_ = [k for k, _ in Lr['land']]
-    rng = np.random.default_rng(7)
-    for g, k in zip(land_polys, land_kind_):
-        if k != 'forest' or g.area < 150:
-            continue
-        bx0, bz0, bx1, bz1 = g.bounds
-        xs, zs = np.meshgrid(np.arange(bx0, bx1, 11.0), np.arange(bz0, bz1, 11.0))
-        xs = xs.ravel() + rng.random(xs.size) * 8
-        zs = zs.ravel() + rng.random(zs.size) * 8
-        m = shapely.contains_xy(g, xs, zs)
-        trees += [(x, z, 1.0) for x, z in zip(xs[m], zs[m])]
-    T = np.array(trees, np.float64) if trees else np.zeros((0, 3))
-    if len(T):      # no trees in the water or inside a house
-        T = T[~shapely.contains_xy(water, T[:, 0], T[:, 1])]
-        st = STRtree([s['poly'] for s in S])
-        hit = st.query(shapely.points(T[:, :2]), predicate='within')[0]
-        keep = np.ones(len(T), bool)
-        keep[hit] = False
-        T = T[keep]
-    log(f'träd: {int((T[:, 2] < 0.5).sum())} ur OSM, {int((T[:, 2] > 0.5).sum())} i skog')
+    st = STRtree([s['poly'] for s in S])
+
+    def scatter(step, seed):
+        rng = np.random.default_rng(seed)
+        out = []
+        for g, k in zip(land_polys, land_kind_):
+            if k != 'forest' or g.area < 150:
+                continue
+            bx0, bz0, bx1, bz1 = g.bounds
+            xs, zs = np.meshgrid(np.arange(bx0, bx1, step), np.arange(bz0, bz1, step))
+            xs = xs.ravel() + rng.random(xs.size) * step * 0.7
+            zs = zs.ravel() + rng.random(zs.size) * step * 0.7
+            m = shapely.contains_xy(g, xs, zs)
+            out += [(x, z, 1.0) for x, z in zip(xs[m], zs[m])]
+        return out
+
+    def clean(trees):          # no trees in the water, inside a house or outside the fetched blocks
+        T = np.array(trees, np.float64) if trees else np.zeros((0, 3))
+        if len(T):
+            T = T[~shapely.contains_xy(water, T[:, 0], T[:, 1]) & shapely.contains_xy(fetched, T[:, 0], T[:, 1])]
+            keep = np.ones(len(T), bool)
+            keep[st.query(shapely.points(T[:, :2]), predicate='within')[0]] = False
+            T = T[keep]
+        return T
+
+    T = clean([(x, z, 0.0) for x, z in Lr['trees']] + scatter(14.0, 7))
+    T_far = clean(scatter(30.0, 8))
+    log(f'träd: {int((T[:, 2] < 0.5).sum())} ur OSM, {int((T[:, 2] > 0.5).sum())} kronor i skog nära, {len(T_far)} fjärran')
     wpolys = [Polygon(p[0], p[1:]).buffer(0) for p in json.load(open(os.path.join(W.OSM, 'derived', 'water.json')))['polygons']]
     by_piece = {}
     for k, s in enumerate(S):
         by_piece.setdefault((s['bit'][0] * BIT // PIECE, s['bit'][1] * BIT // PIECE), []).append(k)
-    G.update(S=S, S_TREE=STRtree([s['poly'] for s in S]), S_by_piece=by_piece, DECKS=decks, TREES=T, FETCHED=fetched,
+    G.update(S=S, S_TREE=st, S_by_piece=by_piece, DECKS=decks, TREES=T, TREES_FAR=T_far, FETCHED=fetched,
              WATER_POLYS=wpolys, WATER_TREE=STRtree(wpolys), LAND_POLYS=land_polys, LAND_KIND=land_kind_, LAND_TREE=STRtree(land_polys),
              ROADS=Lr['roads'], ROAD_TREE=STRtree([LineString(c) for _, _, _, c in Lr['roads']]),
              RAILS=Lr['rails'], RAIL_TREE=STRtree([LineString(c) for _, _, c in Lr['rails']]), GLTFPACK=gltfpack_cmd())
@@ -1421,13 +1548,18 @@ def main():
         credits='Hus, gator, vatten, grönt och träd: © OpenStreetMap-bidragsgivare (ODbL). Höjder: Lantmäteriet (CC0), genom Mapterhorn.')
     json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'))
     if not a.only:
+        # a whole build: files of pieces that are no longer in the index go
+        keep = {f'n{p[0]}_{p[1]}' for p in near} | {f'f{p[0]}_{p[1]}' for p in far}
+        for f in glob.glob(os.path.join(OUT, '[nf]*_*.*')):
+            if os.path.basename(f).split('.')[0] not in keep:
+                os.remove(f)
         json.dump(hus, open(os.path.join(OUT, 'hus.json'), 'w'), separators=(',', ':'))
         for lvl, rows in (('near', near), ('far', far)):
             rep[lvl] = dict(pieces=len(rows), houses=sum(p[6] for p in rows),
                             tris_hus=summary([p[2] for p in rows]), tris_mark=summary([p[3] for p in rows]), tris=summary([p[2] + p[3] for p in rows]),
                             bytes_glb=summary([p[4] for p in rows]), bytes_tex=summary([p[5] for p in rows]), bytes=summary([p[4] + p[5] for p in rows]))
         rep['bridges'] = dict(ways=len(Lr['bridges']), stretches=int(len(decks)))
-        rep['trees'] = dict(osm=int((T[:, 2] < 0.5).sum()), woods=int((T[:, 2] > 0.5).sum()))
+        rep['trees'] = dict(osm=int((T[:, 2] < 0.5).sum()), woods_near=int((T[:, 2] > 0.5).sum()), woods_far=int(len(T_far)))
         rep['seconds'] = round(time.time() - T0)
         json.dump(rep, open(os.path.join(OUT, 'report.json'), 'w'), indent=1, ensure_ascii=False)
         log(json.dumps({k: rep[k] for k in ('near', 'far')}, ensure_ascii=False))

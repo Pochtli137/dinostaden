@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Långt håll</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #c9ced6; overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 8px; bottom: 6px; font: 12px/1.35 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: pre; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/",
+  "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="hud"></div>
+<script type="module">
+// The far layer alone (web/src/fjarr.js, docs/innerstad-fjarr.md) with the game's sky, light, water and
+// finishing (look.js Post), a free camera and named standpoints.
+//   /tests/fjarr.html?plats=slussen_norr            a standpoint (the list below; ?plats=lista prints them)
+//   ?pose=x,z,heading[,pitch[,height]]              any place: height in m over the ground (default 1.7)
+//   ?hojd=40                                        the standpoint from this height over the ground instead
+//   ?tackt=x0,z0,x1,z1 | gamla                      pretend detailed tiles cover this box (or Gamla stan): the
+//                                                   layer's houses are hidden there; &tacktmark=1 the ground too
+//   ?fjarrnara=640  ?fjarrsikt=7000  ?horisont=0    fjarr.js's own switches
+//   ?niva=fjarr                                     the far level only (no near pieces)
+//   ?kvall=0.7                                      the evening (0..1), lanterns lit above 0.5
+//   ?vatten=0  ?spegel=0 (no mirror image in the water)  ?post=0  ?hud=0  ?w=1280&h=720
+// Free camera: W A S D, Q down, E up, Shift fast, drag to look.
+// window.__fjarr = { ready, info(), goto(name), bench(n), names }
+import { Fjarr, THREE } from '/src/fjarr.js';
+import { AIR, Post, makeSky } from '/src/look.js';
+import { getWater } from '/src/water.js';
+
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || innerWidth), H = +(q.get('h') || innerHeight);
+
+// [x, z, heading (compass degrees), pitch (degrees, up positive), height over the ground or 'abs:<y>', on a deck]
+const PLATSER = {
+  slussen_norr: [118, 548, 352, 2, 1.7],             // Slussen (Södermalmstorg), north over the lock to Gamla stan
+  slussen_hog: [150, 640, 345, -6, 38],              // from Katarinahissen's height over Gamla stan
+  gotgatan: [18, 718, 166, 2, 1.7],                  // Götgatan from its north end, south down the street
+  gotgatan_backe: [85, 981, 166, 1, 1.7],            // Götgatsbacken, south to Skanstull
+  medborgarplatsen: [138, 1153, 166, 2, 1.7],        // Götgatan at Medborgarplatsen, south
+  skeppsbron: [300, -60, 85, 2, 1.7],                // Skeppsbron's quay, east to Skeppsholmen and Djurgården
+  vasterbron_ost: [-2539, -43, 70, -3, 1.7, true],   // Västerbron's crown, east over Riddarfjärden to Stadshuset and Gamla stan
+  vasterbron_vast: [-2539, -43, 250, -3, 1.7, true], // ... and west over Mälaren
+  vasterbron_langs: [-2539, -43, 148, -1, 1.7, true], // ... and along the bridge to Södermalm
+  sveavagen: [-352, -1007, 343, 2, 1.7],             // Sveavägen from Sergels torg, north
+  kungsgatan: [-513, -1126, 243, 3, 1.7],            // Kungsgatan, west under the towers
+  fjallgatan: [1014, 864, 338, -2, 1.7],             // Fjällgatan, over the water to Skeppsholmen and Gamla stan
+  kaknas: [3160, -1113, 262, -9, 'abs:150'],         // from Kaknästornet's height, west over everything
+  kaknas_syd: [3160, -1113, 225, -9, 'abs:150'],
+  odenplan: [-1185, -1962, 64, 2, 1.7],              // Odengatan at Odenplan, east: a district with no tiles
+  karlavagen: [1040, -1449, 292, 2, 1.7],            // Karlavägen, west along the avenue
+  hornsgatan: [-597, 711, 257, 2, 1.7],              // Hornsgatan, west
+  strandvagen: [794, -711, 85, 2, 1.7],              // Strandvägen, east along the quay
+  valhallavagen: [493, -2092, 117, 2, 1.7],          // Valhallavägen, east
+  ringvagen: [-292, 1882, 115, 2, 1.7],              // Ringvägen on Södermalm
+  stadshuset: [-520, -120, 262, 3, 1.7],             // Riddarholmen's quay, west to Stadshuset
+  ovan: [0, 600, 0, -38, 'abs:900'],                 // a bird's view north from over Södermalm
+};
+if (q.get('plats') === 'lista') console.log(Object.keys(PLATSER).join(' '));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(+(q.get('dpr') || 1));
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.info.autoReset = false;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+// the air as the game sets it (game/area.js): the sky's colour after AgX, measured in the Cycles pilots
+const SKY = new THREE.Color().setRGB(223 / 255, 215 / 255, 203 / 255, THREE.SRGBColorSpace);
+AIR.copy(SKY);
+scene.background = SKY;
+const camera = new THREE.PerspectiveCamera(+(q.get('fov') || 55), W / H, 0.3, 8000);
+const manifest = await fetch('/assets/city/manifest.json').then((r) => r.json());
+const L = manifest.lighting.sol;
+renderer.toneMappingExposure = (L.toneMappingExposure || 1) * 0.82;      // the game's trim for the plaster facade
+const sunDir = new THREE.Vector3(...L.sun.direction_to_sun).normalize();
+const sky = makeSky(L, sunDir);
+scene.add(sky);
+const water = q.get('vatten') === '0' ? null : getWater();
+const post = q.get('post') === '0' ? null : new Post(renderer);
+
+const fjarr = await Fjarr.create({ params: q });
+if (!fjarr) { document.getElementById('hud').textContent = 'ingen /assets/world/fjarr/index.json: kör tools/innerstad/build_fjarr.py'; throw new Error('no far layer'); }
+scene.add(fjarr.group);
+if (q.get('niva') === 'fjarr') fjarr.nearIn = -1;
+camera.far = fjarr.far;
+if (water) {
+  scene.add(water.mesh);
+  water.setSky(sky.uniforms);
+  // the game's plane is 9 km across round the camera; the layer is seen further than that
+  const s = Math.max(1, (fjarr.far * 2.05) / 9000);
+  water.mesh.scale.set(s, 1, s);
+}
+const k = Math.max(0, Math.min(1, +(q.get('kvall') || 0)));
+fjarr.setEvening(k, k > 0.5 ? 1 : 0);
+if (k > 0) { sky.uniforms.uDay.value = 1 - 0.93 * k; AIR.lerp(new THREE.Color(0x1b2333), k); }
+
+// ---- what the detailed tiles would cover
+let covered = null;
+if (q.get('tackt')) {
+  const t = q.get('tackt');
+  const b = t === 'gamla' ? [-330, -330, 330, 420] : t.split(',').map(Number);
+  const boxes = [{ x0: b[0], z0: b[1], x1: b[2], z1: b[3] }];
+  covered = q.get('tacktmark') === '1' ? boxes : { houses: boxes, ground: [] };
+}
+
+// ---- the camera
+const ray = new THREE.Raycaster();
+function groundAt(x, z, decks) {
+  ray.set(new THREE.Vector3(x, 900, z), new THREE.Vector3(0, -1, 0));
+  let y = null;
+  fjarr.group.traverse((o) => {
+    if (!o.isMesh || !o.userData.fjarr || (!decks && o.userData.fjarr !== 'mark')) return;
+    for (const h of ray.intersectObject(o, false)) if (h.point.y > -5 && (y === null || h.point.y > y)) y = h.point.y;
+  });
+  return y;
+}
+const pose = { x: 0, y: 30, z: 0, hd: 0, pitch: 0 };
+function aim() {
+  const h = THREE.MathUtils.degToRad(pose.hd), p = THREE.MathUtils.degToRad(pose.pitch);
+  camera.position.set(pose.x, pose.y, pose.z);
+  camera.lookAt(pose.x + Math.sin(h) * Math.cos(p), pose.y + Math.sin(p), pose.z - Math.cos(h) * Math.cos(p));
+}
+let want = null;       // a standpoint waiting for the ground under it
+function goto(name) {
+  const P = typeof name === 'string' ? PLATSER[name] : name;
+  if (!P) return false;
+  const hj = q.get('hojd');
+  want = { x: P[0], z: P[1], h: hj != null ? +hj : P[4] ?? 1.7, deck: !!P[5] && hj == null };
+  Object.assign(pose, { x: P[0], z: P[1], hd: P[2], pitch: P[3] ?? 0, y: typeof want.h === 'string' ? +want.h.slice(4) : 60 });
+  aim();
+  return true;
+}
+function settle() {
+  // once the pieces under her are shown: stand on the ground (or the deck) there
+  if (!want || !fjarr.settled()) return !want;
+  if (typeof want.h !== 'string') {
+    const g = groundAt(want.x, want.z, want.deck);
+    pose.y = (g ?? 0) + want.h;
+    pose.ground = g;
+  }
+  want = null;
+  aim();
+  return true;
+}
+if (q.get('pose')) { const p = q.get('pose').split(',').map(Number); goto([p[0], p[1], p[2] || 0, p[3] || 0, p[4] ?? 1.7]); }
+else goto(q.get('plats') && PLATSER[q.get('plats')] ? q.get('plats') : 'slussen_hog');
+
+const keys = new Set();
+addEventListener('keydown', (e) => keys.add(e.code));
+addEventListener('keyup', (e) => keys.delete(e.code));
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  pose.hd += (e.clientX - drag[0]) * 0.18; pose.pitch = Math.max(-89, Math.min(89, pose.pitch - (e.clientY - drag[1]) * 0.18));
+  drag = [e.clientX, e.clientY];
+});
+function fly(dt) {
+  if (!keys.size) return;
+  const v = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 220 : 24) * dt, h = THREE.MathUtils.degToRad(pose.hd);
+  const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0), r = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+  pose.x += (Math.sin(h) * f + Math.cos(h) * r) * v;
+  pose.z += (-Math.cos(h) * f + Math.sin(h) * r) * v;
+  pose.y += ((keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0)) * v;
+}
+
+// ---- a frame
+let t = 0, last = performance.now(), lastCalls = 0;
+const MIRROR = q.get('spegel') !== '0';
+const draw = () => renderer.render(scene, camera);
+function frame(dt) {
+  t += dt;
+  fly(dt);
+  aim();
+  // the near plane follows the height: from a tower the far shore needs the depth's precision
+  camera.near = Math.max(0.3, Math.min(8, 0.3 + 0.03 * Math.max(0, pose.y - (pose.ground ?? 0) - 2)));
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  fjarr.update(camera, covered);
+  sky.uniforms.uTime.value = t;
+  if (water) water.update(dt, camera, { dusk: k, sunDir });
+  renderer.info.reset();
+  // the water's mirror image near a shore, as the game draws it (game/render.js waterReflect): the layer twice
+  if (water && MIRROR) { water.calls = () => lastCalls; water.samples = () => (post ? post.rt.samples : 0); water.reflect(renderer, scene, camera, [], []); }
+  if (post) post.render(draw, t); else draw();
+  lastCalls = renderer.info.render.calls;
+}
+const hud = q.get('hud') === '0' ? null : document.getElementById('hud');
+let ready = false, resolveReady;
+const readyP = new Promise((r) => { resolveReady = r; });
+function loop() {
+  const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  frame(dt);
+  if (!ready && settle() && fjarr.settled()) { ready = true; frame(0); resolveReady(info()); }
+  if (hud) {
+    const s = fjarr.stats();
+    hud.textContent = `x ${pose.x.toFixed(0)} z ${pose.z.toFixed(0)} y ${pose.y.toFixed(1)} riktning ${((pose.hd % 360 + 360) % 360).toFixed(0)}  `
+      + `nära ${s.near.shown}/${s.near.of} fjärran ${s.far.shown}/${s.far.of}  anrop ${renderer.info.render.calls} trianglar ${renderer.info.render.triangles}  ${(s.bytes / 1048576).toFixed(1)} MB`;
+  }
+  requestAnimationFrame(loop);
+}
+function info() {
+  return { pose: { ...pose }, stats: fjarr.stats(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+    programs: renderer.info.programs ? renderer.info.programs.length : null, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, near: camera.near, far: camera.far };
+}
+// n frames drawn by hand, each closed with gl.finish and a one-pixel read (CPU and GPU in series: the measure
+// of web/scripts/fart.mjs ABL); turn: the camera pans this many degrees over them. Median and 95th percentile, ms.
+function bench(n = 120, turn = 0) {
+  const gl = renderer.getContext(), px = new Uint8Array(4), ts = [], hd0 = pose.hd;
+  let calls = 0, tris = 0;
+  for (let i = 0; i < n; i++) {
+    pose.hd = hd0 + (turn * i) / n;
+    const t0 = performance.now();
+    frame(1 / 60);
+    gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    ts.push(performance.now() - t0);
+    calls = Math.max(calls, renderer.info.render.calls); tris = Math.max(tris, renderer.info.render.triangles);
+  }
+  pose.hd = hd0;
+  ts.sort((a, b) => a - b);
+  return { ms: +ts[n >> 1].toFixed(2), p95: +ts[Math.floor(n * 0.95)].toFixed(2), calls, triangles: tris };
+}
+window.__fjarr = { ready: readyP, info, bench, names: Object.keys(PLATSER), fjarr, scene, camera, renderer, pose,
+  goto(name) { ready = false; const p = new Promise((r) => { resolveReady = r; }); return goto(name) ? p : null; } };
+loop();
+</script>
+</body>
+</html>

@@ -1,6 +1,22 @@
 # TODO
 
-## Läge på grenen `innerstaden` 2027-01-01 kväll: hela innerstaden beställd; data klart, motorn bär Gamla stan, Skeppsholmen och fem block i en värld bakom `?varld=1`, körningen av alla block väntar på byggspårets tredje omgång
+## Läge 2027-01-01 kväll: deploy 18, `hjalpen` och `innerstaden` ihopslagna i `main`, pushat och ute
+
+**Deploy 18 (`9837f5b`, webbträd `4e2f6c825407`) 2027-01-01 kl. 22:15 på https://dinostaden.vercel.app, på Kims "allså slå ihop allt och deploya den senaste" och "commita pusha och deploya nu":** allt i `main` sedan deploy 17 (`f6af0f5`), 97 commits från sex grenar.
+
+- **Ute för alla:** grenen `hjalpen`. Sidouppdragen i Gamla stan är huvudlinjen, prästen först; kvällens fem finns bakom `?uppdrag=kvall` (`docs/hjalpen.md`, läget längre ner).
+- **Ute bakom växel:** grenen `innerstaden`. `?varld=1` ger Gamla stan, Skeppsholmen och fem block ((-1, 0), (0, 0), (-1, -1), (0, 1), (2, 0)) i en värld med lagret för långt håll; `?trafik=1` ger bilar och cyklister. Världen följde med i deployen genom länken `web/public/assets/world` (skapad i huvudkatalogen, gitignorerad): 260 MB i 3 923 filer. Hela deployen: 6 748 filer, 738 MB, 1 fil över 50 MB. Vercel tog emot den.
+- **Ihopslagningen:** `hjalpen` mot `innerstaden` gav fyra konflikter (`web/src/game/ferryflow.js`, `web/src/sido/index.js`, `web/scripts/sido_bilder.mjs`, `TODO.md`), lösta så att båda sidors ändringar står kvar. `main` spolades fram, `tools/kontroll.sh` gick igenom, push `f6af0f5..9837f5b`.
+- **Historiken skrevs om före push (samordnarens eget beslut, inte Kims):** anteckningar om kontots förbrukning togs bort ur `TODO.md` och ur tre commit-meddelanden i den opushade historiken, eftersom repot är publikt. Träden är desamma (webbträdet `4e2f6c825407` före och efter). Följd: commit-id:n från grenarna `innerstaden` och `hjalpen` i texten nedan och i `docs/` (till exempel `8c13fb3`, `e3c0f99`, `ff253f9`) gäller den gamla historiken och finns inte på GitHub; de finns kvar lokalt i spårgrenarna. Spårgrenarna (`innerstad-*`, `hjalpen`, den gamla `innerstaden` under `refs/original/`) bär den gamla historiken: pusha dem inte, och börja nya omgångar ur `main`.
+- **Före deploy, på trädet `4e2f6c825407`:** skyddsnätet "6 av 6 kontroller gick igenom på 126 s"; `hjalpen` "120 av 120"; världens snitt omskuret, "129 av 129 kontroller ok"; röktestet mot det byggda spelet (serverat med `scripts/serve_dist.mjs`) "alla 17 kontroller gick igenom", "404: []", "inga konsolfel"; `?varld=1` mot bygget med samordnarens sond (inte en domare): inga sidfel, inget svar över 400, sju bilder sedda.
+- **Efter deploy, mot produktionen:** röktestet "alla 17 kontroller gick igenom", "404: []", "inga konsolfel"; `?varld=1` med samma sond: inga sidfel, inget svar över 400, sju bilder sedda (Stortorget, Slussplan, Slussen uppifrån, Götgatan uppifrån i färg, Skeppsholmen från Skeppsbron); hjälpens linje spelad mot produktionen (`URL=https://dinostaden.vercel.app node scripts/hjalpen_spel.mjs`): "119 av 120"; den som föll, "4 huvudordningen i spelet är den i texterna", hämtar källfilen `/src/hjalp_missions.js`, som bara finns på utvecklingsservern (404 i produktionen), så fallet är testets och inte spelets.
+- **Domare som gick klart efter deployen, på samma träd:** `varld_som` (`DEL=lika,varld,som,farja BILDER=1`): "varld_spel: 68 av 68 ok, 710 s"; `hjalpen_pek`: "120 av 120".
+- **Inte kört på slutträdet:** `varld_trafik`, `skyddsnat_bitar`, `hjalpen_realtid`. Ingen iPad och ingen Safari.
+- **Kända fel som är ute bakom `?varld=1`:** Slussens mark i blocket (gräs och bassänger där det ska vara kaj); inga uppdrag, sidouppdrag eller äventyr i världen; genvägarna `gotgatan` och `sodermalm` pekar på provområdet; världens filer har ingen `?v` i adressen (cache en timme), så en ny deploy av världen kan blanda gamla och nya bitar i upp till en timme.
+- **En lärdom:** datorn somnar när locket stängs, också med `caffeinate -i`. 21:58 föll ett skyddsnät "0 av 6" på `ERR_NETWORK_IO_SUSPENDED` av det skälet; omkört.
+- **Nästa:** körningen av alla block (`python3 -I tools/innerstad/build_all.py`, 59 block, 4 till 6 timmar, bara maskintid) och omskärning av världen. Efter den ryms världen inte i en Vercel-deploy (1 till 2 GB mot gränsen 1 GB): nästa deploy kräver antingen att bara ett urval block följer med eller att världen ligger på egen lagring (`docs/innerstaden.md`, Kims val).
+
+## Innerstaden, läget 2027-01-01 kväll (ihopslagen i `main`, pushad och deployad 2027-01-01, deploy 18): hela innerstaden beställd; data klart, motorn bär Gamla stan, Skeppsholmen och fem block i en värld bakom `?varld=1`, körningen av alla block väntar på byggspårets tredje omgång
 
 Kim 2027-01-01: "bygg hela stockholms innerstad. dinosar, människor och bilar och cyklar. vi återkommer till storyn och minigames i relation till det utbyggget." Specen är `docs/innerstaden.md`.
 
@@ -71,7 +87,7 @@ Designen, talen, domarnas utskrifter, bilderna och det som är fel står i `docs
 - **Nästa steg**: koppla in `Fjarr.attach` i spelet bakom en växel (kamerans bortre plan till 7 560 m, kulissens horisontring av, vattnets plan 1,8 gånger); marken på nära håll (en suddig bild på 1 m, det svagaste från gatan); fönstertyper och portar; rundare skog; krön på fler broar än tre; trianglräknaren i `fjarr_fart.mjs`.
 - **Overifierat**: iPad; broarnas däckhöjder (segelfri höjd ur sekundära källor som går isär om Västerbron, balkhöjden gissad); djupet med det långa planet; sömmen mot kulissen på nära håll; lagret i spelet i rörelse; om lagrets svaga dis (kulissens tal) får finnas under "ingen dimma": ett tal stänger av det.
 
-## Läge på grenen `hjalpen` 2026-12-30: sidouppdragen blir huvudlinjen, byggt, granskat i bild och dömt på slutträdet (inte ihopslagen, inte pushad, inte deployad)
+## Hjälpen, läget 2026-12-30: sidouppdragen blir huvudlinjen, byggt, granskat i bild och dömt på slutträdet (ihopslagen i `main`, pushad och deployad 2027-01-01, deploy 18)
 
 Kim 2026-12-29: "låt oss ta bort alla uppdrag förutom sidouppdragen i gamla stan. spelet handlar om att lösa sidouppdragen, dom blir istället main quest." och "bygg den större versionen. japp dinosarna är på hela tiden." Allt står i `docs/hjalpen.md`.
 

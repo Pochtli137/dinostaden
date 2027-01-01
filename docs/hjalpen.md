@@ -8,7 +8,7 @@ Kim 2026-12-29, ordagrant:
 
 Den större versionen är den Kim sa ja till: de hon hjälpt står på kajen när färjan går, så att den byggda kajscenen blir den nya berättelsens slut. "Japp" svarar på frågan om hon blir jagad på vägen från torget till prästen.
 
-Grenen heter `hjalpen` och utgår från `main` `f6af0f5`. Den är inte ihopslagen, inte pushad och inte deployad.
+Grenen hette `hjalpen` och utgick från `main` `f6af0f5`. Den är ihopslagen i `main`, pushad och deployad 2027-01-01 (deploy 18), på Kims "allså slå ihop allt och deploya den senaste".
 
 ## Steg 0: hur delarna hänger ihop (läst i koden 2026-12-29, före första ändringen)
 

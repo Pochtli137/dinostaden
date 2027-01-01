@@ -160,6 +160,8 @@ export async function boot() {
   const spark = new Spark({ scene, sound: W.sound, log, env: rideEnv });
   await Promise.all([moto.load(gltfLoader, envTex).catch((e) => { console.warn('motorcykel', e); }), car.load(gltfLoader, envTex).catch((e) => { console.warn('bil', e); }), spark.load(gltfLoader, envTex).catch((e) => { console.warn('spark', e); })]);
   W.rides = new Garage([W.bike, moto, car, spark]);
+  // traffic in the streets and vehicles to take wherever she is, behind ?trafik=1 until Kim has seen it (traffic.js)
+  if (params.get('trafik') === '1') W.traffic = await import('../traffic.js').then(({ Traffic }) => new Traffic({ scene, sound: W.sound, log, env: rideEnv, envTex, loader: gltfLoader, garage: W.rides, people: () => W.peopleAssets }).load()).catch((e) => { console.warn('trafik', e); return null; });
 
   writeCredits();
   buildCamProxy().catch((e) => { PROXY.building = false; console.warn('camera proxy', e); });

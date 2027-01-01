@@ -2,7 +2,7 @@
 // distance fields toward her that they hunt by.
 
 import { Dino, freshDinoId } from '../dinos.js';
-import { DIR } from '../director.js';
+import { DIR, DIR_FEW } from '../director.js';
 import { dist2 } from '../util.js';
 import { A, G, W, dinoPool, kinds, log, params, rng } from './state.js';
 import { scene } from './render.js';
@@ -33,10 +33,13 @@ export function removeDino(d) {
   dinoPool.push(d);
 }
 
-// The director's caps (docs/regi.md, "Taket", "Färre" and "Hälften fler"): 6 within 120 m of her and
-// 8 alive in all since Kim 2026-12-06 ("50% fler dinosar"; 4 and 5 from 2026-11-22).
+// The director's caps (docs/regi.md, "Taket", "Färre", "Hälften fler" and "Som i första versionen"): 24 within
+// 120 m of her and 32 alive in all since Kim 2027-01-02 ("ha så många som vi hade i ursprungsversionen av spelet";
+// 4 and 5 from 2026-11-22, 6 and 8 from 2026-12-06).
+// ?dinos=fa sets the numbers of 2026-12-06 (director.js DIR_FEW), to compare.
 // ?tak=n sets the near cap for measuring (the total follows at n + 6).
 export function applyDirectorCap() {
+  if (params.get('dinos') === 'fa') Object.assign(DIR, DIR_FEW);
   const n = parseInt(params.get('tak') || '', 10);
   if (n > 0) { DIR.CAP_NEAR = n; DIR.CAP_TOTAL = n + 6; }
 }
@@ -44,13 +47,13 @@ export function applyDirectorCap() {
 // The island's spawn zones (city.json spawn.dino_zones, 30 over the
 // island): a zone within 120 m of her, more than 30 m away and out of sight
 // gets its animal once a second while there is room under the director's
-// near cap (three places are kept for its arrivals, so the zones fill to three near her: two until
-// 2026-12-06, when the caps went up by half; and none wakes while a
+// near cap (DIR.ZONE_KEEP places are kept for its arrivals: four, so the zones fill to 20 near her, as in
+// the first version and again since 2027-01-02; to two from 2026-11-22 and to three from 2026-12-06; and none wakes while a
 // mission's scene has the stage: its groups need the room). An animal that is more
 // than 160 m from her and not hunting goes back to the pool, and its zone
 // can wake again. A zone whose animal she shot stays empty for the round
 // (Försök igen keeps it so, Spela igen wakes them all).
-const ZONE = { R: 120, MIN: 30, FAR: 160, EVERY: 1, KEEP: 3 };
+const ZONE = { R: 120, MIN: 30, FAR: 160, EVERY: 1 };
 export function activateZones() {
   if (!A.level.data.city || !A.level.spawnsNear || G.phase !== 'play') return;
   const siege = !!(A.director && A.director.overrideO && A.director.overrideO.siege);
@@ -69,7 +72,7 @@ export function activateZones() {
   let near = 0, alive = 0;
   for (const d of W.dinos) { if (d.dead || d.removed) continue; alive++; if (dist2(d.pos.x, d.pos.z, hx, hz) <= DIR.CAP_R) near++; }
   for (let i = 0; i < zones.length; i++) {
-    if (siege || near >= DIR.CAP_NEAR - ZONE.KEEP || alive >= DIR.CAP_TOTAL - ZONE.KEEP) break;
+    if (siege || near >= DIR.CAP_NEAR - DIR.ZONE_KEEP || alive >= DIR.CAP_TOTAL - DIR.ZONE_KEEP) break;
     if (G.zoneLive.has(i) || G.zoneDead.has(i)) continue;
     const z = zones[i], dd = dist2(z.pos[0], z.pos[1], hx, hz);
     if (dd > ZONE.R || dd < ZONE.MIN || !kinds[z.type]) continue;

@@ -372,7 +372,7 @@ export function update(dt) {
     A.crowd.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, sound: W.sound, nav: A.level.nav, heard: heard.splice(0), camera, listener: { x: W.hero.pos.x, z: W.hero.pos.z } });
     if (playing && G.t >= (G.recycleT || 0)) { G.recycleT = G.t + 1; A.crowd.recycle(W.hero.pos.x, W.hero.pos.z, (x, z) => inView(x, z, 1.2)); }
   }
-  // the traffic (traffic.js, ?trafik=1), after the people: it stops for them where they are this frame
+  // the traffic (traffic.js: the cars in Gamla stan; all of it with ?trafik=1), after the people: it stops for them where they are this frame
   if (W.traffic) W.traffic.update(dt, { nav: A.level.nav, level: A.level, hero: W.hero, crowd: A.crowd, dinos: W.dinos, rides: W.rides, sees: inView, playing });
   // Dinosaurs come: the director's arrivals and, on the island, the spawn
   // zones near her; then the missions, the beacons and the evening.

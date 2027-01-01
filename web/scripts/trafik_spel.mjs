@@ -3,7 +3,8 @@
 //   that its kind may use, heading the allowed way; she stands in a car's way for 20 s and is never touched;
 //   a car and a person never overlap during five minutes of play; a dinosaur is brought to a car's lane and the
 //   car stops for it and is never in it; she takes a parked bicycle and a parked car with E and rides them; the
-//   caps hold; no page errors. And with the switch off there is no traffic at all.
+//   caps hold; no page errors. With ?trafik=0 there is no traffic at all, and without a switch there are the
+//   cars alone (Kim 2027-01-02: cars on the car streets of Gamla stan): no cyclists, nothing more to take.
 // The judge looks for itself: its own probe runs every frame in the page (Traffic.onFrame) and measures with
 // its own geometry (a car: three circles of 0.8 m along its length, the game's own for her car, vehicles.js
 // CAR_GEO.PUSH, and the box 1.6 x 3.56 m; a cyclist: two circles of 0.35 m), and it reads the road graph's
@@ -357,10 +358,34 @@ check('inga sidfel', errors.length === 0, errors.length ? errors.slice(0, 5).joi
   const p2 = await context.newPage();
   const e2 = [];
   p2.on('pageerror', (e) => e2.push(e.message));
-  await p2.goto(`${BASE}/?shortcut=${PLACES[0][0]}&hjalte=tjej`);
+  await p2.goto(`${BASE}/?shortcut=${PLACES[0][0]}&hjalte=tjej&trafik=0`);
   await p2.waitForFunction(() => window.__game && window.__game.state && window.__game.state().phase === 'play', null, { timeout: 180000 });
   const off = await p2.evaluate(() => ({ t: window.__game.trafiken(), s: window.__game.trafik(), rides: Object.keys(window.__game.rides() || {}).length, req: performance.getEntriesByType('resource').filter((r) => /trafik|traffic/.test(r.name)).length }));
-  check('växeln av: ingen trafik, inget hämtat', off.t === null && off.s === null && off.req === 0 && !e2.length, `hennes fordon: ${off.rides}; hämtade filer med trafik i namnet: ${off.req}`);
+  check('växeln av (?trafik=0): ingen trafik, inget hämtat', off.t === null && off.s === null && off.req === 0 && !e2.length, `hennes fordon: ${off.rides}; hämtade filer med trafik i namnet: ${off.req}`);
   await p2.close();
+}
+
+// ---------------------------------------------------------------- 8: no switch: the cars alone, in Gamla stan
+{
+  const p3 = await context.newPage();
+  const e3 = [];
+  p3.on('pageerror', (e) => e3.push(e.message));
+  await p3.goto(`${BASE}/?shortcut=${PLACES[0][0]}&hjalte=tjej`);
+  await p3.waitForFunction(() => window.__game && window.__game.state && window.__game.state().phase === 'play', null, { timeout: 180000 });
+  // up to a minute of the game's own time, a look every second: the most cars and cyclists at once
+  let most = { car: 0, bike: 0 }, first = null;
+  const t0 = await p3.evaluate(() => window.__dbg.G.t);
+  for (let i = 0; i < 240; i++) {
+    const r = await p3.evaluate(() => { const s = window.__game.trafik(); return s ? { t: window.__dbg.G.t, all: s.all, car: s.count.car, bike: s.count.bike, park: s.park ? s.park.list.length : 0, caps: s.caps } : null; });
+    if (!r) break;
+    most = { car: Math.max(most.car, r.car), bike: Math.max(most.bike, r.bike), park: r.park, all: r.all, caps: r.caps };
+    if (r.car && first == null) first = r.t - t0;
+    if (r.t - t0 > 60) break;
+    await p3.waitForTimeout(250);
+  }
+  const rides = await p3.evaluate(() => Object.keys(window.__game.rides() || {}).length);
+  check('utan växel: bilar på bilgatan inom en minut, inga cyklister, inga fler fordon att ta', most.car > 0 && most.bike === 0 && most.park === 0 && most.all === false && !e3.length,
+    `första bilen efter ${first == null ? '-' : first.toFixed(1)} s vid ${PLACES[0][0]}; som mest ${most.car} bilar (tak ${most.caps && most.caps.car}) och ${most.bike} cyklister (tak ${most.caps && most.caps.bike}); fordon att ta utöver hennes: ${most.park}; hennes fordon: ${rides}${e3.length ? '; fel: ' + e3.slice(0, 2).join(' | ') : ''}`);
+  await p3.close();
 }
 await finish();

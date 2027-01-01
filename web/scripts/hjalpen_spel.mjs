@@ -404,11 +404,13 @@ async function linje() {
   const tot = (k) => five.reduce((s, l) => s + (l[k] || 0), 0);
   check('2 dinosaurier kommer på vägarna mellan de fem första (noll är fel)', tot('arrivals') > 0 && tot('seen') > 0, `${tot('arrivals')} ankomster, ${tot('came')} djur, ${tot('seen')} sedda, ${tot('chased')} jagade, ${tot('bites')} bett på ${tot('s')} s och ${tot('m')} m`);
   check('2 hon blir jagad på vägarna (noll är fel)', tot('chased') > 0, `${tot('chased')} jagade`);
-  check('2 taket nära henne håller: högst 6 inom 120 m', Math.max(...five.map((l) => l.maxNear)) <= 6, `mest ${Math.max(...five.map((l) => l.maxNear))} nära`);
+  // (the cap is the game's own, director.js DIR.CAP_NEAR: 24 since Kim 2027-01-02, 6 before; ?dinos=fa gives the 6)
+  const cap = await g(() => window.__dbg.director.state().cap);
+  check(`2 taket nära henne håller: högst ${cap.near} inom 120 m`, Math.max(...five.map((l) => l.maxNear)) <= cap.near, `mest ${Math.max(...five.map((l) => l.maxNear))} nära`);
   // A measure, not a check: the director's own count of the island is every animal not dead or removed, also one that
-  // runs away after a dart and one a spawn zone woke. Its cap of 8 holds back its own arrivals; the zones go by the near
+  // runs away after a dart and one a spawn zone woke. Its cap (DIR.CAP_TOTAL) holds back its own arrivals; the zones go by the near
   // cap (game/animals.js), and on the way after Försök igen the count has been 9. None of that is this line's code.
-  log(`mätt 2 på ön i regissörens räkning: mest ${Math.max(...five.map((l) => l.maxAlive))} (${five.map((l) => l.maxAlive).join(', ')} per väg); taket för regissörens ankomster är 8`);
+  log(`mätt 2 på ön i regissörens räkning: mest ${Math.max(...five.map((l) => l.maxAlive))} (${five.map((l) => l.maxAlive).join(', ')} per väg); taket för regissörens ankomster är ${cap.total}`);
 
   // ---- 5: Mormor writes after five
   check('5 mormors sms kommer efter fem klara', await until(() => { const s = window.__game.story(); return s.active && s.id === 'sms5'; }, null, 20, 'sms5'), JSON.stringify(await S.main()));

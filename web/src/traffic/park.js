@@ -69,11 +69,12 @@ export class Park {
     await v.load({ loadAsync: async () => ({ scene: copyOf(this.models[file]) }) }, this.envTex);
     return v;
   }
-  async load(garage) {
-    for (let i = 0; i < PARK.BIKES; i++) this.list.push(await this._make(TakeBike, i, 'bike'));
-    for (let i = 0; i < PARK.CARS; i++) this.list.push(await this._make(TakeCar, i, 'car'));
+  // bikes, cars: how many to take (none without ?trafik=1, traffic.js); poseBike: cyclists are drawn at all
+  async load(garage, { bikes = PARK.BIKES, cars = PARK.CARS, poseBike = true } = {}) {
+    for (let i = 0; i < bikes; i++) this.list.push(await this._make(TakeBike, i, 'bike'));
+    for (let i = 0; i < cars; i++) this.list.push(await this._make(TakeCar, i, 'car'));
     // the figures in the traffic are posed on two more, which never stand in the street (fleet.js)
-    this.posers = { bike: await this._make(TakeBike, 90, 'bike'), car: await this._make(TakeCar, 90, 'car') };
+    this.posers = { bike: poseBike ? await this._make(TakeBike, 90, 'bike') : null, car: await this._make(TakeCar, 90, 'car') };
     if (garage) for (const v of this.list) if (v.ready) garage.list.push(v);
     return this;
   }

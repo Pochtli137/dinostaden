@@ -1,5 +1,8 @@
 // Traffic in the streets (docs/innerstad-trafik.md): cars and cyclists that follow the real road network near
-// her, and vehicles to take parked wherever she is (traffic/park.js). Behind the switch ?trafik=1 (game/boot.js).
+// her, and vehicles to take parked wherever she is (traffic/park.js).
+// Kim 2027-01-02: "och vi behöver bilar på de bilgatorna i gamla stan.": the cars are on without a switch, where
+// she is in Gamla stan (game/boot.js gives `where`). The cyclists and the vehicles to take, and any other place,
+// are still behind ?trafik=1 (`all`), until Kim has seen them. ?trafik=0: none of it.
 //
 // The road graph is read per block round her (tools/innerstad/trafik_baka.py, assets/world/trafik/); the lanes
 // are made from it and from the ground as the nav has it (traffic/net.js); the vehicles are drawn as instances
@@ -114,11 +117,16 @@ function poseAt(veh, ds, lat, out) {
 
 export class Traffic {
   // env: the hero's vehicles' own (game/boot.js rideEnv); loader: the GLTF loader; garage: W.rides; people(): W.peopleAssets
-  constructor({ scene, sound, log, env, envTex, loader, garage, people }) {
+  // all: cyclists and vehicles to take too, wherever she is (?trafik=1); without it only cars, and only where
+  // where(x, z) says she is on ground that has them (Gamla stan)
+  constructor({ scene, sound, log, env, envTex, loader, garage, people, all = true, where = null }) {
     this.o = { scene, sound, log, env, envTex, loader, garage, people };
     this.sound = sound;
+    this.all = !!all; this.where = where;
+    // (no cyclists without the switch, unless a number of them is asked for: ?trafikcyklar=<n>)
+    if (!this.all && !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('trafikcyklar'))) TRAFFIC.BIKES = 0;
     this.net = new Net();
-    this.fleet = new Fleet({ scene, envTex, caps: { car: TRAFFIC.CARS, bike: TRAFFIC.BIKES } });
+    this.fleet = new Fleet({ scene, envTex, caps: { car: Math.max(1, TRAFFIC.CARS), bike: Math.max(1, TRAFFIC.BIKES) } });
     this.park = null;
     this.list = [];
     this.rng = mulberry32(20270101);
@@ -137,9 +145,10 @@ export class Traffic {
     this.index = await fetch(TRAFFIC.URL + 'index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [car, bike] = await Promise.all([loader.loadAsync(CAR.FILE), loader.loadAsync('/assets/cykel.glb')]);
     this.fleet.build(car.scene, bike.scene);
-    this.park = await new Park({ scene, sound, log, env, models: { car: car.scene, bike: bike.scene }, envTex }).load(garage);
+    // (without the switch nothing is parked for her to take: only the car that the drivers are posed on, fleet.js)
+    this.park = await new Park({ scene, sound, log, env, models: { car: car.scene, bike: bike.scene }, envTex }).load(garage, this.all ? {} : { bikes: 0, cars: 0, poseBike: TRAFFIC.BIKES > 0 });
     // (her vehicles' states by kind, game/hooks.js rides(): the first of a kind is hers, as before)
-    if (garage) garage.state = function () { const o = {}; for (const v of this.list) { const k = v.C.KIND || 'bike'; if (!(k in o)) o[k] = v.state(); } return o; };
+    if (garage && this.all) garage.state = function () { const o = {}; for (const v of this.list) { const k = v.C.KIND || 'bike'; if (!(k in o)) o[k] = v.state(); } return o; };
     this.ready = true;
     return this;
   }
@@ -517,6 +526,10 @@ export class Traffic {
     const nav = ctx.nav, hx = ctx.hero.pos.x, hz = ctx.hero.pos.z, T = nav.things || null;
     this.ctx = ctx; this.t += dt;
     if (nav !== this.nav) { this._clear(); this.net.reset(); this.park.reset(); this.nav = nav; this.navGen = -1; }
+    // (only where she is in Gamla stan, without the switch: nothing is read or made elsewhere; the ones that are
+    // out drive on until they are far from her)
+    const here = this.all || !this.where || this.where(hx, hz);
+    if (!here && !this.list.length) { this._engine(dt, hx, hz); this.fleet.draw(this.list); return; }   // (the engine's sound fades out)
     this._blocks(hx, hz);
     if (this.net.dirty || stamp(nav) !== this.navGen || Math.hypot(hx - this.rx, hz - this.rz) > TRAFFIC.REBUILD_M) this._rebuild(nav, hx, hz);
     const t1 = performance.now();
@@ -538,8 +551,8 @@ export class Traffic {
       this.spawnT = TRAFFIC.SPAWN_EVERY;
       let cars = 0, bikes = 0;
       for (const v of this.list) if (v.kind === 'car') cars++; else bikes++;
-      if (cars < TRAFFIC.CARS) this._spawn('car', ctx, T);
-      if (bikes < TRAFFIC.BIKES) this._spawn('bike', ctx, T);
+      if (here && cars < TRAFFIC.CARS) this._spawn('car', ctx, T);
+      if (here && bikes < TRAFFIC.BIKES) this._spawn('bike', ctx, T);
     }
     if (!this._who) this._who = { kind: null };
     for (const v of this.list) {
@@ -592,7 +605,7 @@ export class Traffic {
     let cars = 0, bikes = 0;
     for (const v of this.list) if (v.kind === 'car') cars++; else bikes++;
     return {
-      ready: this.ready, caps: { car: TRAFFIC.CARS, bike: TRAFFIC.BIKES }, count: { car: cars, bike: bikes },
+      ready: this.ready, all: this.all, caps: { car: TRAFFIC.CARS, bike: TRAFFIC.BIKES }, count: { car: cars, bike: bikes },
       net: { ...this.net.stats, ms: r2(this.net.stats.ms), gen: this.net.gen, blocks: [...this.net.blocks.keys()], loading: this.loading.size, index: !!this.index },
       vehicles: this.list.map((v) => {
         const q = v.plan[0], j = q.join;

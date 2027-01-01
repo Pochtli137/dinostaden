@@ -162,8 +162,12 @@ export async function boot() {
   const spark = new Spark({ scene, sound: W.sound, log, env: rideEnv });
   await Promise.all([moto.load(gltfLoader, envTex).catch((e) => { console.warn('motorcykel', e); }), car.load(gltfLoader, envTex).catch((e) => { console.warn('bil', e); }), spark.load(gltfLoader, envTex).catch((e) => { console.warn('spark', e); })]);
   W.rides = new Garage([W.bike, moto, car, spark]);
-  // traffic in the streets and vehicles to take wherever she is, behind ?trafik=1 until Kim has seen it (traffic.js)
-  if (params.get('trafik') === '1') W.traffic = await import('../traffic.js').then(({ Traffic }) => new Traffic({ scene, sound: W.sound, log, env: rideEnv, envTex, loader: gltfLoader, garage: W.rides, people: () => W.peopleAssets }).load()).catch((e) => { console.warn('trafik', e); return null; });
+  // Cars on the car streets of Gamla stan (Kim 2027-01-02: "och vi behöver bilar på de bilgatorna i gamla stan."):
+  // the traffic's cars (traffic.js), where she is in Gamla stan: the area, or that part of the world (?varld=1).
+  // ?trafik=1: all of it wherever she is, cyclists and vehicles to take too (until Kim has seen them). ?trafik=0: none.
+  const trafik = params.get('trafik');
+  const inGamlaStan = (x, z) => (A.region.world ? !!(A.level && A.level.partAt && (A.level.partAt(x, z) || {}).id === 'gamla_stan') : A.region.id === 'gamla_stan');
+  if (trafik !== '0') W.traffic = await import('../traffic.js').then(({ Traffic }) => new Traffic({ scene, sound: W.sound, log, env: rideEnv, envTex, loader: gltfLoader, garage: W.rides, people: () => W.peopleAssets, all: trafik === '1', where: inGamlaStan }).load()).catch((e) => { console.warn('trafik', e); return null; });
 
   writeCredits();
   buildCamProxy().catch((e) => { PROXY.building = false; console.warn('camera proxy', e); });

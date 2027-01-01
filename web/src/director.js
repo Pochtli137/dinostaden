@@ -46,9 +46,13 @@ export const DIR = {
   // 15 and [15, 5] until Kim 2026-11-22 ("det får inte vara många dinosar", "det ska inte vara svårt"):
   // a hunt now and then, never a stream; the game is for a nine-year-old
   // 25 and [45, 25] until Kim 2026-12-06 ("50% fler dinosar"): the pace up by half, as the caps below
-  FIRST: 17, INTERVAL: [30, 17], ROUND: 1500, MISSIONS: 5, RETRY_P: 0.1,   // MISSIONS: the five (missions.js, 2026-11-21)
+  // 17 and [30, 17] until Kim 2027-01-02 ("vi behöver fler dinosar. ha så många som vi hade i ursprungsversionen
+  // av spelet. samma spelmekanik som nu dock."): the numbers of the first whole Gamla stan again (2026-10-30 to
+  // 2026-11-22): this pace, the caps, the sizes of the groups and the zones (game/animals.js). Nothing else is
+  // touched: the speeds, the bites, the blaster, her health, the side quests' hold. DIR_FEW below is what it was.
+  FIRST: 15, INTERVAL: [15, 5], ROUND: 1500, MISSIONS: 5, RETRY_P: 0.1,   // MISSIONS: the five (missions.js, 2026-11-21)
   TENSION: { 1: 1.4, 2: 1.15, 3: 1.0, 4: 0.85, 5: 0.7 },
-  RING: [60, 120], AMBIENT_RING: [90, 150], AMBIENT_EVERY: [23, 37], BEHIND: 0.7, GOAL_CLEAR: 25,   // AMBIENT_EVERY was [12, 20], then [35, 55] (2026-11-22 to 2026-12-06)
+  RING: [60, 120], AMBIENT_RING: [90, 150], AMBIENT_EVERY: [12, 20], BEHIND: 0.7, GOAL_CLEAR: 25,   // AMBIENT_EVERY: [35, 55] from 2026-11-22, [23, 37] from 2026-12-06, [12, 20] before and since 2027-01-02
   TRIES: 40, TRY_FRAMES: 10, SUMMON_JITTER: 8, SUMMON_DELAY: [0.5, 1.5],
   // CAP_NEAR and CAP_TOTAL: the design started at 12 and 18, the director's builder measured 18 and 24
   // (docs/regi.md, "Taket"). In the integrated game on the island (main.js, RE4 camera, people, missions,
@@ -59,7 +63,14 @@ export const DIR = {
   // before: 13 to 24 within 120 m, 6 on her screen at once in Nödblosset; docs/regi.md, "Färre")
   // Kim 2026-12-06: "50% fler dinosar": 6 within 120 m and 8 on the island (4 and 5 until then; half of 5 more
   // is 7.5, taken up). Gamla stan only: no other area has spawn zones, so the director is calm there.
-  CAP_NEAR: 6, CAP_R: 120, CAP_TOTAL: 8, BODIES: 10, BODIES_HARD: 16, BODY_AGE: 30, BODY_FAR: 60,
+  // Kim 2027-01-02: as many as in the first version: 24 within 120 m and 32 on the island again.
+  CAP_NEAR: 24, CAP_R: 120, CAP_TOTAL: 32, BODIES: 10, BODIES_HARD: 16, BODY_AGE: 30, BODY_FAR: 60,
+  // How many come at a time ([from, to]). A hunt's raptors early (p < 0.4) and later, and the chance of a second
+  // triceratops late (p > 0.6); the animals that only pass: a herd and a pair, of triceratops or raptors.
+  // (one, and one or two, and never a second triceratops; a herd of 2, else 1 to 2 and 1: 2026-11-22 to 2027-01-02)
+  HUNT_N: { early: [2, 4], late: [3, 5], trike2: 0.3 },
+  AMBIENT_N: { herdTrike: [3, 4], herd: [2, 3], trike: [2, 3], other: [2, 2] },
+  ZONE_KEEP: 4,          // places under the near cap that the spawn zones leave for the arrivals (game/animals.js): they fill to 20 near her
   EVENT_GAP: 60, BELLS_GAP: 90, CAMP: 25,
   FLOOR: { relax: 0, build: 0.30, buildRamp: 20, sustain: 0.55, fadeRate: 0.05 },
   // Mine, not in the design (docs/regi.md says why):
@@ -99,6 +110,15 @@ export const PLACES = {
   jarntorget: { x: 150, z: 240 },
   kopmantorget: { x: 160, z: -10 },
 };
+// What the numbers were from 2026-12-06 to 2027-01-02 ("50% fler dinosar": 6 near her and 8 on the island).
+// ?dinos=fa sets them (game/animals.js applyDirectorCap), to compare and to measure before and after.
+export const DIR_FEW = {
+  FIRST: 17, INTERVAL: [30, 17], AMBIENT_EVERY: [23, 37], CAP_NEAR: 6, CAP_TOTAL: 8,
+  HUNT_N: { early: [1, 1], late: [1, 2], trike2: 0 },
+  AMBIENT_N: { herdTrike: [2, 2], herd: [2, 2], trike: [1, 2], other: [1, 1] },
+  ZONE_KEEP: 3,
+};
+
 const DIRS = { north: 0, east: 90, south: 180, west: 270 };
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -504,15 +524,16 @@ export class Director {
     const w = { raptor: 1 - 0.45 * p, trike: 0.15 + 0.25 * p, trex: this._trexOk() ? 0.10 * p : 0 };
     let r = this.rng() * (w.raptor + w.trike + w.trex), type = 'raptor';
     for (const k of ['raptor', 'trike', 'trex']) { if (r < w[k]) { type = k; break; } r -= w[k]; }
-    // raptors one, later one or two (2 to 4 and 3 to 5 until Kim 2026-11-22: "det får inte vara många dinosar")
-    const n = type === 'raptor' ? (p < 0.4 ? 1 : this._ri(1, 2)) : 1;
+    // how many: DIR.HUNT_N (raptors 2 to 4, later 3 to 5, as in the first version; one, later one or two, 2026-11-22 to 2027-01-02)
+    const H = DIR.HUNT_N;
+    const n = type === 'raptor' ? this._ri(...(p < 0.4 ? H.early : H.late)) : type === 'trike' ? (p > 0.6 && this.rng() < H.trike2 ? 2 : 1) : 1;
     return { kind: 'hunt', type, n, ring: this.ring, frames: 0, ...extra };
   }
 
   // Relax: animals on the way that do not hunt (6.4); herd = a bigger one under build.
   _composeAmbient(herd) {
     const trikes = this.rng() < 0.6;
-    const n = herd ? 2 : trikes ? this._ri(1, 2) : 1;   // were 3 to 4 and 2 to 3 (Kim 2026-11-22)
+    const N = DIR.AMBIENT_N, n = this._ri(...(herd ? (trikes ? N.herdTrike : N.herd) : trikes ? N.trike : N.other));   // DIR.AMBIENT_N
     return { kind: herd ? 'herd' : 'ambient', ambient: true, type: trikes ? 'trike' : 'raptor', n, ring: DIR.AMBIENT_RING, frames: 0, opts: { wide: trikes } };
   }
 

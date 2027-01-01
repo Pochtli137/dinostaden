@@ -122,6 +122,10 @@ await g(() => {
     P.frames++;
     let cars = 0, bikes = 0;
     const people = ctx.crowd && ctx.crowd.people ? ctx.crowd.people : [], h = ctx.hero;
+    // (the dinosaur the judge brought to a lane is kept where it was put for a while: left to itself it walks off
+    //  at once, and the car only has to slow down)
+    const D0 = P.dino;
+    if (D0 && D0.pinUntil > t.t) for (const d of ctx.dinos || []) if (d.id === D0.dino) { d.pos.x = D0.px; d.pos.z = D0.pz; }
     for (const v of t.list) {
       if (v.kind === 'car') cars++; else bikes++;
       // the edge it is on, every sixth frame
@@ -251,8 +255,8 @@ if (await pickCar(18, 24)) {
 } else check('hon står i en bils väg i 20 s: aldrig vidrörd, bilen aldrig i henne', false, 'ingen bil med 24 m plan framför sig hittades på en minut');
 
 // ---------------------------------------------------------------- 4: a dinosaur in a car's way
-// A triceratops is set 16 m ahead of a car on its lane; she stands 25 m behind the car where she can (so the animal
-// comes down the lane toward the car), else where she was.
+// A triceratops is set 16 m ahead of a car on its lane and kept there for 8 s, then left to itself; she stands 25 m
+// behind the car where she can (so the animal then comes down the lane toward the car), else where she was.
 if (await pickCar(16, 22)) {
   const D = await g(() => {
     const c = window.__val, G = window.__game, v = G.trafiken().list.find((o) => o.id === c.id);
@@ -261,14 +265,14 @@ if (await pickCar(16, 22)) {
     const behind = G.los(v.x, v.z, bx, bz);
     if (behind) G.teleport(bx, bz, v.h);
     const id = G.spawnDino('trike', c.x, c.z);
-    window.__sond.dino = { id: c.id, dino: id, gap: Infinity, body: 0, still: 0, seen: 0, v: 0, near: Infinity };
+    window.__sond.dino = { id: c.id, dino: id, gap: Infinity, body: 0, still: 0, seen: 0, v: 0, near: Infinity, px: c.x, pz: c.z, pinUntil: G.trafiken().t + 8 };
     return { dino: id, behind };
   });
   await K.advance(5); await shot('dino_5s');
   await K.advance(7); await shot('dino_12s');
   const S = await g(() => window.__sond.dino), hp = await g(() => window.__game.state().hero.health);
   check('en dinosaurie i en bils väg: bilen stannar för den och är aldrig i den', D.dino != null && S.seen > 0 && S.still > 0 && S.body <= 0.03,
-    `triceratops 16 m framför bilen${D.behind ? ', hon 25 m bakom den' : ''}; djurets kropp som djupast ${S.body.toFixed(3)} m i ett fordon (gräns 0.03); bilen stod still i ${S.still} av ${S.seen} bildrutor; närmast mitt till mitt ${S.near.toFixed(1)} m; hennes hälsa ${hp}`);
+    `triceratops 16 m framför bilen i dess fält, kvarhållen där i 8 s och sedan fri${D.behind ? ', hon 25 m bakom bilen' : ''}; djurets kropp som djupast ${S.body.toFixed(3)} m i ett fordon (gräns 0.03); bilen stod still i ${S.still} av ${S.seen} bildrutor; närmast mitt till mitt ${S.near.toFixed(1)} m; hennes hälsa ${hp}`);
   await g(() => window.__game.clearDinos());
   const on = await K.until(() => { const S = window.__sond.dino, v = window.__game.trafiken().list.find((o) => o.id === S.id); return !v || v.v > 2; }, null, 15, 0.25);
   check('bilen kör vidare när dinosaurien är borta', on);

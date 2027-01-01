@@ -81,7 +81,52 @@ Gator som Götgatan och Sveavägen ger sikt på över en kilometer. Bortom de la
 
 ### 5. Leverans
 
-Rakt skalat väger världen flera GB i tiotusentals filer. Den ligger inte i git, och den ryms inte i en deploy på Vercel: källfilerna i en deploy får väga högst 1 GB på Pro (100 MB på Hobby) och vara högst 15 000 (Vercels dokument Limits, läst 2027-01-01; dagens deploy är 478 MB i 2 800 filer). Världen behöver alltså en egen lagring som spelet hämtar bitar och delar från, till exempel Vercel Blob (0,023 dollar per GB och månad enligt Vercels guide, läst samma dag). Valet görs när provblocket har gett talen.
+Rakt skalat väger världen flera GB i tiotusentals filer. Den ligger inte i git, och den ryms inte i en deploy på Vercel: källfilerna i en deploy får väga högst 1 GB på Pro (100 MB på Hobby) och vara högst 15 000 (Vercels dokument Limits, läst 2027-01-01; dagens deploy är 478 MB i 2 800 filer). Världen behöver alltså en egen lagring som spelet hämtar bitar och delar från, till exempel Vercel Blob (0,023 dollar per GB och månad enligt Vercels guide, läst samma dag). Valet gjordes 2027-01-01, se Lagringen nedan.
+
+#### Lagringen (Kim 2027-01-01: "lägg världen på egen lagring")
+
+Världen ligger på en publik Vercel Blob-lagring, `dinostaden-varld` (`store_vvFpNK49ZRoR1T6v`, region `arn1`, Stockholm), kopplad till Vercel-projektet `dinostaden`. Valet av just Vercel Blob är samordnarens: samma konto och samma inloggning som deployen, inget nytt konto. Spelets deploy bär inte världen längre.
+
+**Hur det hänger ihop**
+
+- **En mapp per version.** `web/scripts/world_publish.mjs` räknar en version ur varje fils sökväg och innehåll (tolv hexsiffror) och laddar upp till `v/<version>/`. En mapp ändras aldrig efter att den skrivits, filerna cachas i ett år, och sist skrivs `_klar.json`; utan den är versionen inte publicerad. Samma värld ger samma version, så en andra körning laddar inte upp något.
+- **Bygget bär adressen.** `web/scripts/deploy.sh` publicerar först (eller finner världen publicerad) och bygger med `VITE_WORLD_BASE`. `web/src/versions.js`, den enda platsen där spelets adresser får sin version, pekar varje `/assets/world/`-adress till mappen. En deploy hör alltså ihop med en bestämd värld: kod och värld blandas aldrig, och en äldre deploy fortsätter fungera så länge dess mapp ligger kvar.
+- **Lokalt är inget ändrat.** Utan variabeln (utvecklingsservern, testservern, domarna) är världen länken `web/public/assets/world`. En testserver startad med `VITE_WORLD_BASE=<adress>` hämtar världen från lagringen.
+- **Vad som skickas.** Snittet (`bitar/`, inte provsnitten), de block snittet nämner (`varld.json` `regions`), lagret för långt håll, de delade texturerna och trafikens nät. Inte drivarens logg och tabell, byggenas egna cachar och rapporter, eller block som är byggda men inte inskurna.
+- **Inloggningen.** En kortlivad token (OIDC, 12 timmar) ur Vercel-CLI:ts egen inloggning; verktyget hämtar en ny när den gamla gått ut (`vercel env pull`). Den länkade katalogen är `blender/cache/innerstad/lagring/` (utanför git). CLI:t lade också en skrivnyckel för lagringen i katalogens `.env.local`; verktyget läser den inte.
+- **Skydd.** Verktyget vägrar ladda upp medan blockdrivaren håller sitt lås, stannar om en fil ändras på disk under uppladdningen, och skriver aldrig över en fil i en version.
+
+```
+cd web && node scripts/world_publish.mjs            # publicera (eller finn den publicerad); sista raden är adressen
+cd web && node scripts/world_publish.mjs --dry      # versionen och vad som skulle skickas
+cd web && node scripts/world_publish.mjs --lista    # versionerna i lagringen
+cd web && node scripts/world_publish.mjs --ta-bort <version>   # ta bort en version, bara på begäran
+```
+
+**Mätt 2027-01-01 (egna mätningar, en körning var om inget annat står)**
+
+| Vad | Svar |
+|---|---|
+| Första versionen, `e0d99aca91b0` | 3 923 filer, 251,5 MB, samma filer som följde med i deploy 18 (versionen räknad ur kopian av deployen och ur den levande katalogen: lika); uppladdningen tog 326 s |
+| Leveransen mot dagens deploy, fyra filer med `curl` | lagringen svarar med `access-control-allow-origin: *`, brotli för JSON, GLB och `.bin` (14 869 mot 14 860 byte, 164 696 mot 162 899, 256 119 mot 255 389), `cache-control: public, max-age=31536000`; svarstid vid kall cache 0,13 till 0,22 s |
+| Spelet mot en testserver med lagringen, sju vyer i realtid | inga sidfel, inget svar över 400; 331 filer och 32 MB kom från lagringen, ingen världsfil från spelets egen adress |
+| Samma sju vyer mot produktionens (världen i deployen) | bilderna lika: medelskillnad 1,5 till 1,8 av 255 per kanal, 0,01 till 0,27 % pixlar som skiljer mycket (folk, vatten, moln); samordnaren såg dem |
+| Det byggda spelet (`DRY=1 sh scripts/deploy.sh`, serverat med `serve_dist.mjs`) | deployen 2 825 filer och 478 MB (med världen i deployen 6 748 och 738); röktestet "alla 17 kontroller gick igenom", "404: []"; världen som ovan |
+| Genvägen `?shortcut=gotgatan` (blockets eget område, trottoarbilden läst genom en canvas) | spelar, inga sidfel; två valfria filer som blocken saknar svarar 404 (`things.json`, `pvs/index.json`), som i produktionen i dag |
+
+**Vad det kostar** (Vercels dokument "Vercel Blob Pricing and Limits", uppdaterat 2026-12-16, primär källa; priserna är sidans förvalda region, Stockholm kan ligga annorlunda; uträkningarna är samordnarens)
+
+| Post | Pris | Här |
+|---|---|---|
+| Lagring | 0,023 dollar per GB och månad | 0,25 GB i dag: under en cent i månaden; hela världen 1 till 2 GB: 2 till 5 cent per version som ligger kvar |
+| Uppladdning | 5 dollar per miljon skrivningar | 3 923 filer: 2 cent; hela världen, omkring 25 000 filer: omkring 13 cent per publicerad version |
+| Nedladdning | 0,05 dollar per GB, plus 0,06 per GB när cachen missar | de sju vyerna drog 32 MB: under en halv cent per sådan session |
+
+Kontot är Pro, där förbrukningen dras från månadens kredit. Gränserna som rör oss: 75 skrivningar i sekunden, filer över 512 MB cachas inte (ingen fil är i närheten).
+
+**Inte mätt:** en kall spelare i Sverige på mobilnät, iPad och Safari. Vad en riktig session i världen drar är inte mätt (de sju vyerna är ett hopp mellan fem platser, ingen promenad). Priserna för regionen Stockholm är inte avlästa.
+
+**Kända svagheter:** bygget kopierar länkens hela innehåll till `web/dist` (över 1 GB, inget av det deployas; det kostar tid och disk vid varje bygge). Gamla versioner ligger kvar tills någon tar bort dem med `--ta-bort`.
 
 ## Stegen och deras domare
 
@@ -112,14 +157,14 @@ Stegen 1, 2 och 3 går parallellt. Steg 4 är det första Kim kan prova.
 
 `innerstaden` är samlingsgrenen (det här dokumentet och läget). Varje spår arbetar i ett eget arbetsträd på en egen gren ur den: `innerstad-data` (klart, `docs/innerstad-data.md`), `innerstad-motor`, `innerstad-bygge`, `innerstad-trafik`, `innerstad-fjarr`. Ett spår slås ihop med `innerstaden` när dess domare har svarat.
 
-## Valen åt Kim (inget är beslutat)
+## Valen åt Kim (5 och 6 avgjorda 2027-01-01, resten öppna)
 
 1. **Avgränsningen.** Datat hämtas för alla 20 stadsdelar. Ska Djurgården, Gärdet, Norra Djurgården, Hjorthagen och Essingeöarna byggas, eller räcker det som ligger innanför tullarna?
 2. **Troheten.** Gatorna, husens lägen och höjderna är verkliga. Fasaderna i de nya kvarteren är regelgjorda, inte fotograferade, och landmärken (Stadshuset, Kaknästornet, Katarinahissen, Sergels torg) kräver handarbete ett i taget. Vilka som ska byggas först är Kims val.
 3. **Riktiga höjder och takformer.** Lantmäteriets laserdata är öppna (CC0) men hämtas med en inloggning i Geotorget. Stockholms stads 3D-block ligger bakom inloggning på dataportalen. Samordnaren hämtar inte bakom inloggningar; ett konto är Kims.
 4. **Trafiken.** Läsningen ovan (trafik som rör sig, och fordon att ta) är samordnarens.
-5. **Grenen `hjalpen`** (sidouppdragen som huvudlinje) är byggd och dömd men inte ihopslagen. Innerstaden byggs ur `main`.
-6. **Var världen ska ligga.** Den ryms inte i en deploy på Vercel (högst 1 GB och 15 000 filer); en egen lagring kostar lite men är ett konto och ett val.
+5. **Grenen `hjalpen`** (sidouppdragen som huvudlinje): avgjort 2027-01-01, ihopslagen i `main` och ute (deploy 18), på Kims "allså slå ihop allt och deploya den senaste".
+6. **Var världen ska ligga:** avgjort 2027-01-01, Kim: "lägg världen på egen lagring". Se Lagringen under Leverans.
 
 ## Overifierat
 

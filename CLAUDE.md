@@ -98,7 +98,7 @@ Kör genomspelet, smoke, profil, kedjan till gården, ett sidouppdrag och vyerna
 
 ## Deploy
 
-`web/scripts/deploy.sh` (`DRY=1` räknar bara). Deploya bara när Kim ber om det. Cachen och laddningen: `docs/kod.md` avsnittet Laddningen.
+`web/scripts/deploy.sh` (`DRY=1` räknar bara). Deploya bara när Kim ber om det. Cachen och laddningen: `docs/kod.md` avsnittet Laddningen. Innerstadens värld följer inte med i deployen: skriptet publicerar den till en egen lagring (`web/scripts/world_publish.mjs`, en mapp per version) och bygget bär adressen (Kim 2027-01-01: "lägg världen på egen lagring"; `docs/innerstaden.md` Lagringen).
 
 ## Git
 

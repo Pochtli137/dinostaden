@@ -31,7 +31,11 @@ Allt står i `docs/innerstad-data.md`. Koden i `tools/innerstad/`, datan i `src_
 
 ### Spår trafik (grenen `innerstad-trafik`, steg 5)
 
-- Inte börjat.
+- **Gjort (2027-01-01):** trafik i gatorna och fordon att ta överallt, bakom växeln `?trafik=1`, byggt och prövat i dagens Gamla stan. Bakningen `tools/innerstad/trafik_baka.py` (76 block, 37 645 kanter, utdata under `src_assets/innerstad/world/trafik/`, utanför git), modulerna `web/src/traffic.js` och `web/src/traffic/{net,fleet,park}.js`, kroken i `web/src/game/boot.js`, `update.js` och `hooks.js` (10 rader), domaren `web/scripts/trafik_spel.mjs`, bilderna `trafik_bilder.mjs`, kostnaden `trafik_kostnad.mjs`. Designen, Kims val, domarnas svar ordagrant, bilderna, kostnaden och vad motorspåret måste ge står i `docs/innerstad-trafik.md`.
+- **Domarna:** se `docs/innerstad-trafik.md` avsnittet Domarna, där varje svar står med sitt träd. Inget är ihopslaget, pushat eller deployat.
+- **Kims val (inget beslutat):** läsningen av "bilar och cyklar", var bilar och cyklister går, vad som händer när en dinosaurie möter trafiken, mängden, ljudet. Tabellen står i dokumentet.
+- **Nästa steg:** 1. Kim ser `?trafik=1` och väljer. 2. Folk i körbanan: de står och pratar där bilarna nu går och stoppar trafiken; det löses i folkets modul eller med ett bredare sätt att gå runt. 3. Skalet som håller dinosaurier ute ur fordon 0,1 m vidare (domaren mätte 0,029 m överlapp mot gränsen 0,03). 4. Blockets inläsning delas upp så att bildrutan på 14 till 18 ms försvinner. 5. Bildtiden mäts om på en maskin utan annan last. 6. När motorspåret har världen: kör domaren där, inget i modulerna ska behöva ändras.
+- **Overifierat:** allt på en riktig iPad; bildtiden med och utan trafik (mätt under tung last från andra spår, se dokumentet); hjulens rullning, vändbågarna, förbiglidningen och backarna i bild; cykelns ringklocka; parkering ur kartans parkeringspunkter utanför Gamla stan; världen utanför Gamla stan över huvud taget.
 
 ### Spår långt håll (grenen `innerstad-fjarr`, steg 6)
 

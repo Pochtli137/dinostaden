@@ -78,8 +78,8 @@ Dessutom:
 - **Korsningar.** Ett fordon tar sin sväng i anspråk innan det kör in. Korsar den en sväng som någon annan har, väntar det vid linjen.
 - **Folk i körbanan.** Folkets gångvägar är gatornas mittlinjer, så de går i körbanan. Fordonet ber dem kliva undan på samma sätt som hennes egna fordon gör (`aside`), inom 9 m för en bil och 6 m för en cykel. En människa som ändå går in i ett stående fordon ställs bredvid det.
 - **Hon i vägen.** Bilen står och väntar. Efter 6 s tutar den en gång (cykeln plingar efter 2,5 s). Efter 14 s (cykeln 5 s) glider den åt sidan, högst 2,6 m (1,7 m), och kryper förbi i 1,2 m/s om marken och det som står där lämnar plats hela vägen. Annars står den kvar.
-- **En sak i vägen.** Står något i fältet i 20 s lär sig nätet det: fältet kapas där och trafiken tar andra vägar.
-- **Fast.** Ett fordon som stått 12 s utan att hon ser det tas bort, och efter 25 s om det är mer än 75 m bort.
+- **En sak i vägen.** En sak flyttar sig inte, så fordonet prövar att gå runt den redan efter 2,5 s. Går det inte lär sig nätet hindret efter 8 s: fältet kapas före saken och trafiken tar andra vägar. Vid varje omräkning prövas hindret igen, och är saken borta öppnas fältet. Så är det till exempel med hennes egen bil på Slussplan, som står i körbanan.
+- **Fast.** Ett fordon som stått 12 s utan att hon ser det tas bort, och efter 25 s om det är mer än 75 m bort. Ett fordon hon ser står kvar.
 - **Fasta för henne.** Hon och det fordon hon kör trycks ut ur trafikens fordon som ur andra saker i gatan (`bodies`).
 
 ### Dinosaurierna
@@ -142,10 +142,33 @@ Det här är allt trafiken använder av motorn:
 
 Trafiken känner inte till något område, så ingenting mer behövs när världen växer.
 
+## Bilderna: vad jag såg
+
+Tagna med `web/scripts/trafik_bilder.mjs` (kameran fäst vid ett fordon, 1 280 x 720, följder om åtta till tolv rutor) och domarens egna bilder. De ligger i `blender/cache/trafik/` (utanför git). Jag har tittat på dem själv.
+
+| Vad | Vad som syns | Vad som ser fel ut |
+|---|---|---|
+| En bil som kör (Skeppsbron, från sidan och snett bakifrån) | Bilen står plant med hjulen i marken, föraren sitter vid ratten med händerna på den, bilen håller sig till höger om mittlinjen | Om hjulen snurrar går inte att avgöra i stillbilder: navkapslarna är runda |
+| En cyklist som passerar (Skeppsbron) | Benen går runt med pedalerna från ruta till ruta, fötterna på pedalerna, händerna på styret, ryggsäcken med | Inget |
+| En bil som stannar för henne och kör vidare (12 rutor, en halv sekund emellan) | Bilen kommer, bromsar och står en dryg meter från henne. När hon flyttas åt sidan kör den vidare | Inget |
+| En korsning ovanifrån (Skeppsbron och Slussen) | Bilarna håller höger och följer körbanan | Vid Slussen kör en bil i ett fält där det är målat en cykelsymbol i asfalten. Orsaken är inte funnen: bilkanterna där heter Slussplan, Slussbron och Skeppsbron i vägnätet. Ingen följd visar en bil mitt i en sväng |
+| Parkerade fordon | En bil står på stenläggningen vid kanten av Skeppsbron, en cykel en bit bakom | Vid Slussen stod en cykel på en liten stenlagd refug mitt i en korsning, och en cyklist hade stannat intill den. Det var före rättningen av avståndet till fälten (`23bc962`) och är inte fotograferat om |
+| En dinosaurie (en raptor 14 m framför en bil) | Raptorn springer genast mot henne och bilen kör vidare | Själva stoppet syns inte i följden. Domaren mäter det med en triceratops |
+| En bil bland folk (Skeppsbron) | En bil står med två människor precis framför nosen i hela följden, tre bilar har ställt sig i kö bakom | Det ser ut som en trafikstockning för att två personer står och pratar i körbanan |
+| En cyklist vid Slussen | Cyklar över en bred stenlagd yta | Marken visar ingen cykelbana där kartan har en |
+| Hon på en cykel intill en bil (domarens bild) | Hon cyklade rakt ut i gatan och stoppades av en bil som stannat för henne | Bilens hörn når henne i bilden: bilen är fast som tre cirklar, och hörnen sticker ut upp till 0,28 m utanför dem |
+| En cyklist som står still | Står med en fot i marken | Inget |
+
+Inte tittat på: vändbågarna vid återvändsgränder, förbiglidningen, backarna (att instanserna lyfts rätt där marken lutar), och hur det ser ut när ett fordon dyker upp 88 m bort på en rak kaj.
+
 ## Kända brister
 
+- **Folk i körbanan stoppar trafiken.** Folket står och går i gatorna, också där bilarna nu går. Fordonen väntar, ber dem kliva undan och glider förbi när det finns plats, men två som står och pratar framför en bil ger en kö så länge hon tittar. En egen sond (180 s stillastående per plats, trädet `e5933fc0f709`) räknade fordon som stod fast och togs bort osedda: 2 vid Skeppsbron (folk), 1 vid Munkbroleden (väntade vid en korsning), 2 vid Slussen (ett i kö i en vändbåge, ett vid hennes bil på Slussplan). Före rättningarna samma dag var det 0, 8 och 16.
+- **En människa kan stå 0,2 m innanför hörnet på en bils låda.** Bilen är fast som tre cirklar, de som hennes egen bil har. Cirklarna var aldrig i någon, men lådans hörn sticker ut utanför dem.
+- **En bildruta på 14 till 18 ms** (ostrypt) kommer när ett block av vägnätet läses in, en gång per block. Var i den delen tiden går är inte isolerat.
 - En viadukt rakt över en gångbar gata körs i markplan: nätet vet nivån men navet har bara en höjd per ruta.
 - Vid den stängda världens kanter vänder bilarna i en båge, till exempel på Slussbron. Det försvinner när världen fortsätter.
 - En cyklist som stannar byter pose i ett steg, från trampande till fot i marken.
 - Att glida förbi är en ren sidoförflyttning, inte en sväng.
-- Parkerade bilar står på stenläggningen vid kajkanten, inte i en målad ruta: kartan har få bilparkeringar i Gamla stan.
+- Parkerade bilar står på stenläggningen vid kajkanten, inte i en målad ruta: kartan har få parkeringar i Gamla stan. I domarens körningar kom 1 till 3 av cirka 30 utställningar ur en parkering i kartan, resten från kanten av en bilgata eller en vägg.
+- Trafikens cyklister plingar aldrig i domarens körningar (0 pling): en cyklist glider förbi henne efter 5 s, men klockan är satt till 2,5 s och borde ha hörts. Inte undersökt.

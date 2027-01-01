@@ -71,6 +71,8 @@ if (typeof location !== 'undefined') {
   for (const [k, f] of [['trafikbilar', 'CARS'], ['trafikcyklar', 'BIKES']]) { const n = parseInt(q.get(k), 10); if (n >= 0 && n <= 40) TRAFFIC[f] = n; }
 }
 const STEP = 0.75;              // metres between the points it looks at ahead
+// when the nav's window was last made or moved: the island's nav counts in gen, the world's window in shiftGen (city.js)
+const stamp = (nav) => (nav.gen || 0) + ':' + (nav.shiftGen || 0);
 const STOP_LEAN = -4.5 * DEG;   // a cyclist who has stopped: the left foot down, the bicycle leaning to it (bike.js)
 const _a = { x: 0, z: 0 }, _b = { x: 0, z: 0 }, _c = { x: 0, z: 0 }, _pose = { x: 0, z: 0, h: 0 };
 
@@ -168,7 +170,7 @@ export class Traffic {
       win: { x0: nav.x0, z0: nav.z0, x1: nav.x0 + nav.w * nav.cell, z1: nav.z0 + nav.h * nav.cell },
       hx, hz, thing: T ? (x, z, r) => T.blocked(x, z, r) : null,
     });
-    this.navGen = nav.gen; this.rx = hx; this.rz = hz;
+    this.navGen = stamp(nav); this.rx = hx; this.rz = hz;
     for (const kind of ['car', 'bike']) {
       let sum = 0;
       this.cum[kind] = this.net.lanes[kind].map((L) => (sum += L.s1 - L.s0));
@@ -516,7 +518,7 @@ export class Traffic {
     this.ctx = ctx; this.t += dt;
     if (nav !== this.nav) { this._clear(); this.net.reset(); this.park.reset(); this.nav = nav; this.navGen = -1; }
     this._blocks(hx, hz);
-    if (this.net.dirty || nav.gen !== this.navGen || Math.hypot(hx - this.rx, hz - this.rz) > TRAFFIC.REBUILD_M) this._rebuild(nav, hx, hz);
+    if (this.net.dirty || stamp(nav) !== this.navGen || Math.hypot(hx - this.rx, hz - this.rz) > TRAFFIC.REBUILD_M) this._rebuild(nav, hx, hz);
     const t1 = performance.now();
     // the people in the vehicles: posed and baked one a frame, once the crowd's figures are loaded (fleet.js)
     if (this.baking) { if (this.baking.next().done) this.baking = null; }

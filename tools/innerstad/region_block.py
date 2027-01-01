@@ -78,9 +78,11 @@ URBAN_ZONE = 30.0                      # m: a pavement only where a house stands
 # material slots that share a texture become one slot (one draw call): the colour is in the vertex colours already
 # 'stone' into 'plaster' as well (2027-01-01): plinths, stone walls and the trees' leaves take the plaster's grain
 # instead of the stone's. One draw call less in every tile with houses; the two detail textures are both fine grain.
+# NOT the roofs: a slot named roof* rides on the hills in whole pieces, each roof plane on its own house's level
+# (web/src/terrain.js WHOLE_PIECES). In the walls' slot every roof edge over a party wall took the neighbour's level and
+# the roofs on a slope were crumpled (Mariaberget, 2027-01-01). The sheet metal has the plaster's grain in its own slot.
 MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'plaster', 'stone': 'plaster',
          'leaves': 'plaster', 'bark': 'door', 'benchwood': 'frame',
-         'roofmetal': 'plaster',      # sheet metal takes the plaster's grain under its own colour (it was flat black)
          'shopframe': 'frame', 'metal': 'frame', 'gold': 'frame', 'bronze': 'frame',
          'signboard': 'frame', 'fabric': 'frame', 'lampglass': 'frame', 'enamel': 'frame', 'white': 'frame'}
 LEAF_GREENS = [(0.27, 0.40, 0.16), (0.30, 0.43, 0.17), (0.24, 0.36, 0.15), (0.33, 0.44, 0.19), (0.28, 0.38, 0.13)]
@@ -106,6 +108,11 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
     KIT, CF = KIT_, CF_
     cache = os.path.dirname(args['out'])           # blender/cache/regions/<block>/
     # ---- materials
+    # sheet metal: the plaster's grain under the roof's own colour (it was flat black), and the plaster's roughness too:
+    # at 0.5 the black roofs lost the sun's broad sheen and read as holes from above (half as bright in the pictures)
+    metal = dict(LS.SPEC['plaster'])
+    metal.update(attr=LS.SPEC['roofmetal'].get('attr', 'roof'))
+    NEW_SPEC['roofmetal'] = (metal, LS.ALBEDO_SCALE.get('plaster'))
     for k, (sp, alb) in NEW_SPEC.items():
         LS.SPEC[k] = sp
         if alb:
@@ -147,6 +154,7 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
     def mass_hook(m):
         if _hook:
             _hook(m)
+        roof_test(m)
         kind_look(m)
     P.HOOKS['mass'] = mass_hook
     _colour = P.colour_buildings
@@ -172,19 +180,27 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
             m.gf_h = KIND_GF[kd]
             m.fh = (m.eave_h - m.gf_h) / m.n_up
         tower = m.tags.get('man_made') == 'tower' or m.tags.get('building:part') in ('tower', 'steeple') or 'tower:type' in m.tags
+        # a dome or a point only over an outline that can carry one (point_fits): KF-huset's L-shaped part of 1 272 m2
+        # with roof:shape=pyramidal was a tent across its own yard (2027-01-01). Without the point the body takes the
+        # rules below as if it had no roof:shape, and its roof is tested like every other (roof_test).
+        point = m.tags.get('roof:shape') in ('dome', 'onion', 'pyramidal', 'cone')
+        fits = point_fits(m.poly) if (tower or point) else True
+        if not fits:
+            T_ = STATS.setdefault('roof_test', {})
+            T_['point_no_fit'] = T_.get('point_no_fit', 0) + 1
         if tower:
-            m.shape, m.spire, m.tower = 'flat', True, True    # the walls end level and a spire stands on them (build_roof below)
+            m.shape, m.spire, m.tower = 'flat', fits, True    # the walls end level and a spire stands on them (build_roof below)
             ht = P.fnum(m.tags.get('height'))
-            if ht and ht > 12 and not P.fnum(m.tags.get('roof:height')):
+            if fits and ht and ht > 12 and not P.fnum(m.tags.get('roof:height')):
                 m.eave_h, m.spire_h = 0.68 * ht, 0.32 * ht      # OSM's height is the spire's tip
                 m.n_up = max(0, round((m.eave_h - m.gf_h) / 3.15))
                 m.fh = (m.eave_h - m.gf_h) / m.n_up if m.n_up else 0
-        elif m.tags.get('roof:shape') in ('dome', 'onion', 'pyramidal', 'cone'):
-            # a dome or a point over the outline, whatever its shape (the pilot has a ridge for these)
+        elif point and fits:
+            # a dome or a point over the outline (the pilot has a ridge for these)
             m.spire = 'dome' if m.tags['roof:shape'] in ('dome', 'onion') else True
             m.shape = 'flat'
             m.spire_h = P.fnum(m.tags.get('roof:height')) or (0.45 if m.spire == 'dome' else 0.35) * math.sqrt(m.poly.area)
-        elif 'roof:shape' not in m.tags and 'roof:height' not in m.tags:
+        elif ('roof:shape' not in m.tags or (point and not fits)) and 'roof:height' not in m.tags:
             # the pilot's 40 to 50 degrees is Gamla stan's; the inner city's sheet-metal roofs are low (a rule)
             m.pitch = math.radians(24 + 8 * CF.hval('pitch', m.oid))
             if kd == 'modern' or (kd == 'funkis' and CF.hval('flat', hid) < 0.6):
@@ -197,7 +213,7 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
                 m.pitch = math.radians(36 + 6 * CF.hval('pitch', hid))
             elif kd == 'church':
                 m.pitch = math.radians(42 + 6 * CF.hval('pitch', hid))
-        why = None if m.shape == 'flat' else roof_unsound(m)
+        why = 'courtyard' if m.shape != 'flat' and len(m.poly.interiors) else None      # the rest is judged on the roof made (roof_test)
         if why and kd == 'funkis':
             m.shape, why = 'flat', None               # a flat roof is the functionalist answer to an awkward outline
         if why:
@@ -213,6 +229,7 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
         kerb_lm(ob)
     LS.lightmap_uv = lightmap_uv
     _build_roof = P.build_roof
+    ORIG['build_roof'] = _build_roof
 
     def build_roof(mb, m):
         sp = getattr(m, 'spire', False)
@@ -429,6 +446,19 @@ def P_part_in(pt, m):
         return False
 
 
+def point_fits(poly):
+    """Whether one apex can stand over the outline: spire() and dome() run every edge of the eave to the centroid, so the
+    centroid must see every corner (the outline is star-shaped from it) and the outline has no yard. An L, a U or a ring
+    under one apex is a tent that spans what the house stands around."""
+    from shapely.geometry import LineString
+    rp = poly.buffer(0.25, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon' or len(rp.interiors):
+        return False
+    c = rp.centroid
+    hull = rp.buffer(0.05)
+    return all(hull.contains(LineString([(c.x, c.y), q])) for q in rp.exterior.coords)
+
+
 def spire(mb, poly, z0, h, mat):
     """A spire over an outline: every edge of the eave to one apex."""
     rp = poly.buffer(0.25, join_style=2, mitre_limit=2.0)
@@ -498,14 +528,99 @@ def balcony(mb, F, u0, u1, z0):
     STATS['balconies'] = STATS.get('balconies', 0) + 1
 
 
-def roof_unsound(m):
-    """Why one ridge over the whole footprint would be a broken roof, or None when it is sound."""
-    poly = m.poly
-    if len(poly.interiors):
-        return 'courtyard'
-    if poly.area < 0.96 * max(poly.minimum_rotated_rectangle.area, 1e-6):
-        return 'outline'            # an L, a U, a wedge, a jogged row, a skewed end: under 96 % of its own rectangle
+ROOF_T = dict(dip=0.8, steep=0.5, teeth=2.0, raised=0.8, eave_k=4.4, eave_add=2.0)
+
+
+def roof_degenerate(m):
+    """The pilot's ridge roof over this body, built into a scratch mesh and measured. None when it is a sound roof, else
+    why not: 'teeth' (the roof's edge goes up and down more than two gables do: a jogged outline, every step a gable),
+    'eave' (the edge is raised along more of the outline than two gable ends: an L or a U under one ridge, a wall as
+    high as the ridge), 'steep' (faces over 60 degrees), 'dips' (the surface goes under the eave)."""
+    from shapely.geometry import Point
+    mb = P.MB()
+    hook, P.HOOKS['roof'] = P.HOOKS['roof'], None
+    rng_ = getattr(m, 'rng', None)
+    st = rng_.getstate() if rng_ is not None else None
+    try:
+        ORIG['build_roof'](mb, m)
+    except Exception:              # the chimneys may want what is set later; the surface is made before them
+        pass
+    finally:
+        P.HOOKS['roof'] = hook
+        if st is not None:
+            rng_.setstate(st)
+    mats = (P.S['roofmetal'], P.S['rooftile'])
+    tris = [f for f, mt in zip(mb.f, mb.m) if mt in mats and len(f) == 3]
+    T = STATS.setdefault('roof_test', {})
+    if not tris:
+        T['no_mesh'] = T.get('no_mesh', 0) + 1
+        return None
+    ze = m.z_eave
+    tot = steep = 0.0
+    zmin = 1e9
+    for f in tris:
+        a, b, c = (mb.v[i] for i in f)
+        n = (b - a).cross(c - a)
+        tot += n.length / 2
+        if n.length > 1e-6 and abs(n.z) / n.length < ROOF_T['steep']:
+            steep += n.length / 2
+        zmin = min(zmin, a.z, b.z, c.z)
+    if ze - zmin > ROOF_T['dip']:
+        return 'dips'
+    if steep > max(1.0, 0.02 * tot):
+        return 'steep'
+    rp = m.poly if (m.row or m.flat) else m.poly.buffer(0.3, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon':
+        return 'teeth'
+    ring = rp.exterior
+    seen = {}
+    for f in tris:                  # the roof's own vertices on its edge: the height of the edge all round
+        for i in f:
+            v = mb.v[i]
+            key = (round(v.x, 3), round(v.y, 3))
+            if key not in seen:
+                q = Point(v.x, v.y)
+                seen[key] = (ring.project(q), v.z - ze) if ring.distance(q) < 2e-3 else None
+    pts = sorted(s for s in seen.values() if s is not None)
+    if len(pts) < 3:
+        return None
+    hmax = max(h for _, h in pts)
+    tv = raised = 0.0
+    Lr = ring.length
+    for (s0, h0), (s1, h1) in zip(pts, pts[1:] + [(pts[0][0] + Lr, pts[0][1])]):
+        tv += abs(h1 - h0)
+        lo, hi = min(h0, h1), max(h0, h1)
+        if lo >= ROOF_T['raised']:
+            raised += s1 - s0
+        elif hi > ROOF_T['raised']:
+            raised += (s1 - s0) * (hi - ROOF_T['raised']) / (hi - lo)
+    if tv > 4.0 * hmax + ROOF_T['teeth']:
+        return 'teeth'
+    if raised > ROOF_T['eave_k'] * m.D + ROOF_T['eave_add']:
+        return 'eave'
     return None
+
+
+def roof_test(m):
+    """After the pilot has set the mass up: its ridge roof is made and measured (roof_degenerate), and a body whose roof
+    is not sound gets the skirt instead (a functionalist house a flat roof). The skirt has its own check where it is
+    built (skirt_roof): a top that would be a sliver makes the body's roof flat."""
+    if getattr(m, 'spire', False) or getattr(m, 'skirt', None) or m.shape == 'flat' or getattr(m, 'flat', False):
+        return
+    why = roof_degenerate(m)
+    T = STATS.setdefault('roof_test', {})
+    T['tested'] = T.get('tested', 0) + 1
+    if not why:
+        return
+    T[why] = T.get(why, 0) + 1
+    m.shape, m.dormers = 'flat', 0
+    if kind_of(m).get('name') == 'funkis':
+        m.roof_rule = 'flat: ' + why                 # a flat roof is the functionalist answer to an awkward outline
+    else:
+        m.skirt = why
+        m.roof_rule = 'skirt: ' + why
+    P.roof_profile(m)                                # the walls end level
+
 
 
 def skirt_roof(mb, m):
@@ -515,16 +630,28 @@ def skirt_roof(mb, m):
     import mathutils.geometry as mgeo
     from shapely.geometry import Point
     mat = P.S['roofmetal']
-    rp = m.poly.buffer(0.3, join_style=2, mitre_limit=2.0)
+    # the roof's outline: the body closed over notches under 2.4 m (the eave runs straight past a recess), 0.3 m out
+    rp = m.poly.buffer(1.5, join_style=2, mitre_limit=2.0).buffer(-1.2, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon':
+        rp = max(rp.geoms, key=lambda g: g.area) if not rp.is_empty else m.poly.buffer(0.3, join_style=2, mitre_limit=2.0)
     if rp.geom_type != 'Polygon':
         rp = max(rp.geoms, key=lambda g: g.area)
     z0 = m.z_eave
     inner, d = None, 0.0
     for d_ in (2.4, 1.7, 1.1):
         q = rp.buffer(-d_, join_style=2, mitre_limit=2.0)
-        if not q.is_empty and q.area > 0.1 * rp.area:
-            inner, d = q, d_
-            break
+        if q.is_empty or q.area < 0.25 * rp.area:
+            continue
+        big = max((g for g in (q.geoms if hasattr(q, 'geoms') else [q])), key=lambda g: g.area)
+        # the top this inset makes has to be a top, not a sliver: most of it one piece, 1.6 m wide on average
+        if big.area < 0.8 * q.area or 2.0 * big.area / max(big.length, 1e-6) < 1.6:
+            continue
+        inner, d = q, d_
+        break
+    if inner is None:                # the second fallback: a flat roof at the eave
+        STATS['roofs'][str(m.oid)] = 'flat: no skirt fits'
+        T_ = STATS.setdefault('roof_test', {})
+        T_['skirt_to_flat'] = T_.get('skirt_to_flat', 0) + 1
     h = min(2.6, math.tan(math.radians(40 + 12 * CF.hval('skirt', m.oid))) * d)
     bnd = rp.boundary
 
@@ -643,6 +770,26 @@ def cell_uv(k, mirror=False, inset=0.006):
     return (u1, v0, u0, v1) if mirror else (u0, v0, u1, v1)
 
 
+WIN_MODULE = {'stone': 1.15, 'funkis': 1.6, 'band': 1.6, 'wood': 1.0}      # metres of window one atlas cell is drawn for
+
+
+def modules(w, mod):
+    """How many times the window's picture is repeated across a window w metres wide."""
+    return max(1, int(w / mod + 0.5)) if w > 1.5 * mod else 1
+
+
+def band_pane_uv(mirror, blind):
+    """The glass of the atlas's ribbon-window cell (inside its frame and above its sill); without the blind, only the
+    part under it."""
+    c, r = 6 % ATLAS[0], 6 // ATLAS[0]
+    cw, ch = 1.0 / ATLAS[0], 1.0 / ATLAS[1]
+    u0, u1 = (c + 0.04) * cw, (c + 0.96) * cw
+    v0 = 1 - (r + 1) * ch + 0.08 * ch
+    v1 = 1 - (r + 1) * ch + (0.96 if blind else 0.68) * ch
+    return (u1, v0, u0, v1) if mirror else (u0, v0, u1, v1)
+
+
+
 def far_rect(hole):
     """(u0, u1, z0, z1) when the hole is a window above the floors that are built in full, else None."""
     if CUR['m'] is None or len(hole) != 4:
@@ -670,10 +817,15 @@ def window_frame(mb, F, u0, u1, z0, z1, dr, rng):
             sw = 0.12
             P.quad(mb, [F.p(u0 - sw, z0 - 0.06, 0.02), F.p(u1 + sw, z0 - 0.06, 0.02), F.p(u1 + sw, z1 + sw, 0.02), F.p(u0 - sw, z1 + sw, 0.02)],
                    P.S['trim'], P.rect(u0 - sw, z0 - 0.06, u1 + sw, z1 + sw), F.n)
-        cells = WIN_CELLS.get(getattr(m, 'win_kind', 'stone'), WIN_CELLS['stone'])
-        a0, b0, a1, b1 = cell_uv(cells[int(r * 2 * len(cells)) % len(cells)], r < 0.5)
-        P.quad(mb, [F.p(u0, z0 - 0.05, 0.05), F.p(u1, z0 - 0.05, 0.05), F.p(u1, z1, 0.05), F.p(u0, z1, 0.05)], P.S['winface'],
-               [(a0, b0), (a1, b0), (a1, b1), (a0, b1)], F.n)
+        wk_ = getattr(m, 'win_kind', 'stone')
+        cells = WIN_CELLS.get(wk_, WIN_CELLS['stone'])
+        cell = cells[int(r * 2 * len(cells)) % len(cells)]
+        n = modules(u1 - u0, WIN_MODULE.get(wk_, 1.15))       # a wide window is the picture repeated, not stretched
+        for i in range(n):
+            ua, ub = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+            a0, b0, a1, b1 = cell_uv(cell, (r < 0.5) != (i % 2 == 1))
+            P.quad(mb, [F.p(ua, z0 - 0.05, 0.05), F.p(ub, z0 - 0.05, 0.05), F.p(ub, z1, 0.05), F.p(ua, z1, 0.05)], P.S['winface'],
+                   [(a0, b0), (a1, b0), (a1, b1), (a0, b1)], F.n)
         STATS['windows_far'] += 1
         return
     fw = 0.085
@@ -681,6 +833,23 @@ def window_frame(mb, F, u0, u1, z0, z1, dr, rng):
     fm = P.S['frame']
     bars = [(u0, u0 + fw, z0, z1), (u1 - fw, u1, z0, z1), (u0 + fw, u1 - fw, z0, z0 + fw), (u0 + fw, u1 - fw, z1 - fw, z1)]
     wk = getattr(cm, 'win_kind', 'stone') if cm is not None else 'stone'
+    if wk == 'band':
+        # a ribbon window: posts between panes of at most a module, and each pane the atlas's drawn pane. The game's glass
+        # is a room 3.2 m wide behind the pane (web/src/look.js): through a pane of 3 m at a low angle it is stripes.
+        n = modules(u1 - u0 - 2 * fw, WIN_MODULE['band'])
+        st_ = (u1 - u0 - 2 * fw) / n
+        for i in range(1, n):
+            bars.append((u0 + fw + i * st_ - 0.03, u0 + fw + i * st_ + 0.03, z0 + fw, z1 - fw))
+        for a0, a1, b0, b1 in bars:
+            P.quad(mb, [F.p(a0, b0, d), F.p(a1, b0, d), F.p(a1, b1, d), F.p(a0, b1, d)], fm, P.rect(a0, b0, a1, b1), F.n)
+        for i in range(n):
+            ua, ub = u0 + fw + i * st_, u0 + fw + (i + 1) * st_
+            g0, h0, g1, h1 = band_pane_uv(i % 2 == 1, CF.hval('blind%d_%d' % (int(round(ua * 4)), int(round(z0))), cm.oid) < 0.35)
+            P.quad(mb, [F.p(ua, z0 + fw, d - 0.02), F.p(ub, z0 + fw, d - 0.02), F.p(ub, z1 - fw, d - 0.02), F.p(ua, z1 - fw, d - 0.02)],
+                   P.S['winface'], [(g0, h0), (g1, h0), (g1, h1), (g0, h1)], F.n)
+        rng.random()
+        STATS['windows'] += 1
+        return
     if wk == 'funkis':        # one wide pane and a narrow one
         bars.append((u0 + 0.64 * (u1 - u0) - 0.03, u0 + 0.64 * (u1 - u0) + 0.03, z0 + fw, z1 - fw))
     elif wk != 'band':        # two casements

@@ -494,6 +494,8 @@ def main():
         LS.convert_object(o)
     # street space: the city's walkable area around the tile
     W = Polygon([(x, -z) for x, z in CJ['walkable'][0]], [[(x, -z) for x, z in h] for h in CJ['walkable'][1:]])
+    for _pc in CJ.get('walkable_pieces', []):     # a block of the inner city with several pieces of land (tools/innerstad/)
+        W = W.union(Polygon([(x, -z) for x, z in _pc[0]], [[(x, -z) for x, z in h] for h in _pc[1:]]).buffer(0))
     sq = box(tile['x0'], -tile['z1'], tile['x1'], -tile['z0'])
     bx = sq.buffer(60.0, join_style=2)
     S = W.intersection(bx)

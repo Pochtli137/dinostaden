@@ -46,8 +46,10 @@ from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-for _p in ('tools/slice', 'tools/pilot', 'tools/terrain', 'blender'):
+# DINO_BLOCK_ROOT: the repository, when this file and region_block.py run as a frozen copy outside it (build_all.py
+# freezes the code for a long run, so that an edit in the middle of it does not split the run in two)
+ROOT = os.environ.get('DINO_BLOCK_ROOT') or os.path.dirname(os.path.dirname(HERE))
+for _p in ('tools/slice', 'tools/pilot', 'tools/terrain', 'blender', 'tools/innerstad'):
     sys.path.insert(0, os.path.join(ROOT, _p))
 sys.path.insert(0, HERE)
 import world as WD          # noqa: E402  the data track: the frame and the grids (docs/innerstad-data.md)
@@ -390,10 +392,91 @@ def load_buildings(nodes, allw, rels, zone):
     return outlines, parts
 
 
-def house_rules(B, houses, ntags, nodes):
+# ---------------------------------------------------------------- the kind of house, by rule
+# Streets on Södermalm where low wooden houses stand (general knowledge of the city, not read from data and not
+# checked house by house): a house of at most two floors and 350 m2 by one of them is built as a wooden house.
+WOOD_STREETS = {'Fjällgatan', 'Stigbergsgatan', 'Mäster Mikaels gata', 'Lotsgatan', 'Sågargatan', 'Mäster Pers gränd',
+                'Bergsprängargränd', 'Bastugatan', 'Yttersta Tvärgränd', 'Ludvigsbergsgatan', 'Kvastmakarbacken',
+                'Gaveliusgatan', 'Nytorget', 'Fiskargatan', 'Roddargatan'}
+MODERN_USE = {'office', 'commercial', 'retail', 'hospital', 'university', 'civic', 'public', 'transportation',
+              'train_station', 'parking', 'industrial', 'warehouse', 'hotel'}
+OUTBUILDING = SMALL_BUILDING | {'allotment_house', 'boat', 'tomb', 'elevator'}
+# kind -> (ground floor m, upper floor m): the eave where OSM gives the floors and not the height
+KIND_FLOORS = {'stone': (4.2, 3.35), 'classic20': (3.6, 3.0), 'funkis': (3.2, 2.85), 'modern': (3.6, 2.9), 'wood': (2.9, 2.6)}
+# the plaster where OSM gives no colour (sRGB), in the family of Gamla stan's rule; stone, old and default keep that rule
+KIND_TINTS = {
+    'classic20': [(0.80, 0.62, 0.36), (0.72, 0.45, 0.33), (0.62, 0.63, 0.52), (0.86, 0.76, 0.52), (0.78, 0.69, 0.55), (0.62, 0.33, 0.27), (0.74, 0.55, 0.38)],
+    'funkis': [(0.90, 0.88, 0.80), (0.90, 0.83, 0.62), (0.80, 0.80, 0.77), (0.78, 0.83, 0.72), (0.88, 0.78, 0.70), (0.86, 0.74, 0.52), (0.84, 0.84, 0.80)],
+    'modern': [(0.66, 0.65, 0.62), (0.45, 0.33, 0.27), (0.70, 0.58, 0.36), (0.86, 0.86, 0.84), (0.55, 0.60, 0.64), (0.40, 0.41, 0.42), (0.60, 0.42, 0.30)],
+    'wood': [(0.52, 0.17, 0.13)] * 4 + [(0.82, 0.65, 0.32)] * 2 + [(0.80, 0.78, 0.72)],
+    'church': [(0.90, 0.86, 0.74), (0.86, 0.80, 0.66), (0.82, 0.80, 0.76)],
+}
+
+
+def house_kinds(houses, measured, hint=None):
+    """{house id: kind} chosen by rule from what the data gives, the same answer every time for the same data. In
+    order: what OSM says outright (church, outbuilding, wood, a start_date), then the street (wooden houses), then
+    the house's own shape: its floors, how much of its outline is party wall, how deep it is (the depth of the
+    rectangle with the same area and outline). Each answer carries the rule that gave it."""
+    import re
+    polys = [o['poly'] for o in houses]
+    tree = STRtree(polys) if polys else None
+    named = [m_ for m_ in (measured or []) if m_.get('name')]
+    st_tree = STRtree([m_['line'] for m_ in named]) if named else None
+    out = {}
+    for k, o in enumerate(houses):
+        tg, p = o['tags'], o['poly']
+        A, Pm = p.area, p.length
+        lv, h = fnum(tg.get('building:levels')), fnum(tg.get('height'))
+        if not lv and h:
+            lv = max(1, round((h - 1.0) / 3.1))
+        lv = lv or (hint or {}).get(o['id'], 0)       # hint: the floors that the plan's eave stands for, where OSM has neither
+        depth = (Pm / 2 - math.sqrt(max(0.0, (Pm / 2) ** 2 - 4 * A))) / 2
+        length = A / max(depth, 0.1)
+        touch = sum(p.exterior.intersection(polys[j].buffer(0.4)).length for j in tree.query(p.buffer(0.5)) if j != k)
+        party = touch / max(p.exterior.length, 1e-6)
+        b = tg.get('building')
+        ym = re.search(r'(1[0-9]{3}|20[0-9]{2})', tg.get('start_date') or '')
+        yr = int(ym.group(1)) if ym else None
+        near = None
+        if st_tree is not None:
+            j = int(st_tree.nearest(p))
+            if named[j]['line'].distance(p) < 25:
+                near = named[j]['name']
+        if b in CHURCH or (tg.get('amenity') == 'place_of_worship' and tg.get('religion', 'christian') == 'christian' and b not in ('mosque', 'synagogue')):
+            kind, src = 'church', 'osm: building eller amenity'
+        elif b in OUTBUILDING or A < 40:
+            kind, src = 'small', 'osm: building' if b in OUTBUILDING else 'regel: under 40 m2'
+        elif (tg.get('building:material') or '').lower() == 'wood':
+            kind, src = 'wood', 'osm: building:material'
+        elif yr:
+            kind = 'old' if yr < 1870 else 'stone' if yr <= 1915 else 'classic20' if yr <= 1932 else 'funkis' if yr <= 1959 else 'modern'
+            src = 'osm: start_date'
+        elif near in WOOD_STREETS and 1 <= lv <= 2 and A <= 350:
+            kind, src = 'wood', 'regel: lågt hus vid trähusgata'
+        elif tg.get('roof:shape') == 'flat' or lv >= 8 or (b in MODERN_USE and (lv >= 7 or A >= 1500)):
+            kind, src = 'modern', 'regel: platt tak, åtta våningar eller stort kontorshus'
+        elif party < 0.05 and 3 <= lv <= 5 and depth <= 12.5 and length >= 2.5 * depth:
+            kind, src = 'funkis', 'regel: fristående lamell'
+        elif party < 0.05 and 6 <= lv <= 7 and A < 700:
+            kind, src = 'funkis', 'regel: fristående punkthus'
+        elif party >= 0.1 and lv >= 3:
+            kind, src = ('classic20', 'regel: sammanbyggt, husdjup högst 11 m') if depth <= 11.0 and lv <= 5 else ('stone', 'regel: sammanbyggt i kvarter')
+        elif 1 <= lv <= 2:
+            kind, src = 'old', 'regel: lågt hus'
+        else:
+            kind, src = 'default', 'ingen regel'
+        tints = KIND_TINTS.get(kind)
+        tint = list(tints[int(CF.hval('tint', o['id']) * len(tints)) % len(tints)]) if tints and not BR.colour_of(tg.get('building:colour')) else None
+        out[o['id']] = dict(name=kind, source=src, tint=tint, party=round(party, 2), depth_m=round(depth, 1), floors=int(lv) or None, year=yr, street=near)
+    return out
+
+
+def house_rules(B, houses, ntags, nodes, measured=None):
     """houses.json for blender/city_facades.py: per house the eave, the floors, the window spacing, the colour and
     the roof, from OSM where it says and from rules where it does not (each value carries its source)."""
     cent = np.array([o['poly'].centroid.coords[0] for o in houses]) if houses else np.zeros((0, 2))
+    kinds = house_kinds(houses, measured)
     eave, src = {}, {}
     for o in houses:
         tg = o['tags']
@@ -403,7 +486,8 @@ def house_rules(B, houses, ntags, nodes):
             eave[o['id']] = h if flat and rh is None else h - rh if rh is not None else max(h - 4.5, 0.6 * h)
             src[o['id']] = 'osm:height'
         elif lv and lv >= 1:
-            eave[o['id']] = 3.9 + (lv - 1) * 3.1
+            gf_, fh_ = KIND_FLOORS.get(kinds[o['id']]['name'], (3.9, 3.1))
+            eave[o['id']] = gf_ + (lv - 1) * fh_
             src[o['id']] = 'osm:levels'
     known = np.array([o['id'] in eave for o in houses], bool)
     for k, o in enumerate(houses):
@@ -419,6 +503,8 @@ def house_rules(B, houses, ntags, nodes):
             eave[o['id']], src[o['id']] = float(np.median(near)), 'grannar'
         else:
             eave[o['id']], src[o['id']] = 3.9 + 4 * 3.1, 'regel'
+    # a second time, now with floors for the houses that OSM gives neither floors nor height (their eave is their neighbours')
+    kinds = house_kinds(houses, measured, {o['id']: max(1, int(round((eave[o['id']] - 0.9) / 3.1))) for o in houses})
     shops = [nodes[k] for k, tg in ntags.items() if k in nodes and tg.get('name') and (tg.get('shop') or tg.get('amenity') in ('cafe', 'restaurant', 'bar', 'pub', 'fast_food', 'bank', 'pharmacy'))]
     stree = STRtree([Point(p) for p in shops]) if shops else None
     H = []
@@ -430,7 +516,7 @@ def house_rules(B, houses, ntags, nodes):
         H.append(dict(
             id=o['id'], osm=('way/%d' % o['id']) if o['id'] > 0 else 'relation/%d' % ((-o['id']) // 16),
             osm_tags={k: v for k, v in tg.items() if k in ('building', 'start_date', 'name', 'building:material', 'building:colour', 'roof:shape', 'roof:colour')},
-            monumental=tg.get('building') in CHURCH,
+            monumental=tg.get('building') in CHURCH, kind=kinds[o['id']],
             eave=dict(m=round(eave[o['id']], 2), source=src[o['id']]),
             levels=dict(n=int(lv), source='osm') if lv and lv >= 1 and src[o['id']].startswith('osm') else dict(n=None, source='regel'),
             window_axes=dict(period_m=round(2.1 + 0.7 * CF.hval('axes', o['id']), 2), source='regel'),
@@ -815,12 +901,24 @@ def step_plan(B, a):
     Image.fromarray(nav_out, 'L').save(os.path.join(B['assets'], 'nav.png'), optimize=True)
     shared_tex(B)
 
-    H_rules = house_rules(B, houses, ntags, nodes)
+    H_rules = house_rules(B, houses, ntags, nodes, measured)
     json.dump(dict(source='tools/innerstad/build_block.py: OSM-taggar och regler, inget mätt', houses=H_rules),
               open(os.path.join(B['cache'], 'houses.json'), 'w'), ensure_ascii=False)
     CF.MEASURED = os.path.join(B['cache'], 'no_measured_colours.json')
     ring2 = lambda g: [list(c) for c in g.exterior.coords]
     cols = CF.house_colours(H_rules, dict(outlines=[dict(id=o['id'], poly=ring2(o['poly'])) for o in houses]))
+    kind_n, kind_src = {}, {}
+    for h in H_rules:
+        kd = h['kind']
+        if kd.get('tint') and cols.get(h['id'], (None, ''))[1] not in ('osm', 'sten', 'mätt'):
+            cols[h['id']] = (tuple(kd['tint']), 'regel: ' + kd['name'])
+    for o, h in zip(houses, H_rules):
+        if o['mine']:
+            kd = h['kind']
+            kind_n[kd['name']] = kind_n.get(kd['name'], 0) + 1
+            kind_src.setdefault(kd['name'], {})
+            kind_src[kd['name']][kd['source']] = kind_src[kd['name']].get(kd['source'], 0) + 1
+    checks['house_kinds'] = dict(n=dict(sorted(kind_n.items(), key=lambda kv: -kv[1])), by_rule=kind_src)
     srcs = {}
     for o in houses:
         if o['mine']:
@@ -1357,7 +1455,7 @@ def on_mains():
         return True
 
 
-TEX_GEN = 3        # raise when make_textures changes: the generated textures are written again
+TEX_GEN = 4        # raise when make_textures changes: the generated textures are written again
 
 
 def shared_tex(B):
@@ -1456,7 +1554,11 @@ def make_textures(out):
     ph = os.path.join(ROOT, 'src_assets', 'polyhaven')
     p_ = os.path.join(ph, 'concrete_pavement', 'diff.jpg')
     if os.path.exists(p_):
-        Image.open(p_).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(os.path.join(out, 'slabs_diff.webp'), 'WEBP', quality=88, method=6)
+        # lightened and taken towards grey: the kerb and the lane paint share this texture at full vertex colour,
+        # the pavement is taken down by its own (region_block.py GROUND_COL)
+        s_ = np.asarray(Image.open(p_).convert('RGB').resize((1024, 1024), Image.LANCZOS), np.float32) / 255
+        s_ = np.clip(s_ * np.array([1.27, 1.36, 1.48], np.float32), 0, 1)
+        Image.fromarray((s_ * 255).astype(np.uint8)).save(os.path.join(out, 'slabs_diff.webp'), 'WEBP', quality=88, method=6)
         made.append('slabs_diff.webp')
     p_ = os.path.join(ph, 'lichen_rock', 'diff.jpg')
     if os.path.exists(p_):
@@ -1501,6 +1603,11 @@ def step_tiles(B, a):
     run_mod = os.path.join(B['cache'], 'region_block_run.py')
     shutil.copyfile(os.path.join(HERE, 'region_block.py'), run_mod)
     env.update(DINO_REGION_MODULE=run_mod, DINO_BLOCK_ROOT=ROOT)
+    # what a tile is built from: the region module, the plan and the build's settings. A tile built from the same is
+    # kept (a run that was interrupted goes on where it stopped); anything else is built again, no --force needed.
+    import hashlib
+    sig = hashlib.sha1(open(run_mod, 'rb').read() + open(B['plan'], 'rb').read()
+                       + f'{a.light}|{a.windows}|{a.density}|{a.samples}'.encode()).hexdigest()[:16]
     if a.windows:
         env['DINO_BLOCK_WINDOWS'] = a.windows
     cmd0 = [BLENDER, '-b', '-P', os.path.join(ROOT, 'blender', 'city_build.py'), '--', '--density', str(a.density), '--samples', str(a.samples)]
@@ -1511,7 +1618,8 @@ def step_tiles(B, a):
     def one(tid):
         d = os.path.join(B['tiles_cache'], tid)
         tj, glb, pj = os.path.join(d, 'tile.json'), os.path.join(d, f'{tid}.glb'), os.path.join(d, 'post.json')
-        built = os.path.exists(tj) and os.path.exists(glb)
+        sf = os.path.join(d, 'built_from.txt')
+        built = os.path.exists(tj) and os.path.exists(glb) and os.path.exists(sf) and open(sf).read().strip() == sig
         rec = dict(tile=tid, light=a.light, attempts=0, ok=True, at=time.strftime('%H:%M:%S'))
         t0 = time.time()
         if a.force or not built:
@@ -1534,6 +1642,10 @@ def step_tiles(B, a):
                 os.replace(os.path.join(d, 'blender.log'), os.path.join(d, f'blender.log.failed{attempt}'))
                 rec.setdefault('failed_logs', []).append(f'blender.log.failed{attempt}')
             rec['ok'] = ok
+            if ok:
+                open(sf, 'w').write(sig)
+            elif os.path.exists(sf):
+                os.remove(sf)
             rec['blender_wall_s'] = round(time.time() - t0, 1)
         if rec['ok'] and (a.force or not os.path.exists(pj) or rec['attempts']):
             try:
@@ -1650,6 +1762,12 @@ def step_check(B, a):
         print('murar och staket, meter: ' + ', '.join(f'{k} {v}' for k, v in out['barriers_m'].items()))
         print(f'fönster som en yta (över första våningen ovan bottenvåningen): {far}')
     ck = json.load(open(B['checks'])) if os.path.exists(B['checks']) else {}
+    if ck.get('house_kinds'):
+        out['house_kinds'] = ck['house_kinds']
+        print('== HUSSLAG (planen, blockets egna hus) ==')
+        tot_ = sum(ck['house_kinds']['n'].values())
+        for k_, n_ in ck['house_kinds']['n'].items():
+            print(f"{k_:10s} {n_:4d} ({100 * n_ / max(1, tot_):.0f} %)  " + '; '.join(f'{s_}: {c_}' for s_, c_ in sorted(ck['house_kinds']['by_rule'][k_].items(), key=lambda kv: -kv[1])))
     if ck.get('ground'):
         g_ = ck['ground']
         out['ground'] = g_

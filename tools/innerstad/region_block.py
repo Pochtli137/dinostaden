@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, 'blender', 'landmarks'))
 
 MODE = os.environ.get('DINO_BLOCK_LIGHT') or 'ground'
 STATS = dict(mode=MODE, trees=0, tree_tris=0, barriers_m=0.0, ground={}, walls={}, merged_slots=0, empty_ground=0, slot_tris={},
-             windows=0, windows_far=0, roofs={}, barriers={})
+             windows=0, windows_far=0, roofs={}, barriers={}, kinds={})
 # far (default): windows above the first upper floor are one textured face each; light: every window modelled in 12
 # triangles (the first build of the blocks); full: the pilot's windows
 WINDOWS = os.environ.get('DINO_BLOCK_WINDOWS') or 'far'
@@ -41,6 +41,11 @@ ATLAS = (4, 2)                               # columns and rows of tex/window_fa
 WHITE_UV = (0.5 / ATLAS[0], 1 - 0.5 / ATLAS[1])     # cell 0 is white: untextured slots (frames, metal) share the material
 WIN_CELLS = {'stone': (1, 2, 3), 'funkis': (4, 5), 'band': (6,), 'wood': (7,)}
 P = LS = LM = KIT = CF = None
+KIND = {}            # house id -> its kind by rule (houses.json, tools/innerstad/build_block.py house_kinds)
+ORIG = {}            # the pilot's own functions where this module has put its own in their place
+# sheet metal (sRGB): black most of all, a darker grey, oxide red, verdigris, bare zinc
+SHEET = [(0.17, 0.17, 0.18)] * 6 + [(0.23, 0.23, 0.24)] * 2 + [(0.38, 0.15, 0.11)] * 2 + [(0.31, 0.47, 0.41), (0.40, 0.42, 0.43)]
+TILE_RED = (1.0, 0.92, 0.88)     # the clay tile's own colour, as the pilot's
 PLANJ = CJ = TILE = None
 UP = Vector((0, 0, 1))
 
@@ -56,14 +61,18 @@ NEW_SPEC = {
     'ground_mark': (dict(color=(0.69, 0.69, 0.64), rough=0.6), None),      # lane paint (linear)
     'ground_kerb': (dict(tex='kerb_granite', tile=1.0, color=(1, 1, 1), rough=0.8, rgb=True), None),
     'leaves': (dict(tex='stone_detail', tile=1.4, attr='tint', seed=True, rough=0.9), 1.4),
+    'boards': (dict(tex='boards_detail', tile=2.0, attr='tint', seed=True, rough=0.85), 1.3),    # Skeppsholmen's panel
     'bark': (dict(tex='wood_detail', tile=1.2, attr='trim', seed=True, rough=0.9), 1.3),
 }
+# The draw-call budget: the kerb and the lane paint lie in the slabs' material (the texture is light, the vertex colour
+# takes the pavement down and leaves the kerb and the paint bright) and woodland in the grass's (a darker green).
 GROUND_KEY = {'grass': 'ground_grass', 'gravel': 'ground_gravel', 'asphalt': 'ground_asphalt', 'setts': 'ground_setts',
-              'planks': 'ground_planks', 'forest': 'ground_forest', 'paving': 'ground_paving', 'kerb': 'ground_kerb',
-              'rock': 'ground_rock', 'mark': 'ground_mark'}
+              'planks': 'ground_planks', 'forest': 'ground_grass', 'paving': 'ground_paving', 'kerb': 'ground_paving',
+              'rock': 'ground_rock', 'mark': 'ground_paving'}
 GROUND_ORDER = ('planks', 'mark', 'kerb', 'asphalt', 'setts', 'paving', 'rock', 'gravel', 'forest', 'grass')
 # the ground's colour per class on top of its texture (linear, at most 1: the tiles' colours are packed 0..1)
-GROUND_COL = {'mark': (0.69, 0.69, 0.64)}
+GROUND_COL = {'mark': (1.0, 1.0, 1.0), 'kerb': (0.9, 0.9, 0.9), 'paving': (0.5, 0.5, 0.5), 'forest': (0.45, 0.5, 0.35),
+              'asphalt': (1.0, 0.93, 0.85)}
 PAVE_ZONE, YARD_ZONE = 7.0, 10.0       # m: what no class covers is pavement this near a carriageway, yard gravel this near a house
 # material slots that share a texture become one slot (one draw call): the colour is in the vertex colours already
 MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'stone',
@@ -106,7 +115,7 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
 
     def ensure_mats():
         _ensure()
-        for k in ('leaves', 'bark'):
+        for k in ('leaves', 'bark', 'boards'):
             m = P.MATS.get(k)
             try:
                 ok = m is not None and m.name is not None
@@ -124,6 +133,28 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
     CF.MEASURED = os.path.join(cache, 'no_measured_colours.json')      # Gamla stan's measured colours are not this block's
     CF.PHOTO_SRC = os.path.join(cache, 'no_phototex')                   # no photo textures
     CF.install(P, LS, PLANJ, tile, args['assets'])
+    try:
+        KIND.clear()
+        KIND.update({h['id']: h.get('kind') or {} for h in json.load(open(os.path.join(cache, 'houses.json')))['houses']})
+    except (OSError, KeyError, ValueError):
+        pass
+    ORIG['fbox'] = P.fbox
+    _hook = P.HOOKS['mass']
+
+    def mass_hook(m):
+        if _hook:
+            _hook(m)
+        kind_look(m)
+    P.HOOKS['mass'] = mass_hook
+    _colour = P.colour_buildings
+
+    def colour_buildings(masses, rng):
+        _colour(masses, rng)
+        for m in masses:
+            t = kind_of(m).get('tint')
+            if t and not getattr(m, 'row_tint', None):
+                m.tint = tuple(t)
+    P.colour_buildings = colour_buildings
     _setup = P.mass_setup
 
     def mass_setup(m, rng, all_polys):
@@ -132,10 +163,40 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
             m.shape = 'hipped'
         elif m.shape in ('skillion', 'lean_to', 'saltbox'):
             m.shape = 'gabled'
-        if 'roof:shape' not in m.tags and 'roof:height' not in m.tags:
+        kd = kind_of(m).get('name')
+        hid = m.parent if m.parent in KIND else m.oid
+        if kd in KIND_GF and m.n_up and m.eave_h > KIND_GF[kd] + 2.2:
+            m.gf_h = KIND_GF[kd]
+            m.fh = (m.eave_h - m.gf_h) / m.n_up
+        tower = m.tags.get('man_made') == 'tower' or m.tags.get('building:part') in ('tower', 'steeple') or 'tower:type' in m.tags
+        if tower:
+            m.shape, m.spire, m.tower = 'flat', True, True    # the walls end level and a spire stands on them (build_roof below)
+            ht = P.fnum(m.tags.get('height'))
+            if ht and ht > 12 and not P.fnum(m.tags.get('roof:height')):
+                m.eave_h, m.spire_h = 0.68 * ht, 0.32 * ht      # OSM's height is the spire's tip
+                m.n_up = max(0, round((m.eave_h - m.gf_h) / 3.15))
+                m.fh = (m.eave_h - m.gf_h) / m.n_up if m.n_up else 0
+        elif m.tags.get('roof:shape') in ('dome', 'onion', 'pyramidal', 'cone'):
+            # a dome or a point over the outline, whatever its shape (the pilot has a ridge for these)
+            m.spire = 'dome' if m.tags['roof:shape'] in ('dome', 'onion') else True
+            m.shape = 'flat'
+            m.spire_h = P.fnum(m.tags.get('roof:height')) or (0.45 if m.spire == 'dome' else 0.35) * math.sqrt(m.poly.area)
+        elif 'roof:shape' not in m.tags and 'roof:height' not in m.tags:
             # the pilot's 40 to 50 degrees is Gamla stan's; the inner city's sheet-metal roofs are low (a rule)
             m.pitch = math.radians(24 + 8 * CF.hval('pitch', m.oid))
+            if kd == 'modern' or (kd == 'funkis' and CF.hval('flat', hid) < 0.6):
+                m.shape = 'flat'
+            elif kd == 'funkis':
+                m.pitch = math.radians(12 + 5 * CF.hval('pitch', hid))
+            elif kd == 'classic20':
+                m.pitch = math.radians(30 + 6 * CF.hval('pitch', hid))
+            elif kd == 'wood':
+                m.pitch = math.radians(36 + 6 * CF.hval('pitch', hid))
+            elif kd == 'church':
+                m.pitch = math.radians(42 + 6 * CF.hval('pitch', hid))
         why = None if m.shape == 'flat' else roof_unsound(m)
+        if why and kd == 'funkis':
+            m.shape, why = 'flat', None               # a flat roof is the functionalist answer to an awkward outline
         if why:
             # one ridge over this outline is a broken roof: the walls follow the ridge's profile, so every step in the
             # outline becomes a gable. The sound roof for any outline is the skirt (skirt_roof below)
@@ -151,17 +212,34 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
     _build_roof = P.build_roof
 
     def build_roof(mb, m):
-        STATS['roofs'][str(m.oid)] = getattr(m, 'roof_rule', '?')
+        sp = getattr(m, 'spire', False)
+        STATS['roofs'][str(m.oid)] = ('dome' if sp == 'dome' else 'spire') if sp else getattr(m, 'roof_rule', '?')
+        STATS['kinds'][str(m.oid)] = kind_of(m).get('name') or 'no rule'
+        if sp:
+            h_ = getattr(m, 'spire_h', None) or max(6.0, min(26.0, 0.5 * m.eave_h))
+            return (dome if sp == 'dome' else spire)(mb, m.poly, m.z_eave, h_, P.S['roofmetal'])
         if getattr(m, 'skirt', None):
-            return skirt_roof(mb, m)
-        return _build_roof(mb, m)
+            skirt_roof(mb, m)
+        else:
+            _build_roof(mb, m)
+        if kind_of(m).get('name') == 'church' and m.oid in KIND and m.poly.area >= 150 and not any(
+                pt.get('tags', {}).get('man_made') == 'tower' or pt.get('tags', {}).get('building:part') in ('tower', 'steeple')
+                for pt in PLANJ.get('parts', [])
+                if P_part_in(pt, m)):
+            church_tower(mb, m)
     P.build_roof = build_roof
     if WINDOWS in ('light', 'far'):
         P.window_frame = window_frame
         _fbox = P.fbox
 
+        ORIG['fbox'] = _fbox
+
         def fbox(mb, F, u0, u1, z0, z1, d0, d1, mat, skip_back=True):
             fr = CUR['far']
+            cm = CUR['m']
+            if cm is not None and mat == P.S['trim'] and getattr(cm, 'kind', None) in ('funkis', 'modern', 'wood') \
+                    and z1 >= cm.z_eave - 0.01 and z0 >= cm.z_eave - 0.55 and d1 < 0.2:
+                return      # no cornice under the eave of these kinds: only the eave's own edge
             if fr is not None and u0 >= fr[0] - 0.3 and u1 <= fr[1] + 0.3 and z0 >= fr[2] - 0.12 and z1 <= fr[3] + 0.4:
                 return      # the sill and the surround of a window that is one textured face (they are in the face)
             if WINDOWS == 'far' and skip_back and d0 < -0.1 and 0.05 < d1 < 0.08 and z1 - z0 < 0.12:
@@ -221,6 +299,8 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
             tg = dict(next((t for g, t in outl if g.contains(rp)), {}), **tg)
         if (tg.get('building:material') or '').lower() == 'brick':
             wall_of[o['id']] = 'brick'
+        elif (KIND.get(o['id']) or {}).get('name') == 'wood':
+            wall_of[o['id']] = 'boards'
     for k, pcs in PLANJ.get('carved', {}).items():
         for pc in pcs:
             if int(k) in wall_of:
@@ -231,6 +311,8 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
         n = ob.name.split('.')[0]
         if n[0] == 'b' and n[1:].lstrip('-').isdigit():
             CF.post_objects(P, [ob])
+            if (KIND.get(int(n[1:])) or {}).get('name') == 'stone' and 'tint' in ob.keys():
+                ob['base'] = tuple(c * 0.7 for c in ob['tint'])      # the stone city's darker ground floor (linear)
             key = wall_of.get(int(n[1:]))
             if key:
                 KIT.ensure_mats()
@@ -269,13 +351,157 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
         LS.join = join
 
 
+KIND_GF = {'stone': 4.2, 'classic20': 3.6, 'funkis': 3.2, 'modern': 3.6, 'wood': 2.9}
+
+
+def kind_of(m):
+    return KIND.get(m.oid) or KIND.get(m.parent) or {}
+
+
+def kind_look(m):
+    """What the kind of house changes on a mass, after the pilot's and Gamla stan's rules have set theirs: the ground
+    floor's dress, the window's width and the pier, the shops, the roof's cover and colour."""
+    kd = kind_of(m).get('name')
+    hid = m.parent if m.parent in KIND else m.oid
+    hv = lambda s_: CF.hval(s_, hid)
+    m.kind = kd
+    m.win_kind = {'funkis': 'funkis', 'modern': 'band', 'wood': 'wood'}.get(kd, 'stone')
+    period = getattr(m, 'ww', 1.0) + getattr(m, 'pier', 1.2)
+    if kd == 'stone':
+        m.rustic, m.string_course, m.surrounds = True, True, True
+        m.hoods, m.quoins = hv('hood') < 0.6, hv('quoin') < 0.2
+        m.ww = 1.05 + 0.2 * hv('ww')
+        m.pier = max(0.7, period - m.ww)
+        m.p_shop = max(m.p_shop, 0.45)
+    elif kd == 'classic20':
+        m.rustic, m.surrounds, m.hoods, m.string_course = False, False, False, True
+        m.quoins = hv('quoin') < 0.1
+        m.p_shop = 0.6 * m.p_shop
+    elif kd == 'funkis':
+        m.rustic = m.surrounds = m.hoods = m.string_course = m.quoins = False
+        m.ww = 1.4 + 0.4 * hv('ww')
+        m.pier = 1.0 + 0.8 * hv('pier')
+        m.p_shop, m.plinth_h, m.dormers = 0.3 * m.p_shop, 0.3, False
+    elif kd == 'modern':
+        m.rustic = m.surrounds = m.hoods = m.string_course = m.quoins = False
+        m.ww = 2.0 + 1.1 * hv('ww')            # a band of windows: the pier is a mullion's width
+        m.pier = 0.35
+        m.p_shop, m.plinth_h, m.dormers = 0.5 * m.p_shop, 0.25, False
+    elif kd == 'wood':
+        m.rustic = m.hoods = m.string_course = False
+        m.surrounds, m.quoins = True, True     # white window boards and corner boards
+        m.ww = 0.9 + 0.1 * hv('ww')
+        m.pier = max(0.9, period - m.ww)
+        m.p_shop, m.plinth_h = 0.0, 0.5
+    elif kd == 'church':
+        m.rustic = m.surrounds = m.hoods = m.string_course = m.quoins = False
+        m.ww, m.pier, m.p_shop, m.dormers = 1.3, 2.4, 0.0, False
+    # the roof's cover, unless OSM gives its colour (then the pilot's and Gamla stan's reading of the tag stands)
+    if not m.tags.get('roof:colour') and not getattr(m, 'row', False) and kd:
+        r = hv('roofc')
+        low = (kind_of(m).get('floors') or 9) <= 3
+        if kd == 'wood' or (kd == 'old' and low) or (kd == 'classic20' and r < 0.35):
+            m.roof_kind, m.roof_col = 'tile', TILE_RED
+        elif kd in ('funkis', 'modern'):
+            m.roof_kind, m.roof_col = 'metal', ((0.20, 0.20, 0.21) if getattr(m, 'shape', None) == 'flat' else SHEET[int(r * 8)])
+        elif kd == 'church':
+            m.roof_kind, m.roof_col = 'metal', ((0.31, 0.47, 0.41) if r < 0.5 else (0.17, 0.17, 0.18))
+        elif kd != 'small':
+            m.roof_kind, m.roof_col = 'metal', SHEET[int(r * len(SHEET)) % len(SHEET)]
+    if getattr(m, 'spire', False):
+        m.roof_kind, m.roof_col = 'metal', (0.31, 0.47, 0.41) if hv('spire') < 0.6 else (0.17, 0.17, 0.18)
+        if getattr(m, 'tower', False):
+            m.p_shop, m.surrounds, m.hoods, m.string_course, m.rustic = 0.0, False, False, False, False
+            m.ww, m.pier = 1.0, 3.0
+    if getattr(m, 'roof_kind', None) == 'tile' and (getattr(m, 'skirt', None) or getattr(m, 'shape', None) == 'flat'):
+        m.roof_kind, m.roof_col = 'metal', (0.38, 0.15, 0.11)      # no clay tile on a skirt or a flat roof: red sheet
+
+
+def P_part_in(pt, m):
+    """Is the building part pt (a plan entry) inside the mass m's footprint?"""
+    from shapely.geometry import Polygon
+    try:
+        return m.poly.buffer(0.5).contains(Polygon(pt['poly']).representative_point())
+    except Exception:
+        return False
+
+
+def spire(mb, poly, z0, h, mat):
+    """A spire over an outline: every edge of the eave to one apex."""
+    rp = poly.buffer(0.25, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon':
+        rp = max(rp.geoms, key=lambda g: g.area)
+    c = rp.centroid
+    apex = Vector((c.x, c.y, z0 + h))
+    cs = list(rp.exterior.coords)
+    for (xa, ya), (xb, yb) in zip(cs, cs[1:]):
+        pts = [Vector((xa, ya, z0)), Vector((xb, yb, z0)), apex]
+        if (pts[1] - pts[0]).cross(pts[2] - pts[0]).z < 0:
+            pts = [pts[1], pts[0], pts[2]]
+        L = math.hypot(xb - xa, yb - ya)
+        mb.face(pts, mat, [(0, 0), (L, 0), (L / 2, h)], [P.hag_of(q) for q in pts])
+    STATS['spires'] = STATS.get('spires', 0) + 1
+
+
+def dome(mb, poly, z0, h, mat, rings=4):
+    """A dome over an outline: the outline drawn in ring by ring towards its centre along a quarter circle."""
+    rp = poly.buffer(0.15, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon':
+        rp = max(rp.geoms, key=lambda g: g.area)
+    c = rp.centroid
+    cs = list(rp.exterior.coords)[:-1]
+    n = len(cs)
+    prev = [Vector((x, y, z0)) for x, y in cs]
+    for k in range(1, rings + 1):
+        th = (math.pi / 2) * k / rings
+        s, z = math.cos(th), z0 + h * math.sin(th)
+        cur = [Vector((c.x + (x - c.x) * s, c.y + (y - c.y) * s, z)) for x, y in cs]
+        for i in range(n):
+            a_, b_ = prev[i], prev[(i + 1) % n]
+            pts = [a_, b_, cur[i]] if k == rings else [a_, b_, cur[(i + 1) % n], cur[i]]
+            if (pts[1] - pts[0]).cross(pts[2] - pts[0]).z < 0:
+                pts = pts[::-1]
+            L = (b_ - a_).length
+            uv = [(0, 0), (L, 0), (L / 2, 1.0)] if len(pts) == 3 else [(0, 0), (L, 0), (L, 1.0), (0, 1.0)]
+            mb.face(pts, mat, uv, [P.hag_of(q) for q in pts])
+        prev = cur
+    STATS['domes'] = STATS.get('domes', 0) + 1
+
+
+def church_tower(mb, m):
+    """A church that OSM gives no tower part: a tower body at the nave's west end and a spire on it (a rule: its
+    place and its height are not data)."""
+    ws = [Vector(q).dot(m.r) for q in m.poly.exterior.coords]
+    wc, Dr = (max(ws) + min(ws)) / 2, (max(ws) - min(ws)) / 2
+    s = max(5.0, min(9.0, 1.5 * m.D))
+    sgn = -1.0 if m.r.x > 0 else 1.0
+    c2 = m.r * (wc + sgn * (Dr - s / 2)) + m.a * m.vc
+    zt = m.z_eave + getattr(m, 'rise', 0.0) + 8.0
+    P.wbox(mb, Vector((c2.x, c2.y, (m.zb + zt) / 2)), m.r.to_3d(), m.a.to_3d(), UP, s / 2, s / 2, (zt - m.zb) / 2, P.S['plaster'])
+    from shapely.geometry import Polygon
+    corners = [c2 + m.r * (sx * s / 2) + m.a * (sy * s / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    spire(mb, Polygon([(q.x, q.y) for q in corners]), zt, 1.9 * s, P.S['roofmetal'])
+    STATS['church_towers'] = STATS.get('church_towers', 0) + 1
+
+
+def balcony(mb, F, u0, u1, z0):
+    """A functionalist balcony in front of a window: a slab at the floor's level, a front and two sides."""
+    fb, S_ = ORIG['fbox'], P.S
+    a0, a1, zf = u0 - 0.35, u1 + 0.35, z0 - 0.85
+    fb(mb, F, a0, a1, zf - 0.12, zf, 0.0, 1.1, S_['stone'])
+    fb(mb, F, a0, a1, zf, zf + 1.0, 1.04, 1.1, S_['trim'], False)
+    fb(mb, F, a0, a0 + 0.06, zf, zf + 1.0, 0.0, 1.04, S_['trim'], False)
+    fb(mb, F, a1 - 0.06, a1, zf, zf + 1.0, 0.0, 1.04, S_['trim'], False)
+    STATS['balconies'] = STATS.get('balconies', 0) + 1
+
+
 def roof_unsound(m):
     """Why one ridge over the whole footprint would be a broken roof, or None when it is sound."""
     poly = m.poly
     if len(poly.interiors):
         return 'courtyard'
-    if poly.area < 0.8 * max(poly.minimum_rotated_rectangle.area, 1e-6):
-        return 'outline'            # an L, a U, a wedge: under 80 % of its own rectangle
+    if poly.area < 0.9 * max(poly.minimum_rotated_rectangle.area, 1e-6):
+        return 'outline'            # an L, a U, a wedge, a jogged row: under 90 % of its own rectangle
     return None
 
 
@@ -430,6 +656,10 @@ def window_frame(mb, F, u0, u1, z0, z1, dr, rng):
     Above the first upper floor (WINDOWS == 'far') a window is one face with the window atlas on it, 5 cm proud of
     the wall, the sill in the picture, and the surround one face behind it: 2 or 4 triangles."""
     fr = CUR['far']
+    cm = CUR['m']
+    if cm is not None and getattr(cm, 'kind', None) == 'funkis' and u1 - u0 >= 1.2 and z0 > cm.zb + cm.gf_h \
+            and CF.hval('balk%d' % int(round(u0 * 2)), cm.oid) < 0.3:
+        balcony(mb, F, u0, u1, z0)
     if fr is not None and abs(fr[0] - u0) < 1e-3 and abs(fr[2] - z0) < 1e-3:
         m = CUR['m']
         r = rng.random()
@@ -446,8 +676,13 @@ def window_frame(mb, F, u0, u1, z0, z1, dr, rng):
     fw = 0.085
     d = -dr - 0.04
     fm = P.S['frame']
-    for a0, a1, b0, b1 in ((u0, u0 + fw, z0, z1), (u1 - fw, u1, z0, z1), (u0 + fw, u1 - fw, z0, z0 + fw),
-                           (u0 + fw, u1 - fw, z1 - fw, z1), ((u0 + u1) / 2 - 0.04, (u0 + u1) / 2 + 0.04, z0 + fw, z1 - fw)):
+    bars = [(u0, u0 + fw, z0, z1), (u1 - fw, u1, z0, z1), (u0 + fw, u1 - fw, z0, z0 + fw), (u0 + fw, u1 - fw, z1 - fw, z1)]
+    wk = getattr(cm, 'win_kind', 'stone') if cm is not None else 'stone'
+    if wk == 'funkis':        # one wide pane and a narrow one
+        bars.append((u0 + 0.64 * (u1 - u0) - 0.03, u0 + 0.64 * (u1 - u0) + 0.03, z0 + fw, z1 - fw))
+    elif wk != 'band':        # two casements
+        bars.append(((u0 + u1) / 2 - 0.04, (u0 + u1) / 2 + 0.04, z0 + fw, z1 - fw))
+    for a0, a1, b0, b1 in bars:
         P.quad(mb, [F.p(a0, b0, d), F.p(a1, b0, d), F.p(a1, b1, d), F.p(a0, b1, d)], fm, P.rect(a0, b0, a1, b1), F.n)
     pts = [F.p(u0 + fw, z0 + fw, d - 0.02), F.p(u1 - fw, z0 + fw, d - 0.02), F.p(u1 - fw, z1 - fw, d - 0.02), F.p(u0 + fw, z1 - fw, d - 0.02)]
     mb.face(pts, P.S['glass'], P.rect(u0, z0, u1, z1), [P.hag_of(q) for q in pts])

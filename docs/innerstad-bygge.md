@@ -371,3 +371,103 @@ Uppräkning, **egen uträkning**: de 3 blocken gav 1,14 s väggtid per del i Ble
 - **Ljusbeslutet** vilar på en provdel.
 - **Husbåtar**, **tunnlar under mark** (T-Centralen) och **hus över gator**: inte prövade i de här tre blocken.
 - **Gamla stans `boundary`** i sömmen och visningen av grannområdet: motorspårets.
+
+## Omgång 2 (2027-01-01): vikten, trasig geometri, marken, hus av flera slag, svåra block, drivaren
+
+Beställningen var sex steg i ordning, vart och ett dömt i bilder från samma ståndpunkter som i första omgången och i tal per del. Allt här är mätt om inget annat sägs. Bilderna ligger i `blender/cache/innerstad/bilder/r2/` (utanför git).
+
+### Steg 1: vikten
+
+Fönstren ovanför första våningen över bottenvåningen är en texturerad yta (en ruta ur atlasen `tex/window_face.webp`, 4 × 2 rutor, ritad av `make_textures`), 5 cm utanför väggen, utan hål i väggen, utan nisch och utan bleck. Bottenvåningen och våningen över den har kvar sina modellerade fönster, och deras bleck är fyra trianglar. Växeln är `--windows far|light|full` (`far` är standard).
+
+| Block | Trianglar före → efter | GLB-byte före → efter | Delar över 60 000 tri | Delar över 0,5 MB | Rått → meshopt | På disk → gzip 6 / brotli 5 / brotli 11 |
+|---|---|---|---|---|---|---|
+| (0, 0), 111 delar | 2 260 390 → 1 219 402 (54 %) | 28 983 188 → 12 589 080 (43 %) | 7 → 0 | 19 → 0 | 56,92 → 12,59 MB | 12,59 → 6,00 / 5,85 / 5,50 MB |
+| (-1, 0), 241 delar | 4 343 488 → 2 295 854 (53 %) | 56 249 056 → 24 160 760 (43 %) | 9 → 0 | 28 → 0 | 107,44 → 24,16 MB | 24,17 → 11,40 / 11,07 / 10,40 MB |
+| (0, 1), 256 delar | 6 406 838 → 3 233 718 (50 %) | 83 430 208 → 34 094 720 (41 %) | 14 → 0 | 51 → 0 | 151,94 → 34,09 MB | 34,10 → 16,08 / 15,64 / 14,70 MB |
+
+De tyngsta delarna i (0, 1): t13_17 117 268 → 46 564 trianglar och 1 442 592 → 423 228 byte, t4_31 117 092 → 52 306 och 1 471 476 → 486 428, t3_24 93 091 → 55 218 och 1 139 048 → 493 176.
+
+**Över tråden.** Delarna är redan meshopt-packade (`gltfpack -cc`, `EXT_meshopt_compression`; rått till packat är 22 %) och avkodaren är inkopplad i `web/src/city.js`. Den utlagda sajten svarar med `content-encoding: br` på `.glb` (prövat med curl). Vilken brotli-nivå värden använder vet jag inte, så `tools/innerstad/vikt.mjs <blockmapp> [--before <manifest>]` mäter gzip 6, brotli 5 och brotli 11, som ramar in den. Ett block på 256 delar är alltså 15 till 16 MB över tråden, mot 34 MB på disk. Inget formatbyte behövs för målen.
+
+**En gemensam `tex/`.** `src_assets/innerstad/world/tex/` (5,0 MB, en gång för alla block; förut 4,8 MB i varje block). Blockets `tex` är en länk till `../tex`, och varje dels bilder pekar på `../../tex/<namn>` räknat från `<block>/tiles/`. Motorn och deployen behöver veta tre saker: (1) adressen är två steg upp från delen, så en skärare som flyttar delar måste behålla djupet eller skriva om adresserna, (2) en kopia som följer länkar dubblerar mappen per block, (3) testsidan `web/tests/region.html` har två nya rader som leder `/assets/tex/` till mappen bredvid blocket när `bas=` är satt.
+
+### Steg 2: trasig geometri
+
+- **Taken.** Piloten lägger en nock över hela konturen, och på ett L, ett U, en kil eller en rad med hack blir det taggar. Regeln `roof_unsound`: ett hus med gård, eller med en yta under 90 % av sin minsta omskrivna rektangel (80 % i första försöket: bilden ovanifrån över (-1, 0) hade då kvar skrynkliga tak), får ett kjoltak: plåt som stiger från takfoten runt om (konturen indragen 2,4, 1,7 eller 1,1 m, högst 2,6 m upp) till en platt topp, med sarg och skorstenar. Med 80 %: (0, 0) 112 av 255 huskroppar, (-1, 0) 199 av 573, (0, 1) 266 av 801, alla för konturen och inget för gård (konturerna når piloten utan hål). Talen med 90 % står i tabellen under Drivaren och i varje blocks domarutskrift.
+- **De svarta remsorna var staket.** OSM:s `barrier=fence` (2,7 km i (0, 0), 5,2 km i (-1, 0), 7,0 km i (0, 1)) byggdes som en tät nästan svart skiva, 1,2 m hög. Nu är de räcken: stolpar var 2,4 m och tre liggare i järn, 1,1 m. Murar och stödmurar var redan ljus sten.
+- **Markens färg ovanifrån.** Testsidans ljus gör marken blekt blåvit. Gamla stan ser likadan ut på samma sida (bilden `s3_gs_ovan.png`: Stortorget är lika blekt), så det är sidans ljus och inget fel i blocken. I spelet är marken grå (bilden `s3_00_spel_gotgatan.png`).
+
+### Steg 3: marken
+
+- **Körbanor med rena kanter.** Varje bilväg buffras med sin breddklass, platt ände och geringshörn, och där minst två vägändar möts läggs en skiva med den smalaste bredden. Inga rundade flikar.
+- **Kantsten med höjd.** Körbanan ligger på 0 och allt annat 12 cm över. Kantens sida är egna ytor längs körbanans rand. Gamla stan gör så här: trottoaren är ett eget nät (`sidewalks.json`, `web/src/dressing.js`) och `curb.png` (tecknat avstånd, 0,5 m per ruta) lyfter det som går (`terrain.js` `loadCurb`, `curbAt`); navet har inget steg alls. Blocket skriver samma `curb.png` och `sidewalks.json` (utan trottoarnät, de ligger i delarna) och en tom `dressing.json`, och märket `dressing: true` står på blockets rad i `web/src/region.js`.
+- **Trottoarer i plattor**, inte gatsten överallt: Poly Havens `concrete_pavement` (CC0), ljusad. Kantstenen och körfältsfärgen ligger i samma material med full färg i hörnen, trottoaren tas ner med sin (ett ritanrop mindre per del än med egen kantstenstextur).
+- **Brant mark är berg eller gräs.** Lutningen ur dataspårets 1 m-rutnät (gauss σ 1): från 0,6 berg, från 0,33 gräs, fläckar under 40 m² bort, inte på brodäck, inte inom 3 m från en körbana och inte vid stranden. Dessutom OSM:s `natural=cliff` och `bare_rock`. Bergets textur är Poly Havens `lichen_rock` (CC0) tagen till grått.
+- **Körfältslinjer bara där datan har körfält** (`lanes>=2`): 3 m färg, 9 m lucka.
+- **Nav och lutning.** Varken Gamla stans kedja eller spelet har någon lutningsregel, och blocken gör likadant. Domaren mäter lutningen på gångbara celler mot den byggda terrängen.
+
+| Block | Ytor i planen, m² | Körbana | Körfältslinjer | Gångbart brantare än 18°, 31°, 45° |
+|---|---|---|---|---|
+| (0, 0) | plank 338, kantsten 14 295, asfalt 85 189, gatsten 3 419, plattor 17 121, berg 19 006, grus 4 809, gräs 40 746 | 73 734 m² ur 453 vägar, 352 korsningar slutna | 24 vägar, 975 m färg | 37 560, 18 508, 6 910 m² av 260 671 |
+| (-1, 0) | plank 141, kantsten 28 473, asfalt 128 718, gatsten 10 742, plattor 21 169, berg 17 871, grus 5 573, skog 2 841, gräs 41 946 | 115 293 m² ur 286 vägar, 162 korsningar | 38 vägar, 1 341 m | 29 844, 13 090, 5 542 m² av 643 228 |
+| (0, 1) | kantsten 14 590, asfalt 211 959, gatsten 2 199, plattor 26 387, berg 13 828, grus 30 331, skog 5 076, gräs 128 282 | 151 966 m² ur 954 vägar, 815 korsningar | 48 vägar, 1 536 m | 20 427, 2 058, 243 m² av 566 949 |
+
+Ritanropen steg med marken: efter första bygget med de nya ytorna låg 20 av 111, 40 av 241 och 25 av 256 delar över 12 (högst 15, 14, 14). Därför slogs kantsten, färg och plattor ihop till ett material och skog till gräsets. Talen efter det står i tabellen under Drivaren.
+
+### Steg 4: hus av flera slag
+
+Slaget väljs i planen (`house_kinds` i `build_block.py`), samma svar varje gång för samma data, och skrivs med sin regel i `houses.json` (`kind.name`, `kind.source`). `start_date` finns på 10, 13 och 9 av blockens egna hus (2 %), så reglerna lutar sig mot `building`, våningarna, `roof:shape`, materialet, gatan och husets egen form: hur stor del av konturen som är brandmur mot en granne, och husdjupet (djupet hos rektangeln med samma yta och omkrets).
+
+| Slag | Regel, i den här ordningen | Utseende |
+|---|---|---|
+| `church` | `building=church`, `chapel`, `cathedral` eller kristen `amenity=place_of_worship` | Ljus puts, glesa höga fönster, brant tak, ärgad eller svart plåt. En del märkt torn (`building:part=tower`, `man_made=tower`, `tower:type`) får tornkropp och spira; en kyrka utan torndel får ett torn i väständen (regel, inte data). `roof:shape=dome` blir en kupol, `pyramidal` och `cone` en spets. |
+| `small` | uthus, kiosker, båtar, eller under 40 m² | Som förut. |
+| `wood` | `building:material=wood`, eller högst två våningar och 350 m² vid en gata i listan `WOOD_STREETS` (Fjällgatan, Stigbergsgatan, Mäster Mikaels gata, Lotsgatan, Bastugatan, Yttersta Tvärgränd med flera: allmän kunskap om staden, inte data, inte kontrollerad hus för hus) | Panel (Skeppsholmens `boards_detail`), faluröd, gul eller ljus, vita foder och knutar, lågt, rött tegeltak. |
+| efter `start_date` | före 1870 `old`, till 1915 `stone`, till 1932 `classic20`, till 1959 `funkis`, senare `modern` | |
+| `modern` | `roof:shape=flat`, minst åtta våningar, eller kontor och handel med minst sju våningar eller 1 500 m² | Fönsterband (rutor 2,0 till 3,1 m med smala poster), inga omfattningar, ingen gesims, platt tak, betonggrått, tegelbrunt eller plåtfärg. |
+| `funkis` | fristående (under 5 % brandmur): lamell med 3 till 5 våningar, husdjup högst 12,5 m och längd minst 2,5 gånger djupet, eller punkthus med 6 till 7 våningar under 700 m² | Slät ljus puts, breda fönster med en smal och en bred ruta, balkonger framför vart tredje fönster ungefär, platt tak eller låg lutning. |
+| `classic20` | sammanbyggt, minst tre och högst fem våningar, husdjup högst 11 m | Slät puts i mättade jordfärger, våningsband, inga omfattningar, brantare tak, tegel på en tredjedel. |
+| `stone` | övrigt sammanbyggt med minst tre våningar | Mörkare, rusticerad bottenvåning (4,2 m), gesims, omfattningar, högre våningar (3,35 m), bredare fönster, butiker. |
+| `old` | övriga hus med en eller två våningar | Gamla stans regler, rött tegel på låga hus. |
+| `default` | ingen regel | Gamla stans regler som i första omgången. |
+
+Våningarna för hus som OSM inte ger vare sig våningar eller höjd kommer ur planens takfot (grannarnas median), så regeln körs två gånger. Takens plåt: svart mest, mörkgrå, oxidröd, ärgad och zink ur `SHEET`; tegel bara på nock- och valmtak. Färgerna där OSM inte ger någon står i `KIND_TINTS` och håller sig i Gamla stans familj. Slagen delar material: panelen är ett nytt (`boards`), resten är färg i hörnen och rutor ur fönsteratlasen (`stone`, `funkis`, `band`, `wood`).
+
+Hur många hus varje regel fångar står per block i domarens avsnitt `== HUSSLAG ==` och i tabellen under Drivaren.
+
+### Steg 5: de svåra blocken
+
+- **(-1, -1) Norrmalm:** T-Centralen (x -654, z -667) och Sergels torg (x -335, z -846) ligger båda här, enligt `world.py`.
+- **(2, 0) Djurgården:** ring 4, 67 hus, 1,6 % bebyggt, 53 % vatten (Waldemarsudde och södra stranden).
+
+Vad domaren och bilderna visade står under Resultat nedan.
+
+### Steg 6: drivaren
+
+```
+python3 -I tools/innerstad/build_all.py --dry                 # ordningen och vad en körning skulle göra
+python3 -I tools/innerstad/build_all.py                       # alla 59 block med stadsdelsmark
+python3 -I tools/innerstad/build_all.py --blocks "0,0 -1,0"   # bara de här
+python3 -I tools/innerstad/build_all.py --table               # inget bygge: tabellen och navens fogar ur det som ligger på disk
+```
+
+- **Ordningen** är `world.json`: ring för ring (1 Södermalms norra kant, 2 Norrmalm, 3 resten innanför tullarna, 4 Djurgården, 5 Gärdet, 6 Hjorthagen och Norra Djurgården, 7 Essingeöarna), närmast först inom ringen.
+- **Fryst kod.** `build_block.py` och `region_block.py` kopieras till `blender/cache/innerstad/kod/<sha>/` och körningen använder kopian, så koden kan ändras medan den går. Dataspårets moduler och `blender/*.py` fryses inte.
+- **Återupptas per block och per del.** Ett block byggt ur samma kod hoppas över. Ett avbrutet block fortsätter: planen behålls, och varje del har en stämpel (`built_from.txt`: regionmodulen, planen och inställningarna) så att delar byggda ur samma sak står kvar och allt annat byggs om utan `--force`.
+- **Bara nätström:** före varje block, och körningen väntar (högst 12 timmar) medan datorn går på batteri.
+- **Sex Blender** (`--jobs 6`).
+- **Ett misslyckat block** skrivs upp (`failed`, eller `partial` om domaren gick men delar föll) och körningen går vidare; nästa körning försöker igen.
+- **Utskrifter:** en rad per block i `src_assets/innerstad/world/build_all.log`, varje blocks domartal i `src_assets/innerstad/world/blocks.json`, blockets hela utskrift (domaren ordagrant) i `blender/cache/innerstad/logg/<block>.txt`, och tabellen här nedanför mellan märkena.
+- **Grannarnas nav kant i kant.** Varje blocks `nav.png` täcker precis sin kvadrat på 1 024 m i rutor om 0,25 m, så två grannar ligger kant i kant utan omräkning. Efter körningen läggs hjältens nav i alla byggda block mot sina byggda grannar: ett stycke som blocket ensamt inte når från sitt största stycke räknas som fogat när det möter gångbara celler över en kant (`blocks.json` nyckeln `nav`, per block och per par).
+
+Drivarens tabell (skrivs av `build_all.py`):
+
+<!-- blocks:start (tools/innerstad/build_all.py skriver här) -->
+<!-- blocks:end -->
+
+### Smått
+
+- **De sex missade gångvägarna i (0, 0):** alla sex går inne i byggnader utan `tunnel`, `indoor` eller `covered`. Vägarna 1523397944, 45, 46 och 53 (6,8 till 7,8 m, bara `highway=footway`) ligger inne i väg 634716658 (`building=train_station`, en våning, höjd 5: stationshallen vid Södra stadshuset). 1358623119 (2,8 m) ligger inne i väg 805500581 (`building=transportation`) och 1523409676 (4,9 m, `level=0`) inne i bostadshuset 108674501 (en passage under ett hus). Navet håller hus täta.
+- **`things.json` för block:** inte gjort. `web/scripts/kollision_baka.mjs` går runt i själva spelet, och i spelet nås bara block (0, 0) (genom raden i `region.js`). För ett block i allmänhet krävs motorspårets strömmade värld. Blockens lösa saker (träd, räcken, murar) finns dessutom redan som väggar och träd i `city.json`.
+- **Ingen PVS** är bakad för block.

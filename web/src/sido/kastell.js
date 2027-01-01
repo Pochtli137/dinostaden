@@ -25,7 +25,8 @@ export const rotTo = (deg) => Math.atan2(Math.sin(deg * DEG), -Math.cos(deg * DE
 export function walkable(level, x, z, R = 6) {
   const nav = level && level.nav;
   if (!nav || !nav.full) return P2(x, z);
-  const c = nav.cell, ok = (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && (nav.full[i * nav.fw + j] & 1) !== 0; };
+  // (over bits, city.js BitNav: the grid is a window, any place is asked for with cellAt)
+  const c = nav.cell, ok = nav.cellAt ? (px, pz) => (nav.cellAt(px, pz) & 1) !== 0 : (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && (nav.full[i * nav.fw + j] & 1) !== 0; };
   const roomy = (px, pz) => ok(px, pz) && ok(px + 0.4, pz) && ok(px - 0.4, pz) && ok(px, pz + 0.4) && ok(px, pz - 0.4);
   if (roomy(x, z)) return P2(x, z);
   for (let d = 0.25; d <= R; d += 0.25) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (roomy(px, pz)) return P2(px, pz); }

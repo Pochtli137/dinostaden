@@ -72,6 +72,16 @@ function bbox(poly) {
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export class FarmGrid {
   constructor(nav, x0, z0, x1, z1) {
+    if (nav.copyRect) {
+      // over bits (city.js BitNav): the rectangle out of the world's cells, wherever the window lies
+      const c = nav.cell, j0 = clamp(Math.floor(x0 / c), nav.nj0, nav.nj1 - 1), j1 = clamp(Math.ceil(x1 / c), nav.nj0, nav.nj1);
+      const i0 = clamp(Math.floor(z0 / c), nav.ni0, nav.ni1 - 1), i1 = clamp(Math.ceil(z1 / c), nav.ni0, nav.ni1);
+      this.cell = c; this.w = j1 - j0; this.h = i1 - i0;
+      this.x0 = j0 * c; this.z0 = i0 * c;
+      this.m = nav.copyRect(new Uint8Array(this.w * this.h), j0, i0, this.w, this.h);
+      this.q = new Int32Array(this.w * this.h);
+      return;
+    }
     const full = nav.full || nav.mask, fw = nav.fw || nav.w, fh = nav.fh || nav.h;
     const fx0 = nav.fx0 ?? nav.x0, fz0 = nav.fz0 ?? nav.z0, c = nav.cell;
     const j0 = clamp(Math.floor((x0 - fx0) / c), 0, fw - 1), j1 = clamp(Math.ceil((x1 - fx0) / c), 0, fw);

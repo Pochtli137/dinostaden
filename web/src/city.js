@@ -37,7 +37,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, evenFix, WHOLE_PIECES } from './terrain.js';
+import { loadTerrain, loadTerrainBits, shiftTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, evenFix, WHOLE_PIECES } from './terrain.js';
+import { Bitar, BITAR, bitsBase, windowBits, bitKey, BIT as BIT_M, NAV_N } from './bitar.js';
+import { regionAt } from './region.js';
 import { workJob, inFrame } from './budget.js';
 import { RYCK, note } from './ryck.js';
 
@@ -520,6 +522,297 @@ class CityNav extends Nav {
   }
 }
 
+// ---------------------------------------------------------------- nav over bits: the world's window under the nav window
+// The world is larger than memory (docs/innerstad-motor.md): its mask lies on disk in bits of 64 m (bitar.js) and
+// `full` here is a window of it, nx x nz bits, that follows her. The fields keep the names the island's whole grid
+// had (full, fw, fh, fx0, fz0), so what reads the grid near her reads it as before; what asks about a place far
+// from her asks cellAt(), and what writes goes through writeAt() or worldSet(), which reach a bit outside the
+// window too. A bit something wrote in is kept when it leaves the window (saved) and comes back as it was left.
+// The area labels are baked per bit by the cutter, over the whole world and its seams.
+const SHIFT_AT = 0.75;        // bits from the window's middle before it moves (48 m: she is back in the middle, 16 m the other way)
+class BitNav extends CityNav {
+  constructor(level, store, N) {
+    const e = store.extent;
+    const nx = Math.min(N, e.i1 - e.i0), nz = Math.min(N, e.j1 - e.j0);
+    super({ nav: { radius: level.nav.radius, cell: 0.25, origin: [0, 0], w: nx * NAV_N, h: nz * NAV_N }, walls: level.walls, boundary: level.boundary }, new Uint8Array(nx * NAV_N * nz * NAV_N));
+    this.bits = store;
+    this.nx = nx; this.nz = nz;
+    // an axis the world fits in does not move: the window is the world there
+    this.fitX = e.i1 - e.i0 <= N; this.fitZ = e.j1 - e.j0 <= N;
+    this.wbx = undefined; this.wbz = undefined;       // the window's first bit
+    // the world's extent in cells: the grid worldGet/worldSet count in (obstacles.js keeps cells by it)
+    this.wj0 = e.i0 * NAV_N; this.wi0 = e.j0 * NAV_N;
+    this.ww = (e.i1 - e.i0) * NAV_N; this.wh = (e.j1 - e.j0) * NAV_N;
+    this.wx0 = e.i0 * BIT_M; this.wz0 = e.j0 * BIT_M;
+    // where the nav window may lie: the regions' own nav grids (one region: exactly the island's grid, as before)
+    let a0 = Infinity, b0 = Infinity, a1 = -Infinity, b1 = -Infinity;
+    for (const r of store.index.regions || []) {
+      if (!r.nav) continue;
+      const j = Math.round(r.nav.x0 / 0.25), i = Math.round(r.nav.z0 / 0.25);
+      a0 = Math.min(a0, j); b0 = Math.min(b0, i); a1 = Math.max(a1, j + r.nav.w); b1 = Math.max(b1, i + r.nav.h);
+    }
+    if (a0 === Infinity) { a0 = this.wj0; b0 = this.wi0; a1 = a0 + this.ww; b1 = b0 + this.wh; }
+    this.nj0 = a0; this.ni0 = b0; this.nj1 = a1; this.ni1 = b1;
+    this.w = Math.min(WIN, a1 - a0); this.h = Math.min(WIN, b1 - b0);
+    this.mask = new Uint8Array(this.w * this.h);
+    this.dirty = new Uint8Array(nx * nz);             // window bits something wrote in
+    this.saved = new Map();                           // bit key -> its mask as it was left, for bits out of the window
+    this.edits = {};                                  // label bit -> Map(world cell -> label): break-ins and doors
+    for (const b of Object.values(BITS)) this.edits[b] = new Map();
+    this.shiftGen = 0;                                // counts the window's moves (guide.js)
+    this.onShift = [];                                // (nav) => void, after a move (the ground's window: terrain.js)
+    this.shifts = { n: 0, ms: 0, maxMs: 0, last: 0 };
+    this._fk = -1; this._fa = null;
+    this._late = false;
+    store.listeners.push(() => { this._late = true; });
+  }
+
+  // The packs in reach and the window round (x, z): before anything reads the grid.
+  async open(x, z) {
+    const [bx, bz] = this._origin(x, z);
+    await this.bits.reach(bx, bz, this.nx, this.nz);
+    this._shift(bx, bz);
+    this._late = false;
+  }
+  // The packs round a place far away (a jump): resolves when the window can be filled there.
+  async ensureAt(x, z) {
+    const [bx, bz] = this._origin(x, z, true);
+    await this.bits.reach(bx, bz, this.nx, this.nz);
+  }
+
+  _origin(x, z, fresh = false) {
+    const e = this.bits.extent;
+    const ax = (p, fit, lo, n, cur) => {
+      if (fit) return lo;
+      if (!fresh && cur !== undefined && Math.abs(p - (cur + n / 2)) <= SHIFT_AT) return cur;
+      return Math.round(p - n / 2);
+    };
+    return [ax(x / BIT_M, this.fitX, e.i0, this.nx, this.wbx), ax(z / BIT_M, this.fitZ, e.j0, this.nz, this.wbz)];
+  }
+
+  // The window after her: moves a whole number of bits when she is SHIFT_AT bits from its middle.
+  follow(x, z) {
+    if (!this.full) return false;
+    const [bx, bz] = this._origin(x, z);
+    if (bx === this.wbx && bz === this.wbz) {
+      if (this._late) { this._late = false; this._refill(); return true; }
+      return false;
+    }
+    this._shift(bx, bz);
+    return true;
+  }
+
+  _shift(bx, bz) {
+    const t0 = performance.now();
+    const nx = this.nx, nz = this.nz, fw = this.fw, full = this.full;
+    const first = this.wbx === undefined;
+    const dx = first ? 0 : bx - this.wbx, dz = first ? 0 : bz - this.wbz;
+    const ox = this.wbx, oz = this.wbz;
+    // what was written in the bits that leave is kept
+    if (!first) for (let sz = 0; sz < nz; sz++) for (let sx = 0; sx < nx; sx++) {
+      if (!this.dirty[sz * nx + sx]) continue;
+      const qx = sx - dx, qz = sz - dz;
+      if (qx >= 0 && qz >= 0 && qx < nx && qz < nz) continue;
+      const a = new Uint8Array(NAV_N * NAV_N);
+      for (let r = 0; r < NAV_N; r++) { const o = (sz * NAV_N + r) * fw + sx * NAV_N; a.set(full.subarray(o, o + NAV_N), r * NAV_N); }
+      this.saved.set(bitKey(ox + sx, oz + sz), a);
+    }
+    const overlap = !first && Math.abs(dx) < nx && Math.abs(dz) < nz;
+    const move = (a, s) => { if (s > 0) a.copyWithin(0, s); else if (s < 0) a.copyWithin(-s, 0, a.length + s); };
+    if (overlap) {
+      move(full, (dz * NAV_N * fw) + dx * NAV_N);
+      move(this.dirty, dz * nx + dx);
+      if (this._walk2) move(this._walk2, (dz * (NAV_N / 2) * (fw / 2)) + dx * (NAV_N / 2));
+    }
+    this.wbx = bx; this.wbz = bz;
+    this.fx0 = bx * BIT_M; this.fz0 = bz * BIT_M;
+    this._fk = -1; this._fa = null;
+    for (let sz = 0; sz < nz; sz++) for (let sx = 0; sx < nx; sx++) {
+      const qx = sx + dx, qz = sz + dz;               // where this bit was in the window before
+      if (overlap && qx >= 0 && qz >= 0 && qx < nx && qz < nz) continue;
+      this._fillSlot(sx, sz);
+    }
+    // the nav window stays where it is in the world: its place in the window's cells moves
+    if (this.aj0 !== undefined) { this.j0 = this.aj0 - bx * NAV_N; this.i0 = this.ai0 - bz * NAV_N; }
+    this.shiftGen++;
+    for (const fn of this.onShift) fn(this);
+    const p = this.bits.reach(bx, bz, nx, nz);
+    if (!p) this.bits.trim(bx, bz, nx, nz);
+    if (!first) { const ms = performance.now() - t0; this.shifts.n++; this.shifts.ms += ms; this.shifts.last = ms; if (ms > this.shifts.maxMs) this.shifts.maxMs = ms; }
+  }
+
+  _fillSlot(sx, sz) {
+    const fw = this.fw, full = this.full, key = bitKey(this.wbx + sx, this.wbz + sz);
+    let a = this.saved.get(key);
+    if (a) { this.saved.delete(key); this.dirty[sz * this.nx + sx] = 1; }
+    else { a = this.bits.navBit(this.wbx + sx, this.wbz + sz); this.dirty[sz * this.nx + sx] = 0; }
+    for (let r = 0; r < NAV_N; r++) {
+      const o = (sz * NAV_N + r) * fw + sx * NAV_N;
+      if (a) full.set(a.subarray(r * NAV_N, r * NAV_N + NAV_N), o); else full.fill(0, o, o + NAV_N);
+    }
+    if (this._walk2) this._coarseSlot(sx, sz);
+  }
+  // A pack came in after its bits were asked for: the bits nothing wrote in are read again, and the nav window.
+  _refill() {
+    for (let sz = 0; sz < this.nz; sz++) for (let sx = 0; sx < this.nx; sx++) if (!this.dirty[sz * this.nx + sx]) this._fillSlot(sx, sz);
+    this.shiftGen++;
+    for (const fn of this.onShift) fn(this, true);
+    this._stale = true;
+  }
+
+  // The hero's cells at half the resolution, for the guide's trail (guide.js): kept with the window once asked for.
+  coarse() {
+    if (!this._walk2) {
+      this._walk2 = new Uint8Array((this.fw / 2) * (this.fh / 2));
+      for (let sz = 0; sz < this.nz; sz++) for (let sx = 0; sx < this.nx; sx++) this._coarseSlot(sx, sz);
+    }
+    return this._walk2;
+  }
+  _coarseSlot(sx, sz) {
+    const fw = this.fw, W = fw / 2, full = this.full, walk = this._walk2, H = NAV_N / 2;
+    for (let r = 0; r < H; r++) {
+      const a = (sz * NAV_N + 2 * r) * fw + sx * NAV_N, b = a + fw, o = (sz * H + r) * W + sx * H;
+      for (let q = 0; q < H; q++) walk[o + q] = (full[a + 2 * q] | full[a + 2 * q + 1] | full[b + 2 * q] | full[b + 2 * q + 1]) & 1;
+    }
+  }
+
+  // The nav window round (x, z), as CityNav.recentre: per axis and only when she is near an edge that is not the
+  // world's. Not forced (every frame, with her place) the world's window follows first; forced the nav window is
+  // put exactly there, over any bits (hide.js looks at every room this way), and the world's window stays.
+  recentre(x, z, force = false) {
+    if (!this.full) return false;
+    if (!force) this.follow(x, z);
+    if (this._stale) { this._stale = false; force = true; }
+    const c = this.cell, R = RECENTRE / c;
+    const col = x / c, row = z / c;
+    const want = (p, size, lo, hi) => Math.max(lo, Math.min(hi - size, Math.round(p - size / 2)));
+    const near = (p, size, lo, hi, cur) => (cur > lo && p - cur < size / 2 - R) || (cur + size < hi && cur + size - p < size / 2 - R);
+    let aj = this.aj0, ai = this.ai0;
+    if (force || aj === undefined || near(col, this.w, this.nj0, this.nj1, aj)) aj = want(col, this.w, this.nj0, this.nj1);
+    if (force || ai === undefined || near(row, this.h, this.ni0, this.ni1, ai)) ai = want(row, this.h, this.ni0, this.ni1);
+    if (!force && aj === this.aj0 && ai === this.ai0) return false;
+    this.aj0 = aj; this.ai0 = ai;                     // the nav window's first cell, in the world's cells
+    this.j0 = aj - this.wbx * NAV_N; this.i0 = ai - this.wbz * NAV_N;
+    this.x0 = aj * c; this.z0 = ai * c;
+    this.copyRect(this.mask, aj, ai, this.w, this.h);
+    this._cx = this.x0 + this.w * c / 2;
+    this._cz = this.z0 + this.h * c / 2;
+    this.comp = this._lazyComp();
+    this.gen++;
+    return true;
+  }
+
+  // A rectangle of the world's cells (first cell (aj, ai), w x h) into dst, row by row: out of the window where
+  // it lies in it, else bit by bit from what was saved or from the packs.
+  copyRect(dst, aj, ai, w, h) {
+    const j0 = aj - this.wbx * NAV_N, i0 = ai - this.wbz * NAV_N, fw = this.fw, full = this.full;
+    if (j0 >= 0 && i0 >= 0 && j0 + w <= fw && i0 + h <= this.fh) {
+      for (let i = 0; i < h; i++) dst.set(full.subarray((i0 + i) * fw + j0, (i0 + i) * fw + j0 + w), i * w);
+      return dst;
+    }
+    for (let bz = ai >> 8; bz <= (ai + h - 1) >> 8; bz++) for (let bx = aj >> 8; bx <= (aj + w - 1) >> 8; bx++) {
+      const ca = Math.max(aj, bx << 8), cb = Math.min(aj + w, (bx + 1) << 8), ra = Math.max(ai, bz << 8), rb = Math.min(ai + h, (bz + 1) << 8);
+      const sx = bx - this.wbx, sz = bz - this.wbz, inWin = sx >= 0 && sz >= 0 && sx < this.nx && sz < this.nz;
+      const a = inWin ? full : this._far(bx, bz);
+      for (let r = ra; r < rb; r++) {
+        const d = (r - ai) * w + ca - aj;
+        if (!a) { dst.fill(0, d, d + cb - ca); continue; }
+        const s = inWin ? (r - this.wbz * NAV_N) * fw + ca - this.wbx * NAV_N : (r & 255) * NAV_N + (ca & 255);
+        dst.set(a.subarray(s, s + cb - ca), d);
+      }
+    }
+    return dst;
+  }
+
+  // A bit outside the window: as it was left if something wrote in it, else as it was cut.
+  _far(bx, bz) {
+    const key = bitKey(bx, bz);
+    if (key === this._fk) return this._fa;
+    const a = this.saved.get(key) || this.bits.navBit(bx, bz, true) || null;
+    this._fk = key; this._fa = a;
+    return a;
+  }
+  _cell(aj, ai) {
+    const j = aj - this.wbx * NAV_N, i = ai - this.wbz * NAV_N;
+    if (j >= 0 && i >= 0 && j < this.fw && i < this.fh) return this.full[i * this.fw + j];
+    const a = this._far(aj >> 8, ai >> 8);
+    return a ? a[(ai & 255) * NAV_N + (aj & 255)] : 0;
+  }
+  _put(aj, ai, v) {
+    if (!this.full) return;
+    const mj = aj - this.aj0, mi = ai - this.ai0;
+    if (mj >= 0 && mi >= 0 && mj < this.w && mi < this.h) this.mask[mi * this.w + mj] = v;
+    const j = aj - this.wbx * NAV_N, i = ai - this.wbz * NAV_N;
+    if (j >= 0 && i >= 0 && j < this.fw && i < this.fh) { this.full[i * this.fw + j] = v; this.dirty[(i >> 8) * this.nx + (j >> 8)] = 1; return; }
+    const bx = aj >> 8, bz = ai >> 8;
+    if (!this.bits.has(bx, bz)) return;
+    const key = bitKey(bx, bz);
+    let a = this.saved.get(key);
+    if (!a) {
+      const p = this.bits.navBit(bx, bz, true);
+      a = p ? p.slice() : new Uint8Array(NAV_N * NAV_N);
+      this.saved.set(key, a);
+      if (this._fk === key) this._fa = a;
+    }
+    a[(ai & 255) * NAV_N + (aj & 255)] = v;
+  }
+  // The cell at (x, z), anywhere in the world (0 outside it).
+  cellAt(x, z) { return this.full ? this._cell(Math.floor(x / this.cell), Math.floor(z / this.cell)) : 0; }
+  // A bit on or off at (x, z), or on the nav window's cell k: in the nav window, the world's window and beyond.
+  writeAt(x, z, bit, on) {
+    if (!this.full) return;
+    const aj = Math.floor(x / this.cell), ai = Math.floor(z / this.cell), v = this._cell(aj, ai);
+    this._put(aj, ai, on ? v | bit : v & ~bit);
+  }
+  writeK(k, bit, on) {
+    if (!this.full) return;
+    const j = k % this.w, aj = this.aj0 + j, ai = this.ai0 + (k - j) / this.w, v = this._cell(aj, ai);
+    this._put(aj, ai, on ? v | bit : v & ~bit);
+  }
+  // The world's extent as one grid of ww x wh cells from (wx0, wz0): a cell's number there holds while the window moves.
+  worldGet(k) { if (!this.full) return 0; const j = k % this.ww; return this._cell(this.wj0 + j, this.wi0 + (k - j) / this.ww); }
+  worldSet(k, v) { const j = k % this.ww; this._put(this.wj0 + j, this.wi0 + (k - j) / this.ww, v); }
+  worldKey(x, z) {
+    const j = Math.floor(x / this.cell) - this.wj0, i = Math.floor(z / this.cell) - this.wi0;
+    return j >= 0 && i >= 0 && j < this.ww && i < this.wh ? i * this.ww + j : -1;
+  }
+
+  // ---- the area labels: baked per bit (the cutter labels the whole world once), read for the nav window's bits
+  labelIsland() {}
+  async labelIslandLive() {}
+  // (Spela igen mends the broken doors: the labels are the baked ones again)
+  recountIsland(bit) { if (this.edits[bit]) this.edits[bit].clear(); this.comp = this._lazyComp(); }
+  setLabel(bit, k, lab) {
+    const c = this.comp && this.comp[bit];
+    if (c) c[k] = lab;
+    const j = k % this.w, i = (k - j) / this.w;
+    if (this.edits[bit]) this.edits[bit].set((this.ai0 + i - this.wi0) * this.ww + this.aj0 + j - this.wj0, lab);
+  }
+  setIslandLabel(bit, x, z, lab) { const k = this.worldKey(x, z); if (k >= 0 && this.edits[bit]) this.edits[bit].set(k, lab); }
+  // A label no baked area has (doors.js).
+  freshLabel(i) { return 1000000000 + i; }
+  _windowLabels(bit) {
+    const W = this.w, H = this.h, L = this.bits.labelBits.indexOf(bit);
+    if (L < 0 || !this.full) return this._label(this.mask, W, H, bit, false);
+    const lab = new Int32Array(W * H).fill(-1), aj = this.aj0, ai = this.ai0;
+    for (let bz = ai >> 8; bz <= (ai + H - 1) >> 8; bz++) for (let bx = aj >> 8; bx <= (aj + W - 1) >> 8; bx++) {
+      const lb = this.bits.labBit(bx, bz);
+      if (!lb) continue;
+      const loc = lb.loc[L], pal = lb.pal[L], none = lb.none[L];
+      const ca = Math.max(aj, bx << 8), cb = Math.min(aj + W, (bx + 1) << 8), ra = Math.max(ai, bz << 8), rb = Math.min(ai + H, (bz + 1) << 8);
+      for (let r = ra; r < rb; r++) {
+        let s = (r & 255) * NAV_N + (ca & 255), d = (r - ai) * W + ca - aj;
+        for (let q = ca; q < cb; q++, s++, d++) { const l = loc[s]; if (l !== none) lab[d] = pal[l]; }
+      }
+    }
+    for (const [k, v] of this.edits[bit] || []) {
+      const j = (k % this.ww) + this.wj0 - aj, i = Math.floor(k / this.ww) + this.wi0 - ai;
+      if (j >= 0 && i >= 0 && j < W && i < H) lab[i * W + j] = v;
+    }
+    return lab;
+  }
+}
+
 async function loadFullMask(url, w, h) {
   const blob = await (await fetch(url)).blob();
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -556,17 +849,32 @@ export class CityLevel extends Level {
     this.envTex = envTex;
     const BASE = this.base;
     this.data = await getJson(BASE + 'city.json');
+    const flatLand = new URLSearchParams(location.search).get('backar') === '0';
+    // ?bitar=1: the nav and the ground out of the area's bit set, through a window that follows her (bitar.js);
+    // the window first, since the ground's window lies where the nav's does
+    if (BITAR.on) {
+      const area = regionAt(BASE);
+      this.bits = await Bitar.open(bitsBase(this.bitSet || (area && area.id) || 'gamla_stan'));
+      this.nav = new BitNav(this.data, this.bits, windowBits());
+      const at = opts.at || this.data.spawn.hero.pos;
+      await this.nav.open(at[0], at[1]);
+      this.terrain = flatLand ? (resetTerrain(), null) : await loadTerrainBits(this.bits, this.nav.wbx, this.nav.wbz, this.nav.nx, this.nav.nz);
+      const bits = this.bits;
+      if (this.terrain) this.nav.onShift.push((n, again) => shiftTerrain(bits, n.wbx, n.wbz, again));
+    } else
     // the hills, before any tile: their meshes are split and their bounds lifted as they load (?backar=0: flat)
     // (an area without terrain.json is flat: loadTerrain resets the last area's)
-    this.terrain = new URLSearchParams(location.search).get('backar') === '0' ? (resetTerrain(), null) : await loadTerrain(BASE);
+    this.terrain = flatLand ? (resetTerrain(), null) : await loadTerrain(BASE);
     this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
     // a room with a level floor of its own (Storkyrkan: the ground model slopes 3 m under it)
     if (this.terrain) { const fl = (this.data.interiors || []).find((it) => it.flat); setFlatZone(fl ? fl.flat : null); }
     this._initInteriors(this.data.interiors || []);
     const nv = this.data.nav;
-    const full = await loadFullMask(BASE + (nv.png || 'nav.png'), nv.w, nv.h);
-    this.nav = new CityNav(this.data, full);
-    if (opts.live) await this.nav.labelIslandLive(); else this.nav.labelIsland();
+    if (!this.bits) {
+      const full = await loadFullMask(BASE + (nv.png || 'nav.png'), nv.w, nv.h);
+      this.nav = new CityNav(this.data, full);
+      if (opts.live) await this.nav.labelIslandLive(); else this.nav.labelIsland();
+    }
     const sp = opts.at || this.data.spawn.hero.pos;
     this.nav.recentre(sp[0], sp[1], true);
     this.wallGroups = this.data.wall_groups || {};
@@ -813,6 +1121,11 @@ export class CityLevel extends Level {
     const c = this.camFocus || f;
     const ld = this.lead;
     for (const t of this.tiles) { t.dist = Math.min(this._dist(t, f.x, f.z), this._dist(t, c.x, c.z)); if (ld) t.dist = Math.min(t.dist, this._dist(t, ld.x, ld.z)); }
+    // (over bits: a tile is lifted by the ground in the window, so one that is not wholly in it waits, or goes)
+    if (this.bits && this.nav.full) {
+      const n = this.nav, x0 = n.fx0, z0 = n.fz0, x1 = x0 + n.nx * BIT_M, z1 = z0 + n.nz * BIT_M;
+      for (const t of this.tiles) if ((t.x0 < x0 && !n.fitX) || (t.x1 > x1 && !n.fitX) || (t.z0 < z0 && !n.fitZ) || (t.z1 > z1 && !n.fitZ)) t.dist = Infinity;
+    }
     const loading = this.tiles.filter((t) => t.state === 'loading').length;
     const R = this._held ? INITIAL_R : LOAD_R;
     const now = performance.now();
@@ -1295,7 +1608,7 @@ export class CityLevel extends Level {
     this.group.clear();
     if (this.terrain) resetTerrain();
     this.terrain = null;
-    if (this.nav) { this.nav.full = null; this.nav.flab = null; this.nav.mask = new Uint8Array(1); this.nav.comp = null; this.nav._qs = null; this.nav.hide = null; }
+    if (this.nav) { this.nav.full = null; this.nav.flab = null; this.nav.saved = null; this.nav._walk2 = null; this.nav.onShift = []; this.nav.mask = new Uint8Array(1); this.nav.comp = null; this.nav._qs = null; this.nav.hide = null; }
     this.silhouette = null; this.catcher = null; this.loader = null; this.renderer = null; this.camera = null; this.scene = null;
     this.data = null; this.manifest = null; this.tiles = [];
     this.setInside(null);

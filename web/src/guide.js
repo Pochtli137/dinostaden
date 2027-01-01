@@ -30,16 +30,29 @@ export class Guide {
 
   _grid() {
     const n = this.nav;
+    // (over bits, city.js BitNav: the grid is the world's window, and its coarse copy is kept by the nav as it moves)
+    if (n.coarse && n.full) return { m: n.full, w: n.fw, h: n.fh, x0: n.fx0, z0: n.fz0, c: n.cell, walk: n.coarse() };
     if (n.full && n.fw) return { m: n.full, w: n.fw, h: n.fh, x0: n.fx0, z0: n.fz0, c: n.cell };
     return { m: n.mask, w: n.w, h: n.h, x0: n.x0, z0: n.z0, c: n.cell };
   }
 
   setGoal(x, z) {
     if (x == null) { this.goal = null; this.job = null; return; }
-    if (this.goal && Math.hypot(this.goal.x - x, this.goal.z - z) < 1) return;
+    // (the window moved, nav.shiftGen: the same goal's field is made again over the new window)
+    const sg = this.nav.shiftGen;
+    if (this.goal && Math.hypot(this.goal.x - x, this.goal.z - z) < 1) {
+      if (sg === this._sg) return;
+      x = this.goal.x; z = this.goal.z;
+    }
+    this._sg = sg;
     this.goal = { x, z };
     const g = this._grid();
     const W = Math.ceil(g.w / 2), H = Math.ceil(g.h / 2), c = g.c * 2;
+    if (g.walk) {
+      if (this.job) this._spare = this.job.dist;
+      this._walk = { m: g.m, x0: g.x0, z0: g.z0, walk: g.walk };
+      if (!this._q || this._q.length !== W * H) this._q = new Int32Array(W * H);
+    } else
     // the coarse grid once per grid (hero cells do not change; the slice's
     // window is its whole grid, the city's island grid is fixed)
     if (!this._walk || this._walk.m !== g.m || this._walk.x0 !== g.x0 || this._walk.z0 !== g.z0) {
@@ -52,10 +65,13 @@ export class Guide {
       this._q = new Int32Array(W * H);
     }
     const walk = this._walk.walk, q = this._q;
-    const dist = new Int32Array(W * H).fill(-1);
+    const dist = (g.walk && this._spare && this._spare.length === W * H ? this._spare : new Int32Array(W * H)).fill(-1);
+    this._spare = null;
     // the goal's cell, or the nearest walkable one within 6 m
     let gj = Math.floor((x - g.x0) / c), gi = Math.floor((z - g.z0) / c), seed = -1, bd = 1e9;
-    const R = Math.ceil(6 / c);
+    let R = Math.ceil(6 / c);
+    // (a goal outside the world's window: from the window's cell nearest it, the way leads to the edge it lies beyond)
+    if (g.walk && (gj < 0 || gi < 0 || gj >= W || gi >= H)) { gj = Math.max(0, Math.min(W - 1, gj)); gi = Math.max(0, Math.min(H - 1, gi)); R = Math.ceil(40 / c); }
     for (let di = -R; di <= R; di++) for (let dj = -R; dj <= R; dj++) {
       const jj = gj + dj, ii = gi + di;
       if (jj < 0 || ii < 0 || jj >= W || ii >= H || !walk[ii * W + jj]) continue;
@@ -68,6 +84,8 @@ export class Guide {
   }
 
   update() {
+    // (the world's window moved under a field being made or made: again, for the same goal)
+    if (this.goal && this.nav.shiftGen !== this._sg) this.setGoal(this.goal.x, this.goal.z);
     const J = this.job;
     if (!J) return;
     const t0 = performance.now();
@@ -89,6 +107,7 @@ export class Guide {
     J.ms += ms;
     this.stats.maxSliceMs = Math.max(this.stats.maxSliceMs, ms);
     if (qh >= qt) {
+      if (this.nav.coarse && this.field) this._spare = this.field.dist;
       this.field = { dist, W, H, x0: J.x0, z0: J.z0, c: J.c, goal: J.goal };
       this.stats.builds++; this.stats.ms = +J.ms.toFixed(1);
       this.job = null;

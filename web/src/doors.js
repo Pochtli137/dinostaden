@@ -409,6 +409,7 @@ function bboxOf(poly) {
 // A bit on or off at (x, z): in the window and, behind a CityNav window,
 // in the island's grid (so it survives a move of the window).
 function writeBit(nav, x, z, bit, on) {
+  if (nav.writeAt) { nav.writeAt(x, z, bit, on); return; }   // over bits (city.js BitNav): the window and beyond
   const k = nav.index(x, z);
   if (k >= 0) { if (on) nav.mask[k] |= bit; else nav.mask[k] &= ~bit; }
   if (nav.full && nav.fx0 !== undefined) {
@@ -420,6 +421,7 @@ function writeBit(nav, x, z, bit, on) {
 // A label no area has: near the top of the island's 16-bit labels (0xffff
 // is "none"), or past a million in an Int32 grid.
 function freshLabel(nav, i) {
+  if (nav.freshLabel) return nav.freshLabel(i);   // over bits: the labels are baked, no island grid of them
   const L = nav.flab && nav.flab[RAPTOR];
   return L instanceof Uint16Array ? 0xfff0 - i : 1000000 + i;
 }
@@ -431,6 +433,7 @@ function writeLabel(nav, k, lab) {
 }
 
 function writeIslandLabel(nav, x, z, lab) {
+  if (nav.setIslandLabel) { nav.setIslandLabel(RAPTOR, x, z, lab); return; }
   const L = nav.flab && nav.flab[RAPTOR];
   if (!L || nav.fx0 === undefined) return;
   const j = Math.floor((x - nav.fx0) / nav.cell), i = Math.floor((z - nav.fz0) / nav.cell);

@@ -167,7 +167,26 @@ def main():
         back_t = np.rint((top[sl].astype(np.float64) - tm['offset']) / tm['scale']).astype(np.int64)
         check(f'terrängen, {R.id}: de råa talen i terrain.bin går att räkna tillbaka', np.array_equal(back_b[mine], raw[:, :, 0][mine]) and np.array_equal(back_t[mine], raw[:, :, 1][mine]))
         taken[sl] = True
-    check('terrängen: 0 där inget område täcker', not base[cover == 0].any() and not top[cover == 0].any(), f'{int((cover == 0).sum())} celler utan område')
+    # a cell no region covers: the nearest cell of the nearest region's model (the old texture's clamp), tried on a
+    # sample by a plain loop over the regions
+    zz, xx = np.nonzero(cover == 0)
+    rng = np.random.default_rng(1)
+    pick = rng.choice(len(zz), size=min(40000, len(zz)), replace=False) if len(zz) else []
+    bad = 0
+    terr = [R for R in regions if R.terr]
+    for q in pick:
+        X, Z = int(xx[q]) + i0 * MC, int(zz[q]) + j0 * MC
+        bd, want = None, None
+        for R in terr:
+            c0, r0, c1, r1 = R.terr_rect()
+            cx, cz = min(max(X, c0), c1 - 1), min(max(Z, r0), r1 - 1)
+            d = (X - cx) ** 2 + (Z - cz) ** 2
+            if bd is None or d < bd:
+                bd, want = d, (R.terr['base'][cz - r0, cx - c0], R.terr['top'][cz - r0, cx - c0])
+        if want is None or base[zz[q], xx[q]] != want[0] or top[zz[q], xx[q]] != want[1]:
+            bad += 1
+    check('terrängen: där inget område täcker står närmaste områdes kantcell (stickprov)', bad == 0, f'{len(pick)} prövade av {len(zz)} celler utan område, {bad} fel')
+    check('terrängen: varje bit i utsträckningen har mark', bool(have_mark.all()) or not terr, f'{int(have_mark.sum())} av {have_mark.size}')
     ctaken = np.zeros(curb.shape, bool)
     for R in regions:
         if not R.curb:

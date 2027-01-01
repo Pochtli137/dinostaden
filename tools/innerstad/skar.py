@@ -145,8 +145,11 @@ def block_nav(regions, bx, bz):
     return m, have
 
 
-def block_mark(regions, bx, bz):
-    """Ground, house level and cover (region order + 1, 0: none) at 1 m, the kerb's field at 0.5 m, and which bits have any."""
+def block_mark(regions, bx, bz, extent):
+    """Ground, house level and cover (region order + 1, 0: none) at 1 m, the kerb's field at 0.5 m, and which bits have any.
+    A cell no region's height model reaches holds the nearest cell of the nearest region's model: what the game's
+    texture gave there when it held one region and clamped at its edge (the quays and bridge ends beyond the model).
+    The cover stays 0 there. Every bit of the extent has a record, so the window never reads a hole as a valley."""
     n = MC * BLOCK
     base = np.zeros((n, n), np.float32)
     top = np.zeros((n, n), np.float32)
@@ -161,7 +164,25 @@ def block_mark(regions, bx, bz):
         np.copyto(base[dst], R.terr['base'][src], where=free)
         np.copyto(top[dst], R.terr['top'][src], where=free)
         cover[dst][free] = R.order + 1
-        have[dst[0].start // MC:(dst[0].stop - 1) // MC + 1, dst[1].start // MC:(dst[1].stop - 1) // MC + 1] = True
+    with_terr = [R for R in regions if R.terr]
+    if with_terr:
+        out = cover == 0
+        if out.any():
+            zz, xx = np.nonzero(out)
+            X, Z = xx + bx * n, zz + bz * n
+            best = np.full(len(X), np.inf)
+            for R in with_terr:
+                c0, r0, c1, r1 = R.terr_rect()
+                cx, cz = np.clip(X, c0, c1 - 1), np.clip(Z, r0, r1 - 1)
+                d = (X - cx).astype(np.float64) ** 2 + (Z - cz).astype(np.float64) ** 2
+                near = d < best
+                best[near] = d[near]
+                base[zz[near], xx[near]] = R.terr['base'][cz[near] - r0, cx[near] - c0]
+                top[zz[near], xx[near]] = R.terr['top'][cz[near] - r0, cx[near] - c0]
+        lo_i, lo_j, hi_i, hi_j = extent
+        for bj in range(BLOCK):
+            for bi in range(BLOCK):
+                have[bj, bi] = lo_i <= bx * BLOCK + bi < hi_i and lo_j <= bz * BLOCK + bj < hi_j
     k = CC * BLOCK
     curb = np.zeros((k, k), np.uint8)
     ccov = np.zeros((k, k), bool)
@@ -452,7 +473,7 @@ def main():
             data = pack(KIND_NAV, bx, bz, [recs, lrecs])
             open(os.path.join(out, 'nav', f'b{bx}_{bz}.bin'), 'wb').write(data)
             entry['nav'] = len(data)
-        base, top, cover, curb, mhave = block_mark(regions, bx, bz)
+        base, top, cover, curb, mhave = block_mark(regions, bx, bz, extent)
         recs, crecs = [], []
         for bj in range(BLOCK):
             for bi in range(BLOCK):

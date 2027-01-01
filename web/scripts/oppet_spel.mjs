@@ -41,7 +41,7 @@ const BILDER = process.env.BILDER === '1';
 if (BILDER) fs.mkdirSync(OUT, { recursive: true });
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
 const SCEN = (process.env.SCEN || 'ordning1,ordning2,ordning3,dag,kvall,halv').split(',');
-const QUERY = '/?seed=1&debug=1&profil=1&minibot=bra&farjetid=12';
+const QUERY = '/?seed=1&debug=1&profil=1&minibot=bra&farjetid=12' + (process.env.EXTRA || '');   // EXTRA='&foo=1' adds URL params
 const ALL = ['vraket', 'flaggkuppen', 'larmet'];
 const GIVER = { vraket: 'Sixten', flaggkuppen: 'Folke', larmet: 'Flaggkonstapeln' };
 // what the flag does while each adventure runs: Vraket leaves it up, the other two take it down at their start

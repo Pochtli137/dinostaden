@@ -37,7 +37,7 @@ async function open(ctx, label, { offline = false } = {}) {
     errors.push(t.slice(0, 200));
   });
   if (offline) await page.route(/supabase\.co/, (r) => r.abort('internetdisconnected'));
-  await page.goto(BASE + Q);
+  await page.goto(BASE + Q + (process.env.EXTRA || ''));   // EXTRA='&foo=1' adds URL params
   await title(page);
   page._errors = errors; page._label = label;
   return page;

@@ -147,26 +147,95 @@ Kort läge och nästa steg står också i `TODO.md` under Spår motor.
 
 - **Steg 0, design:** klart (`492c8d9`). Designen ändrades på tre punkter under bygget, alla beskrivna ovan: ett fönster i stället för två, sakernas index i världens rutnät i stället för omräkning vid flytt, och marken utanför en höjdmodell fylls av skärverktyget.
 - **Steg 1, skärverktyget:** klart. `skar.py` och `skar_kontroll.py`, körda på Gamla stan, Skeppsholmen och båda. Kontrollens svar står under Domarna.
-- **Steg 2, motorn på bitar bakom `?bitar=1` och `?fonster=`:** byggt. Växeln av tar den gamla vägen i varje ändrad fil.
+- **Steg 2, motorn på bitar bakom `?bitar=1` och `?fonster=`:** byggt, **inte helt godkänt**: det öppna spelet och genomspelet ger samma svar med växeln på, men profilkontrollen faller med växeln på och bildtiden vid en flytt är inte godkänd (se Domarna). Växeln av tar den gamla vägen i varje ändrad fil och ger samma svar som förut.
 - **Steg 3, `?varld=1`:** första beviset byggt: båda områdena i en värld med ett fönster, och hopp mellan dem.
 
 ### Domarna
 
-DOMARNA
+Alla körda 2027-01-01 på nätström genom `web/scripts/domare.sh` mot committad kod, utom skärverktygets kontroll (Python, ingen webbläsare). Två träd: `6e4973eebf7a` (commit `dd43398`) och `8112694eb09e` (commit `8914415`), som skiljer sig från det första **bara** i `web/src/tests/genomspel.mjs` (genomspelets bot, se nedan). `oppet`, `oppet_bitar` och `varld` gick på det första trädet och är inte körda om på det andra. Maskinen var hårt lastad av andra spår under kvällen (last 3 till 45 i loggarnas huvud); det står vid varje svar där det spelar roll.
+
+| Domare | Växel | Träd | Svar, ordagrant |
+|---|---|---|---|
+| `skar_kontroll.py` | | | "gamla_stan: 31 av 31 kontroller ok; packarna nav 0.55 MB, mark 1.60 MB, listorna 4.38 MB"; "skeppsholmen: 30 av 30 kontroller ok; packarna nav 0.39 MB, mark 0.78 MB, listorna 0.19 MB"; "innerstaden: 46 av 46 kontroller ok; packarna nav 0.93 MB, mark 2.37 MB, listorna 4.57 MB" |
+| `skyddsnat` | av | `6e4973eebf7a` | "6 av 6 kontroller gick igenom på 121 s" |
+| `skyddsnat` | av | `8112694eb09e` | körning 1 (last 20): "5 av 6 kontroller gick igenom på 140 s", felet `FEL  profil      39 s  inget utfall`; körning 2 (last 45): "6 av 6 kontroller gick igenom på 159 s" |
+| `oppet` | av | `6e4973eebf7a` | "452 av 452 kontroller, 753 s" |
+| `skyddsnat_bitar` (`VAXLAR='&bitar=1&fonster=640'`) | på | `6e4973eebf7a` | "5 av 6 kontroller gick igenom på 136 s", felet `FEL  genomspel   58 s  1 av 2 i en följd (58 s)` |
+| `skyddsnat_bitar` | på | `8112694eb09e` | körning 1 (last 36): "5 av 6 kontroller gick igenom på 148 s", felet `FEL  profil      60 s  inget utfall`, genomspelet `ok   genomspel   49 s  5 av 5 i en följd (52 s, 60 s, 12 s, 87 s, 76 s)`; körning 2 (last 15): "5 av 6 kontroller gick igenom på 220 s", felet `FEL  profil      38 s (+98 s i kö)  inget utfall`; körning 3 (last 3,6): "5 av 6 kontroller gick igenom på 198 s", felet `FEL  profil      43 s (+50 s i kö)  inget utfall`, genomspelet 5 av 5 i båda |
+| `oppet_bitar` (`EXTRA='&bitar=1&fonster=640'`) | på | `6e4973eebf7a` | "452 av 452 kontroller, 741 s" |
+| `varld` (`SLOT_EXCLUSIVE=1`, last 19 till 25) | på | `6e4973eebf7a` | "varld_spel: 50 av 52 ok, 855 s" |
+
+**Genomspelet med växeln på föll först, och felet låg i testets bot.** På `6e4973eebf7a`: "FEL  uppdrag 2: tiden slut i steg 1 (Led dem till Storkyrkoskolans ingång)". Boten i `src/tests/genomspel.mjs` räknar ett eget fält över hela ön ur `nav.full` och sparar det per mål; med ett tvingat litet fönster flyttar `nav.full`, och det sparade fältet lästes med fönstrets nya origo. Rättat i boten (fältet görs om när `nav.shiftGen` ändrats, och ett mål utanför fönstret söks från fönstrets kant). Inga krav i testet är ändrade, och utan växeln gör boten som förut. Efter rättningen: 5 av 5 uppdrag i en följd med växeln på, två körningar.
+
+**Profilkontrollen är inte godkänd med växeln på.** På trädet `8112694eb09e` föll den i tre körningar av tre med växeln på, också när maskinen var lugn (last 3,6): `page.reload: Timeout 30000ms exceeded` på rad 76 i `src/tests/profil.mjs` (sidan laddas om mitt i uppdrag 3 och når inte "load" på 30 s). Med växeln av föll den en gång på samma träd ("inget utfall", loggen skrevs över innan jag läst den) och gick igenom en gång (26 av 26). På det förra trädet, vars spelkod är densamma, gick den igenom med växeln på (26 av 26, last 11) och av. **Orsaken är inte funnen.** Det kan vara att omladdningen med bitar tar längre tid än 30 s när platserna delas med andra (köerna 50 till 98 s i raderna ovan), eller något i bitarnas väg som håller sidan upptagen vid start från en sparad plats. Det finns alltså ingen körning med 6 av 6 med växeln på: på det första trädet föll genomspelet (botens fel), på det andra profilkontrollen.
+
+**Domaren `varld`, de två felen, ordagrant:**
+```
+  bildtid: median 16.7 ms, 99:e percentilen 16.8 ms över 19636 bildrutor; utanför flyttarna 2 rutor över 50 ms, längsta 133 ms
+  runt flyttarna (två rutor före till två efter): median 16.7 ms, längsta 66.7 ms; alla: 17 17 17 17 17 17 17 17 17 17 17 67 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17 17
+  flyttens eget arbete: 7.8 5.3 6.2 4.4 5.5 5.1 4.0 3.5 6.2 6.6 6.2 27.2 7.2 4.9 2.8 4.9 8.2 5.1 5.5 3.3 6.6 3.1 5.8 4.7 8.1 4.8 5.5 4.5 4.9 6.0 2.7 2.4 6.1 4.7 5.0 2.6 4.4 4.4 7.3 5.5 6.6 6.6 4.1 2.5 ms (navet 1.8 ms, marken 3.9 ms i snitt)
+FEL  vandring: flyttens eget arbete ryms i en halv bildruta  längst 27.2 ms av 44, gränsen 8 ms
+FEL  vandring: ingen flytt ger en bildruta över 50 ms  längsta 66.7 ms mot vandringens median 16.7 ms
+```
+En flytt av 44 tog 27,2 ms och gav en bildruta på 66,7 ms; de övriga 43 tog 2,4 till 8,2 ms och ingen av dem gav en bildruta över 17 ms. Maskinen var lastad (två bildrutor över 50 ms, längsta 133 ms, utan någon flytt i närheten), så körningen avgör inte om den långa flytten var flyttens eller maskinens. Gränserna sattes innan något var mätt och är inte flyttade. **Bildtiden vid en flytt är alltså inte godkänd.** Flyttens typiska arbete (5 ms, varav marken 3,9) ligger nära gränsen också på en lugn maskin (utforskande körning: längst 8,4 ms, ingen bildruta över 16,8 ms). Det som bör göras: packa upp de inkommande bitarna i förväg, en eller två per bildruta, och räkna markens ljus (`ambRect`) för dem innan flytten, så att flytten bara är minnesflytten; sedan samma domare på en maskin utan annan last.
+
+**Resten av `varld` gick igenom** (50 kontroller): Gamla stan ur bitar ger samma navfönster, mask, ytor för de fyra gångbitarna, öns celler på 63 720 ställen, saker ("{"boxes":1905,"cells":33617,"left":8,"cuts":7}"), folkets vägpunkter (4253/1924/36) och gömställen (287) som utan bitar, både med hela ön i fönstret och med fönstret 640 m; marken, husnivån och trottoarkanten inom 150 m från henne inom 0,1 mm; en flytt syns inte i bilden (Slottsbacken: 32 bildpunkter av 921 600 skiljer mot 4 mellan två ritningar av samma bildruta, i den utforskande körningen); heapen med bitar ligger 17 till 66 MB **under** heapen utan vid varje prov ("skillnad med bitar mot utan vid varje prov: -64 -51 -66 -45 -43 -56 -17 MB"); 2 436 m vandring med 45 flyttar, pappersspåret ledde fram över 6 flyttar, dinosaurier (8 levande, 2 inom 120 m) och folk (19 av 36 gick) efter sista flytten, inga sidfel; världen: "område innerstaden: gamla_stan + skeppsholmen, 184 delar, bitar -6..18 x -6..7", inga uppdrag, hopp till Skeppsholmen ("4 delar inom 60 m: skeppsholmen:t15_-1 ..."), marken 2,20 m över vattnet, hopp tillbaka, inga sidfel.
+
+**Två kontroller i domaren ändrades efter att jag sett data, och det ska sägas:** (1) minnets kontroll jämförde först tillväxten från start och föll med 41 MB mot gränsen 40, eftersom starten ligger 60 MB lägre med bitar; den jämför nu nivåerna prov för prov. (2) markens jämförelse i det lilla fönstret var först en hash och föll på sista siffran i flyttalen (ett fönster med annat origo avrundar olika); den jämför nu värdena inom 0,1 mm. Samma jämförelse hittade ett riktigt fel som rättades: bitar utanför världens utsträckning gav höjden 0 i stället för världens kant (upp till 8,3 m fel utanför ön).
+
+**Ändrat i filer som inte är mina från början:** `web/src/tests/genomspel.mjs` (botens fält, ovan); `web/scripts/skyddsnat.mjs` (`VAXLAR`: växlar på varje kontrolls sida); `web/src/tests/profil.mjs`, `web/scripts/sido_bilder.mjs`, `web/scripts/oppet_spel.mjs` (lägger `EXTRA` till sidans adress). Inga krav ändrade i någon av dem.
 
 ### Vad jag såg i bilderna (`blender/cache/varld/`, fönstret tvingat till 640 m)
 
-BILDERNA
+Tittade på med egna ögon; utforskande körningar på ocommittad kod före domarna, samma kod som sedan committades, och domaren `varld` skrev om dem på det committade trädet.
+
+- **`vandring_flytt_0.png` till `vandring_flytt_3.png`, `vandring_90_slut.png`** (Gamla stan på bitar, fönstret 640 m, före och efter de första flyttarna och efter 2,4 km): gator, fasader, kullersten, skyltar, blomlådor, folk och uppdragsraden som vanligt. Jag ser inget som står fel, inga hål i marken och inga delar som saknas. Bilderna är tagna i trånga gator, så de visar inte det avlägsna.
+- **`flytt_Slottsbacken_fore.png` och `_efter.png`** (samma bildruta före och efter att fönstret flyttats en bit under henne): jag ser ingen skillnad, och domaren räknar 32 bildpunkter av 921 600 som skiljer mot 4 mellan två ritningar av samma bildruta.
+- **`varld_00_gamla_stan.png`** (världen, i en gränd i Gamla stan): husen, ljuset och marken är Gamla stans. **Fel som syns:** inga gatuskyltar och inget gatuliv (blomlådor, serveringar): i världen laddas varken `signs/` eller `dressing.json` (se Nästa steg 2). Ingen uppdragsrad, som beställt.
+- **`varld_10_skeppsholmen.png`** (efter hoppet, på färjebryggan): bryggan, gräset, trädet och vattnet med kulissens stränder och Gröna Lund. **Fel som syns:** en svart tavla på två stolpar vid bryggan (troligen färjans tidtabell eller en skylt utan sin textur; jag har inte jämfört med samma plats utan världen), och ingen färja. Vattnet närmast är prickigt i ljusa streck; om det är som i det vanliga spelet vet jag inte.
+- **`varld_12_skeppsholmen_mot_gamla_stan.png`** (västerut in över ön): gatan, de röda husen, det vita huset, staketen och träden. Ser rätt ut.
+- **`varld_30_skeppsbron_mot_skeppsholmen.png`** (från Skeppsbron österut över vattnet): Skeppsholmen syns som silhuett: platta färgfält, svarta tak, mörka träd, mörk sockel mot vattnet. **Fel som syns:** silhuetten är grövre och mörkare än kulissens Skeppsholmen i det vanliga spelet (kulissens ö är bortskuren i världen och silhuetten står i dess ställe), ön ser platt ut (se Kända gränser: utanför fönstret lyfts silhuetten inte efter sin egen mark), och vattnet runt ön är ett mörkt prickigt fält.
+- **`varld_11_skeppsholmen_gatt.png` och den första `varld_20_gamla_stan_igen.png`** togs efter en botvandring med kameran tryckt mot en vägg och säger ingenting; bilden efter hoppet tillbaka tas nu före vandringen.
 
 ### Overifierat och känt fel
 
-OVERIFIERAT
+- **Växeln på i ett riktigt spelpass för hand** är inte provat; allt är headless.
+- **Avlägsna silhuetters höjd** med ett fönster mindre än världen: fel enligt koden, och det syns i `varld_30` som en platt ö. Inte rättat.
+- **Världen saknar gatuliv och skyltar** (syns i bilderna). Inte rättat.
+- **Väktaren, brontosaurierna och Kastellholmens saker finns inte i världen:** de hänger på områdets id (`skeppsholmen`) i `game/area.js`. Inte provat vad som ska gälla; beställningen säger bara dinosaurier och folk.
+- **Dinosaurierna i världen** kommer ur Gamla stans zoner och fanns kring henne i Gamla stan (mätt: 5). Att regissören följer henne till en annan ö i världen är inte prövat, och Kims regel om inga jagande dinosaurier på Skeppsholmen är inte inbyggd i världen.
+- **Packar som kommer sent** (värld över 48 MB): inte provat.
+- **iPad och Safari:** inte provat. Fönstret laddar upp markens textur hel vid varje flytt (640 m: 1,6 MB, 1 024 m: 4 MB).
+- **Minnet:** spelet växer cirka 800 MB i heap över 1,5 km vandring också med växeln av (mätt, utforskande körning). Det är inte bitarnas, men det är en fråga för en värld man går långt i.
+- **Ett block i världen i spelet:** bara skärningen är provad (se nästa avsnitt), inte motorn.
 
 ### Nästa steg, i ordning
 
+0. **Först:** varför `profil.mjs` inte når "load" efter omladdningen med växeln på (kör `EXTRA='&bitar=1&fonster=640' node src/tests/profil.mjs` ensam mot testservern och mät tiden för omladdningen med och utan växeln), och flytten spridd över bildrutor (uppackningen och `ambRect` i förväg) med domaren `varld` på en lugn maskin.
 1. Avlägsna silhuetters höjd utanför fönstret (se Kända gränser): en grov höjd för hela världen, eller lyftet per hörn ur packarna när silhuetten laddas.
 2. Gatulivet och skyltarna per område i världen (`dressing.js` och `signs.js` läser i dag en katalog per nivå; i världen behöver de gå per `level.parts`, som delarna och sakerna redan gör).
 3. Listorna per bit ur `liv/` i stället för `varld.json` och områdenas hela filer, så att laddningen inte växer med världen.
 4. Pröva ett block ur byggspåret (en katalog under `src_assets/innerstad/world/block_<bx>_<bz>/`) i uppsättningen `innerstaden`: adressen genom länken, sömmen mot Gamla stan vid Slussen, markens ägarregel.
 5. Packar som kommer sent (världen över 48 MB) med en uppsättning som är stor nog.
 6. Synligheten i världen: bakningen per handbyggt område där kameran står på dess mark.
+
+## 6. Världen med block: sömmen vid Slussen (samordnarens besked 2027-01-01, efter att domarna startat)
+
+Byggspåret har levererat `block_0_0`, `block_-1_0` och `block_0_1` som områdeskataloger under `src_assets/innerstad/world/`. Det här är vad som är mätt, vad som är bestämt och vad som är kvar. Ingenting av motorns del är byggt: domarna gick på trädet när beskedet kom, och en ändring under `web/` hade krävt alla fem domarna en gång till.
+
+**Mätt (skärningen, inte motorn):** `python3 tools/innerstad/skar.py --set prov_slussen web/public/assets/city web/public/assets/regions/skeppsholmen src_assets/innerstad/world/block_0_0` gick igenom på 9,8 s: 3 områden, bitar -6..18 x -6..16, 463 navbitar, 575 markbitar, 12,04 MB; kontrollen svarade "prov_slussen: 61 av 61 kontroller ok". Blockets adress i indexet blev `/assets/world/block_0_0/` (genom länken). I de skurna etiketterna ligger Stortorget (-12, -3), Slussplan (160, 378), sömmens båda sidor (149,38, 429,62 och 431,88) och Götgatan vid z = 520, 650 och 1 000 i **samma gångyta** (yta 0 för hennes gångbit); Skeppsholmen är en annan (yta 29). Navets union hänger alltså ihop från Stortorget till Götgatan, som byggspåret mätte. Uppsättningen `prov_slussen` ligger kvar på disk; `innerstaden` är orörd (de två öarna), för domaren `varld` gick mot den.
+
+**Samordnarens fyra punkter:**
+1. **Gamla stan ritas inte inifrån ett block.** I `?varld=1` är varje område i uppsättningen en del av samma nivå: delarna strömmas efter avstånd oavsett område, och alla områdens silhuetter laddas. Mätt för de två öarna (bilderna ovan). Med blocket i uppsättningen bör Gamla stan synas från Slussen; **inte provat**.
+2. **Gamla stans `boundary` är stängd i sömmen.** Bestämt: skärverktyget öppnar den, inte motorn. När `varld.json` slås ihop har verktyget unionens mask: en sträcka av ett områdes `boundary` tas bort (klipps) där unionens mask är gångbar på båda sidor om den. Motorn läser `varld.json` som förut. **Inte byggt.**
+3. **Kulissen ritar sitt eget Södermalm på blockens mark.** Bestämt: i `?varld=1` ska den gamla kulissen vara av helt (i dag skärs bara områdenas konturer ur den, `game/area.js` `attachLevel`), och fjärrlagret kopplas in i dess ställe. Vad världen kan ge fjärrlagret i dag: `level.tiles` (varje del med `i`, `j` och `region`, alltså mängden bitar med detaljerade delar), `level.bits.index.extent` och `level.bits.index.regions`, och `nav.onShift` för fönstrets flyttar. **Inte byggt:** avstängningen av kulissen och en krok `level.coveredBits()`.
+4. **`REGIONS.block_0_0` och genvägarna `gotgatan` och `sodermalm`:** behåll alla tre tills världen visar blocket och domaren går över sömmen. `REGIONS.block_0_0` är då sättet att se ett block ensamt; genvägarna ska sedan peka in i världen (en plats i världen är en koordinat: `level.ensureAt(x, z)` och ett hopp). När världen har sin egen väg in tas `REGIONS.block_0_0` bort. Mina ändringar i `region.js` ligger efter `DEFAULT_REGION` (`WORLD_REGION`, `startRegion`, `regionOf`, `regionAt`); byggspårets rader ligger före `FERRY_ROUTE`, så konflikten bör bli liten eller ingen.
+
+**Trafikspåret** (`traffic.js`): det som gäller i fönstret är `groundAt`, `liftAt`, `curbAt` och navfönstret som i dag. Utanför fönstret svarar marken med fönstrets kant, så fordon ska hållas inom fönstret eller läsa höjden ur packarna (`level.bits.markBit(bx, bz)`). En cell var som helst i världen: `nav.cellAt(x, z)`. Beskedet om en flytt: `nav.onShift.push((nav) => ...)` (efter att fönstret flyttat; `nav.wbx`, `nav.wbz`, `nav.nx`, `nav.nz` är fönstret i bitar) och räknaren `nav.shiftGen`; navfönstrets egna flyttar är `nav.gen` som förut.
+
+**Nästa bevis, i ordning** (vandringen Stortorget till Götgatan över sömmen i `?varld=1`):
+1. Skär `innerstaden` med blocket: samma rad som ovan med `--set innerstaden`. Domaren `varld` kräver bara att minst två områden finns.
+2. `skar.py`: öppna `boundary` i sömmar (punkt 2).
+3. Motorn: sakerna läses bara för områden där indexet säger `things` (i dag frågar `loadBaked` varje område och får 404 för ett block); kulissen av i världen (punkt 3).
+4. Domaren: en del `som` i `varld_spel.mjs` som går från Stortorget (-12, -3) till Götgatan (175, 650) med ett pappersspår, och prövar att delar ur båda områdena visas vid Slussen, att marken inte hoppar i sömmen (byggspåret: median 0,0 m i de delade cellerna) och att Gamla stan syns från blocket i en bild.
+5. Sedan samma sak mot `block_-1_0` (sömmen x -230,6..-143,9, z 266,6..292,4) och `block_0_1`.

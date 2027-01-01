@@ -27,7 +27,7 @@
 // (until CityLevel takes a base URL). window.__level = { ready, info } once the tiles within 150 m are shown.
 const q = new URLSearchParams(location.search);
 const REGION = q.get('region') || 'skeppsholmen';
-const FROM = '/assets/city/', TO = `/assets/regions/${REGION}/`;
+const FROM = '/assets/city/', TO = q.get('bas') || `/assets/regions/${REGION}/`;   // bas: another folder, e.g. /assets/world/block_0_0/
 const _fetch = window.fetch.bind(window);
 window.fetch = (input, init) => {
   if (typeof input === 'string' && input.includes(FROM)) input = input.replace(FROM, TO);
@@ -61,6 +61,7 @@ const L = level.lighting();
 renderer.toneMappingExposure = (L.toneMappingExposure || 1) * 0.82;
 if (level.manifest.fog) { scene.fog.near = level.manifest.fog.near; scene.fog.far = level.manifest.fog.far; }
 if (kam === 'topp') { scene.fog.near = 400; scene.fog.far = 1500; }
+if (q.get('dimma') === '0') scene.fog = null;   // the game has no fog; this page's own is on unless asked
 const sun = new THREE.DirectionalLight(0xffffff, 0);
 if (L.sun) { sun.color.fromArray(L.sun.color); sun.intensity = L.sun.intensity; }
 scene.add(sun, sun.target);

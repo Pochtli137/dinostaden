@@ -36,7 +36,7 @@ ROOT = os.path.dirname(HERE)
 OSM_DIR = os.path.join(ROOT, 'src_assets', 'gamla-stan')
 OSM_RAW, OSM_BUILDINGS = 'osm_gamla_stan_raw.osm', 'osm_stadsholmen_buildings.geojson'
 if os.environ.get('DINO_REGION'):   # another island (tools/slice/regions.py): its own OSM extract
-    OSM_DIR = os.path.join(ROOT, 'src_assets', 'regions', os.environ['DINO_REGION'])
+    OSM_DIR = os.environ.get('DINO_REGION_SRC') or os.path.join(ROOT, 'src_assets', 'regions', os.environ['DINO_REGION'])
     OSM_RAW, OSM_BUILDINGS = 'osm_raw.osm', 'osm_buildings.geojson'
 PH = os.path.join(ROOT, 'src_assets', 'polyhaven')
 CACHE = os.path.join(HERE, 'cache')

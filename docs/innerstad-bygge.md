@@ -1,0 +1,373 @@
+# Innerstaden, spår bygge: ett block byggt helt ur data
+
+Steg 3 i `docs/innerstaden.md`. En blockbyggare som bygger vilket block på 1 024 m som helst av innerstaden ur data, utan handarbete, genom den kedja som redan bygger Gamla stan och Skeppsholmen, och skriver det som en vanlig områdesmapp. Första blocket är (0, 0): Södermalms norra kant vid Slussen.
+
+Allt i det här dokumentet som är mätt står med tal och säger var talet kommer ifrån. Det som är en regel eller ett antagande står som det.
+
+## Köra
+
+```
+python3 -I tools/innerstad/build_block.py <bx> <bz> [plan terrain tiles check | all]
+    --box x0,z0,x1,z1 --name prov     en fri ruta för prov (snäpps utåt till 64 m-nätet)
+    --jobs 6                          så många Blender samtidigt
+    --only t3_9,t3_10  --force        bara de delarna, bygg om
+    --light ground|full|none          ljuset, se Ljus
+    --seam-from x,z  --seam-to x,z    sömdomarens ändpunkter
+    --osm auto|shared|overpass        varifrån OSM läses, se Dataspåret
+```
+
+| Steg | Gör | Skriver |
+|---|---|---|
+| `plan` | OSM för rutan plus marginal (ur dataspårets celler), mark och vatten, hus, gator, ytor, träd, barriärer, gångbar yta, nav | `city.json`, `nav.png`, `tex/`; i cachen `city_plan.json`, `houses.json`, `checks.json`, `city_plan.png` |
+| `terrain` | höjdmodellen i Gamla stans nollplan, brodäck och gropar lösta ur sina kanter | `terrain.json`, `terrain.bin` |
+| `tiles` | Blender en gång per del på 64 m, parallellt, nytt försök vid krasch, hoppar över byggda delar; gltfpack och ljuskartor | `tiles/`, `lm/`, `manifest.json` |
+| `check` | domarna: tal per del, nåbarhet, sömmen | `judges.json` |
+
+Blocket hamnar i `src_assets/innerstad/world/block_<bx>_<bz>/` (inget stort i git). Mellanfilerna ligger i `blender/cache/regions/block_<bx>_<bz>/` och blockets OSM-utdrag i `blender/cache/innerstad/osm/`. Rutnätet (block, delar, namn) är dataspårets `tools/innerstad/world.py`. Spelet når blocken genom länken `web/public/assets/world` -> `../../../src_assets/innerstad/world` (gitignorerad).
+
+`tiles` vägrar gå på batteri (`pmset -g batt`).
+
+## Hur ett block skärs ut
+
+- **Rutan.** Block (bx, bz) är x i [1024 bx, 1024 (bx+1)), z likaså, i världens ram (origo Stortorget, x öst, z syd). Det är 16 x 16 delar i samma 64 m-nät som Gamla stan: del `t<i>_<j>` täcker x 64 i .. 64 (i+1). Delarnas namn är alltså världsunika, och en del i sömmen kan finnas i två mappar med samma namn (Gamla stans `t2_7` och blockets `t2_7`) med var sin mark.
+- **Marginalen.** Data, hus, gångbar yta och nav räknas 96 m utanför rutan och skärs sedan i kanten. Då vet navet vid kanten vad som står på andra sidan, och två grannblock som räknar samma remsa får samma celler.
+- **Hus.** Ett hus tillhör det block där dess inre punkt (`representative_point`) ligger, med halvöppen ruta, så varje hus ägs av exakt ett block och byggs helt av det, även när det sticker över kanten. Alla hus i rutan plus marginalen står i planen som skuggkastare, markhål och hinder i navet; bara de egna hamnar i delarna.
+- **Mark.** Marken skärs i delens ruta. Grannblocket bygger sin sida, så ingen mark dubblas och ingen saknas.
+- **Nav.** `nav.png` är exakt rutan, 4 096 x 4 096 celler à 0,25 m, origo i rutans hörn. Grannars nav ligger kant i kant.
+- **Mot ett handbyggt område** (Gamla stan, Skeppsholmen med Kastellholmen). Områdets yta är ytterringen i dess `city.json` `walkable`. Blockets mark är OSM-land minus den ytan: blocket bygger aldrig mark eller hus där ett handbyggt område redan står. I sömmen når blockets **nav** 3 m in på områdets mark (bara navet, inte marknätet, annars flimrar två markytor i varandra), så att de två navmaskerna överlappar och en figur kan lämnas över.
+- **Kajkanten** (`boundary`, den osynliga väggen mot vattnet) utelämnar sträckor som ligger i ett handbyggt område och sträckor på zonens kant. Gamla stans egen `boundary` längs sömmen måste motorn öppna när områdena sys ihop; det är motorspårets sak.
+
+## Sömmen vid Slussen
+
+Mätt i Gamla stans `nav.png` och `city.json` (2 824 x 3 251 celler, origo [-364,25, -355,75]): hjältens gångbara celler når z = 455,0 som sydligast. Sydligaste gångbara cell per 30 m i x: x 60..90: 403,75; 90..120: 418,0; 120..150: 432,0; 150..180: 446,25; 180..210: 455,0; 210..240: 415,75. Gamla stans gångbara ring slutar alltså längs en diagonal från ungefär (65, 390) till (200, 455) tvärs över nya Slussen, och dess delar når t2_7 och t3_7 (z 448..512).
+
+Blocket tar över söder om den ringen: OSM:s land och brodäck (Slussbron och kajdäcken) minus Gamla stans ring.
+
+**Utfallet (sömdomaren, block (0, 0)).** De två navmaskerna hoplagda ger en sammanhängande gångväg från Gamla stans start (-80,6, 3,1) till Götgatan (38,9, 799,9), 1 227 m. Celler som är gångbara i båda maskerna: 1 380 (86 m²) inom x 146,9..194,4, z 429,6..453,1, mitt (171,9, 441,3). Vägen lämnas över mellan (149,4, 429,6) och (149,4, 431,9). Blockets start för hjälten ligger i den ytan, (153,6, 443,1).
+
+**Höjden i sömmen.** Höjdmodellen är en markmodell: ett brodäck har vattnets höjd i den, och torget som OSM ritar över vattnet vid Slussen är en grop (ner till -4,25 m över havet i blocket efter utjämning; dataspåret mätte -6,2 m i rådata). Första bygget lade därför blockets mark under Gamla stans handbyggda däck, och i spelet stod hjälten under en yta. Terrängsteget löser det nu så här (`solve_decks`):
+
+- i ett handbyggt områdes yta tas områdets egen höjd ur dess `terrain.bin`, så att de två terrängerna är samma tal där naven överlappar;
+- brodäck (420 celler i block (0, 0)) och mark som modellen har under vattenytan (8 stycken, fyra över 400 m²: 8 269, 1 234, 611 och 512 m²; med slänterna runt de stora 15 535 celler) får sin höjd ur sina kanter: den fasta marken de möter och det handbyggda område de möter, utjämnat över ytan (Laplace, inget flöde genom vattnet).
+
+Mätt efteråt: i de 1 380 gemensamma cellerna är blockets terräng minus Gamla stans 0,00 m i median, som mest 0,60 m under (i kanten, där utjämningen i blocket drar). Före lösningen skilde modellen och Gamla stans terräng i sömmen mellan -1,70 och +2,78 m. De lösta cellerna lyftes 2,59 m i median och som mest 16,41 m.
+
+Det är en regel och ingen mätning: torget över vattnet blir en jämn ramp mellan kajen vid Gamla stan och Södermalms höjd, vilket inte är nya Slussens verkliga plan (flera nivåer). Det som behövs för mer är en källa för däckens höjd.
+
+**Kvar i sömmen, motorspårets sak:** medan blocket är laddat finns inte Gamla stan. Sedd från Slussen norrut i spelet är där öppet vatten och kulissens avlägsna stränder. Kulissen utelämnar blockets mark genom `outline` i blockets `city.json` (utan den lyste kulissens Södermalm igenom som mörka fläckar på Götgatan), men ingen visar grannområdet. Gamla stans `boundary` längs sömmen stänger också dess sida.
+
+## Vad ett block utelämnar mot Gamla stan
+
+| Gamla stan har | Blocket |
+|---|---|
+| Handbyggda landmärken (`blender/landmarks/`) | inga; kyrkor och torn är OSM-volymer med pilotens tak |
+| Inredda hus, rum, dörrar man går in genom | inga (`interiors: []`) |
+| Fototexturer ur Mapillary | inga |
+| Mätta fasadfärger, fönsteraxlar och takfot per hus (`src_assets/utseende/houses.json`) | regler: färg ur OSM där den finns (11 av 218 hus i block (0, 0)), annars ur paletten mot grannarna; fönsteraxlar 2,1 till 2,8 m efter husets id |
+| Skyltar, lyktor, möbler, handgjorda navpass | pilotens skyltar av; inga navpass |
+| Stjärnplatser, uppdrag | inga (`star_spots: []`) |
+| Ljuskartor på fasader och mark | se Ljus |
+
+Det som är kvar är det som går att räkna: verkliga gator, verkliga huslägen och konturer, höjder, takformer där OSM har dem, markytor per slag, träd, murar och staket, terräng.
+
+## Husens höjd
+
+I den här ordningen, och källan skrivs per hus i cachens `houses.json` (`eave.source`):
+
+1. `height` i OSM: takfot = `height` minus `roof:height`; utan `roof:height` och med platt tak hela höjden, annars höjden minus 4,5 m (lägst 60 %).
+2. `building:levels`: 3,9 m för bottenvåningen plus 3,1 m per våning till.
+3. Litet hus (bod, garage, kiosk och liknande, eller under 40 m²): 3,0 m.
+4. Grannarna: medianen av takfoten hos hus med data inom 40 m (mellan husens mittpunkter).
+5. Annars fem våningar (16,3 m).
+
+Block (0, 0), blockets egna 218 hus (mätt i planen): våningar ur OSM 137, höjd ur OSM 7, grannar 26, litet hus 10, regeln 38. Inget data bakom inloggning.
+
+Takets lutning: piloten lutar 40 till 50 grader, vilket är Gamla stans tak. Där OSM saknar `roof:shape` och `roof:height` sätts 24 till 32 grader efter husets id (en regel för innerstadens plåttak). Takformer piloten inte bygger (mansard, kupol, pyramid) blir valmade.
+
+## Mark, vatten och ytor
+
+- **Land eller vatten.** Alla strandlinjer (`natural=coastline` och ledvägarna i vattenrelationerna, till exempel Mälaren) delar zonen i ytor. En yta med kustlinje runt sig får sin sort av linjens riktning (OSM: land till vänster); annars är den land om den har hus eller gator i sig. Slutna `natural=water` dras bort. Brodäck (`man_made=bridge`, broar i vägnätet med sin bredd) och bryggor läggs till om de hänger ihop med land. Största sammanhängande landstycket utanför de handbyggda områdena är blockets mark.
+- **Ytor.** Körbanor (bredd ur `width`, `lanes` eller vägklassen) är asfalt med en 0,3 m kantsten av granit; cykelbanor asfalt; gågator, torg och trappor plattor eller gatsten efter `surface`; parkvägar grus; parker gräs; skog skogsbotten; bryggor plank. Det som blir över (trottoarer, förgårdar) är plattor. Gårdar som ingen gata når är grus, ett material.
+- **Träd.** OSM:s egna träd och trädrader; parker och skog fylls med ett träd per 13 respektive 8 m (påhittade lägen där).
+- **Barriärer.** OSM:s murar, stödmurar, staket, häckar och klippkanter stänger navet och byggs som enkla lådor (klippor byggs inte, terrängen bär dem). De öppnas vid grindar och där en väg korsar dem.
+
+## Terräng
+
+Samma källa som Gamla stan och Skeppsholmen: Lantmäteriets markhöjdmodell 1 m genom Mapterhorn (CC0, ingen inloggning), läst ur dataspårets 1 m-nät (`tools/innerstad/hojd.py`, `src_assets/innerstad/hojd/block_*.npy`). Saknas nätet för rutan läses Terrarium-rutorna som förut. Nätet mot rutorna i block (0, 0): medelskillnad 0,009 m, största 4,68 m (en cell i en brant; två olika interpolationer av samma data). Två kanaler som förut (mark, hus). **Nollplanet är Gamla stans** (`ref_m` ur dess `terrain.json`, 1,31 m), inte blockets egen lägsta gata, så att alla block och Gamla stan delar ett plan och ingen kant uppstår mellan dem.
+
+Block (0, 0), mätt: gatornas höjd över nollplanet p5 1,14 m, median 25,22 m, p95 41,24 m, högst 46,98 m. Lutning på gångbar mark: median 5,5 %, p90 49,1 %, p99 197,2 %. Det är Södermalms bergskant: navet är plant och vet inget om lutning, så en figur kan gå uppför en klippa där OSM inte har ritat klippkanten. Öppet.
+
+## Ljus
+
+Tre lägen finns, för att valet skulle göras med tal:
+
+| Läge | Vad |
+|---|---|
+| `full` | som Gamla stan: fasader och mark under 5 m får ljuskartor (10 respektive 4 px/m), resten utan |
+| `ground` | en ljuskarta per del, bara på marken (2 px/m, 128 prov); alla hus, träd och barriärer i delen i ett objekt utan ljuskarta, materialen hopslagna per textur |
+| `none` | ingen bakning alls |
+
+Provdelen t1_11 (x 64..128, z 704..768: 7 hus, 38 352 trianglar, 679 fönster), byggd på alla tre sätten, mätt:
+
+| Läge | Ritanrop | GLB, byte | Ljuskartor | Blender |
+|---|---|---|---|---|
+| `full` | 39 | 489 808 | 70 838 byte i 3 filer | 4,8 s |
+| `ground` | 11 | 487 076 | 1 472 byte i 1 fil | 2,2 s |
+| `none` | 11 | 486 984 | 0 | 0,6 s |
+
+**Beslut: `ground`.** Det som kostar i `full` är inte byten utan ritanropen: varje hus blir ett eget objekt med egen ljuskarta, 39 anrop mot målet 12. Vinsten, sedd i bild sida vid sida (`ground` mot `full`): fasaden blir mjukare och jämnare i `full`, med skugga i gränden; i `ground` är putsen hårdare belyst av spelets eget ljus. Skillnaden syns men är liten bredvid det som saknas i övrigt (se Domarna). `ground` behåller markens bakade skuggor av husen för 1,5 kB per del. Hela block (0, 0): 0,27 MB ljuskartor i 111 filer, mot Gamla stans 21,4 MB i 611.
+
+Två saker till gjordes för målen, båda i `tools/innerstad/region_block.py` och bara för blocken:
+
+- **Ett objekt per del för allt som står på marken**, materialen hopslagna per textur (puts, rustik och list delar textur, och så vidare). Det är det som ger 9 ritanrop i median.
+- **Lätta fönster**: 12 trianglar per fönster i stället för pilotens cirka 170 (karm, båge och spröjs som plan med textur i stället för lådor), och lister tunnare än 5 cm som en yta. Delen t1_10 gick från 169 495 till 61 973 trianglar.
+
+## Ändringar utanför `tools/innerstad/`
+
+Byggkedjan: tre miljövariabler, alla utan verkan när de inte är satta.
+
+| Fil | Rad | Vad |
+|---|---|---|
+| `tools/slice/build_city_tiles.py` | 2 nya | `DINO_REGION_ASSETS`: områdets mapp ligger någon annanstans än `web/public/assets/regions/<id>` |
+| `blender/city_build.py` | 2 nya | samma variabel |
+| `blender/city_build.py` | 7 nya, 1 ändrad | `DINO_REGION_MODULE`: områdets Blender-modul ges som en fil i stället för `blender/region_<id>.py` |
+| `blender/pilot_gamla_stan.py` | 1 ändrad | `DINO_REGION_SRC`: områdets OSM-utdrag ligger någon annanstans än `src_assets/regions/<id>` |
+
+Kontroll: Skeppsholmens plansteg (`tools/slice/build_region.py`) kört före och efter ändringen ger samma filer, sha256 `262a1638…` för `city.json`, `0c8b1d4c…` för `nav.png`, `0197bb26…` för `city_plan.json`. Plansteget läser ingen av de ändrade filerna. Körningen gjordes med en omdirigering av den enda fil steget skriver i `src_assets` (`osm_buildings.geojson`), eftersom huvudkatalogen är skrivskyddad för spåret.
+
+Iakttaget på vägen: den incheckade `city.json` för Skeppsholmen (`0bcd85f9…`) är inte den plansteget skriver; nyckeln `interiors` skiljer. Ett senare steg i Skeppsholmens kedja lägger alltså till något där. Det rör inte blocken.
+
+Spelet, för att blocket ska synas (motorspåret äger `web/src/`; det här är allt):
+
+| Fil | Rad | Vad |
+|---|---|---|
+| `web/src/region.js` | 5 nya, före `export const FERRY_ROUTE` | tre rader kommentar, raden `REGIONS.block_0_0 = { id: 'block_0_0', name: 'Södermalm', base: '/assets/world/block_0_0/', missions: false, weapons: true };` och en tomrad |
+| `web/src/game/shortcut.js` | 3 nya, före färjans kommentar | `gotgatan: ['block_0_0', 39, 800, 165]` och `sodermalm: ['block_0_0', 153.6, 443.1, 350]` med en rad kommentar |
+| `web/tests/region.html` | 1 ändrad, 1 ny | `bas=` (en annan mapp än `regions/<id>`) och `dimma=0` |
+
+Inget i hur de två riktiga områdena laddas är rört. Blocket är ett tredje område i samma register och nås bara med genvägen. Länken `web/public/assets/world` -> `../../../src_assets/innerstad/world` måste finnas (gitignorerad).
+
+## Dataspåret
+
+Blockbyggaren läser sedan 2027-01-01 dataspårets delade data (grenen `innerstaden` inlagd i den här grenen):
+
+| Vad | Hur |
+|---|---|
+| Rutnätet | `tools/innerstad/world.py`: `block_bounds`, `block_id`, `bit_id`, `BLOCK`, `BIT` |
+| OSM | `osmdata.load_box` över rutan plus 96 m, skrivet som ett OSM-utdrag i cachen (`<block>.shared.osm`) som plansteget läser som förut. `--osm overpass` hämtar i stället själv (ett anrop, User-Agent `dinostaden-build/1.0`, inga personuppgifter); `auto` tar cellerna när alla zonens celler finns |
+| Höjd | `hojd.sample` på terrängens nät |
+
+**Samma svar ur båda källorna.** Block (0, 0) planerat ur egen Overpass-hämtning och ur cellerna, mätt: mark 403 792 m², gångbart 273 551 m², hjältens yta 260 671 m², 218 egna hus av 326 i zonen, 72 husdelar, 111 delar, 225 träd, gatornas nåbarhet 22 277 av 22 312, samma hus i varje del. Identiskt i alla tal. Utdraget ur cellerna har fler noder (15 480 mot 15 049) och linjer (3 561 mot 3 536) eftersom linjer som rör rutan kommer hela.
+
+**Det som inte passade, eller som den som bygger ur datan behöver veta:**
+
+- **Höjdmodellen har ingen mark under brodäck och över vatten** (dataspåret sade det). Det räcker inte att veta: utan en lösning hamnar marken under grannområdets däck. Lösningen här är en regel (se Sömmen). En källa för däckens höjd saknas.
+- **Land och vatten finns inte som yta.** Cellerna har strandlinjerna som linjer; vad som är land räknar blockbyggaren själv (se Mark, vatten och ytor). Hus i vattnet (husbåtar) räknas inte som land av den regeln, men byggs som hus om de ligger i blocket: inte kontrollerat i bild.
+- **`level` under noll** är nu med i regeln för vad som ligger under mark (`tunnel`, `indoor`, `layer`, `level`, `location=underground`, `covered`). I block (0, 0) ändrade det ingenting. Blocket kring T-Centralen är inte byggt, så regeln är oprövad där den betyder mest.
+- **`building:part`** läses ur utdraget (72 delar i block (0, 0)); `buildings.json` används inte.
+- **Tre olika `osm_base`** i ett utdrag (cellerna är hämtade med en minuts mellanrum). Ingen skillnad syntes i planen.
+- **De handbyggda områdenas yta** tas ur deras `city.json` i repot, inte ur dataspårets `hand` i `world.json`.
+
+## Domarna
+
+Allt i tabellen och i utskrifterna är mätt av `build_block.py <bx> <bz> check` mot filerna på disk (`manifest.json`, `nav.png`, `city.json`, `terrain.bin`). Gamla stans tal är de som stod i beställningen, utom husens antal (dess `terrain.json`).
+
+### Mot målen
+
+| | (0, 0) | (-1, 0) | (0, 1) | Gamla stan | Mål |
+|---|---|---|---|---|---|
+| Delar med mark | 111 | 241 | 256 | 112 |  |
+| Egna hus | 218 | 486 | 674 | 455 |  |
+| Trianglar, summa | 2 260 390 | 4 343 488 | 6 406 838 | 7 550 000 |  |
+| Trianglar per del, median | 14 987 | 14 098 | 21 066 | 16 180 |  |
+| Trianglar per del, högst | 102 511 | 113 970 | 117 268 | 357 625 | 60 000 |
+| Delar över 60 000 trianglar | 7 | 9 | 14 |  | 0 |
+| Ritanrop, summa | 924 | 1 746 | 2 434 | 5 716 |  |
+| Ritanrop per del, median | 9 | 10 | 10 | 21 |  |
+| Ritanrop per del, högst | 12 | 13 | 13 | 245 | 12 |
+| Delar över 12 ritanrop | 0 | 1 | 3 |  | 0 |
+| Delarnas GLB, summa MB | 29,0 | 56,2 | 83,4 | 115,7 |  |
+| Packad del (GLB och ljuskarta), median byte | 203 596 | 189 860 | 282 668 |  |  |
+| Packad del, högst byte | 1 238 664 | 1 366 866 | 1 472 448 |  | 500 000 |
+| Delar över 0,5 MB | 19 | 29 | 52 |  | 0 |
+| Ljuskartor | 0,27 MB i 111 filer | 0,45 MB i 240 filer | 0,62 MB i 255 filer | 21,4 MB i 611 filer |  |
+| Blender per del, median s | 2,3 | 2,1 | 2,2 | 8,3 |  |
+| Blender, väggtid med sex samtidigt, s | 94 | 241 | 358 |  |  |
+
+Rakt sagt:
+
+- **Ritanropen håller målet så när som på 4 av 608 delar**, som har 13 mot 12.
+- **Trianglarna håller inte målet i 30 av 608 delar.** Medianen ligger under Gamla stans i två block och över i det tätaste, (0, 1), och de tyngsta delarna är över 100 000. Det är fönstren: i t11_15 i block (0, 0) (1 864 fönster, 102 511 trianglar) ligger 28 496 trianglar i listverk, 19 826 i karmar, 19 012 i fönsterbleck, 12 162 i puts och 7 342 i butikskarmar. Nästa hävstång är att fönster ovanför bottenvåningen blir en yta med textur och att blecken blir två trianglar. Inte gjort, och hur långt det räcker är inte mätt.
+- **0,5 MB håller inte i 100 av 608 delar.** De tre blockens delar väger 13,0 byte per triangel (egen uträkning: 168,6 MB genom 13 010 716 trianglar). De två målen säger alltså inte samma sak: en del på 60 000 trianglar väger omkring 0,78 MB, och 0,5 MB motsvarar omkring 39 000 trianglar. Samma hävstång som ovan.
+- **Delade material**: inga texturer per hus. Varje block har en egen `tex/` på 4,8 MB med samma filer som de andra; att blocken delar en mapp är inte gjort.
+- **Omstarter**: två delar av 256 i block (0, 1), t8_24 och t9_25, bland de första som startade, behövde ett andra försök och gick då igenom. Första försökets fel sparades inte (loggen skrevs över av nästa försök), så orsaken är okänd. Bygget sparar sedan dess ett misslyckat försöks logg som `blender.log.failed<n>` i delens cachemapp; den vägen är inte körd, eftersom ingen del har fallit sedan dess. Inga andra omstarter i de tre blocken utom detta: de 22 extra försöken i block (0, 0):s logg är ett enda fel, en ogiltig polygon i planen vid Slussen som fällde elva delar tre gånger var. Felet är rättat (den gångbara ytan skrivs giltig på millimeternätet) och nästa bygge av alla 111 delar gick igenom på första försöket. Loggen räknar alla körningar sedan första bygget, därav 233.
+
+### Utskrifterna, ordagrant
+
+Block (0, 0):
+
+```
+== TAL PER DEL (manifestet) ==
+delar 111 of 111; ljus: ground
+trianglar   min 9  median 14987  max 102511  summa 2260390   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 7 delar över
+ritanrop    min 2  median 9  max 12  summa 924   | Gamla stan median 21 max 245 summa 5716 | mål 12: 0 delar över
+byte glb    min 3744  median 200988  max 1235548  summa 29.0 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 344  median 2452  max 4794  summa 0.27 MB i 111 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 4088  median 203596  max 1238664   | mål 500000: 19 delar över
+Blender s   min 1.3  median 2.3  max 5.7  summa 265   | Gamla stan median 8.3
+körningar 233, delar som behövde nytt försök 11 (22 extra försök), misslyckade []
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 2; gångbara celler utanför startens stycke: 11778
+namngivna gator (city.json streets): 12422 av 12422 punkter inom 1,5 m från nåbar mark; gator med missar: []
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 22277 av 22312; vägar med missar: 6
+   miss: väg 1523397946  (footway) 8 av 8 punkter, först vid [47.055, 558.43]
+   miss: väg 1523397953  (footway) 8 av 8 punkter, först vid [54.673, 556.592]
+   miss: väg 1523397944  (footway) 7 av 7 punkter, först vid [54.673, 556.592]
+   miss: väg 1523397945  (footway) 7 av 7 punkter, först vid [61.317, 554.887]
+   miss: väg 1523409676  (footway) 4 av 5 punkter, först vid [79.262, 611.612]
+   miss: väg 1358623119  (footway) 1 av 3 punkter, först vid [46.571, 598.478]
+gångbara celler inne i hus (två celler innanför konturen): 0
+== SÖMMEN mot gamla_stan (de två navmaskerna hoplagda) ==
+från [-80.62, 3.12] (bara gamla_stans nav) till [38.88, 799.88] (bara blockets nav): sammanhängande gångväg True
+celler gångbara i båda maskerna: 1380 (86 m2), inom [146.9, 429.6, 194.4, 453.1], mitt [171.9, 441.3]
+markhöjden i de gemensamma cellerna, blockets terräng minus gamla_stans (m): {'min': -0.6, 'median': 0.0, 'max': 0.0, 'owner_median': 1.91}
+kortaste vägen 1227.0 m (4-grannar); överlämningen sker mellan [149.38, 429.62] och [149.38, 431.88] (10 celler av vägen i båda maskerna)
+```
+
+Block (-1, 0):
+
+```
+== TAL PER DEL (manifestet) ==
+delar 241 of 241; ljus: ground
+trianglar   min 12  median 14098  max 113970  summa 4343488   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 9 delar över
+ritanrop    min 1  median 10  max 13  summa 1746   | Gamla stan median 21 max 245 summa 5716 | mål 12: 1 delar över
+byte glb    min 3788  median 187180  max 1363240  summa 56.2 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 0  median 1876  max 5142  summa 0.45 MB i 240 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 4124  median 189860  max 1366866   | mål 500000: 29 delar över
+Blender s   min 1.1  median 2.1  max 4.1  summa 490   | Gamla stan median 8.3
+körningar 241, delar som behövde nytt försök 0 (0 extra försök), misslyckade []
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 5; gångbara celler utanför startens stycke: 44812
+namngivna gator (city.json streets): 23503 av 23504 punkter inom 1,5 m från nåbar mark; gator med missar: [('Hebbes bro', 1, 38)]
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 31070 av 31142; vägar med missar: 5
+   miss: väg 107846759  (footway) 54 av 57 punkter, först vid [-897.493, 477.934]
+   miss: väg 119648829  (footway) 12 av 12 punkter, först vid [-62.916, 793.641]
+   miss: väg 1521238260  (footway) 2 av 12 punkter, först vid [-428.419, 895.551]
+   miss: väg 1521238261  (footway) 2 av 15 punkter, först vid [-428.419, 895.551]
+   miss: väg 1521238262  (footway) 2 av 12 punkter, först vid [-428.419, 895.551]
+gångbara celler inne i hus (två celler innanför konturen): 0
+== SÖMMEN mot gamla_stan (de två navmaskerna hoplagda) ==
+från [-80.62, 3.12] (bara gamla_stans nav) till [-274.38, 197.62] (bara blockets nav): sammanhängande gångväg True
+celler gångbara i båda maskerna: 2655 (166 m2), inom [-230.6, 266.6, -143.9, 292.4], mitt [-188.8, 275.2]
+markhöjden i de gemensamma cellerna, blockets terräng minus gamla_stans (m): {'min': -0.0, 'median': 0.0, 'max': 0.0, 'owner_median': 1.31}
+kortaste vägen: inte räknad (vägen lämnar fönstret på 100 m runt ändpunkterna och sömmen)
+```
+
+Block (0, 1):
+
+```
+== TAL PER DEL (manifestet) ==
+delar 256 of 256; ljus: ground
+trianglar   min 39  median 21066  max 117268  summa 6406838   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 14 delar över
+ritanrop    min 1  median 10  max 13  summa 2434   | Gamla stan median 21 max 245 summa 5716 | mål 12: 3 delar över
+byte glb    min 2968  median 280888  max 1471476  summa 83.4 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 0  median 2434  max 4874  summa 0.62 MB i 255 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 3560  median 282668  max 1472448   | mål 500000: 52 delar över
+Blender s   min 1.3  median 2.2  max 3.2  summa 559   | Gamla stan median 8.3
+körningar 256, delar som behövde nytt försök 2 (2 extra försök), misslyckade []
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 9; gångbara celler utanför startens stycke: 29191
+namngivna gator (city.json streets): 27414 av 27414 punkter inom 1,5 m från nåbar mark; gator med missar: []
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 47124 av 47142; vägar med missar: 4
+   miss: väg 1395545693  (footway) 14 av 232 punkter, först vid [631.956, 1300.996]
+   miss: väg 151885025  (footway) 2 av 54 punkter, först vid [113.198, 2047.834]
+   miss: väg 1510479297  (footway) 1 av 2 punkter, först vid [310.506, 1893.375]
+   miss: väg 1510479317  (footway) 1 av 2 punkter, först vid [328.583, 1881.607]
+gångbara celler inne i hus (två celler innanför konturen): 0
+```
+
+### Nåbarheten, läst
+
+- **Block (0, 0).** Alla 12 422 punkter på de namngivna gatorna når hjältens mark. Av alla gångbara OSM-vägar (en punkt per meter) nås 22 277 av 22 312; sex korta gångvägar vid x 47..79, z 554..612 missas. Varför är inte undersökt. Det andra stycket i navet (11 778 celler, 736 m²) ligger vid x 0..30, z 825,5..869,5 mot västkanten och hänger ihop med resten bara genom block (-1, 0): navet skärs i blockets kant, så det är väntat, och det försvinner när motorn lägger två blocks nav kant i kant.
+- **Block (-1, 0).** 23 503 av 23 504 punkter på namngivna gator (en punkt på Hebbes bro missas), 31 070 av 31 142 på alla gångbara vägar. Fem stycken i navet, 44 812 celler (2 801 m²) utanför startens stycke; var de ligger är inte undersökt. Sömmen mot Gamla stan ligger vid Centralbrons norra ände, 2 655 gemensamma celler (166 m²) inom x -230,6..-143,9, z 266,6..292,4, och terrängerna skiljer 0,00 m där.
+- **Block (0, 1).** Alla 27 414 punkter på namngivna gator, 47 124 av 47 142 på alla gångbara vägar. Nio stycken i navet, 29 191 celler (1 824 m²) utanför startens stycke; var de ligger är inte undersökt. Inget handbyggt område gränsar, så ingen söm.
+- **Inget nav inne i hus** i något block (två celler innanför konturen).
+- **Vad domaren inte ser:** lutning. Navet är plant. I block (0, 0) lutar en procent av den gångbara marken mer än 197 %, alltså klippa som OSM inte har ritat som klippkant. En figur kan gå där.
+
+### Bilderna
+
+Bilderna ligger utanför git i `blender/cache/innerstad/bilder/<block>/`, tagna med `tools/innerstad/bilder.mjs` (testsidan `web/tests/region.html?bas=...&dimma=0`, och spelet med `spel:`). Jag har tittat på var och en som nämns här. Bilderna 1 till 7 av block (0, 0) är tagna på första bygget, före bytet till delad data och före höjdlösningen; planen är densamma i båda (se Dataspåret) och höjden ändrades på brodäck och över vatten, i övrigt 0,009 m i medel. Bilderna 4b, 8b, 9b, 10 och 11 och alla bilder av de andra blocken är tagna på det slutliga bygget.
+
+**Block (0, 0).**
+
+| Bild | Vad som syns | Vad som är fel |
+|---|---|---|
+| `1_gotgatan_syd` | Götgatan söderut från Slussen: en trovärdig gatukanjon, asfalt, trottoarer i gatsten, putsade hus med fönster, valvportar och butiksfönster | ingen kantstenshöjd (allt i ett plan), fasaderna är av samma sort, gatan slutar i tomhet vid blockets kant |
+| `2_tvargata_hokens` | en tvärgata uppför backen, gult hus till vänster, grått till höger | butiksfönstren är platta beige rutor utan glas, samma fönster överallt, samma puts i stor skala så att fläckarna syns, ingenting i gatan |
+| `3_mosebacke` | Mosebacke torg med träd, gräs och gatsten, hus runt om | träden är grova klumpar med tjocka stammar |
+| `5_ovan` | blocket uppifrån | stora platta grå tak utan textur dominerar, svarta sadeltak, marken blekt blåvit, barriärerna som tjocka svarta streck |
+| `6_fasad` | en fasad på nära håll: puts, fönster med ljusa karmar, bleck, en valvport, en källarlucka, sockel | rutorna speglar inget, butiksrutan är en tom yta, ingen skylt, inget stuprör, ingen lykta |
+| `7_katarinavagen` | Katarinavägen uppför, terrängen bär vägen | bergväggen är en slät vit kulle med gatstenstextur, ingen klippa; en lång gul fasad med hundratals likadana fönster |
+| `8b_spel_gotgatan` | i spelet, Götgatan: hon står på gatan med blastern, blå himmel, hus på båda sidor, markiser | ingen människa eller dinosaurie i bild (spelets tillstånd sade 5 dinosaurier och 18 människor vid liv sex sekunder efter start; var de stod är inte kontrollerat) |
+| `9b_spel_sodermalm` | i spelet, i sömmen vid Slussen: hon står på däcket i rätt höjd, vatten och fjärran stränder bakom ett byggstaket | Gamla stan finns inte (bara vatten där ön ska stå); kulissens betongbarriärer och byggstaket från Slussen står kvar på blockets mark och skymmer henne |
+| `10_slussen_syd`, `11_slussen_torg` | torget över vattnet vid Slussen, söderut | en kal yta av plattor och asfaltfiler i en jämn ramp, stödkanter mot vattnet, ingenting på den |
+| `4b_tillbaka_region` | från sömmen mot Gamla stan på testsidan | blockets däck slutar i en skuren kant; testsidan visar varken vatten eller grannområdet |
+
+Före rättningarna syntes två fel i spelet som nu är borta: mörka platta fläckar på Götgatan (kulissens Södermalm som låg i samma plan; löst med `outline`) och en yta över hennes huvud i sömmen (blockets mark låg under däckets höjd; löst i terrängsteget).
+
+**Block (-1, 0).**
+
+| Bild | Vad som syns | Vad som är fel |
+|---|---|---|
+| `1_hornsgatan_ost` | Hornsgatan österut: två körbanor med en remsa gatsten emellan, hus till höger, en liten paviljong på en stor stenlagd yta | mycket tom och bred; inga träd i gatan, ingen kantstenshöjd |
+| `2_bastugatan_ost` | Bastugatan: en smal krokig backgata med en valvport och röd dörr | det bästa av bilderna. Körbanan är asfalt där OSM inte säger annat, huset till vänster saknar trottoar |
+| `3_soder_malarstrand_vast` | Söder Mälarstrand västerut: en bred körbana, kajen som ett stort fält av gatsten, två hus långt bort | kajen är tom (inga båtar, träd eller bilar), stödmuren till vänster är ett svart band, Mariaberget en slät blåvit kulle |
+| `4_centralbron_norr` | Centralbron norrut: ett brett asfaltdäck i jämn höjd | inga räcken, inga filer, ingen järnväg bredvid; asfaltens textur upprepas i långa strimmor; däcket slutar i tomhet där Gamla stan tar vid |
+| `5_ovan` | blocket uppifrån: hus i rosa, gult och rött, en park med träd | **trasiga tak**: på några hus med invecklad kontur är taket en skrynklig hög av spetsiga trianglar, och ett långt hus har ett enda platt svart tak. Marken blekt blåvit med tjocka svarta streck (barriärerna) |
+
+**Block (0, 1).**
+
+| Bild | Vad som syns | Vad som är fel |
+|---|---|---|
+| `1_gotgatan_syd` | Götgatan söderut vid Medborgarplatsen: en stor yta av gatsten med en asfaltremsa, hus med markiser längre bort, en rödbrun fasad med butiksfönster | asfalten ligger i konstiga former (en remsa som sväller till en rund fläck där vägar möts), ytan är tom, butiksrutan är en beige yta |
+| `4_ovan` | kvarteren uppifrån: slutna kvarter med svarta tak och kupor, fasader i beige, gult och rosa med fönster i rader, en parkremsa med träd, gårdar | den bästa av bilderna uppifrån: det läser som stenstaden. Taken är alla svarta, gårdarna blekt blåvita eller grusbeige med svarta murstreck, enstaka tak har trasig geometri |
+
+`2_folkungagatan_ost` och `3_katarina_bangata_ost` är tagna men inte granskade.
+
+### Hur långt under Gamla stan
+
+Gatorna är de rätta, husen står där de står, höjderna stämmer i stort och backarna finns. Det ser ut som en modell av staden, inte som staden. Gamla stan har per hus mätt färg, fönsteraxlar och takfot, fototexturer, handbyggda landmärken, skyltar, lyktor, bakat ljus på fasaderna och rum man går in i. Blocken har en enda sorts hus: samma fönster, samma puts i några färger, samma port. Taken är svarta eller grå ytor. Marken är platt utan kantsten. Träden är klumpar. Ingenting står i gatan.
+
+Det som skulle lyfta mest, i min ordning (en bedömning ur bilderna, inte mätt):
+
+1. **Hus av flera sorter.** Regler per hustyp (ålder ur OSM där den finns, annars ur höjd, bredd och takform): burspråk, balkonger, stuprör, butiksrutor av mörkt glas i stället för beige ytor. Södermalm har hus från 1700-tal till 1960-tal och i dag är alla samma hus.
+2. **Taken.** Plåttextur med falsar, skorstenar, kupor; och de trasiga taken på invecklade konturer måste bort. Allt som ses uppifrån eller från en höjd (Katarinavägen, Monteliusvägen) är tak.
+3. **Gatan.** Kantsten med höjd, lyktor, skyltar, parkerade bilar, cykelställ. Mycket av det kan motorn ställa ut ur data.
+4. **Berget.** Där marken lutar mer än omkring 60 % borde den vara berg och inte plattor, och navet borde stängas.
+5. **Träden.** En delad trädmodell i stället för en klump per träd i delen.
+6. **Slussen och broarna.** Däckens verkliga höjd, räcken, filer.
+
+### Tid och uppräkning
+
+Mätt på den här maskinen, på nätström, sex Blender samtidigt:
+
+| Block | Delar | Egna hus | Plan | Blender, väggtid | Hela kedjan |
+|---|---|---|---|---|---|
+| (0, 0) | 111 | 218 | 25,5 s | 94 s | omkring 2 min 10 s (stegen körda var för sig) |
+| (-1, 0) | 241 | 486 | 41,8 s | 241 s | 288 s |
+| (0, 1) | 256 | 674 | 50,5 s | 358 s | 410 s (bilder togs samtidigt) |
+
+Block (0, 1) byggdes medan bilder togs av block (-1, 0), så dess tid är något för hög.
+
+Uppräkning, **egen uträkning**: de 3 blocken gav 1,14 s väggtid per del i Blender och 0,28 MB per del. Dataspårets `world.json` har 59 block med mark i någon stadsdel, omkring 10 879 delar med mark (landandelen gånger 256) och 14 656 hus. Det ger omkring 3,4 timmar Blender och 39 minuter planering för hela innerstaden, och omkring 3,0 GB delar och 233 miljoner trianglar. Osäkert åt två håll: Norrmalm och Östermalm har högre hus med fler fönster än Södermalms norra kant, och Djurgården har nästan inga. Storleken är det som bör ändra ett beslut: omkring 3 GB delar mot Gamla stans 115,7 MB. Hur så mycket ska ligga ute är inte avgjort, och det är inte prövat.
+
+### Inte verifierat
+
+- **`things.json` och `pvs/` finns inte för blocken** (404 vid laddning; spelet går ändå). Bakningarna `web/scripts/kollision_baka.mjs` och `pvs_bake.mjs` är skrivna för de två områdena (`O=gamla|skepps`, `REGION=gamla_stan|skeppsholmen`) och behöver ta ett område ur registret.
+- **Ingen domare ur skyddsnätet är körd** mot ändringen i `web/src/` (en rad i registret, två genvägar). Att spelet når läget `play` på båda genvägarna är det enda som är kört.
+- **Bildtid och iPad**: inte mätt.
+- **Block (-1, 0) och (0, 1) är inte sedda i spelet**, bara på testsidan; de står inte i registret.
+- **Folket och dinosaurierna i blocket**: bara räknade, inte sedda.
+- **Ljusbeslutet** vilar på en provdel.
+- **Husbåtar**, **tunnlar under mark** (T-Centralen) och **hus över gator**: inte prövade i de här tre blocken.
+- **Gamla stans `boundary`** i sömmen och visningen av grannområdet: motorspårets.

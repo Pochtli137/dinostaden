@@ -27,7 +27,15 @@ Allt står i `docs/innerstad-data.md`. Koden i `tools/innerstad/`, datan i `src_
 
 ### Spår bygge (grenen `innerstad-bygge`, steg 3)
 
-- Inte börjat.
+Designen, talen, domarnas utskrifter, bilderna och det som är fel står i `docs/innerstad-bygge.md`.
+
+- **Gjort (2027-01-01):** blockbyggaren `tools/innerstad/build_block.py <bx> <bz>` (plan, terräng, delar, domare) bygger ett block på 1 024 m helt ur dataspårets delade data (`world.py`, `osmdata.py`, `hojd.py`; grenen `innerstaden` är inlagd här), utan handarbete, till `src_assets/innerstad/world/block_<bx>_<bz>/`. Blender-modulen är `tools/innerstad/region_block.py`. Tre miljövariabler i `tools/slice/` och `blender/`, utan verkan när de inte är satta (Skeppsholmens plansteg ger samma filer före och efter).
+- **Byggt:** tre block, 608 delar, 13,0 miljoner trianglar, 168,6 MB: (0, 0) Slussen och Södermalms norra kant (111 delar, 94 s Blender), (-1, 0) Mariaberget och Centralbron (241 delar, 241 s), (0, 1) kvarteren söder därom (256 delar, 358 s). Ritanropen håller målet 12 i alla delar utom 4 (13). Trianglarna är över 60 000 i 30 delar och storleken över 0,5 MB i 100: fönstren. Ljus: en ljuskarta per del på marken, husen utan (beslutet med tal i dokumentet).
+- **Sömmen vid Slussen:** de två naven hänger ihop (86 m² gemensamt, överlämning vid (149,4, 430)), blockets terräng tar Gamla stans höjd i sömmen (0,00 m i median), brodäck och torget över vattnet får sin höjd ur sina kanter (en regel, ingen mätning).
+- **I spelet:** block (0, 0) som ett tredje område, nås med `?shortcut=gotgatan` och `?shortcut=sodermalm` (5 rader i `web/src/region.js`, 3 i `web/src/game/shortcut.js`); alla block på testsidan `web/tests/region.html?bas=/assets/world/block_<bx>_<bz>/&dimma=0`. Länken `web/public/assets/world` -> `../../../src_assets/innerstad/world` måste finnas.
+- **Nästa, i den här ordningen:** (1) fönster ovanför bottenvåningen som ytor och bleck på två trianglar, för målen 60 000 och 0,5 MB; (2) trasiga tak på invecklade konturer och murar som ritas svarta; (3) hus av flera sorter, tak med plåt och skorstenar, kantsten med höjd; (4) berg där marken lutar över 60 %, och navet stängt där; (5) bakningarna `kollision_baka.mjs` och `pvs_bake.mjs` för ett block (`things.json` och `pvs/` saknas, 404); (6) en delad `tex/` för alla block; (7) resten av ring 1: block (-1, -1) och (0, -1).
+- **Motorspårets:** visa grannområdet (från blocket syns inte Gamla stan), öppna Gamla stans `boundary` i sömmen, kulissens Slussen-möbler som står kvar på blockets mark, två blocks nav kant i kant, och hur omkring 3 GB delar ska ligga ute (uppräkningen i dokumentet).
+- **Overifierat:** ingen domare ur skyddsnätet är körd mot ändringen i `web/src/`; bildtid och iPad är inte mätta; block (-1, 0) och (0, 1) är sedda bara på testsidan; folk och dinosaurier i blocket är räknade, inte sedda.
 
 ### Spår trafik (grenen `innerstad-trafik`, steg 5)
 

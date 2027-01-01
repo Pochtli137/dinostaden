@@ -78,9 +78,11 @@ URBAN_ZONE = 30.0                      # m: a pavement only where a house stands
 # material slots that share a texture become one slot (one draw call): the colour is in the vertex colours already
 # 'stone' into 'plaster' as well (2027-01-01): plinths, stone walls and the trees' leaves take the plaster's grain
 # instead of the stone's. One draw call less in every tile with houses; the two detail textures are both fine grain.
+# NOT the roofs: a slot named roof* rides on the hills in whole pieces, each roof plane on its own house's level
+# (web/src/terrain.js WHOLE_PIECES). In the walls' slot every roof edge over a party wall took the neighbour's level and
+# the roofs on a slope were crumpled (Mariaberget, 2027-01-01). The sheet metal has the plaster's grain in its own slot.
 MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'plaster', 'stone': 'plaster',
          'leaves': 'plaster', 'bark': 'door', 'benchwood': 'frame',
-         'roofmetal': 'plaster',      # sheet metal takes the plaster's grain under its own colour (it was flat black)
          'shopframe': 'frame', 'metal': 'frame', 'gold': 'frame', 'bronze': 'frame',
          'signboard': 'frame', 'fabric': 'frame', 'lampglass': 'frame', 'enamel': 'frame', 'white': 'frame'}
 LEAF_GREENS = [(0.27, 0.40, 0.16), (0.30, 0.43, 0.17), (0.24, 0.36, 0.15), (0.33, 0.44, 0.19), (0.28, 0.38, 0.13)]
@@ -106,6 +108,9 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
     KIT, CF = KIT_, CF_
     cache = os.path.dirname(args['out'])           # blender/cache/regions/<block>/
     # ---- materials
+    metal = dict(LS.SPEC['plaster'])               # sheet metal: the plaster's grain under the roof's own colour (it was flat black)
+    metal.update(attr=LS.SPEC['roofmetal'].get('attr', 'roof'), rough=LS.SPEC['roofmetal'].get('rough', 0.5))
+    NEW_SPEC['roofmetal'] = (metal, LS.ALBEDO_SCALE.get('plaster'))
     for k, (sp, alb) in NEW_SPEC.items():
         LS.SPEC[k] = sp
         if alb:

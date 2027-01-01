@@ -48,7 +48,7 @@ export const REGIONS = {
 // The inner city's first block, built from data (tools/innerstad/build_block.py, docs/innerstad-bygge.md): Södermalm's
 // north edge at Slussen. Its folder lies outside git (public/assets/world is a link into src_assets); nothing leads
 // here but ?shortcut=gotgatan and ?shortcut=sodermalm (game/shortcut.js).
-REGIONS.block_0_0 = { id: 'block_0_0', name: 'Södermalm', base: '/assets/world/block_0_0/', missions: false, weapons: true };
+REGIONS.block_0_0 = { id: 'block_0_0', name: 'Södermalm', base: '/assets/world/block_0_0/', missions: false, weapons: true, dressing: true };
 
 export const FERRY_ROUTE = {
   name: 'Djurgårdsfärjan',

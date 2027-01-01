@@ -46,8 +46,12 @@ function proxyRegion() {
 // push off its wall and pillars, and the lens stood inside them. Found 2026-12-14.)
 const _tb = new THREE.Box3();
 function tileBox(t) {
-  if (t._pxRoot !== t.root) {
-    t._pxRoot = t.root;
+  // (the memo is keyed on the root's id, not on the root: as a reference it held a dropped tile's whole tree,
+  // with the arrays of every geometry in it, for as long as the tile stayed dropped. That was 450 to 700 MB
+  // over a walk round Gamla stan, every tile of the island in the end, and no bound in a world with more tiles.
+  // Found 2027-01-01 from the heap's own picture: the only reference to the tree was this one.)
+  if (t._pxRoot !== t.root.id) {
+    t._pxRoot = t.root.id;
     _tb.setFromObject(t.root);
     t._pxBox = _tb.isEmpty() ? [t.x0, t.z0, t.x1, t.z1] : [Math.min(t.x0, _tb.min.x), Math.min(t.z0, _tb.min.z), Math.max(t.x1, _tb.max.x), Math.max(t.z1, _tb.max.z)];
   }

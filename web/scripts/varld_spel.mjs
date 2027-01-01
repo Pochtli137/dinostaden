@@ -33,10 +33,10 @@ const OUT = path.resolve(here, '../../blender/cache/varld');
 const BILDER = process.env.BILDER === '1';
 if (BILDER) fs.mkdirSync(OUT, { recursive: true });
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
-const DEL = (process.env.DEL || 'lika,minne,vandring,varld,som,tid').split(',');
+const DEL = (process.env.DEL || 'lika,minne,vandring,varld,som,farja,tid').split(',');
 const FONSTER = +(process.env.FONSTER || 640);
 const VARV = +(process.env.VARV || 2);
-const Q = '/?seed=1&debug=1&profil=0';
+const Q = '/?seed=1&debug=1&profil=0' + (process.env.EXTRA || '');   // EXTRA: switches on every page (&trafik=1)
 // a frame this long is one a player sees (three frames at 60 a second)
 const RYCK_MS = 50;
 // the window's own work in a move: under half a frame at 60 a second
@@ -53,7 +53,7 @@ const badResp = [];   // answers 4xx and 5xx (not the cloud's): a file asked for
 const t0 = Date.now();
 let power = '';
 try { power = execSync('pmset -g batt').toString().split('\n')[0].trim(); } catch (e) { power = 'okänd'; }
-log(`varld_spel: ${BASE}, delar ${DEL.join(',')}, fönster ${FONSTER} m, ${power}, ${process.env.SLOT_EXCLUSIVE === '1' ? 'ensam om maskinens platser' : 'INTE ensam (bildtiderna räknas inte)'}`);
+log(`varld_spel: ${BASE}${process.env.EXTRA ? ', växlar ' + process.env.EXTRA : ''}, delar ${DEL.join(',')}, fönster ${FONSTER} m, ${power}, ${process.env.SLOT_EXCLUSIVE === '1' ? 'ensam om maskinens platser' : 'INTE ensam (bildtiderna räknas inte)'}`);
 
 // ---------------------------------------------------------------- som: the blocks in the world, the seams walked
 // A walk along the guide's trail in real time (the tiles stream as for a player), every frame written down:
@@ -298,6 +298,57 @@ async function som() {
 }
 
 // ---------------------------------------------------------------- tid: the frame with and without the far layer
+// ---- the ferry in the world (Kim: it sails all the time): the timetable runs at the pier nearest her, the board
+// there says when, she walks aboard, crosses in the same world and steps ashore on the other island; and back
+async function farja() {
+  del = 'farja';
+  const before = errors.length, bad0 = badResp.length;
+  await open('&varld=1&fonster=' + FONSTER, { fast: false });
+  await g(() => { window.__game.immortal(true); });
+  const PIER = { gamla_stan: [293.9, 225.98], skeppsholmen: [1048.19, 3.03] };
+  const fs = () => g(() => {
+    const r = window.__game.region(), h = window.__dbg.hero.pos, L = window.__dbg.level, n = L.nav;
+    return { phase: r.phase, f: r.ferry, x: h.x, z: h.z, part: (L.partAt(h.x, h.z) || {}).id || null, steps: n.shifts ? n.shifts.steps : 0, jumps: n.shifts ? n.shifts.jumps : 0, forced: n.shifts ? n.shifts.forced : 0,
+      shown: [...new Set(L.tiles.filter((t) => t.state === 'shown' && t.dist < 60).map((t) => t.region))] };
+  });
+  const brief = (f) => f ? `fas ${f.phase}, vid ${f.at}, här ${f.here}, trafik ${f.service}, avgår om ${f.left} s, tavlan "${String(f.sign || '').slice(0, 60)}"` : 'ingen färja';
+  const cross = async (to, tag) => {
+    const a = await fs(), t0 = Date.now();
+    const ok = await g(() => window.__game.ferry());
+    let s = await fs(), shots = 0, sailed = false;
+    for (let i = 0; i < 400; i++) {
+      await page.waitForTimeout(1000);
+      s = await fs();
+      if (s.phase === 'ferry') sailed = true;
+      const secs = (Date.now() - t0) / 1000;
+      if (BILDER && ((shots === 0 && secs > 12) || (shots === 1 && s.f && s.f.L && s.f.s > 0.5 * s.f.L) || (shots === 2 && s.f && s.f.L && s.f.s > 0.93 * s.f.L))) { shots++; await page.screenshot({ path: path.join(OUT, `farja_${tag}_${shots}.png`) }); }
+      if (sailed && s.phase === 'play' && s.f && !s.f.carrying) break;
+    }
+    const secs = Math.round((Date.now() - t0) / 1000), d = Math.hypot(s.x - PIER[to][0], s.z - PIER[to][1]);
+    return { ok, sailed, s, a, secs, d, text: `${secs} s, hon står på ${s.x.toFixed(0)},${s.z.toFixed(0)} (${s.part}), ${d.toFixed(0)} m från bryggan; fönstret ${s.steps - a.steps} steg, ${s.jumps - a.jumps} hopp, ${s.forced - a.forced} tvingade; delar kring henne: ${s.shown.join(', ') || 'inga'}` };
+  };
+  await page.waitForTimeout(3000);
+  const s0 = await fs();
+  check('färjan går efter tidtabell i världen, och tavlan vid bryggan närmast henne är ritad', !!s0.f && s0.f.service === true && s0.f.here === 'gamla_stan' && s0.f.phase !== 'none' && !!s0.f.sign, brief(s0.f));
+  const c1 = await cross('skeppsholmen', 'ut');
+  check('hon går ombord vid Skeppsbron och stiger i land på Skeppsholmen i samma värld', c1.ok === true && c1.sailed && c1.s.phase === 'play' && c1.s.part === 'skeppsholmen' && c1.d < 45, c1.text);
+  check('Skeppsholmens delar visas kring henne när hon stiger i land', c1.s.shown.includes('skeppsholmen'), c1.s.shown.join(', ') || 'inga');
+  await page.waitForTimeout(3000);
+  const s1 = await fs();
+  check('tidtabellen går vidare vid Skeppsholmens brygga, och tavlan där är ritad', !!s1.f && s1.f.service === true && s1.f.here === 'skeppsholmen' && !!s1.f.sign, brief(s1.f));
+  await shot('farja_ut_4_i_land');
+  await pinShot('farja_ut_5_tavlan_vid_bryggan', [1040, 4.5, 6], [1062, 2.5, 0]);
+  await page.waitForTimeout(20000);
+  const l1 = await life();
+  check('efter överfarten jagar ingenting på Skeppsholmen', l1.on === 0 && l1.dinos === 0, `${l1.on} dinosaurier på ön, ${l1.dinos} inom 150 m, 20 s efter landstigningen`);
+  const c2 = await cross('gamla_stan', 'hem');
+  check('och tillbaka: ombord på Skeppsholmen, i land vid Skeppsbron', c2.ok === true && c2.sailed && c2.s.phase === 'play' && c2.s.part === 'gamla_stan' && c2.d < 45 && c2.s.shown.includes('gamla_stan'), c2.text);
+  await shot('farja_hem_4_i_land');
+  const bad = badResp.slice(bad0);
+  check('inga filer efterfrågades som inte finns', bad.length === 0, [...new Set(bad)].slice(0, 5).join(' | '));
+  check('sidan kastade inga fel', errors.length === before, errors.slice(before, before + 4).join(' | '));
+}
+
 async function tid() {
   del = 'tid';
   const alone = process.env.SLOT_EXCLUSIVE === '1' && /AC Power/.test(power) && os.loadavg()[0] < 8;
@@ -374,6 +425,49 @@ async function vad() {
     log(`    delar ${JSON.stringify(pg.tiles)}, folkets fält ${pg.fields}, gatumöbler ${JSON.stringify(pg.dressing).slice(0, 120)}`);
     return r;
   };
+  // What holds the meshes of a tile that was dropped (VAD_HALL=<m>: asked after that many metres): the top objects
+  // of three such trees are marked, the heap is written out (HeapProfiler), and for each the shortest chain of
+  // references from a root is printed, and everything that points straight at it.
+  const HALL = +(process.env.VAD_HALL || 0);
+  let hallDone = false;
+  const holders = async () => {
+    const marked = await query('window.__dbg.THREE.Object3D.prototype', `function () { const out = [], seen = new Set(); for (const o of this) { if (!o.isMesh || !o.geometry || !o.geometry.__gone) continue; let r = o; while (r.parent) r = r.parent; if (r.isScene || seen.has(r)) continue; seen.add(r); r.__LEAK_MARK = out.length + 1; out.push((r.name || r.type) + ' (' + r.children.length + ' barn)'); if (out.length >= 3) break; } return out; }`);
+    log(`    märkta träd av släppta delar utanför scenen: ${marked.join(' ; ') || 'inga'}`);
+    if (!marked.length) return;
+    const chunks = [], onChunk = (e) => chunks.push(e.chunk);
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+    const bytes = chunks.reduce((n, c) => n + c.length, 0);
+    const S = JSON.parse(chunks.join(''));
+    chunks.length = 0;
+    const M = S.snapshot.meta, NF = M.node_fields.length, EF = M.edge_fields.length;
+    const nN = M.node_fields.indexOf('name'), nE = M.node_fields.indexOf('edge_count');
+    const eT = M.edge_fields.indexOf('type'), eN = M.edge_fields.indexOf('name_or_index'), eTo = M.edge_fields.indexOf('to_node');
+    const etypes = M.edge_types[eT], nodes = S.nodes, edges = S.edges, str = S.strings, N = nodes.length / NF;
+    const first = new Uint32Array(N + 1);
+    for (let i = 0, e = 0; i < N; i++) { first[i] = e; e += nodes[i * NF + nE]; }
+    first[N] = edges.length / EF;
+    const weak = etypes.indexOf('weak'), prop = etypes.indexOf('property'), mark = str.indexOf('__LEAK_MARK');
+    // from the root, without weak references: how far each object is and by which reference it was reached
+    const dist = new Int32Array(N).fill(-1), via = new Int32Array(N).fill(-1), from = new Int32Array(N).fill(-1);
+    let q = [0];
+    dist[0] = 0;
+    while (q.length) { const nq = []; for (const i of q) for (let e = first[i]; e < first[i + 1]; e++) { if (edges[e * EF + eT] === weak) continue; const to = edges[e * EF + eTo] / NF; if (dist[to] >= 0) continue; dist[to] = dist[i] + 1; via[to] = e; from[to] = i; nq.push(to); } q = nq; }
+    const targets = [];
+    for (let i = 0; i < N; i++) for (let e = first[i]; e < first[i + 1]; e++) if (edges[e * EF + eT] === prop && edges[e * EF + eN] === mark) { targets.push(i); break; }
+    const label = (i) => String(str[nodes[i * NF + nN]]).slice(0, 48);
+    const ename = (e) => { const t = etypes[edges[e * EF + eT]], v = edges[e * EF + eN]; return t === 'element' || t === 'hidden' ? `[${v}]` : `${String(str[v]).slice(0, 48)}${t === 'property' ? '' : ' (' + t + ')'}`; };
+    const direct = new Map(targets.map((t) => [t, []]));
+    for (let i = 0; i < N; i++) for (let e = first[i]; e < first[i + 1]; e++) { const d = direct.get(edges[e * EF + eTo] / NF); if (d && edges[e * EF + eT] !== weak && d.length < 12) d.push(`${ename(e)} i ${label(i)}`); }
+    log(`    högens bild: ${(bytes / 1e6).toFixed(0)} MB, ${N} objekt, ${edges.length / EF} referenser, ${targets.length} märkta funna`);
+    for (const t of targets) {
+      const parts = [];
+      for (let i = t; i > 0 && from[i] >= 0 && parts.length < 30; i = from[i]) parts.push(`${ename(via[i])} i ${label(from[i])}`);
+      log(`    ${label(t)} hålls kortast av: ${parts.join(' <- ')}`);
+      log(`      allt som pekar rakt på det: ${direct.get(t).join(' ; ')}`);
+    }
+  };
   const tick = async (ms) => { if (FAST) await g((s) => window.__game.run(s, { state: false }), ms / 1000); else await page.waitForTimeout(ms); };
   const R = await route();
   await g(([x, z]) => window.__game.teleport(x, z), R.pts[0]);
@@ -386,6 +480,7 @@ async function vad() {
     await tick(1000);
     const d = await g(() => window.__vd.dist);
     if (d >= next) { await snap('under gång'); next += STEG; }
+    if (HALL && !hallDone && d >= HALL) { hallDone = true; await holders(); }
   }
   await g(() => window.__game.auto(null));
   await tick(30000);
@@ -724,7 +819,7 @@ async function vandring() {
   await page.waitForTimeout(25000);
   const d1 = await g(() => ({ dir: window.__game.director(), t: window.__dbg.G.t, people: window.__dbg.crowd.people.map((p) => [p.pos.x, p.pos.z]), dinos: window.__dbg.dinos.filter((d) => !d.dead).length, near: window.__dbg.dinos.filter((d) => !d.dead && Math.hypot(d.pos.x - window.__dbg.hero.pos.x, d.pos.z - window.__dbg.hero.pos.z) < 120).length }));
   const walked = d1.people.filter((p, i) => d0.people[i] && Math.hypot(p[0] - d0.people[i][0], p[1] - d0.people[i][1]) > 3).length;
-  const arr = (d) => (d && (d.arrivals ?? d.spawned ?? d.spawns ?? (d.stats && d.stats.arrivals))) ?? null;
+  const arr = (d) => { const v = d && (d.arrivals ?? d.spawned ?? d.spawns ?? (d.stats && d.stats.arrivals)); return Array.isArray(v) ? v.length : v ?? null; };
   log(`  regissören: ${JSON.stringify(d1.dir).slice(0, 300)}`);
   check('efter sista flytten finns dinosaurier kring henne', d1.dinos > 0 && d1.near > 0, `${d1.dinos} levande, ${d1.near} inom 120 m (${arr(d0.dir)} → ${arr(d1.dir)} ankomster)`);
   check('efter sista flytten går folket', walked >= 5, `${walked} av ${d1.people.length} har gått mer än 3 m på 25 s`);
@@ -805,6 +900,7 @@ try {
   if (DEL.includes('vandring')) await vandring();
   if (DEL.includes('varld')) await varld();
   if (DEL.includes('som')) await som();
+  if (DEL.includes('farja')) await farja();
   if (DEL.includes('tid')) await tid();
   if (DEL.includes('vad')) await vad();
 } catch (e) {

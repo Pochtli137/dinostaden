@@ -5,7 +5,7 @@
 # workflow (assets/city_next), and the old grid city (assets/level.json, assets/nav.png).
 # The inner city's world (assets/world, a link to src_assets/innerstad/world, behind ?varld=1) follows when the
 # link is there: the bits, the blocks' tiles, the far layer and the traffic's net; not the build driver's log and
-# table, and not the trial cuts of the world (bitar/prov_*).
+# table, the builds' own caches and reports, or the trial cuts of the world (bitar/prov_*).
 # DRY=1 builds and reports size and file count without deploying.
 set -e
 cd "$(dirname "$0")/.."
@@ -17,7 +17,9 @@ npm run build
 D="$(mktemp -d)/dinostaden"
 rsync -a --exclude 'assets/audio/demo/' --exclude 'demo.wav' --exclude 'assets/city_next/' \
   --exclude 'assets/level.json' --exclude 'assets/nav.png' --exclude '_build/' \
-  --exclude 'assets/world/build_all.*' --exclude 'assets/world/blocks.json' --exclude 'assets/world/bitar/prov_*/' dist/ "$D/"
+  --exclude 'assets/world/build_all.*' --exclude 'assets/world/blocks.json' --exclude 'assets/world/bitar/prov_*/' \
+  --exclude 'assets/world/fjarr/_cache/' --exclude 'assets/world/fjarr/hus.json' --exclude 'assets/world/fjarr/report.json' \
+  --exclude 'assets/world/block_*/judges.json' dist/ "$D/"
 # Cache: every /assets/ URL the game asks for carries its file's content hash (?v=, the table
 # in index.html from scripts/asset_versions.mjs, added by src/versions.js), and the code's chunks
 # under /app/ have theirs in the name: both are cached for a year as immutable, so a return visit

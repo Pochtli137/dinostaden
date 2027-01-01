@@ -938,7 +938,10 @@ export class CityLevel extends Level {
       if (!this.bits) throw new Error('världen läses bara ur bitar');
       // (index: the region's record in the set's index.json, with what its folder holds: things, signs, dressing, pvs)
       this.parts = await Promise.all((this.bits.index.regions || []).map(async (r) => ({ id: r.id, base: r.base, index: r, manifest: await getJson(r.base + 'manifest.json').catch(() => ({})) })));
-      this.manifest = {};
+      // the world's light is its first part's that states one (every part is baked under the same sun). Without
+      // it lighting() is empty and the sun is off: what has no lightmap (the blocks' houses, the figures) stood unlit
+      const lit = this.parts.find((p) => p.manifest.lighting);
+      this.manifest = lit ? { lighting: lit.manifest.lighting } : {};
     } else this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
     // a room with a level floor of its own (Storkyrkan: the ground model slopes 3 m under it)
     if (this.terrain) { const fl = (this.data.interiors || []).find((it) => it.flat); setFlatZone(fl ? fl.flat : null); }

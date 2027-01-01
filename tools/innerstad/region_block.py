@@ -180,19 +180,27 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
             m.gf_h = KIND_GF[kd]
             m.fh = (m.eave_h - m.gf_h) / m.n_up
         tower = m.tags.get('man_made') == 'tower' or m.tags.get('building:part') in ('tower', 'steeple') or 'tower:type' in m.tags
+        # a dome or a point only over an outline that can carry one (point_fits): KF-huset's L-shaped part of 1 272 m2
+        # with roof:shape=pyramidal was a tent across its own yard (2027-01-01). Without the point the body takes the
+        # rules below as if it had no roof:shape, and its roof is tested like every other (roof_test).
+        point = m.tags.get('roof:shape') in ('dome', 'onion', 'pyramidal', 'cone')
+        fits = point_fits(m.poly) if (tower or point) else True
+        if not fits:
+            T_ = STATS.setdefault('roof_test', {})
+            T_['point_no_fit'] = T_.get('point_no_fit', 0) + 1
         if tower:
-            m.shape, m.spire, m.tower = 'flat', True, True    # the walls end level and a spire stands on them (build_roof below)
+            m.shape, m.spire, m.tower = 'flat', fits, True    # the walls end level and a spire stands on them (build_roof below)
             ht = P.fnum(m.tags.get('height'))
-            if ht and ht > 12 and not P.fnum(m.tags.get('roof:height')):
+            if fits and ht and ht > 12 and not P.fnum(m.tags.get('roof:height')):
                 m.eave_h, m.spire_h = 0.68 * ht, 0.32 * ht      # OSM's height is the spire's tip
                 m.n_up = max(0, round((m.eave_h - m.gf_h) / 3.15))
                 m.fh = (m.eave_h - m.gf_h) / m.n_up if m.n_up else 0
-        elif m.tags.get('roof:shape') in ('dome', 'onion', 'pyramidal', 'cone'):
-            # a dome or a point over the outline, whatever its shape (the pilot has a ridge for these)
+        elif point and fits:
+            # a dome or a point over the outline (the pilot has a ridge for these)
             m.spire = 'dome' if m.tags['roof:shape'] in ('dome', 'onion') else True
             m.shape = 'flat'
             m.spire_h = P.fnum(m.tags.get('roof:height')) or (0.45 if m.spire == 'dome' else 0.35) * math.sqrt(m.poly.area)
-        elif 'roof:shape' not in m.tags and 'roof:height' not in m.tags:
+        elif ('roof:shape' not in m.tags or (point and not fits)) and 'roof:height' not in m.tags:
             # the pilot's 40 to 50 degrees is Gamla stan's; the inner city's sheet-metal roofs are low (a rule)
             m.pitch = math.radians(24 + 8 * CF.hval('pitch', m.oid))
             if kd == 'modern' or (kd == 'funkis' and CF.hval('flat', hid) < 0.6):
@@ -436,6 +444,19 @@ def P_part_in(pt, m):
         return m.poly.buffer(0.5).contains(Polygon(pt['poly']).representative_point())
     except Exception:
         return False
+
+
+def point_fits(poly):
+    """Whether one apex can stand over the outline: spire() and dome() run every edge of the eave to the centroid, so the
+    centroid must see every corner (the outline is star-shaped from it) and the outline has no yard. An L, a U or a ring
+    under one apex is a tent that spans what the house stands around."""
+    from shapely.geometry import LineString
+    rp = poly.buffer(0.25, join_style=2, mitre_limit=2.0)
+    if rp.geom_type != 'Polygon' or len(rp.interiors):
+        return False
+    c = rp.centroid
+    hull = rp.buffer(0.05)
+    return all(hull.contains(LineString([(c.x, c.y), q])) for q in rp.exterior.coords)
 
 
 def spire(mb, poly, z0, h, mat):

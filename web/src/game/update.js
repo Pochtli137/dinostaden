@@ -230,7 +230,8 @@ export function update(dt) {
   G.target = playing && !riding && !roof ? findTarget() : null;
   if (G.target && G.target !== prevTarget) { W.sound.play('lockon', null); log({ type: 'game', name: 'lockon', id: G.target.id }); }
   const aimHeading = G.target ? headingOf(G.target.pos.x - W.hero.pos.x, G.target.pos.z - W.hero.pos.z) : G.camHeading;
-  const bodies = A.crowd ? W.dinos.concat(A.crowd.bodies()) : W.dinos;
+  const bodies0 = A.crowd ? W.dinos.concat(A.crowd.bodies()) : W.dinos;
+  const bodies = W.traffic ? bodies0.concat(W.traffic.bodies()) : bodies0;      // (the traffic's vehicles are solid for her: traffic.js)
   // (on foot she walks round the bicycles; riding, the bicycle moves her)
   // (riding on the farm: its animals are bodies too, the kick scooter does not go through them; farm.js bodies)
   const steps = riding ? bike.ride(dt, G.t, playing ? input : {}, { nav: A.level.nav, bodies: A.farm ? bodies.concat(A.farm.bodies()) : bodies, noRide, touch: IN.touch }) : W.hero.update(dt, G.t, playing ? input : {}, {
@@ -245,7 +246,7 @@ export function update(dt) {
   const story = G.phase === 'story';
   if (G.phase !== 'won' && !story) {
     updateFields();
-    const ctx = { nav: A.level.nav, hero: W.hero, sound: W.sound, t: G.t, fields: G.fields, dinos: W.dinos, hide: A.hide, people: A.crowd ? A.crowd.bodies() : null, ride: riding && bike.shell ? bike.shell() : null, log, damageHero, shake: (s) => { G.shake = Math.max(G.shake, s); } };
+    const ctx = { nav: A.level.nav, hero: W.hero, sound: W.sound, t: G.t, fields: G.fields, dinos: W.dinos, hide: A.hide, people: A.crowd ? A.crowd.bodies() : null, ride: W.traffic ? W.traffic.shell(riding && bike.shell ? bike.shell() : null) : riding && bike.shell ? bike.shell() : null, log, damageHero, shake: (s) => { G.shake = Math.max(G.shake, s); } };
     for (const d of W.dinos) {
       d.update(dt, ctx);
     }
@@ -371,6 +372,8 @@ export function update(dt) {
     A.crowd.update(dt, { t: G.t, hero: W.hero, dinos: W.dinos, sound: W.sound, nav: A.level.nav, heard: heard.splice(0), camera, listener: { x: W.hero.pos.x, z: W.hero.pos.z } });
     if (playing && G.t >= (G.recycleT || 0)) { G.recycleT = G.t + 1; A.crowd.recycle(W.hero.pos.x, W.hero.pos.z, (x, z) => inView(x, z, 1.2)); }
   }
+  // the traffic (traffic.js, ?trafik=1), after the people: it stops for them where they are this frame
+  if (W.traffic) W.traffic.update(dt, { nav: A.level.nav, level: A.level, hero: W.hero, crowd: A.crowd, dinos: W.dinos, rides: W.rides, sees: inView, playing });
   // Dinosaurs come: the director's arrivals and, on the island, the spawn
   // zones near her; then the missions, the beacons and the evening.
   // while a side quest runs no dinosaurs come (sido/index.js hold) and the evening's mission waits;

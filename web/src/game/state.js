@@ -8,7 +8,7 @@ import { Saves } from '../save.js';
 import { mulberry32 } from '../util.js';
 import { isSlice } from '../level.js';
 import { WEAPON } from '../hero.js';
-import { DEFAULT_REGION, regionOf } from '../region.js';
+import { DEFAULT_REGION, regionOf, startRegion } from '../region.js';
 
 export const params = new URLSearchParams(location.search);
 export const seed = parseInt(params.get('seed') || '', 10) || ((Date.now() % 100000) + 1);
@@ -176,7 +176,7 @@ export const W = {
 // the level and everything that belongs to it. Nothing outside area.js
 // assigns these.
 export const A = {
-  region: regionOf(DEFAULT_REGION),
+  region: regionOf(startRegion()),   // (Gamla stan; the whole world with ?varld=1)
   level: undefined,
   dressing: null,
   crowd: null,

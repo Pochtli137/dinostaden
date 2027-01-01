@@ -66,13 +66,16 @@ await ev(() => {
   const nav = window.__dbg.level.nav;
   let farKey = null, far = null;
   const farField = (gx, gz) => {
-    const key = Math.round(gx) + ',' + Math.round(gz);
+    // (over bits, ?bitar=1 with a forced window: nav.full is a window that moves, nav.shiftGen counts its moves, so
+    // a field is the window's it was made over; and a goal outside the window is sought from the window's cell nearest it)
+    const key = Math.round(gx) + ',' + Math.round(gz) + ',' + (nav.shiftGen || 0);
     if (key === farKey) return far;
     const W = nav.fw, H = nav.fh, m = nav.full, c = nav.cell;
-    const j = Math.floor((gx - nav.fx0) / c), i = Math.floor((gz - nav.fz0) / c);
+    let j = Math.floor((gx - nav.fx0) / c), i = Math.floor((gz - nav.fz0) / c), R = 12;
+    if (nav.shiftGen !== undefined && (j < 0 || i < 0 || j >= W || i >= H)) { j = Math.max(0, Math.min(W - 1, j)); i = Math.max(0, Math.min(H - 1, i)); R = 160; }
     const dist = new Int32Array(W * H).fill(-1), q = new Int32Array(W * H);
     let best = -1, bd = 1e9;
-    for (let di = -12; di <= 12; di++) for (let dj = -12; dj <= 12; dj++) { const k = (i + di) * W + j + dj; if (m[k] & 1 && di * di + dj * dj < bd) { bd = di * di + dj * dj; best = k; } }
+    for (let di = -R; di <= R; di++) for (let dj = -R; dj <= R; dj++) { if (R > 12 && (i + di < 0 || i + di >= H || j + dj < 0 || j + dj >= W)) continue; const k = (i + di) * W + j + dj; if (m[k] & 1 && di * di + dj * dj < bd) { bd = di * di + dj * dj; best = k; } }
     let qh = 0, qt = 0;
     if (best >= 0) { dist[best] = 0; q[qt++] = best; }
     while (qh < qt) { const k = q[qh++], x = k % W, y = (k - x) / W, dk = dist[k] + 1; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + ox, ny = y + oy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const nk = ny * W + nx; if (dist[nk] >= 0 || !(m[nk] & 1)) continue; dist[nk] = dk; q[qt++] = nk; } }

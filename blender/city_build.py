@@ -38,6 +38,8 @@ if REGION:
     CITY = os.path.join(ROOT, 'web', 'public', 'assets', 'regions', REGION)
     PLAN = os.path.join(HERE, 'cache', 'regions', REGION, 'city_plan.json')
     CACHE_CITY = os.path.join(HERE, 'cache', 'regions', REGION, 'tiles')
+    if os.environ.get('DINO_REGION_ASSETS'):   # the region's folder lies elsewhere (a block of the inner city, tools/innerstad/)
+        CITY = os.environ['DINO_REGION_ASSETS']
 
 import bpy, bmesh                       # noqa: E402
 import numpy as np                      # noqa: E402
@@ -54,7 +56,13 @@ P = LS.P
 RG = None
 if REGION:                              # the region's own parts: ground, trees, fences, landmarks (blender/region_<id>.py)
     import importlib
-    RG = importlib.import_module('region_' + REGION)
+    if os.environ.get('DINO_REGION_MODULE'):   # one module for many regions (tools/innerstad/region_block.py)
+        import importlib.util
+        _spec = importlib.util.spec_from_file_location('region_module', os.environ['DINO_REGION_MODULE'])
+        RG = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(RG)
+    else:
+        RG = importlib.import_module('region_' + REGION)
 INT = LS.INT
 import shapely                          # noqa: E402
 from shapely.geometry import Polygon, Point, LineString, box   # noqa: E402

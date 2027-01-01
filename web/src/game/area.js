@@ -88,7 +88,13 @@ export function applyBackdrop() {
   // the water's far haze is the backdrop's (backdrop.json "haze", ?dis=)
   water.uniforms.uHaze.value.copy(W.backdrop.mat.userData.u.uHaze.value);
   // the island it replaces, wider round the ferry's berth (ferry.js widenHole: the backdrop's shore stood up through her hull)
-  const rings = (A.level && A.level.data && A.level.data.outline) || A.region.outline || null;
+  let rings = (A.level && A.level.data && A.level.data.outline) || A.region.outline || null;
+  // (the world of several regions: the outlines of every part that has one)
+  if (A.level && A.level.parts) {
+    rings = [];
+    for (const p of A.level.parts) { const o = regionOf(p.id).outline; if (o && o.length) rings.push(...(typeof o[0][0] === 'number' ? [o] : o)); }
+    if (!rings.length) rings = null;
+  }
   W.backdrop.setHole(W.ferry && A.region.pier ? W.ferry.widenHole(A.region.id, rings) : rings);
   if (W.gamlaFar && W.gamlaFar.userData.noMat) { const m = W.backdrop.farMaterial(); W.gamlaFar.traverse((o) => { if (o.isMesh) o.material = m; }); W.gamlaFar.userData.noMat = false; }
   W.backdrop.setFar(A.region.id !== 'gamla_stan' ? W.gamlaFar : null);

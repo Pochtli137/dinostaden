@@ -237,8 +237,10 @@ export function wallWithin(x, z, r, skip) {
 // place within 0.3 m of one is not in any of that.
 export function standGap(x, z) {
   const nav = A.level.nav, T = nav.things, full = !!nav.full;
-  const m = full ? nav.full : nav.mask, w = full ? nav.fw : nav.w, h = full ? nav.fh : nav.h;
-  const x0 = full ? nav.fx0 : nav.x0, z0 = full ? nav.fz0 : nav.z0, c = nav.cell;
+  // (over bits, city.js BitNav: the cells are counted in the world's extent, as obstacles.js keeps them)
+  const far = nav.worldGet ? nav : null;
+  const m = full ? nav.full : nav.mask, w = far ? nav.ww : full ? nav.fw : nav.w, h = far ? nav.wh : full ? nav.fh : nav.h;
+  const x0 = far ? nav.wx0 : full ? nav.fx0 : nav.x0, z0 = far ? nav.wz0 : full ? nav.fz0 : nav.z0, c = nav.cell;
   const cj = Math.floor((x - x0) / c), ci = Math.floor((z - z0) / c);
   let best = 0.36;
   for (let i = ci - 2; i <= ci + 2; i++) {
@@ -246,7 +248,7 @@ export function standGap(x, z) {
     for (let j = cj - 2; j <= cj + 2; j++) {
       if (j < 0 || j >= w) continue;
       const k = i * w + j;
-      let v = m[k] & 1;
+      let v = (far ? far.worldGet(k) : m[k]) & 1;
       if (!v && T) { const o = T.orig.get(k); v = o !== undefined ? o & 1 : 0; }
       if (!v) continue;
       const dx = x0 + (j + 0.5) * c - x, dz = z0 + (i + 0.5) * c - z, d = dx * dx + dz * dz;

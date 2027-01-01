@@ -337,7 +337,7 @@ def main():
             g = Polygon(pts)
             g = g if g.is_valid else g.buffer(0)
             g = max(polys_of(g), key=lambda p: p.area) if polys_of(g) else None
-        buildings.append(dict(id=f'w{wid}', tags=t, poly=g, touch=line))
+        buildings.append(dict(id=f'w{wid}', tags=t, poly=g, touch=line, nodes=w['nodes']))
     for rid, r in D.rels.items():
         t = r['tags']
         if 'building' not in t:
@@ -345,7 +345,9 @@ def main():
         g, complete = O.assemble(D, rid)
         mem = [LineString([XZ[k] for k in D.ways[ref]['nodes']]) for tp, ref, _ in r['members']
                if tp == 'way' and ref in D.ways and len(D.ways[ref]['nodes']) >= 2]
-        buildings.append(dict(id=f'r{rid}', tags=t, poly=g, touch=unary_union(mem) if mem else None, complete=complete))
+        rn = [k for tp, ref, _ in r['members'] if tp == 'way' and ref in D.ways for k in D.ways[ref]['nodes']] + \
+             [ref for tp, ref, _ in r['members'] if tp == 'node' and ref in XZ]
+        buildings.append(dict(id=f'r{rid}', tags=t, poly=g, touch=unary_union(mem) if mem else None, complete=complete, nodes=rn))
     for b in buildings:
         g = b['poly']
         c = g.representative_point() if g is not None else (b['touch'].interpolate(0.5, normalized=True) if b['touch'] is not None else None)
@@ -431,34 +433,46 @@ def main():
     log(f"{len(hw_lines)} highway-linjer ({areas} ytor), " + ', '.join(f'{c} {street_bit[c].sum() / 1000:.0f} km' for c in O.STREET_CLASSES)
         + f', {len(tree_ids)} träd, {len(rows_tr)} trädrader')
 
-    # ---- the counts as Overpass counts them: what touches the district areas
-    hw_arr = np.array(hw_lines, dtype=object)
-    b_touch = np.array([b['touch'] if b['touch'] is not None else Point() for b in buildings], dtype=object)
+    # ---- the counts as Overpass counts an area: a way or a relation is in it where one of its nodes is, a node where it lies
+    def owners(node_lists):
+        owner = np.concatenate([np.full(len(ns), n) for n, ns in enumerate(node_lists)])
+        pts = np.array([XZ[k] for ns in node_lists for k in ns])
+        return owner, pts
+    ob, pb = owners([b['nodes'] for b in buildings])
+    oh, ph = owners([D.ways[wid]['nodes'] for wid in hw_ids])
     is_rel = np.array([b['id'][0] == 'r' for b in buildings])
-    in_u_b = shapely.intersects(U, b_touch)
-    in_u_h = shapely.intersects(U, hw_arr)
-    in_u_t = shapely.contains_xy(U, txz[:, 0], txz[:, 1])
-    counts = dict(union=dict(buildings=int(in_u_b.sum()), building_ways=int((in_u_b & ~is_rel).sum()),
-                             building_relations=int((in_u_b & is_rel).sum()), highway_ways=int(in_u_h.sum()), trees=int(in_u_t.sum())),
-                  each={}, cells=dict(buildings=len(buildings), highway_ways=len(hw_lines), trees=len(tree_ids)),
-                  osm_base=sorted(D.osm_base))
-    tull = W.union(True)
-    shapely.prepare(tull)
-    counts['tull'] = dict(buildings=int(shapely.intersects(tull, b_touch).sum()), highway_ways=int(shapely.intersects(tull, hw_arr).sum()),
-                          trees=int(shapely.contains_xy(tull, txz[:, 0], txz[:, 1]).sum()))
-    for d in W.DISTRICTS:
-        g = ds[d['name']]
+
+    def masks(g):
         shapely.prepare(g)
-        ib = shapely.intersects(g, b_touch)
-        counts['each'][d['name']] = dict(buildings=int(ib.sum()), building_ways=int((ib & ~is_rel).sum()),
-                                         building_relations=int((ib & is_rel).sum()),
-                                         highway_ways=int(shapely.intersects(g, hw_arr).sum()),
-                                         trees=int(shapely.contains_xy(g, txz[:, 0], txz[:, 1]).sum()))
+        ib = np.zeros(len(buildings), bool)
+        ib[np.unique(ob[shapely.contains_xy(g, pb[:, 0], pb[:, 1])])] = True
+        ih = np.zeros(len(hw_ids), bool)
+        ih[np.unique(oh[shapely.contains_xy(g, ph[:, 0], ph[:, 1])])] = True
+        return ib, ih, shapely.contains_xy(g, txz[:, 0], txz[:, 1])
+
+    def tally(m):
+        ib, ih, it = m
+        return dict(buildings=int(ib.sum()), building_ways=int((ib & ~is_rel).sum()), building_relations=int((ib & is_rel).sum()),
+                    highway_ways=int(ih.sum()), trees=int(it.sum()))
+
+    def either(ms):
+        return tuple(np.any([m[k] for m in ms], axis=0) for k in range(3))
+    dm = {d['name']: masks(ds[d['name']]) for d in W.DISTRICTS}
+    mu = either(list(dm.values()))
+    in_u_b = mu[0]
+    counts = dict(note='a way or relation counts in a district where it has a node inside it (as Overpass counts an area; a node on '
+                       'the border is in neither). `union` and `tull` count each element once over the districts, `sum_each` adds '
+                       'the districts (a street across a border counts twice), `union_polygon` counts what has a node inside '
+                       'the districts taken as one area (with the streets that lie on a border between two districts)',
+                  union=tally(mu), tull=tally(either([dm[d['name']] for d in W.DISTRICTS if d['tull']])),
+                  union_polygon=tally(masks(U)), each={n: tally(m) for n, m in dm.items()},
+                  cells=dict(buildings=len(buildings), highway_ways=len(hw_lines), trees=len(tree_ids)), osm_base=sorted(D.osm_base))
+    counts['sum_each'] = {k: sum(v[k] for v in counts['each'].values()) for k in counts['union']}
     ub = [b for b, k in zip(buildings, in_u_b) if k]
     counts['tags_in_union'] = dict(levels=sum('building:levels' in b['tags'] for b in ub), height=sum('height' in b['tags'] for b in ub),
                                    roof_shape=sum('roof:shape' in b['tags'] for b in ub))
     json.dump(counts, open(os.path.join(DERIVED, 'counts.json'), 'w'), indent=1, ensure_ascii=False)
-    log('i stadsdelarnas union:', counts['union'])
+    log('i stadsdelarnas union:', counts['union'], '; summan av stadsdelarna:', counts['sum_each'])
 
     # ---- buildings.json
     di = r_dist
@@ -583,7 +597,7 @@ def main():
                '4': 'Djurgården', '5': 'Gärdet', '6': 'Hjorthagen och Norra Djurgården', '7': 'Essingeöarna',
                'null': 'ingen mark i någon av de 20 stadsdelarna (marginalen)'},
         ring_rule=dict(share=RING_SHARE, z_centralen=round(Z_CENTRALEN, 1), origin_blocks=sorted(origin_blocks)),
-        districts=dlist, regions=regions, totals=counts['union'], notes=notes, blocks=blocks,
+        districts=dlist, regions=regions, totals=counts['union'], totals_sum_of_districts=counts['sum_each'], notes=notes, blocks=blocks,
         bits=dict(fields=fields, note='land, built, green, square and hand_walk are shares of the bit (0..1); district is k in '
                   'districts (0 none); hand is k in regions (0 none): the region has a built tile there', rows=rows))
     json.dump(world, open(W.WORLD_JSON, 'w'), ensure_ascii=False)

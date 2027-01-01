@@ -5,6 +5,9 @@
     python3 -I tools/innerstad/fetch_osm.py --counts        # Overpass's own counts per district and for the union
     python3 -I tools/innerstad/fetch_osm.py --only 0,0      # one cell (block), for a test
     python3 -I tools/innerstad/fetch_osm.py --refetch 0,0   # fetch a cell again (replaces the file)
+    python3 -I tools/innerstad/fetch_osm.py --replace-extract   # also the cells that fetch_extract.py filled in from a download
+    python3 -I tools/innerstad/fetch_osm.py --server 2 --pause 20   # ask another server first (2: overpass.openstreetmap.fr,
+                                                            # which answers 405 to requests closer than about 20 s)
 
 Out (src_assets/innerstad/osm/, outside git, ODbL, © OpenStreetMap contributors):
   districts.json              Overpass `out geom` of the 20 relations (admin_level 10)
@@ -31,9 +34,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import world as W  # noqa: E402
 
-URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
+        'https://overpass.openstreetmap.fr/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
 UA = 'osm-cell-fetch/1.0'
-PAUSE = 3.0            # s between two requests
+PAUSE = 6.0            # s between two requests
 TRIES = 8
 INDEX = os.path.join(W.OSM_CELLS, 'index.json')
 COUNTS = os.path.join(W.OSM, 'overpass_counts.json')
@@ -72,7 +76,7 @@ def overpass(q, what):
     data = urllib.parse.urlencode({'data': q}).encode()
     last = None
     for attempt in range(TRIES):
-        url = URLS[0] if attempt < 4 else URLS[(attempt - 4) % len(URLS) ^ 1]
+        url = URLS[(attempt // 2) % len(URLS)]      # two tries on one server, then the other
         try:
             req = urllib.request.Request(url, data=data, headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
             with urllib.request.urlopen(req, timeout=420) as r:
@@ -126,13 +130,14 @@ def load_index():
     return json.load(open(INDEX)) if os.path.exists(INDEX) else {}
 
 
-def fetch_cells(only=None, refetch=False):
+def fetch_cells(only=None, refetch=False, replace_extract=False):
     os.makedirs(W.OSM_CELLS, exist_ok=True)
     cells = W.cells()
     if only:
         cells = [c for c in cells if c in only] or list(only)
     index = load_index()
-    todo = [c for c in cells if refetch or not os.path.exists(cell_path(*c)) or f'{c[0]}_{c[1]}' not in index]
+    todo = [c for c in cells if refetch or not os.path.exists(cell_path(*c)) or f'{c[0]}_{c[1]}' not in index
+            or (replace_extract and index[f'{c[0]}_{c[1]}'].get('source') == 'extract')]
     log(f'{len(cells)} celler, {len(cells) - len(todo)} finns redan, {len(todo)} att hämta')
     t0 = time.time()
     for k, (bx, bz) in enumerate(todo):
@@ -145,7 +150,7 @@ def fetch_cells(only=None, refetch=False):
             kinds[el['type']] = kinds.get(el['type'], 0) + 1
         write_atomic(cell_path(bx, bz), raw)
         index[f'{bx}_{bz}'] = dict(bx=bx, bz=bz, bbox=[s, w, n, e], fetched=time.strftime('%Y-%m-%dT%H:%M:%S%z'),
-                                   server=urllib.parse.urlparse(url).netloc,
+                                   server=urllib.parse.urlparse(url).netloc, source='overpass',
                                    osm_base=d.get('osm3s', {}).get('timestamp_osm_base'), bytes=len(raw),
                                    sha256=hashlib.sha256(raw).hexdigest(), nodes=kinds['node'], ways=kinds['way'],
                                    relations=kinds['relation'])
@@ -200,7 +205,12 @@ def main():
     ap.add_argument('--counts', action='store_true')
     ap.add_argument('--only', help='bx,bz;bx,bz')
     ap.add_argument('--refetch', help='bx,bz;bx,bz')
+    ap.add_argument('--server', type=int, default=0, help='which of the servers to ask first (0 to 3)')
+    ap.add_argument('--pause', type=float, default=PAUSE, help='seconds between two requests')
+    ap.add_argument('--replace-extract', action='store_true', help='also fetch the cells that fetch_extract.py filled in')
     a = ap.parse_args()
+    URLS[:] = URLS[a.server:] + URLS[:a.server]
+    globals()['PAUSE'] = a.pause
     if a.districts:
         return fetch_districts()
     if a.counts:
@@ -208,7 +218,7 @@ def main():
     fetch_districts()
     if a.refetch:
         return fetch_cells(pairs(a.refetch), refetch=True)
-    fetch_cells(pairs(a.only) if a.only else None)
+    fetch_cells(pairs(a.only) if a.only else None, replace_extract=a.replace_extract)
 
 
 if __name__ == '__main__':

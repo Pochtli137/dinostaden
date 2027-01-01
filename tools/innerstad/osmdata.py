@@ -104,7 +104,15 @@ def cells_on_disk():
 def load(cells=None):
     """Merge cells (all fetched ones by default) into one Data. An element in several cells is the same element."""
     D = Data()
-    for bx, bz in (cells if cells is not None else cells_on_disk()):
+    cells = list(cells if cells is not None else cells_on_disk())
+    ip = os.path.join(W.OSM_CELLS, 'index.json')
+    index = json.load(open(ip)) if os.path.exists(ip) else {}
+    # where two cells hold the same element in two versions the later one wins: read the older source (the extract) first
+    cells.sort(key=lambda c: index.get(f'{c[0]}_{c[1]}', {}).get('source', 'overpass') != 'extract')
+    D.sources = {}
+    for bx, bz in cells:
+        src = index.get(f'{bx}_{bz}', {}).get('source', 'overpass')
+        D.sources[src] = D.sources.get(src, 0) + 1
         p = cell_path(bx, bz)
         if not os.path.exists(p):
             continue

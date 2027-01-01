@@ -46,8 +46,10 @@ from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-for _p in ('tools/slice', 'tools/pilot', 'tools/terrain', 'blender'):
+# DINO_BLOCK_ROOT: the repository, when this file and region_block.py run as a frozen copy outside it (build_all.py
+# freezes the code for a long run, so that an edit in the middle of it does not split the run in two)
+ROOT = os.environ.get('DINO_BLOCK_ROOT') or os.path.dirname(os.path.dirname(HERE))
+for _p in ('tools/slice', 'tools/pilot', 'tools/terrain', 'blender', 'tools/innerstad'):
     sys.path.insert(0, os.path.join(ROOT, _p))
 sys.path.insert(0, HERE)
 import world as WD          # noqa: E402  the data track: the frame and the grids (docs/innerstad-data.md)
@@ -95,6 +97,7 @@ SKIP_BUILDING = {'roof', 'ship', 'no', 'bridge', 'houseboat'}
 SMALL_BUILDING = {'shed', 'garage', 'garages', 'kiosk', 'hut', 'service', 'carport', 'toilets', 'greenhouse', 'bunker'}
 CHURCH = {'church', 'cathedral', 'chapel'}
 T0 = time.time()
+GROUND_INFO = {}        # what surfaces() hands to the rest of the plan step: the carriageways, the slope raster, counts
 
 
 def log(*a):
@@ -217,6 +220,14 @@ def is_closed(w):
     return len(w['nodes']) > 3 and w['nodes'][0] == w['nodes'][-1]
 
 
+def inland_water(tg):
+    """A fountain's basin, a pond, a pool: water that stands on the ground, not the sea. It is not cut out of the land
+    (the sea's surface lies at 0 and a basin on Sergels torg became a pit down to it); it is built as paved ground
+    inside its own rim, an empty basin, until something draws water in it."""
+    return tg.get('water') in ('fountain', 'basin', 'reflecting_pool', 'pond', 'pool') or tg.get('amenity') == 'fountain' \
+        or tg.get('leisure') == 'swimming_pool'
+
+
 def underground(tg):
     return (tg.get('tunnel') not in (None, 'no', 'building_passage')) or tg.get('indoor') == 'yes' or \
         (fnum(tg.get('layer')) or 0) < 0 or (fnum(tg.get('level')) or 0) < 0 or tg.get('location') == 'underground' or \
@@ -279,6 +290,21 @@ def owners():
     return out
 
 
+def data_water(zone):
+    """The data track's solved water (osm/derived/water.json, game frame) in the pilot frame, cut to the zone: the large
+    polygons only (a lake, the sea, a canal; not a pond or a basin). None when the file is not there."""
+    p = os.path.join(ROOT, 'src_assets', 'innerstad', 'osm', 'derived', 'water.json')
+    if not os.path.exists(p):
+        return None
+    out = []
+    for rings in json.load(open(p))['polygons']:
+        g = Polygon([(x, -z) for x, z in rings[0]], [[(x, -z) for x, z in r] for r in rings[1:]])
+        g = g if g.is_valid else g.buffer(0)
+        if g.area >= 20000.0 and g.intersects(zone):
+            out.append(g.intersection(zone))
+    return unary_union(out) if out else Polygon()
+
+
 def land_of(B, nodes, allw, rels, house_pts, road_pts):
     """The zone cut by every shore line into faces, each face land or water. The coastline's direction decides where
     it can (OSM: land on the left); elsewhere a face with houses or streets in it is land."""
@@ -287,17 +313,19 @@ def land_of(B, nodes, allw, rels, house_pts, road_pts):
     for r in rels:
         if r['tags'].get('natural') == 'water' or r['tags'].get('waterway') in ('riverbank', 'dock'):
             rel_ways |= {ref for typ, ref, role in r['members'] if typ == 'way'}
-    coast, shore, water, decks, piers = [], [], [], [], []
+    coast, shore, water, decks, piers, islets = [], [], [], [], [], []
     for wid, w in allw.items():
         pts = way_pts(nodes, w)
         if not pts:
             continue
         tg = w['tags']
+        if tg.get('place') in ('island', 'islet') and is_closed(w):
+            islets.append(Polygon(pts).buffer(0))      # an island drawn as its own outline is land, whatever the faces say
         if tg.get('natural') == 'coastline':
             coast.append(LineString(pts))
         elif wid in rel_ways:
             shore.append(LineString(pts))
-        elif (tg.get('natural') == 'water' or tg.get('waterway') in ('riverbank', 'dock')) and is_closed(w) and tg.get('water') != 'fountain':
+        elif (tg.get('natural') == 'water' or tg.get('waterway') in ('riverbank', 'dock')) and is_closed(w) and not inland_water(tg):
             water.append(Polygon(pts).buffer(0))
         if tg.get('man_made') == 'bridge' and is_closed(w):
             decks.append(Polygon(pts).buffer(0))
@@ -329,17 +357,35 @@ def land_of(B, nodes, allw, rels, house_pts, road_pts):
         if len(arr):
             _, ti = tree.query(shapely.points(np.asarray(arr)), predicate='within')
             np.add.at(cnt, ti, 1)
-    is_land, rep = [], []
+    # A lake's shore comes from a half-fetched multipolygon and can be open: in block (-1, 0) the south of Riddarholmen
+    # and all of Riddarfjärden were one face (384 072 m2, four houses), built as a lawn one can walk on. Where no
+    # coastline decides and the face counts as land, the data track's water is taken out of it. It never makes land.
+    DW = data_water(zone)
+    is_land, rep, parts = [], [], []
     for k, f in enumerate(faces):
+        piece = f
         if votes[k].sum() >= 3:
             land = votes[k, 0] > votes[k, 1]
             why = 'kustlinjens riktning'
         else:
             land = nb[k] >= 1 or nr[k] >= 10
             why = 'hus eller gator i ytan'
+            if land and DW is not None and not DW.is_empty:
+                piece = f.difference(DW).buffer(-1.0, join_style=2).buffer(1.0, join_style=2)
+                land = piece.area >= 50.0
+                why = 'hus eller gator i ytan, minus dataspårets vatten'
         is_land.append(bool(land))
-        rep.append(dict(m2=round(f.area), land=bool(land), why=why, coast_votes=[int(votes[k, 0]), int(votes[k, 1])], houses=int(nb[k]), road_nodes=int(nr[k])))
-    land = unary_union([f for f, ok in zip(faces, is_land) if ok]) if any(is_land) else Polygon()
+        parts.append(piece)
+        rep.append(dict(m2=round(f.area), land=bool(land), land_m2=round(piece.area) if land else 0, why=why,
+                        coast_votes=[int(votes[k, 0]), int(votes[k, 1])], houses=int(nb[k]), road_nodes=int(nr[k])))
+    land = unary_union([g for g, ok in zip(parts, is_land) if ok]) if any(is_land) else Polygon()
+    if islets:
+        # the south half of Riddarholmen lay in one face with Riddarfjärden, and the data track's water covers it too
+        # (its island ring is cut at the cell border); OSM has the islet as a closed way of its own
+        isl = unary_union(islets).intersection(zone)
+        rep.append(dict(m2=round(isl.area), land=True, land_m2=round(isl.difference(land).area), why='place=island eller islet, egen kontur',
+                        coast_votes=[0, 0], houses=0, road_nodes=0))
+        land = unary_union([land, isl])
     if water:
         land = land.difference(unary_union(water))
     tot = (unary_union([land] + decks) if decks else land).intersection(zone)      # a deck may run on past the zone
@@ -389,10 +435,91 @@ def load_buildings(nodes, allw, rels, zone):
     return outlines, parts
 
 
-def house_rules(B, houses, ntags, nodes):
+# ---------------------------------------------------------------- the kind of house, by rule
+# Streets on Södermalm where low wooden houses stand (general knowledge of the city, not read from data and not
+# checked house by house): a house of at most two floors and 350 m2 by one of them is built as a wooden house.
+WOOD_STREETS = {'Fjällgatan', 'Stigbergsgatan', 'Mäster Mikaels gata', 'Lotsgatan', 'Sågargatan', 'Mäster Pers gränd',
+                'Bergsprängargränd', 'Bastugatan', 'Yttersta Tvärgränd', 'Ludvigsbergsgatan', 'Kvastmakarbacken',
+                'Gaveliusgatan', 'Nytorget', 'Fiskargatan', 'Roddargatan'}
+MODERN_USE = {'office', 'commercial', 'retail', 'hospital', 'university', 'civic', 'public', 'transportation',
+              'train_station', 'parking', 'industrial', 'warehouse', 'hotel'}
+OUTBUILDING = SMALL_BUILDING | {'allotment_house', 'boat', 'tomb', 'elevator'}
+# kind -> (ground floor m, upper floor m): the eave where OSM gives the floors and not the height
+KIND_FLOORS = {'stone': (4.2, 3.35), 'classic20': (3.6, 3.0), 'funkis': (3.2, 2.85), 'modern': (3.6, 2.9), 'wood': (2.9, 2.6)}
+# the plaster where OSM gives no colour (sRGB), in the family of Gamla stan's rule; stone, old and default keep that rule
+KIND_TINTS = {
+    'classic20': [(0.80, 0.62, 0.36), (0.72, 0.45, 0.33), (0.62, 0.63, 0.52), (0.86, 0.76, 0.52), (0.78, 0.69, 0.55), (0.62, 0.33, 0.27), (0.74, 0.55, 0.38)],
+    'funkis': [(0.90, 0.88, 0.80), (0.90, 0.83, 0.62), (0.80, 0.80, 0.77), (0.78, 0.83, 0.72), (0.88, 0.78, 0.70), (0.86, 0.74, 0.52), (0.84, 0.84, 0.80)],
+    'modern': [(0.66, 0.65, 0.62), (0.45, 0.33, 0.27), (0.70, 0.58, 0.36), (0.86, 0.86, 0.84), (0.55, 0.60, 0.64), (0.40, 0.41, 0.42), (0.60, 0.42, 0.30)],
+    'wood': [(0.52, 0.17, 0.13)] * 4 + [(0.82, 0.65, 0.32)] * 2 + [(0.80, 0.78, 0.72)],
+    'church': [(0.90, 0.86, 0.74), (0.86, 0.80, 0.66), (0.82, 0.80, 0.76)],
+}
+
+
+def house_kinds(houses, measured, hint=None):
+    """{house id: kind} chosen by rule from what the data gives, the same answer every time for the same data. In
+    order: what OSM says outright (church, outbuilding, wood, a start_date), then the street (wooden houses), then
+    the house's own shape: its floors, how much of its outline is party wall, how deep it is (the depth of the
+    rectangle with the same area and outline). Each answer carries the rule that gave it."""
+    import re
+    polys = [o['poly'] for o in houses]
+    tree = STRtree(polys) if polys else None
+    named = [m_ for m_ in (measured or []) if m_.get('name')]
+    st_tree = STRtree([m_['line'] for m_ in named]) if named else None
+    out = {}
+    for k, o in enumerate(houses):
+        tg, p = o['tags'], o['poly']
+        A, Pm = p.area, p.length
+        lv, h = fnum(tg.get('building:levels')), fnum(tg.get('height'))
+        if not lv and h:
+            lv = max(1, round((h - 1.0) / 3.1))
+        lv = lv or (hint or {}).get(o['id'], 0)       # hint: the floors that the plan's eave stands for, where OSM has neither
+        depth = (Pm / 2 - math.sqrt(max(0.0, (Pm / 2) ** 2 - 4 * A))) / 2
+        length = A / max(depth, 0.1)
+        touch = sum(p.exterior.intersection(polys[j].buffer(0.4)).length for j in tree.query(p.buffer(0.5)) if j != k)
+        party = touch / max(p.exterior.length, 1e-6)
+        b = tg.get('building')
+        ym = re.search(r'(1[0-9]{3}|20[0-9]{2})', tg.get('start_date') or '')
+        yr = int(ym.group(1)) if ym else None
+        near = None
+        if st_tree is not None:
+            j = int(st_tree.nearest(p))
+            if named[j]['line'].distance(p) < 25:
+                near = named[j]['name']
+        if b in CHURCH or (tg.get('amenity') == 'place_of_worship' and tg.get('religion', 'christian') == 'christian' and b not in ('mosque', 'synagogue')):
+            kind, src = 'church', 'osm: building eller amenity'
+        elif b in OUTBUILDING or A < 40:
+            kind, src = 'small', 'osm: building' if b in OUTBUILDING else 'regel: under 40 m2'
+        elif (tg.get('building:material') or '').lower() == 'wood':
+            kind, src = 'wood', 'osm: building:material'
+        elif yr:
+            kind = 'old' if yr < 1870 else 'stone' if yr <= 1915 else 'classic20' if yr <= 1932 else 'funkis' if yr <= 1959 else 'modern'
+            src = 'osm: start_date'
+        elif near in WOOD_STREETS and 1 <= lv <= 2 and A <= 350:
+            kind, src = 'wood', 'regel: lågt hus vid trähusgata'
+        elif tg.get('roof:shape') == 'flat' or lv >= 8 or (b in MODERN_USE and (lv >= 7 or A >= 1500)):
+            kind, src = 'modern', 'regel: platt tak, åtta våningar eller stort kontorshus'
+        elif party < 0.05 and 3 <= lv <= 5 and depth <= 12.5 and length >= 2.5 * depth:
+            kind, src = 'funkis', 'regel: fristående lamell'
+        elif party < 0.05 and 6 <= lv <= 7 and A < 700:
+            kind, src = 'funkis', 'regel: fristående punkthus'
+        elif party >= 0.1 and lv >= 3:
+            kind, src = ('classic20', 'regel: sammanbyggt, husdjup högst 11 m') if depth <= 11.0 and lv <= 5 else ('stone', 'regel: sammanbyggt i kvarter')
+        elif 1 <= lv <= 2:
+            kind, src = 'old', 'regel: lågt hus'
+        else:
+            kind, src = 'default', 'ingen regel'
+        tints = KIND_TINTS.get(kind)
+        tint = list(tints[int(CF.hval('tint', o['id']) * len(tints)) % len(tints)]) if tints and not BR.colour_of(tg.get('building:colour')) else None
+        out[o['id']] = dict(name=kind, source=src, tint=tint, party=round(party, 2), depth_m=round(depth, 1), floors=int(lv) or None, year=yr, street=near)
+    return out
+
+
+def house_rules(B, houses, ntags, nodes, measured=None):
     """houses.json for blender/city_facades.py: per house the eave, the floors, the window spacing, the colour and
     the roof, from OSM where it says and from rules where it does not (each value carries its source)."""
     cent = np.array([o['poly'].centroid.coords[0] for o in houses]) if houses else np.zeros((0, 2))
+    kinds = house_kinds(houses, measured)
     eave, src = {}, {}
     for o in houses:
         tg = o['tags']
@@ -402,7 +529,8 @@ def house_rules(B, houses, ntags, nodes):
             eave[o['id']] = h if flat and rh is None else h - rh if rh is not None else max(h - 4.5, 0.6 * h)
             src[o['id']] = 'osm:height'
         elif lv and lv >= 1:
-            eave[o['id']] = 3.9 + (lv - 1) * 3.1
+            gf_, fh_ = KIND_FLOORS.get(kinds[o['id']]['name'], (3.9, 3.1))
+            eave[o['id']] = gf_ + (lv - 1) * fh_
             src[o['id']] = 'osm:levels'
     known = np.array([o['id'] in eave for o in houses], bool)
     for k, o in enumerate(houses):
@@ -417,7 +545,12 @@ def house_rules(B, houses, ntags, nodes):
         if near:
             eave[o['id']], src[o['id']] = float(np.median(near)), 'grannar'
         else:
-            eave[o['id']], src[o['id']] = 3.9 + 4 * 3.1, 'regel'
+            # no floors, no height and no neighbour with either: a small house alone is low (a villa on Djurgården stood
+            # five floors high in a field), a large one keeps the city's five floors
+            a_ = o['poly'].area
+            eave[o['id']], src[o['id']] = (6.2 if a_ < 250 else 9.3 if a_ < 600 else 3.9 + 4 * 3.1), 'regel'
+    # a second time, now with floors for the houses that OSM gives neither floors nor height (their eave is their neighbours')
+    kinds = house_kinds(houses, measured, {o['id']: max(1, int(round((eave[o['id']] - 0.9) / 3.1))) for o in houses})
     shops = [nodes[k] for k, tg in ntags.items() if k in nodes and tg.get('name') and (tg.get('shop') or tg.get('amenity') in ('cafe', 'restaurant', 'bar', 'pub', 'fast_food', 'bank', 'pharmacy'))]
     stree = STRtree([Point(p) for p in shops]) if shops else None
     H = []
@@ -429,7 +562,7 @@ def house_rules(B, houses, ntags, nodes):
         H.append(dict(
             id=o['id'], osm=('way/%d' % o['id']) if o['id'] > 0 else 'relation/%d' % ((-o['id']) // 16),
             osm_tags={k: v for k, v in tg.items() if k in ('building', 'start_date', 'name', 'building:material', 'building:colour', 'roof:shape', 'roof:colour')},
-            monumental=tg.get('building') in CHURCH,
+            monumental=tg.get('building') in CHURCH, kind=kinds[o['id']],
             eave=dict(m=round(eave[o['id']], 2), source=src[o['id']]),
             levels=dict(n=int(lv), source='osm') if lv and lv >= 1 and src[o['id']].startswith('osm') else dict(n=None, source='regel'),
             window_axes=dict(period_m=round(2.1 + 0.7 * CF.hval('axes', o['id']), 2), source='regel'),
@@ -464,6 +597,10 @@ def step_plan(B, a):
     pieces = [g for g in pieces if g.intersects(sq)]
     if not pieces:
         raise SystemExit('no land in the block outside the hand-built regions')
+    # KNOWN FAULT (2027-01-01, docs/innerstad-bygge.md): only the largest piece of land is built. An island, or land
+    # that only a neighbour block or a hand-built region joins to the rest, is left out: the south of Riddarholmen in
+    # block (-1, 0), 54 228 m2. Taking unary_union(pieces) here builds its tiles (180 instead of 166), but the plan's
+    # `island=` ring further down and the hero's nav still assume one piece; not finished.
     land = pieces[0]
     seams = []
     for o in own:
@@ -547,7 +684,8 @@ def step_plan(B, a):
     lap(f'{len(barriers)} barrier runs ({sum(b["line"].length for b in barriers):.0f} m), {len(openings)} openings')
 
     # ---- roads and surfaces
-    surf, road_u = surfaces(B, nodes, allw, land, U, piers)
+    surf, road_u = surfaces(B, nodes, allw, land, U, piers, barriers, deck_all)
+    car_m2 = write_kerb(B, GROUND_INFO['car_u'])
     lap('ground: ' + ', '.join(f'{k} {sum(p.area for p in v):.0f} m2' for k, v in surf.items()))
 
     # ---- trees: OSM's own, its tree rows, and parks and woods filled (invented positions there)
@@ -811,19 +949,26 @@ def step_plan(B, a):
     with open(os.path.join(B['assets'], 'city.json'), 'w') as f:
         json.dump(level, f, ensure_ascii=False, separators=(',', ':'))
     Image.fromarray(nav_out, 'L').save(os.path.join(B['assets'], 'nav.png'), optimize=True)
-    tex = os.path.join(B['assets'], 'tex')
-    os.makedirs(tex, exist_ok=True)
-    for rel in ('web/public/assets/city/tex', 'web/public/assets/regions/skeppsholmen/tex'):
-        for fn in os.listdir(os.path.join(ROOT, rel)):
-            if not os.path.exists(os.path.join(tex, fn)):
-                shutil.copyfile(os.path.join(ROOT, rel, fn), os.path.join(tex, fn))
+    shared_tex(B)
 
-    H_rules = house_rules(B, houses, ntags, nodes)
+    H_rules = house_rules(B, houses, ntags, nodes, measured)
     json.dump(dict(source='tools/innerstad/build_block.py: OSM-taggar och regler, inget mätt', houses=H_rules),
               open(os.path.join(B['cache'], 'houses.json'), 'w'), ensure_ascii=False)
     CF.MEASURED = os.path.join(B['cache'], 'no_measured_colours.json')
     ring2 = lambda g: [list(c) for c in g.exterior.coords]
     cols = CF.house_colours(H_rules, dict(outlines=[dict(id=o['id'], poly=ring2(o['poly'])) for o in houses]))
+    kind_n, kind_src = {}, {}
+    for h in H_rules:
+        kd = h['kind']
+        if kd.get('tint') and cols.get(h['id'], (None, ''))[1] not in ('osm', 'sten', 'mätt'):
+            cols[h['id']] = (tuple(kd['tint']), 'regel: ' + kd['name'])
+    for o, h in zip(houses, H_rules):
+        if o['mine']:
+            kd = h['kind']
+            kind_n[kd['name']] = kind_n.get(kd['name'], 0) + 1
+            kind_src.setdefault(kd['name'], {})
+            kind_src[kd['name']][kd['source']] = kind_src[kd['name']].get(kd['source'], 0) + 1
+    checks['house_kinds'] = dict(n=dict(sorted(kind_n.items(), key=lambda kv: -kv[1])), by_rule=kind_src)
     srcs = {}
     for o in houses:
         if o['mine']:
@@ -855,22 +1000,123 @@ def step_plan(B, a):
         streets=[dict(name=m_['name'], kind=m_['kind'], line=[list(c) for c in m_['line'].coords],
                       width=round(m_['stats']['median'], 2) if m_['stats'] else None) for m_ in measured],
         surfaces={k: [rings_of(p) for p in v] for k, v in surf.items()},
+        carriage=[rings_of(p) for p in polys_of(GROUND_INFO['car_u'].intersection(sq.buffer(TILE)), 0.5)], kerb_h=KERB_H,
         trees=[dict(p=list(map(float, t['p'])), h=t['h'], crown=t['crown'], kind=t['kind'], seed=t['seed'], src=t['src']) for t in trees],
     )
     json.dump(plan, open(B['plan'], 'w'))
     write_pilot_src(B, nodes_ll, ntags, allw, houses, parts)
+    checks['ground'] = dict(m2={k: round(sum(p.area for p in v)) for k, v in surf.items()}, carriageway_m2=round(car_m2),
+                            car_ways=GROUND_INFO['car_ways'], junction_discs=GROUND_INFO['junction_discs'], marks=GROUND_INFO['marks'])
     json.dump(checks, open(B['checks'], 'w'), ensure_ascii=False, indent=1, default=str)
     plot(B, land, own, seams, houses, foot, play_c, quay, barriers, trees, surf, hero, miss, tile_list)
     lap(f"wrote {B['assets']}: city.json {os.path.getsize(os.path.join(B['assets'], 'city.json')) // 1024} kB, nav.png "
         f"{os.path.getsize(os.path.join(B['assets'], 'nav.png')) // 1024} kB; colours {srcs}; heights {hs}")
 
 
-def surfaces(B, nodes, allw, land, foot_u, piers):
-    """Ground classes that do not overlap: planks (piers), kerb (a granite line along the asphalt), asphalt
-    (carriageways, cycleways, parking), setts, paving (pedestrian streets, squares, pavements and steps), gravel
-    (park paths, playgrounds), forest, grass. What is left is paving in Blender (pavements and yards)."""
+KERB_H = 0.12             # m, Gamla stan's (tools/utseende/build_sidewalks.py): everything but the carriageways is this high
+PAVE_KEEP = 3.0           # m along a carriageway that stays pavement whatever the slope
+ROCK_SLOPE, GRASS_SLOPE = 0.6, 0.33       # rise per metre: bare rock over 31 degrees, grass over 18 (a rule)
+
+
+def steep_ground(B):
+    """Where the height model is steep, as polygons in the pilot's frame: (rock, rock and grass together). The lattice
+    is the data track's 1 m one, smoothed over a metre; patches under 40 m2 are dropped, and so is everything within
+    8 m of a cell below the water line (the pits under bridges and quays that the terrain step fills: their edges are
+    steep in the raw model and level in the built one)."""
+    m = TILE
+    x0, z0 = math.floor(B['x0'] - m), math.floor(B['z0'] - m)
+    w, h = int(B['x1'] + m - x0), int(B['z1'] + m - z0)
+    X, Z = np.meshgrid(x0 + np.arange(w) + 0.5, z0 + np.arange(h) + 0.5)
+    T = HD.sample(X, Z)
+    if not np.isfinite(T).any():
+        return Polygon(), Polygon()
+    T = np.where(np.isfinite(T), T, np.nanmedian(T))
+    try:
+        ref = float(json.load(open(os.path.join(ROOT, 'web', 'public', 'assets', 'city', 'terrain.json')))['ref_m'])
+    except (OSError, KeyError, ValueError):
+        ref = 1.312
+    dry = ~ndimage.binary_dilation(T < ref + 0.15, iterations=8)
+    gz, gx = np.gradient(ndimage.gaussian_filter(T, 1.0))
+    slope = np.where(dry, np.hypot(gx, gz), 0.0)
+
+    def poly_of(mask):
+        mask = ndimage.binary_closing(ndimage.binary_opening(mask, np.ones((3, 3), bool)), np.ones((3, 3), bool))
+        lab, n = ndimage.label(mask)
+        if not n:
+            return Polygon()
+        cnt = np.bincount(lab.ravel())
+        cnt[0] = 0
+        mask = (cnt >= 40)[lab]
+        boxes = []
+        for j in np.nonzero(mask.any(axis=1))[0]:
+            d = np.diff(np.concatenate([[0], mask[j].astype(np.int8), [0]]))
+            for a, b in zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]):
+                boxes.append(box(x0 + a, -(z0 + j + 1), x0 + b, -(z0 + j)))
+        g = unary_union(boxes) if boxes else Polygon()
+        return g.buffer(1.0).buffer(-1.0).simplify(0.4) if not g.is_empty else g
+    return poly_of(slope >= ROCK_SLOPE), poly_of(slope >= GRASS_SLOPE)
+
+
+def lane_marks(car_lines):
+    """Lane lines only where OSM gives the lanes: a dashed line between every two lanes of an asphalt way with
+    lanes >= 2 (3 m of paint, 9 m gap: the usual rule in a town, not measured), none within 8 m of the way's ends."""
+    from shapely.ops import substring
+    out, n_ways, m_tot = [], 0, 0.0
+    for ln, wd, kind, tg in car_lines:
+        lanes = fnum(tg.get('lanes'))
+        if kind != 'asphalt' or not lanes or lanes < 2 or tg.get('junction') == 'roundabout' or ln.length < 30:
+            continue
+        n_ways += 1
+        for k in range(1, int(lanes)):
+            off = -wd / 2 + k * wd / int(lanes)
+            try:
+                c = ln if abs(off) < 0.05 else ln.offset_curve(off, join_style='mitre', mitre_limit=2.0)
+            except Exception:
+                continue
+            if c.is_empty or c.geom_type != 'LineString':
+                continue
+            s_ = 8.0
+            while s_ + 3.0 <= c.length - 8.0:
+                out.append(substring(c, s_, s_ + 3.0).buffer(0.06, cap_style='flat'))
+                m_tot += 3.0
+                s_ += 12.0
+    return out, n_ways, m_tot
+
+
+def write_kerb(B, car_u):
+    """What lifts the figures onto the pavement, in the files the game already reads for Gamla stan (dressing.js,
+    terrain.js loadCurb): curb.png is the signed distance to the carriageway's edge (0.5 m a texel, 128 + 100 x metres,
+    positive on everything that is not carriageway), sidewalks.json names it and the kerb's height, and dressing.json
+    is the empty street furniture the loader asks for first. The pavement itself is in the tiles' ground."""
+    cell, m = 0.5, 8.0
+    x0, z0 = B['x0'] - m, B['z0'] - m
+    w, h = int(round((B['x1'] - B['x0'] + 2 * m) / cell)), int(round((B['z1'] - B['z0'] + 2 * m) / cell))
+    im = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(im)
+    px = lambda c: [((x - x0) / cell, (-y - z0) / cell) for x, y in c]
+    for p in polys_of(car_u):
+        d.polygon(px(p.exterior.coords), fill=1)
+        for r in p.interiors:
+            d.polygon(px(r.coords), fill=0)
+    road = np.array(im) > 0
+    sd = (ndimage.distance_transform_edt(~road) - ndimage.distance_transform_edt(road)) * cell
+    Image.fromarray(np.clip(128 + 100 * sd, 0, 255).astype(np.uint8), 'L').save(os.path.join(B['assets'], 'curb.png'), optimize=True)
+    src = 'tools/innerstad/build_block.py write_kerb'
+    json.dump(dict(kerb_h=KERB_H, kerb_w=0.3, sdf=dict(file='curb.png', x0=x0, z0=z0, cell=cell, w=w, h=h, zero=128, per_m=100),
+                   tiles={}, source=src, note='the pavements are in the tiles; this file carries the kerb lift only'),
+              open(os.path.join(B['assets'], 'sidewalks.json'), 'w'))
+    json.dump(dict(tiles={}, stats={}, source=src, note='no street furniture in a block yet'), open(os.path.join(B['assets'], 'dressing.json'), 'w'))
+    return float(road.sum()) * cell * cell
+
+
+def surfaces(B, nodes, allw, land, foot_u, piers, barriers=(), decks=None):
+    """Ground classes that do not overlap: planks (piers), mark (lane paint), kerb (the granite stones along a
+    carriageway), asphalt (carriageways, cycleways, parking), setts, paving (pedestrian streets, squares and steps:
+    slabs), rock (steep ground, cliffs, natural=bare_rock), gravel (park paths, playgrounds), forest, grass. What is
+    left is split in Blender: pavement within 7 m of a carriageway, yard gravel by a house, grass beyond."""
     area = B['sq'].buffer(TILE)
-    lay = {k: [] for k in ('asphalt', 'setts', 'paving', 'gravel', 'forest', 'grass')}
+    lay = {k: [] for k in ('asphalt', 'setts', 'paving', 'rock', 'gravel', 'forest', 'grass')}
+    car_lines = []
     green_polys = []
     for wid, w in allw.items():
         tg = w['tags']
@@ -882,7 +1128,6 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
             green_polys.append(Polygon(pts).buffer(0))
     green_u = unary_union(green_polys) if green_polys else Polygon()
     shapely.prepare(green_u)
-    cars = []
     for wid, w in allw.items():
         tg = w['tags']
         pts = way_pts(nodes, w)
@@ -893,12 +1138,17 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
             continue
         k = tg.get('landuse') or tg.get('leisure') or tg.get('natural')
         hw = tg.get('highway')
-        if closed and k in GREEN:
+        if closed and inland_water(tg) and (tg.get('natural') == 'water' or tg.get('amenity') == 'fountain'):
+            lay['paving'].append(Polygon(pts).buffer(0))
+            GROUND_INFO['basins'] = GROUND_INFO.get('basins', 0) + 1
+        elif closed and k in GREEN:
             lay['grass'].append(Polygon(pts).buffer(0))
         elif closed and k in WOODS:
             lay['forest'].append(Polygon(pts).buffer(0))
         elif closed and k in GRAVEL_AREA:
             lay['gravel'].append(Polygon(pts).buffer(0))
+        elif closed and k == 'bare_rock':
+            lay['rock'].append(Polygon(pts).buffer(0))
         elif closed and tg.get('amenity') == 'parking':
             lay['asphalt'].append(Polygon(pts).buffer(0))
         elif closed and (tg.get('place') == 'square' or (hw in ('pedestrian', 'footway') and tg.get('area') == 'yes')):
@@ -907,10 +1157,8 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
             ln = LineString(pts)
             wd = road_width(tg)
             if hw in CAR:
-                kind = 'setts' if SURF.get(tg.get('surface')) == 'setts' else 'asphalt'
-                g = ln.buffer(wd / 2, cap_style='round', join_style='round')
-                if kind == 'asphalt':
-                    cars.append(g)
+                car_lines.append((ln, wd, 'setts' if SURF.get(tg.get('surface')) == 'setts' else 'asphalt', tg))
+                continue
             elif hw == 'cycleway':
                 kind, g = 'asphalt', ln.buffer(wd / 2, cap_style='flat')
             elif hw == 'path':
@@ -919,13 +1167,46 @@ def surfaces(B, nodes, allw, land, foot_u, piers):
                 kind = SURF.get(tg.get('surface'), 'gravel' if green_u.contains(ln.interpolate(0.5, normalized=True)) else 'paving')
                 g = ln.buffer(wd / 2, cap_style='round' if hw == 'pedestrian' else 'flat')
             lay.get(kind if kind in lay else 'paving').append(g)
-    car_u = unary_union(cars) if cars else Polygon()
-    road_u = unary_union([car_u] + lay['asphalt']) if lay['asphalt'] else car_u
-    kerb = car_u.buffer(0.3, join_style='mitre').difference(road_u) if not car_u.is_empty else Polygon()
+    # ---- carriageways with clean edges: every way with flat ends and mitred bends, and where ways meet a disc of the
+    # narrowest of them (OSM cuts a street at every junction and change of tag: round ends on each piece gave lobes)
+    ends = {}
+    for ln, wd, kind, tg in car_lines:
+        for q in (ln.coords[0], ln.coords[-1]):
+            ends.setdefault((round(q[0], 2), round(q[1], 2)), []).append((wd, kind))
+    cars = {'asphalt': [], 'setts': []}
+    for ln, wd, kind, tg in car_lines:
+        cars[kind].append(ln.buffer(wd / 2, cap_style='flat', join_style='mitre', mitre_limit=2.0))
+    for q, ws in ends.items():
+        if len(ws) >= 2:
+            cars['asphalt' if any(k_ == 'asphalt' for _, k_ in ws) else 'setts'].append(Point(q).buffer(min(w_ for w_, _ in ws) / 2, 12))
+
+    def tidy(gs):       # the notch a bend between two ways leaves is closed (under 1.2 m), nothing is widened
+        g = unary_union(gs) if gs else Polygon()
+        return g if g.is_empty else g.buffer(0.6, join_style='mitre', mitre_limit=2.0).buffer(-0.6, join_style='mitre', mitre_limit=2.0)
+    car_a, car_s = tidy(cars['asphalt']), tidy(cars['setts'])
+    car_u = unary_union([car_a, car_s])
+    lay['asphalt'].append(car_a)
+    lay['setts'].append(car_s.difference(car_a))
+    road_u = unary_union(lay['asphalt'])
+    kerb = car_u.buffer(0.3, join_style='mitre', mitre_limit=2.0).difference(road_u) if not car_u.is_empty else Polygon()
+    marks, n_mark_ways, mark_m = lane_marks(car_lines)
+    # ---- steep ground is rock or grass, not paving: the height model's slope, OSM's cliffs and bare rock; a strip along
+    # every carriageway stays pavement, and so does the 4 m along the shore (the quay's drop is not a cliff)
+    rock_s, steep_s = steep_ground(B)
+    keep = unary_union([g for g in (car_u.buffer(PAVE_KEEP) if not car_u.is_empty else None, decks.buffer(8.0) if decks is not None and not decks.is_empty else None) if g is not None] or [Polygon()])
+    inland = land.buffer(-4.0)
+    cliffs = [b['line'].buffer(2.5) for b in barriers if b['kind'] == 'cliff']
+    rock = unary_union([rock_s.intersection(inland)] + cliffs + lay['rock']).difference(keep)
+    lay['rock'] = [rock]
+    lay['grass'].append(steep_s.intersection(inland).difference(keep))
     base = land.intersection(area)
     taken = Polygon()
     out = {}
-    for kind, g in [('planks', piers), ('kerb', kerb)] + [(k, unary_union(lay[k]) if lay[k] else Polygon()) for k in ('asphalt', 'setts', 'paving', 'gravel', 'forest', 'grass')]:
+    GROUND_INFO.clear()
+    GROUND_INFO.update(car_u=car_u, marks=dict(ways_with_lanes=n_mark_ways, dashes=len(marks), paint_m=round(mark_m)),
+                       car_ways=len(car_lines), junction_discs=sum(1 for ws in ends.values() if len(ws) >= 2))
+    for kind, g in [('planks', piers), ('mark', unary_union(marks).intersection(car_a) if marks else Polygon()), ('kerb', kerb)] + \
+            [(k, unary_union(lay[k]) if lay[k] else Polygon()) for k in ('asphalt', 'setts', 'paving', 'rock', 'gravel', 'forest', 'grass')]:
         if g.is_empty:
             continue
         g = g.intersection(base).difference(taken)
@@ -942,7 +1223,7 @@ def plant_trees(nodes, ntags, allw, land, foot_u, road_u, rng):
     for k, tg in ntags.items():
         if tg.get('natural') == 'tree' and k in nodes and land.contains(Point(nodes[k])):
             trees.append(dict(p=np.array(nodes[k]), src='osm', h=fnum(tg.get('height'))))
-    keep_out = unary_union([foot_u.buffer(3.0), road_u.buffer(0.8), land.exterior.buffer(2.0)])
+    keep_out = unary_union([foot_u.buffer(3.0), road_u.buffer(0.8), land.boundary.buffer(2.0)])
     shapely.prepare(keep_out)
     for wid, w in allw.items():
         tg = w['tags']
@@ -1227,6 +1508,135 @@ def on_mains():
         return True
 
 
+TEX_GEN = 4        # raise when make_textures changes: the generated textures are written again
+
+
+def shared_tex(B):
+    """One tex/ for every block, beside the block folders (src_assets/innerstad/world/tex/), and the block's own tex a
+    link to it: the region folder still has a tex/, and the tiles' GLBs point at ../../tex/ (share_uris), so a browser
+    fetches a texture once for all blocks."""
+    shared = os.path.join(os.path.dirname(B['assets']), 'tex')
+    own = os.path.join(B['assets'], 'tex')
+    os.makedirs(shared, exist_ok=True)
+    if os.path.isdir(own) and not os.path.islink(own):      # a block built before the textures were shared
+        for fn in os.listdir(own):
+            if not os.path.exists(os.path.join(shared, fn)):
+                shutil.move(os.path.join(own, fn), os.path.join(shared, fn))
+        shutil.rmtree(own)
+    if not os.path.islink(own):
+        os.symlink(os.path.join('..', 'tex'), own)
+    for rel in ('web/public/assets/city/tex', 'web/public/assets/regions/skeppsholmen/tex'):
+        for fn in os.listdir(os.path.join(ROOT, rel)):
+            if not os.path.exists(os.path.join(shared, fn)):
+                shutil.copyfile(os.path.join(ROOT, rel, fn), os.path.join(shared, fn))
+    mark = os.path.join(shared, 'generated.json')
+    if not os.path.exists(mark) or json.load(open(mark)).get('gen') != TEX_GEN:
+        json.dump(dict(gen=TEX_GEN, files=make_textures(shared), by='tools/innerstad/build_block.py make_textures'), open(mark, 'w'))
+    return shared
+
+
+def make_textures(out):
+    """Textures drawn here (nothing fetched, nothing photographed): the window atlas for windows that are one face."""
+    rnd = random.Random(7)
+    W, N = 128, (4, 2)
+    im = Image.new('RGB', (W * N[0], W * N[1]), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+
+    def glass(x0, y0, x1, y1, curtain=0, blind=0.0):
+        for y in range(y0, y1):               # the sky in the pane: lighter at the top
+            t = (y - y0) / max(1, y1 - y0 - 1)
+            d.line([(x0, y), (x1 - 1, y)], fill=(int(128 - 62 * t), int(142 - 64 * t), int(156 - 66 * t)))
+        if curtain:                            # a pale curtain drawn to one side
+            cw = int((x1 - x0) * 0.34)
+            xs = range(x0, x0 + cw) if curtain > 0 else range(x1 - cw, x1)
+            for x in xs:
+                t = abs(x - (x0 if curtain > 0 else x1 - 1)) / cw
+                d.line([(x, y0), (x, y1 - 1)], fill=(int(208 - 60 * t), int(203 - 60 * t), int(190 - 58 * t)))
+        if blind:
+            yb = y0 + int((y1 - y0) * blind)
+            d.rectangle([x0, y0, x1 - 1, yb], fill=(212, 206, 194))
+            for y in range(y0 + 3, yb, 4):
+                d.line([(x0, y), (x1 - 1, y)], fill=(186, 180, 168))
+
+    def window(k, kind, curtain=0, blind=0.0):
+        X, Y = (k % N[0]) * W, (k // N[0]) * W
+        sill, fw = 5, 8
+        gx0, gy0, gx1, gy1 = X + fw, Y + fw, X + W - fw, Y + W - sill - fw
+        if kind == 'stone':                    # two casements with three panes each
+            mid = X + W // 2
+            for a_, b_ in ((gx0, mid - 3), (mid + 3, gx1)):
+                glass(a_, gy0, b_, gy1, curtain if a_ == gx0 else 0, blind)
+                for kk in (1, 2):
+                    yb = gy0 + (gy1 - gy0) * kk // 3
+                    d.rectangle([a_, yb - 1, b_ - 1, yb + 1], fill=(255, 255, 255))
+        elif kind == 'funkis':                 # one wide pane and one narrow, no bars
+            sp = X + int(W * 0.64)
+            glass(gx0, gy0, sp - 3, gy1, curtain, blind)
+            glass(sp + 3, gy0, gx1, gy1, 0, blind)
+        elif kind == 'band':                   # one pane in a thin frame
+            glass(X + 4, Y + 4, X + W - 4, Y + W - sill - 4, curtain, blind)
+        elif kind == 'wood':                   # small panes, two by three, thick bars
+            mid = X + W // 2
+            for a_, b_ in ((gx0, mid - 4), (mid + 4, gx1)):
+                glass(a_, gy0, b_, gy1, curtain if a_ == gx0 else 0, 0.0)
+                for kk in (1, 2):
+                    yb = gy0 + (gy1 - gy0) * kk // 3
+                    d.rectangle([a_, yb - 2, b_ - 1, yb + 2], fill=(255, 255, 255))
+        d.rectangle([X, Y, X + W - 1, Y + 1], fill=(168, 168, 168))                    # the reveal's shade along the top
+        d.rectangle([X, Y + W - sill, X + W - 1, Y + W - 1], fill=(120, 122, 124))     # the sill
+        d.line([(X, Y + W - sill), (X + W - 1, Y + W - sill)], fill=(176, 178, 180))
+
+    window(1, 'stone')
+    window(2, 'stone', curtain=1)
+    window(3, 'stone', blind=0.45)
+    window(4, 'funkis')
+    window(5, 'funkis', curtain=1)
+    window(6, 'band', blind=0.3)
+    window(7, 'wood', curtain=-1)
+    px = im.load()
+    for y in range(im.size[1]):                 # a little grain, so that the panes are not flat
+        for x in range(W, im.size[0]) if y < W else range(im.size[0]):
+            r_, g_, b_ = px[x, y]
+            if r_ < 240:
+                n = rnd.randint(-4, 4)
+                px[x, y] = (max(0, min(255, r_ + n)), max(0, min(255, g_ + n)), max(0, min(255, b_ + n)))
+    im.save(os.path.join(out, 'window_face.webp'), 'WEBP', quality=92, method=6)
+    made = ['window_face.webp']
+    # from Poly Haven's CC0 maps already fetched for the project (src_assets/polyhaven): the pavement's concrete slabs
+    # as they are, and bare granite from Lichen Rock taken to grey (Stockholm's rock is grey, the map is brown)
+    ph = os.path.join(ROOT, 'src_assets', 'polyhaven')
+    p_ = os.path.join(ph, 'concrete_pavement', 'diff.jpg')
+    if os.path.exists(p_):
+        # lightened and taken towards grey: the kerb and the lane paint share this texture at full vertex colour,
+        # the pavement is taken down by its own (region_block.py GROUND_COL)
+        s_ = np.asarray(Image.open(p_).convert('RGB').resize((1024, 1024), Image.LANCZOS), np.float32) / 255
+        s_ = np.clip(s_ * np.array([1.27, 1.36, 1.48], np.float32), 0, 1)
+        Image.fromarray((s_ * 255).astype(np.uint8)).save(os.path.join(out, 'slabs_diff.webp'), 'WEBP', quality=88, method=6)
+        made.append('slabs_diff.webp')
+    p_ = os.path.join(ph, 'lichen_rock', 'diff.jpg')
+    if os.path.exists(p_):
+        a_ = np.asarray(Image.open(p_).convert('RGB').resize((1024, 1024), Image.LANCZOS), np.float32) / 255
+        lum = a_ @ np.array([0.3, 0.55, 0.15], np.float32)
+        lum = 0.48 + (lum - lum.mean()) * 1.1                     # mean 0.48 sRGB: weathered grey granite
+        g_ = np.clip(lum[..., None] * np.array([1.0, 0.985, 0.95], np.float32) * 0.8 + a_ * 0.2, 0, 1)
+        Image.fromarray((g_ * 255).astype(np.uint8)).save(os.path.join(out, 'rock_diff.webp'), 'WEBP', quality=88, method=6)
+        made.append('rock_diff.webp')
+    return made
+
+
+def share_uris(TB, path):
+    """The tile's images point at the shared tex/ one level above the block (post_tile wrote ../tex/)."""
+    j, rest = TB.read_glb(path)
+    n = 0
+    for im in j.get('images', []):
+        if im.get('uri', '').startswith('../tex/'):
+            im['uri'] = '../' + im['uri']
+            n += 1
+    if n:
+        TB.write_glb(path, j, rest)
+    return n
+
+
 def step_tiles(B, a):
     if not a.battery_ok and not on_mains():
         raise SystemExit('on battery: Blender builds run on mains power only (--battery-ok to override)')
@@ -1238,9 +1648,38 @@ def step_tiles(B, a):
     hx, hz = plan['hero'][0], -plan['hero'][1]
     ids.sort(key=lambda i: (by[i]['x0'] + 32 - hx) ** 2 + (by[i]['z0'] + 32 - hz) ** 2)
     os.makedirs(B['tiles_cache'], exist_ok=True)
+    if not a.only:
+        # what an earlier plan built and this one does not have (land that became water): off the disk, so that the
+        # block's folder holds the plan's tiles and nothing else
+        gone = 0
+        td, ld = os.path.join(B['assets'], 'tiles'), os.path.join(B['assets'], 'lm')
+        for f in (os.listdir(td) if os.path.isdir(td) else []):
+            if f.endswith('.glb') and f[:-4] not in by:
+                os.remove(os.path.join(td, f))
+                gone += 1
+        for d in (os.listdir(ld) if os.path.isdir(ld) else []):
+            if d.startswith('t') and d not in by and os.path.isdir(os.path.join(ld, d)):
+                shutil.rmtree(os.path.join(ld, d))
+        for d in os.listdir(B['tiles_cache']):
+            if d.startswith('t') and d not in by and os.path.isdir(os.path.join(B['tiles_cache'], d)):
+                shutil.rmtree(os.path.join(B['tiles_cache'], d))
+        if gone:
+            log(f'{gone} tiles of an earlier plan removed from {td}')
     logf = open(os.path.join(B['tiles_cache'], 'build_log.jsonl'), 'a')
     lock = threading.Lock()
+    shared_tex(B)
     env = dict(os.environ)
+    # Blender runs a frozen copy of the region module: the file can be edited while a block builds
+    run_mod = os.path.join(B['cache'], 'region_block_run.py')
+    shutil.copyfile(os.path.join(HERE, 'region_block.py'), run_mod)
+    env.update(DINO_REGION_MODULE=run_mod, DINO_BLOCK_ROOT=ROOT)
+    # what a tile is built from: the region module, the plan and the build's settings. A tile built from the same is
+    # kept (a run that was interrupted goes on where it stopped); anything else is built again, no --force needed.
+    import hashlib
+    sig = hashlib.sha1(open(run_mod, 'rb').read() + open(B['plan'], 'rb').read()
+                       + f'{a.light}|{a.windows}|{a.density}|{a.samples}'.encode()).hexdigest()[:16]
+    if a.windows:
+        env['DINO_BLOCK_WINDOWS'] = a.windows
     cmd0 = [BLENDER, '-b', '-P', os.path.join(ROOT, 'blender', 'city_build.py'), '--', '--density', str(a.density), '--samples', str(a.samples)]
     if a.light == 'none':
         cmd0.append('--no-bake')
@@ -1249,7 +1688,8 @@ def step_tiles(B, a):
     def one(tid):
         d = os.path.join(B['tiles_cache'], tid)
         tj, glb, pj = os.path.join(d, 'tile.json'), os.path.join(d, f'{tid}.glb'), os.path.join(d, 'post.json')
-        built = os.path.exists(tj) and os.path.exists(glb)
+        sf = os.path.join(d, 'built_from.txt')
+        built = os.path.exists(tj) and os.path.exists(glb) and os.path.exists(sf) and open(sf).read().strip() == sig
         rec = dict(tile=tid, light=a.light, attempts=0, ok=True, at=time.strftime('%H:%M:%S'))
         t0 = time.time()
         if a.force or not built:
@@ -1272,10 +1712,15 @@ def step_tiles(B, a):
                 os.replace(os.path.join(d, 'blender.log'), os.path.join(d, f'blender.log.failed{attempt}'))
                 rec.setdefault('failed_logs', []).append(f'blender.log.failed{attempt}')
             rec['ok'] = ok
+            if ok:
+                open(sf, 'w').write(sig)
+            elif os.path.exists(sf):
+                os.remove(sf)
             rec['blender_wall_s'] = round(time.time() - t0, 1)
         if rec['ok'] and (a.force or not os.path.exists(pj) or rec['attempts']):
             try:
                 p = TB.post_tile(tid)
+                share_uris(TB, os.path.join(B['assets'], 'tiles', f'{tid}.glb'))
                 rec.update(blender_s=p['build_seconds'], post_s=p['post_seconds'], glb_kb=p['glb_bytes'] // 1024, lm_kb=p['lm_bytes'] // 1024,
                            tris=p['triangles'], calls=p['drawcalls'])
             except SystemExit as e:
@@ -1337,7 +1782,11 @@ def step_check(B, a):
         size = [t['glb_bytes'] + t['lm_bytes'] for t in T]
         lm_files = sum(len(t['lm']) for t in T)
         runs = [json.loads(l) for l in open(os.path.join(B['tiles_cache'], 'build_log.jsonl'))] if os.path.exists(os.path.join(B['tiles_cache'], 'build_log.jsonl')) else []
-        built = [r for r in runs if r.get('attempts')]
+        last = {}
+        for r in runs:                       # the log keeps every run: the numbers are of the latest build of each tile
+            if r.get('attempts'):
+                last[r['tile']] = r
+        built = list(last.values())
         out['numbers'] = dict(
             tiles=f'{len(T)} of {n_plan}', triangles=stat([t['triangles'] for t in T]), drawcalls=stat([t['drawcalls'] for t in T]),
             glb_bytes=stat([t['glb_bytes'] for t in T]), lm_bytes=stat([t['lm_bytes'] for t in T]), lm_files=lm_files,
@@ -1363,6 +1812,59 @@ def step_check(B, a):
         print(f"Blender s   min {N['blender_seconds']['min']}  median {N['blender_seconds']['median']}  max {N['blender_seconds']['max']}  summa {N['blender_seconds']['sum']:.0f}"
               f"   | Gamla stan median {GS['blender_med']}")
         print(f"körningar {N['builds']}, delar som behövde nytt försök {N['retried']} ({N['extra_attempts']} extra försök), misslyckade {N['failed']}")
+        # ---- what the region module counted while it built: roofs per mass (a house or a building part), barriers
+        roofs, bars, far = {}, {}, 0
+        for t in T:
+            tp = os.path.join(B['tiles_cache'], t['id'], 'tile.json')
+            rg = (json.load(open(tp)).get('region') or {}) if os.path.exists(tp) else {}
+            roofs.update(rg.get('roofs') or {})
+            far += rg.get('windows_far') or 0
+            for k, v in (rg.get('barriers') or {}).items():
+                bars[k] = bars.get(k, 0.0) + v
+        rc = {}
+        for v in roofs.values():
+            rc[v] = rc.get(v, 0) + 1
+        out['roofs'] = dict(sorted(rc.items(), key=lambda kv: -kv[1]))
+        out['barriers_m'] = {k: round(v) for k, v in sorted(bars.items())}
+        out['windows_far'] = far
+        print('== TAK, STAKET, FÖNSTER (räknat i bygget) ==')
+        print(f"tak per huskropp ({len(roofs)}): " + ', '.join(f'{k} {v}' for k, v in out['roofs'].items()))
+        print('murar och staket, meter: ' + ', '.join(f'{k} {v}' for k, v in out['barriers_m'].items()))
+        print(f'fönster som en yta (över första våningen ovan bottenvåningen): {far}')
+    ck = json.load(open(B['checks'])) if os.path.exists(B['checks']) else {}
+    if ck.get('house_kinds'):
+        out['house_kinds'] = ck['house_kinds']
+        print('== HUSSLAG (planen, blockets egna hus) ==')
+        tot_ = sum(ck['house_kinds']['n'].values())
+        for k_, n_ in ck['house_kinds']['n'].items():
+            print(f"{k_:10s} {n_:4d} ({100 * n_ / max(1, tot_):.0f} %)  " + '; '.join(f'{s_}: {c_}' for s_, c_ in sorted(ck['house_kinds']['by_rule'][k_].items(), key=lambda kv: -kv[1])))
+    if ck.get('ground'):
+        g_ = ck['ground']
+        out['ground'] = g_
+        print('== MARK (planen) ==')
+        print('ytor m2: ' + ', '.join(f'{k} {v}' for k, v in g_['m2'].items()))
+        print(f"körbana {g_['carriageway_m2']} m2 ur {g_['car_ways']} vägar, {g_['junction_discs']} korsningar slutna; "
+              f"körfältslinjer på {g_['marks']['ways_with_lanes']} vägar med lanes>=2: {g_['marks']['dashes']} streck, {g_['marks']['paint_m']} m färg")
+    tj_p = os.path.join(B['assets'], 'terrain.json')
+    if os.path.exists(tj_p):
+        tj = json.load(open(tj_p))
+        gr = np.fromfile(os.path.join(B['assets'], tj['bin']), '<u2').reshape(tj['h'], tj['w'], len(tj['channels']))[..., 0] * tj['scale'] + tj['offset']
+        gz_, gx_ = np.gradient(ndimage.gaussian_filter(gr, 1.0), tj['cell'])
+        sl = np.hypot(gx_, gz_)
+        nv_ = json.load(open(os.path.join(B['assets'], 'city.json')))['nav']
+        R_ = np.array(Image.open(os.path.join(B['assets'], 'nav.png')))
+        jj, ii = np.nonzero(R_ & nv_['bits']['hero'])
+        sx = np.clip(((nv_['origin'][0] + (ii + 0.5) * nv_['cell'] - tj['x0']) / tj['cell']).astype(int), 0, tj['w'] - 1)
+        sz = np.clip(((nv_['origin'][1] + (jj + 0.5) * nv_['cell'] - tj['z0']) / tj['cell']).astype(int), 0, tj['h'] - 1)
+        v_ = sl[sz, sx]
+        a_ = nv_['cell'] ** 2
+        s_ = dict(walkable_m2=round(len(v_) * a_), over_18deg_m2=round(float((v_ >= GRASS_SLOPE).sum()) * a_),
+                  over_31deg_m2=round(float((v_ >= ROCK_SLOPE).sum()) * a_), over_45deg_m2=round(float((v_ >= 1.0).sum()) * a_),
+                  steepest=round(float(v_.max()), 2) if len(v_) else None)
+        out['slope'] = s_
+        print('== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==')
+        print(f"gångbart {s_['walkable_m2']} m2; brantare än 18 grader {s_['over_18deg_m2']} m2, än 31 grader {s_['over_31deg_m2']} m2, "
+              f"än 45 grader {s_['over_45deg_m2']} m2; brantast {s_['steepest']} (stigning per meter)")
     # ---- reachability and houses, from the files on disk
     nv = city['nav']
     R = np.array(Image.open(os.path.join(B['assets'], 'nav.png')))
@@ -1507,6 +2009,7 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--fetch', action='store_true')
     ap.add_argument('--osm', choices=['auto', 'shared', 'overpass'], default='auto')
+    ap.add_argument('--windows', choices=['far', 'light', 'full'], default=None)
     ap.add_argument('--jobs', type=int, default=6)
     ap.add_argument('--only')
     ap.add_argument('--force', action='store_true')
@@ -1520,6 +2023,9 @@ def main():
     a = ap.parse_args()
     B = block_of(a)
     steps = ['plan', 'terrain', 'tiles', 'check'] if 'all' in a.steps else a.steps
+    bad = [x for x in steps if x not in ('plan', 'terrain', 'tiles', 'check')]
+    if bad:       # an option written after "--" (which a negative bx needs) is read as a step: say so instead of skipping it
+        raise SystemExit(f'unknown step {bad}: options go before "--", as in  build_block.py --force -- -1 0 tiles')
     log(B['name'], 'box', [B['x0'], B['z0'], B['x1'], B['z1']], 'steps', steps, '->', B['assets'])
     for s in steps:
         dict(plan=step_plan, terrain=step_terrain, tiles=step_tiles, check=step_check)[s](B, a)

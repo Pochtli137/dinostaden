@@ -132,6 +132,7 @@ Byggkedjan: tre miljövariabler, alla utan verkan när de inte är satta.
 | `blender/city_build.py` | 2 nya | samma variabel |
 | `blender/city_build.py` | 7 nya, 1 ändrad | `DINO_REGION_MODULE`: områdets Blender-modul ges som en fil i stället för `blender/region_<id>.py` |
 | `blender/pilot_gamla_stan.py` | 1 ändrad | `DINO_REGION_SRC`: områdets OSM-utdrag ligger någon annanstans än `src_assets/regions/<id>` |
+| `blender/city_build.py` | 2 nya (omgång 3) | `walkable_pieces` i `city.json`: ett block med flera landstycken; markens yta är summan av dem. Utan nyckeln ingen verkan |
 
 Kontroll: Skeppsholmens plansteg (`tools/slice/build_region.py`) kört före och efter ändringen ger samma filer, sha256 `262a1638…` för `city.json`, `0c8b1d4c…` för `nav.png`, `0197bb26…` för `city_plan.json`. Plansteget läser ingen av de ändrade filerna. Körningen gjordes med en omdirigering av den enda fil steget skriver i `src_assets` (`osm_buildings.geojson`), eftersom huvudkatalogen är skrivskyddad för spåret.
 
@@ -144,6 +145,7 @@ Spelet, för att blocket ska synas (motorspåret äger `web/src/`; det här är 
 | `web/src/region.js` | 5 nya, före `export const FERRY_ROUTE` | tre rader kommentar, raden `REGIONS.block_0_0 = { id: 'block_0_0', name: 'Södermalm', base: '/assets/world/block_0_0/', missions: false, weapons: true };` och en tomrad |
 | `web/src/game/shortcut.js` | 3 nya, före färjans kommentar | `gotgatan: ['block_0_0', 39, 800, 165]` och `sodermalm: ['block_0_0', 153.6, 443.1, 350]` med en rad kommentar |
 | `web/tests/region.html` | 1 ändrad, 1 ny | `bas=` (en annan mapp än `regions/<id>`) och `dimma=0` |
+| `web/src/region.js` | 1 ord på raden för `block_0_0` (omgång 3) | `houseLevels: true`: blocket har `terrain_houses.json`, så spelet ger varje hörn sitt eget hus nivå |
 
 Inget i hur de två riktiga områdena laddas är rört. Blocket är ett tredje område i samma register och nås bara med genvägen. Länken `web/public/assets/world` -> `../../../src_assets/innerstad/world` måste finnas (gitignorerad).
 
@@ -475,11 +477,11 @@ Drivarens tabell (skrivs av `build_all.py`):
 <!-- blocks:start (tools/innerstad/build_all.py skriver här) -->
 | Block | Ring | Stadsdel | Läge | Delar | Trianglar | Största del | Ritanrop max | Över mål (tri, anrop, byte) | GLB MB | Hus per slag | Gångvägar nådda | Celler utanför största stycket, ensam och med grannar | Misslyckade delar | Sekunder |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| (-1, 0) | 1 | Södermalm | ok | 166 of 166 | 2211622 | 49396 | 13 | 0, 2, 0 | 23.5 | stone 221, classic20 88, old 69, default 28, funkis 23, modern 17, small 17, wood 5, church 4 | 29520 av 29592 | 44812 och 44812 | 0 | 202 |
-| (0, 0) | 1 | Södermalm | ok | 111 of 111 | 1229014 | 42118 | 14 | 0, 5, 0 | 13.1 | classic20 56, old 47, stone 33, default 27, funkis 20, small 17, wood 8, modern 7, church 3 | 22277 av 22312 | 11778 och 0 | 0 | 123 |
-| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1639868 | 38730 | 12 | 0, 0, 0 | 18.1 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 6581503 | 0 | 341 |
-| (0, 1) | 3 | Södermalm | ok | 256 of 256 | 3301381 | 55654 | 12 | 0, 0, 1 | 35.1 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 18826 | 0 | 457 |
-| (2, 0) | 4 | Djurgården | ok | 137 of 137 | 340677 | 12399 | 12 | 0, 0, 0 | 4.4 | old 38, small 8, funkis 4, default 4, stone 1, wood 1 | 13391 av 13391 | 1152 och 7137918 | 0 | 128 |
+| (-1, 0) | 1 | Södermalm | ok | 180 of 180 | 2290415 | 49340 | 14 | 0, 17, 0 | 24.5 | stone 222, classic20 89, old 73, default 29, funkis 23, small 20, modern 17, church 5, wood 5 | 30973 av 31045 | 410742 och 44812 | 0 | 225 |
+| (0, 0) | 1 | Södermalm | ok | 117 of 117 | 1237508 | 42358 | 15 | 0, 13, 0 | 13.2 | classic20 56, old 47, stone 33, default 27, funkis 20, small 17, wood 8, modern 7, church 3 | 22359 av 22394 | 24322 och 0 | 0 | 157 |
+| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1691043 | 38654 | 14 | 0, 5, 0 | 18.5 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 12780 | 0 | 413 |
+| (0, 1) | 3 | Södermalm | ok | 256 of 256 | 3310407 | 55555 | 13 | 0, 5, 1 | 35.3 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 18826 | 0 | 519 |
+| (2, 0) | 4 | Djurgården | ok | 155 of 155 | 381357 | 12855 | 15 | 0, 6, 0 | 5.0 | old 43, small 8, default 6, funkis 5, stone 2, wood 1 | 14550 av 14550 | 443055 och 7579882 | 0 | 189 |
 <!-- blocks:end -->
 
 ### Resultat (slutbygget: drivaren på fem block ur committad kod `97fc935`, fryst som `602e9245ae84`)
@@ -563,6 +565,210 @@ Ytorna för (2, 0) är desamma före och efter regeln om trottoar bara nära hus
 - **De sex missade gångvägarna i (0, 0):** alla sex går inne i byggnader utan `tunnel`, `indoor` eller `covered`. Vägarna 1523397944, 45, 46 och 53 (6,8 till 7,8 m, bara `highway=footway`) ligger inne i väg 634716658 (`building=train_station`, en våning, höjd 5: stationshallen vid Södra stadshuset). 1358623119 (2,8 m) ligger inne i väg 805500581 (`building=transportation`) och 1523409676 (4,9 m, `level=0`) inne i bostadshuset 108674501 (en passage under ett hus). Navet håller hus täta.
 - **`things.json` för block:** inte gjort. `web/scripts/kollision_baka.mjs` går runt i själva spelet, och i spelet nås bara block (0, 0) (genom raden i `region.js`). För ett block i allmänhet krävs motorspårets strömmade värld. Blockens lösa saker (träd, räcken, murar) finns dessutom redan som väggar och träd i `city.json`.
 - **Ingen PVS** är bakad för block.
+
+## Omgång 3 (2027-01-01): alla landstycken, fönsterbanden, taken
+
+Tre fel som stod i vägen för körningen av alla block, och ett fjärde som samordnaren såg under arbetet (ett tält över KF-huset). Allt nedan är byggt av drivaren ur committad kod `8c13fb3` (fryst som `de6554c56003`), på nätström. Vad som är mätt och vad som är läst eller sett står vid varje punkt.
+
+### 1. Varje landstycke i ett block byggs
+
+- **Förut:** `land = pieces[0]` i `step_plan`, alltså bara blockets största landstycke. **Nu:** alla stycken på minst 300 m² (`MIN_LAND`) som når in i blockets ruta. Mindre stycken (ett skär, en bit kaj) byggs inte. Planens rad skriver ut styckenas ytor.
+- **Gångbar yta och nav.** Varje landstycke ger sitt största fria stycke. Hjältens nav behåller för varje sådant dess största sammanhängande del om den är minst 100 m² (`MIN_WALK`), och alltid den allra största. `city.json` har kvar `walkable` som en polygon (det största stycket) och får `walkable_pieces` för de andra; `blender/city_build.py` lägger ihop dem när marken byggs (2 nya rader, utan verkan när nyckeln saknas).
+- **Starten och livet** (hjältens startpunkt, dinosauriernas zoner, folket) ligger på det största stycket i blocket.
+- **Blockets domare** skriver ut styckena i stället för att räkna det första som det enda: raden `styckena i m2, störst först: […]; starten på det största: True`. Gatorna mäts mot gångbar mark i vilket stycke som helst. Flera stycken i ett block är inget fel: om de hänger ihop avgörs av grannblocken, broarna och de handbyggda områdena, alltså av drivarens fogning och av motorn.
+- **Broar.** Land räknas som OSM-land plus däck: slutna ytor med `man_made=bridge`, bryggor och kajer, och varje `highway` med `bridge` som en remsa med vägens halva bredd plus 0,3 m. Styckena tas ur den summan, så två öar med en bro mellan sig inom zonen (rutan plus 96 m) är ett stycke, och brodäcket är mark och gångbart nav som en gata (höjden ur däckets ändar, som i omgång 1). En bro över en blockkant byggs av vart block fram till kanten; båda räknar samma remsa i marginalen, och drivarens kantkontroll säger om cellerna möts. Mot ett handbyggt område går blockets mark fram till områdets ytterring och navet 3 m in.
+- **Drivarens fogning** lägger nu Gamla stans och Skeppsholmens nav över blocken (`REGION_NAVS` i `build_all.py`): där blockets nav och områdets nav är gångbara i samma cell hör de ihop, så ett block som hänger ihop bara genom ett handbyggt område räknas som fogat. Raderna `<block>|gamla_stan: cells walkable in both navs N` och `region <namn>: …`.
+
+Mätt i de fem blocken (planens rad och blockets domare):
+
+| Block | Landstycken i rutan, m² | Stycken i hjältens nav på minst 100 m², m² | Delar, förut |
+|---|---|---|---|
+| (-1, 0) | 629 917, 31 335 | 329 161 (Södermalm), 22 871 (Riddarholmens södra halva), 1 981 (västra kanten), 487 och 332 (södra kanten) | 180, 166 |
+| (0, 0) | 403 792, 415, 326 | det största och tre till på 736, 429 och 355 m², alla fogade | 117, 111 |
+| (-1, -1) | 779 309, ett stycke: Norrmalm med Helgeandsholmen och Strömsborg, hopfogade av brodäcken | 410 545, 792 (norra kanten) | 219, 219 |
+| (0, 1) | 1 048 576, hela rutan | 565 124, 527, 431, 299, 256, 186 | 256, 256 |
+| (2, 0) | 462 270, 31 322, 33 | 446 052 (Djurgården), 27 614 (stranden söder om Saltsjön, x 2 500 till 3 071, z 870 till 1 023) | 155, 137 |
+
+- **Riddarholmen:** kanten `block_-1_-1|block_-1_0` har 828 gemensamma gångbara celler (i omgång 2: 0 gemensamma och 829 bara på norra sidan). Riddarholmens stycke i (-1, 0) möter både `block_-1_-1` och `gamla_stan`.
+- **Helgeandsholmen och Strömsborg** ligger i (-1, -1). OSM:s holme Strömsborg (`place=islet`, 2 283 m²) ligger helt i blockets land. Punkterna Riksplan, Norrbro och Strömparterren ligger i blockets land och ingen av dem i Gamla stans ytterring; Riksdagshuset står som hus i planen. Gångbara celler inom 20 m från varje punkt hör till blockets största stycke (utskriften sist i avsnittet).
+- **Stycken som inte är fogade med bara fem block byggda** ligger alla vid en kant mot ett block som inte finns än: 792 m² i (-1, -1) mot (-1, -2), 1 981, 487 och 332 m² i (-1, 0) mot (-2, 0) och (-1, 1), 27 614 m² i (2, 0) mot (2, 1), små stycken i (0, 1), och hela (2, 0), som saknar byggda grannar. Att de fogas när grannarna finns är inte visat; det är kantkontrollen i körningen av alla block som säger det.
+
+### 2. Fönsterbanden
+
+- **Fyndet** (läst i koden, sett i bild): ränderna i ögonhöjd vid Sergels torg var ingen utdragen textur. Bandfönstrens rutor var `glass`, som saknar textur i bygget. Spelet ritar ett rum bakom varje ruta (`web/src/look.js`, `WINDOW_GLSL`: rum på 3,2 m, persienner ur `lkNoise(uv * vec2(14.0, 0.5))`), och genom en ruta på 2 till 3 m utan poster, sedd i låg vinkel, blir rummets persienner och golv lodräta ränder. Atlasens ytor högre upp på huset drogs däremot ut på riktigt: en cell över fönstrets hela bredd.
+- **Nu:** varje fönsterslag har en modul (`WIN_MODULE`: sten 1,15 m, funkis 1,6, band 1,6, trä 1,0). En atlasyta bredare än en och en halv modul delas i delar på ungefär en modul som var och en visar hela cellen, varannan spegelvänd. Bandfönstren nära marken får poster mellan rutor på högst en modul, och varje ruta är atlasens ritade ruta (facket `winface`) i stället för `glass`, så spelets rum ritas inte bakom dem.
+
+### 3. Taken
+
+Felen hade tre orsaker, och bara den första var ett trasigt nät.
+
+**a. Pilotens nocktak på invecklade konturer** (det sågtandade vid T-Centralen). Gränsen mot den omskrivna rektangeln (80, 90, 96 %) är borta. I stället byggs pilotens tak i ett provnät och mäts (`roof_degenerate` i `region_block.py`, rattarna i `ROOF_T`):
+
+| Skäl | Vad som mäts på det byggda taket | Gräns |
+|---|---|---|
+| `dips` | takytan ligger under takfoten | mer än 0,8 m |
+| `steep` | ytor brantare än 60 grader | mer än 2 % av takets yta, minst 1 m² |
+| `teeth` | takkantens höjd går upp och ned runt huset (summan av höjdskillnaderna längs kanten) | mer än fyra gånger takets höjd plus 2 m |
+| `eave` | takkanten ligger mer än 0,8 m över takfoten | längs mer än 4,4 D + 2 m, där D är halva husets bredd tvärs nocken (två gavlar är 4 D) |
+
+Ett tak som faller får kjoltak (`skirt: <skäl>`), ett funkishus platt tak (`flat: <skäl>`). Kjoltaket har ett eget prov där det byggs: toppen ska vara minst 25 % av ytan, i ett stycke (minst 80 % i det största) och i snitt minst 1,6 m bred; annars blir taket platt i takfotens höjd (`flat: no skirt fits`).
+
+**b. Spiror och kupoler över konturer som inte bär en spets** (det svarta tältet över KF-huset vid Götgatans norra ände, sett av samordnaren i `?varld=1`). Takprovet mätte aldrig spiror och kupoler, och regeln gav varje kropp med `roof:shape` pyramidal, cone, dome eller onion en spets från tyngdpunkten, vilken form konturen än hade. KF-husets del 1558341258 (1 272 m², L-formad, 53 % av sitt konvexa hölje) blev ett tält över gården. Nu krävs att tyngdpunkten ser varje hörn av takfoten och att konturen saknar gård (`point_fits`). En kropp som inte klarar det tar reglerna som om den saknade `roof:shape`, och dess tak prövas som alla andra (räknas som `point_no_fit`).
+
+**c. De skrynkliga taken vid Mariaberget var hela nät som spelet lyfte fel i backen**, av två skäl. Blocken saknade `terrain_houses.json`, så spelet läste husets nivå ur terrängens rutor på 1 m, där värdet inom en meter från en brandmur är en blandning av två hus nivåer. Och sedan omgång 2 låg plåttaken i putsens fack (ett ritanrop mindre), medan spelet bara bär fack med namn på `roof*` i hela stycken (`web/src/terrain.js`, `WHOLE_PIECES`): varje takkant över en brandmur tog grannens nivå. Nu skriver terrängsteget `terrain_houses.json` (varje hus kontur och en nivå, ingen lutning), och plåttaken ligger i ett eget fack `roofmetal` med putsens textur, strävhet och skala (1,38). Med strävheten 0,5 blev de svarta taken hälften så ljusa uppifrån (36 mot 20 i rött i bilden av Riddarholmen, mätt i bilderna), därför putsens 0,9. Priset är ett ritanrop till i varje del med plåttak.
+
+Reservfallen per block (räknat i bygget, summerat över delarna):
+
+| Block | Huskroppar | Prövade nocktak | Reservfall | `eave` | `teeth` | `steep` | `dips` | Kjol blev platt | Gård | Spets som inte bärs |
+|---|---|---|---|---|---|---|---|---|---|---|
+| (-1, 0) | 570 | 517 | 192 | 109 | 73 | 6 | 0 | 4 | 0 | 0 |
+| (0, 0) | 255 | 213 | 95 | 61 | 31 | 1 | 0 | 2 | 0 | 2 |
+| (-1, -1) | 347 | 240 | 89 | 46 | 37 | 5 | 0 | 1 | 0 | 1 |
+| (0, 1) | 801 | 724 | 263 | 188 | 65 | 5 | 0 | 5 | 0 | 0 |
+| (2, 0) | 66 | 62 | 6 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
+
+Ritanrop per del efter att plåttaken fått sitt fack (målet är 12):
+
+| Block | Median | Högst | Delar över 12 |
+|---|---|---|---|
+| (-1, 0) | 11 | 14 | 17 |
+| (0, 0) | 10 | 15 | 13 |
+| (-1, -1) | 9 | 14 | 5 |
+| (0, 1) | 10 | 13 | 5 |
+| (2, 0) | 5 | 15 | 6 |
+
+### Bilderna, före och efter
+
+Bilderna ligger utanför git, i `blender/cache/innerstad/bilder/`, tagna på testsidan med samma kamera före och efter (`tools/innerstad/bilder.mjs`). Alla efterbilder är tagna av slutbygget och sedda.
+
+| Plats | Före | Efter | Vad som syns |
+|---|---|---|---|
+| Sergels torg i ögonhöjd, (-1, -1) | `r2/slut_m1m1_sergel_oga.png` | `r3/slut4_m1m1_sergel_oga.png` | rutor på en modul med poster emellan och ritade persienner, inga lodräta ränder |
+| T-Centralen uppifrån, (-1, -1) | `r2/slut_m1m1_tcentralen_ovan.png` | `r3/slut4_m1m1_tcentralen_ovan.png` | det sågtandade taket är ett kjoltak. Kvar: den vita rutan i kvarteret i mitten, och på det stora taket nere till höger ett veck med en vit flisa och fransiga kanter mot gården |
+| Mariaberget uppifrån, (-1, 0) | `r2/slut_m10_ovan.png` | `r3/slut4_m10_ovan.png`, närmare i `r3/slut4_m10_hornet.png` | inga skrynkliga tak i någon av de två bilderna. Mellanstegen visar vad som avgjorde: i `r3/efter_m10_hornet.png` (takprovet och husens nivåer, plåten kvar i putsens fack) är två tak fortfarande skrynkliga, i `r3/prov3_m10_hornet.png` (plåten i eget fack) är de hela |
+| KF-huset uppifrån, (0, 0) | samordnarens bild ur `?varld=1` (tältet) | `r3/slut4_00_kfhuset.png` | platta tak på husets delar, inget tält |
+| Riddarholmen uppifrån, (-1, 0) | södra halvan byggdes inte | `r3/slut4_m10_riddarholmen.png` | kyrkan med tornet, palatsen och kajen står |
+| Helgeandsholmen uppifrån, (-1, -1) | ingen bild i omgång 2 | `r3/slut4_m1m1_helgeandsholmen.png` | Riksdagshuset står på holmen. **Fel kvar:** på den östra byggnaden ligger ett takplan tvärs över gården mellan kupolerna, och den halvrunda byggnadens tak har en rak remsa tvärs över bågen. Takprovet fällde inget av dem, och orsaken är inte utredd |
+
+### Vad motorspåret behöver veta
+
+- **`houseLevels: true` på varje blocks område.** `terrain.js` hämtar `terrain_houses.json` bara för områden med märket. På testsidan kommer märket från Gamla stans rad (sidan laddar blocket i Gamla stans ställe); i spelet står det nu på raden för `block_0_0` i `web/src/region.js` (ett ord tillagt). Utan märket skrynklas taken i backarna igen.
+- **`walkable_pieces` i `city.json`:** ett block kan ha flera gångbara stycken; `walkable` är det största.
+- **Ett ritanrop till per del med plåttak** (facket `roofmetal`). Det kan tas tillbaka genom att lägga tegeltaken i samma fack (en rad i `MERGE`), till priset av tegelmönstret.
+
+### Utskrifterna, ordagrant
+
+Drivaren:
+
+```
+[all] 2027-01-01 21:33:27 block_-1_0 ring 1 ok rc 0 delar 180 of 180 trianglar 2290415 glb 24.5 MB misslyckade 0 225 s kod de6554c56003
+[all] 2027-01-01 21:36:04 block_0_0 ring 1 ok rc 0 delar 117 of 117 trianglar 1237508 glb 13.2 MB misslyckade 0 157 s kod de6554c56003
+[all] 2027-01-01 21:42:57 block_-1_-1 ring 2 ok rc 0 delar 219 of 219 trianglar 1691043 glb 18.5 MB misslyckade 0 413 s kod de6554c56003
+[all] 2027-01-01 21:51:36 block_0_1 ring 3 ok rc 0 delar 256 of 256 trianglar 3310407 glb 35.3 MB misslyckade 0 519 s kod de6554c56003
+[all] 2027-01-01 21:54:45 block_2_0 ring 4 ok rc 0 delar 155 of 155 trianglar 381357 glb 5.0 MB misslyckade 0 189 s kod de6554c56003
+[all] 5 blocks ok; not ok: []
+```
+
+Drivarens fogning:
+
+```
+[all] nav of 5 blocks laid edge to edge (1 s); world main piece 28502987 cells
+[all]   block_-1_0: pieces 6, cells outside own main 410742, joined by neighbours 365930 (1 pieces), outside the world's main 44812; largest others [{'cells': 365930, 'm2': 22870.6, 'joined': True, 'meets': ['block_-1_-1', 'gamla_stan']}, {'cells': 31691, 'm2': 1980.7, 'joined': False, 'meets': []}, {'cells': 7799, 'm2': 487.4, 'joined': False, 'meets': []}]
+[all]   block_0_0: pieces 4, cells outside own main 24322, joined by neighbours 24322 (3 pieces), outside the world's main 0; largest others [{'cells': 11778, 'm2': 736.1, 'joined': True, 'meets': ['block_-1_0']}, {'cells': 6857, 'm2': 428.6, 'joined': True, 'meets': ['gamla_stan']}, {'cells': 5687, 'm2': 355.4, 'joined': True, 'meets': ['gamla_stan']}]
+[all]   block_-1_-1: pieces 3, cells outside own main 12780, joined by neighbours 0 (0 pieces), outside the world's main 12780; largest others [{'cells': 12675, 'm2': 792.2, 'joined': False, 'meets': []}, {'cells': 105, 'm2': 6.6, 'joined': False, 'meets': []}]
+[all]   block_0_1: pieces 9, cells outside own main 29191, joined by neighbours 10365 (3 pieces), outside the world's main 18826; largest others [{'cells': 8427, 'm2': 526.7, 'joined': False, 'meets': []}, {'cells': 6890, 'm2': 430.6, 'joined': False, 'meets': []}, {'cells': 4791, 'm2': 299.4, 'joined': True, 'meets': ['block_0_0']}]
+[all]   block_2_0: pieces 6, cells outside own main 443055, joined by neighbours 0 (0 pieces), outside the world's main 7579882; largest others [{'cells': 441818, 'm2': 27613.6, 'joined': False, 'meets': []}, {'cells': 769, 'm2': 48.1, 'joined': False, 'meets': []}, {'cells': 220, 'm2': 13.8, 'joined': False, 'meets': []}]
+[all]   block_-1_0|gamla_stan: cells walkable in both navs 2728 (the hand-built region lies over the block's seam)
+[all]   block_0_0|gamla_stan: cells walkable in both navs 3172 (the hand-built region lies over the block's seam)
+[all]   block_-1_-1|gamla_stan: cells walkable in both navs 2901 (the hand-built region lies over the block's seam)
+[all]   block_-1_0|block_0_0: edge cells walkable on both sides 1207, only first 6, only second 13
+[all]   block_0_0|block_0_1: edge cells walkable on both sides 2133, only first 26, only second 20
+[all]   block_-1_-1|block_-1_0: edge cells walkable on both sides 828, only first 1, only second 2
+[all]   region gamla_stan: pieces 537, main piece 3066117 cells, in the world's main piece: True
+[all]   region skeppsholmen: pieces 4, main piece 2529520 cells, in the world's main piece: False
+```
+
+Per block (planens rader, blockets domare, takprovet summerat över delarna) och navet vid Helgeandsholmen och Strömsborg:
+
+```
+== block_-1_0
+  [block] land 916771 m2 in the zone (661252 m2 in the block) in 2 pieces, in the block: [629917, 31335] m2; owners ['gamla_stan', 'skeppsholmen'], seams [('gamla_stan', 507)] (0.2 s)
+  [block] walkable 536759 m2 in 2 pieces [496463, 40296]; 81 pieces no street reaches (65147 m2, courtyards) (1.9 s)
+  namngivna gator (city.json streets): 23520 av 23521 punkter inom 1,5 m från gångbar mark i något stycke; gator med missar: [('Hebbes bro', 1, 38)]
+  styckena i m2, störst först: [329161, 22871, 1981, 487, 332, 1]; starten på det största: True
+  starten gångbar: True; sammanhängande stycken i hjältens nav: 6; gångbara celler utanför startens stycke: 410742
+  tak per huskropp (570): ridge 304, skirt: eave 106, skirt: teeth 68, flat 44, hipped 21, flat: teeth 5, skirt: steep 5, dome 5, flat: no skirt fits 4, spire 4, flat: eave 3, flat: steep 1
+  byte glb    min 4780  median 130684  max 476156  summa 24.5 MB 
+  ritanrop    min 3  median 11  max 14  summa 1811 | mål 12: 17 delar över
+  trianglar   min 21  median 12472  max 49340  summa 2290415 | mål 60000: 0 delar över
+  delar 180 of 180; ljus: ground
+  roof test (summed over the tiles): {'tested': 517, 'eave': 111, 'teeth': 74, 'steep': 6, 'skirt_to_flat': 4, 'dips': 1}
+  bodies 570 | fallbacks 192 {'skirt: eave': 106, 'skirt: teeth': 68, 'skirt: steep': 5, 'flat: teeth': 5, 'flat: no skirt fits': 4, 'flat: eave': 3, 'flat: steep': 1}
+== block_0_0
+  [block] land 601327 m2 in the zone (404533 m2 in the block) in 3 pieces, in the block: [403792, 415, 326] m2; owners ['gamla_stan', 'skeppsholmen'], seams [('gamla_stan', 350)] (0.2 s)
+  [block] walkable 397600 m2 in 3 pieces [396653, 534, 414]; 40 pieces no street reaches (17270 m2, courtyards) (1.4 s)
+  namngivna gator (city.json streets): 12422 av 12422 punkter inom 1,5 m från gångbar mark i något stycke; gator med missar: []
+  styckena i m2, störst först: [259935, 736, 429, 355]; starten på det största: True
+  starten gångbar: True; sammanhängande stycken i hjältens nav: 4; gångbara celler utanför startens stycke: 24322
+  tak per huskropp (255): ridge 113, skirt: eave 60, flat 37, skirt: teeth 27, hipped 5, flat: teeth 4, dome 3, flat: no skirt fits 2, spire 2, flat: eave 1, skirt: steep 1
+  byte glb    min 4676  median 103380  max 425016  summa 13.2 MB 
+  ritanrop    min 3  median 10  max 15  summa 1069 | mål 12: 13 delar över
+  trianglar   min 10  median 9472  max 42358  summa 1237508 | mål 60000: 0 delar över
+  delar 117 of 117; ljus: ground
+  roof test (summed over the tiles): {'tested': 213, 'eave': 61, 'teeth': 33, 'steep': 1, 'skirt_to_flat': 2, 'point_no_fit': 2}
+  bodies 255 | fallbacks 95 {'skirt: eave': 60, 'skirt: teeth': 27, 'flat: teeth': 4, 'flat: no skirt fits': 2, 'skirt: steep': 1, 'flat: eave': 1}
+== block_-1_-1
+  [block] land 1047905 m2 in the zone (779309 m2 in the block) in 1 pieces, in the block: [779309] m2; owners ['gamla_stan', 'skeppsholmen'], seams [('gamla_stan', 403)] (0.4 s)
+  [block] walkable 597655 m2 in 1 pieces [597658]; 52 pieces no street reaches (18802 m2, courtyards) (1.8 s)
+  namngivna gator (city.json streets): 32084 av 32084 punkter inom 1,5 m från gångbar mark i något stycke; gator med missar: []
+  styckena i m2, störst först: [410545, 792, 7]; starten på det största: True
+  starten gångbar: True; sammanhängande stycken i hjältens nav: 3; gångbara celler utanför startens stycke: 12780
+  tak per huskropp (347): ridge 132, flat 85, skirt: eave 46, skirt: teeth 37, hipped 19, spire 15, dome 7, skirt: steep 5, flat: no skirt fits 1
+  byte glb    min 5816  median 59512  max 380504  summa 18.5 MB 
+  ritanrop    min 3  median 9  max 14  summa 1807 | mål 12: 5 delar över
+  trianglar   min 25  median 4056  max 38654  summa 1691043 | mål 60000: 0 delar över
+  delar 219 of 219; ljus: ground
+  roof test (summed over the tiles): {'tested': 240, 'teeth': 38, 'eave': 46, 'steep': 5, 'point_no_fit': 1, 'skirt_to_flat': 1}
+  bodies 347 | fallbacks 89 {'skirt: eave': 46, 'skirt: teeth': 37, 'skirt: steep': 5, 'flat: no skirt fits': 1}
+== block_0_1
+  [block] land 1476600 m2 in the zone (1048576 m2 in the block) in 1 pieces, in the block: [1048576] m2; owners ['gamla_stan', 'skeppsholmen'], seams [] (0.3 s)
+  [block] walkable 893387 m2 in 1 pieces [893385]; 79 pieces no street reaches (98645 m2, courtyards) (4.8 s)
+  namngivna gator (city.json streets): 27414 av 27414 punkter inom 1,5 m från gångbar mark i något stycke; gator med missar: []
+  styckena i m2, störst först: [565124, 527, 431, 299, 256, 186, 93, 27, 7]; starten på det största: True
+  starten gångbar: True; sammanhängande stycken i hjältens nav: 9; gångbara celler utanför startens stycke: 29191
+  tak per huskropp (801): ridge 428, skirt: eave 186, flat 72, skirt: teeth 64, hipped 33, skirt: steep 5, flat: no skirt fits 5, spire 5, flat: eave 2, flat: teeth 1
+  byte glb    min 3948  median 134924  max 501564  summa 35.3 MB 
+  ritanrop    min 2  median 10  max 13  summa 2505 | mål 12: 5 delar över
+  trianglar   min 39  median 12439  max 55555  summa 3310407 | mål 60000: 0 delar över
+  delar 256 of 256; ljus: ground
+  roof test (summed over the tiles): {'tested': 724, 'eave': 189, 'teeth': 69, 'skirt_to_flat': 5, 'steep': 5}
+  bodies 801 | fallbacks 263 {'skirt: eave': 186, 'skirt: teeth': 64, 'flat: no skirt fits': 5, 'skirt: steep': 5, 'flat: eave': 2, 'flat: teeth': 1}
+== block_2_0
+  [block] land 764669 m2 in the zone (493625 m2 in the block) in 3 pieces, in the block: [462270, 31322, 33] m2; owners ['gamla_stan', 'skeppsholmen'], seams [] (0.2 s)
+  [block] walkable 734158 m2 in 3 pieces [624657, 97388, 12114]; 0 pieces no street reaches (0 m2, courtyards) (0.3 s)
+  namngivna gator (city.json streets): 3909 av 3909 punkter inom 1,5 m från gångbar mark i något stycke; gator med missar: []
+  styckena i m2, störst först: [446052, 27614, 48, 14, 10, 5]; starten på det största: True
+  starten gångbar: True; sammanhängande stycken i hjältens nav: 6; gångbara celler utanför startens stycke: 443055
+  tak per huskropp (66): ridge 55, flat 4, skirt: eave 4, skirt: teeth 2, hipped 1
+  byte glb    min 4544  median 14692  max 126364  summa 5.0 MB 
+  ritanrop    min 1  median 5  max 15  summa 929 | mål 12: 6 delar över
+  trianglar   min 20  median 1125  max 12855  summa 381357 | mål 60000: 0 delar över
+  delar 155 of 155; ljus: ground
+  roof test (summed over the tiles): {'tested': 62, 'eave': 4, 'teeth': 2}
+  bodies 66 | fallbacks 6 {'skirt: eave': 4, 'skirt: teeth': 2}
+== nav of block_-1_-1 around points on the islets (walkable cells within 20 m, and how many of them in the main piece)
+  Strömsborg (-439, -234): 11625, in the main piece 11625
+  Norrbro (-68, -333): 25150, in the main piece 25150
+  Strömparterren (-45, -367): 25326, in the main piece 25326
+  Riksplan (-142, -255): 6159, in the main piece 6159
+```
+
+### Inte verifierat i omgång 3
+
+- Skyddsnätet är inte kört, och spelet är inte startat i omgång 3: allt är sett på testsidan `web/tests/region.html`. `smoke.mjs` kontrollerar märket `houseLevels` mot filen på disk åt båda håll; det är inte kört.
+- Att styckena vid blockkanterna fogas när grannblocken finns (ovan).
+- Takprovets gränser är satta mot de fem blocken, inte mot alla 59. En tredjedel av huskropparna i (0, 1) får kjoltak, så stora kvarter är fortfarande mörka platta skivor uppifrån.
+- Kvar att se över, utanför omgångens tre fel: den vita rutan i ett kvarter vid T-Centralen, trottoarlapparna på Djurgården, kantstenens lyft i spelet, `things.json` för block.
 
 ## Utskrifterna från slutbygget i omgång 2, ordagrant
 

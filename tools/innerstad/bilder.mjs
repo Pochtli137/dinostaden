@@ -20,7 +20,7 @@ for (const s of shots) {
     await page.goto(`${url}/?${query.slice(5)}`);
     ok = await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 }).then(() => true).catch(() => false);
     await page.waitForTimeout(6000);
-    if (ok) info = await page.evaluate(() => { const s = window.__game.state(); return { phase: s.phase, region: s.region, hero: s.hero && [s.hero.x, s.hero.z] }; }).catch((e) => String(e));
+    if (ok) info = await page.evaluate(() => { const s = window.__game.state(); return { phase: s.phase, region: s.region, hero: s.hero && [s.hero.x, s.hero.y, s.hero.z], dinos: (s.dinos || []).length, people: s.people && (typeof s.people === 'object' ? (s.people.n ?? s.people.count ?? s.people.live ?? Object.keys(s.people).slice(0, 8)) : s.people) }; }).catch((e) => String(e));
   } else {
     await page.goto(`${url}/tests/region.html?${query}`);
     ok = await page.waitForFunction(() => window.__level && window.__level.ready, null, { timeout: 150000 }).then(() => true).catch(() => false);

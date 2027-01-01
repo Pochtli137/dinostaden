@@ -49,6 +49,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 for _p in ('tools/slice', 'tools/pilot', 'tools/terrain', 'blender'):
     sys.path.insert(0, os.path.join(ROOT, _p))
+sys.path.insert(0, HERE)
+import world as WD          # noqa: E402  the data track: the frame and the grids (docs/innerstad-data.md)
+import osmdata as OD        # noqa: E402  OSM out of the cells on disk
+import hojd as HD           # noqa: E402  the height model on the 1 m lattice
 import build_level as BL    # noqa: E402  widths, walkers, frame helpers
 import build_city as BC     # noqa: E402  passages, nav helpers
 import build_region as BR   # noqa: E402  OSM colour names
@@ -58,7 +62,7 @@ Image.MAX_IMAGE_PIXELS = None
 PV = BL.PV
 CELL = BL.CELL
 to3 = BL.to3
-BLOCK, TILE = 1024.0, 64.0
+BLOCK, TILE = WD.BLOCK, WD.BIT      # 1 024 m and 64 m: a block is 16 x 16 bits, a bit is a tile t<i>_<j>
 MARGIN = 96.0        # data, nav and houses are worked out this far outside the block, then cut at its edge
 OVERLAP = 3.0        # the block's nav reaches this far into a hand-built region's ground at the seam
 WORLD = os.path.join(ROOT, 'src_assets', 'innerstad', 'world')
@@ -125,9 +129,8 @@ def block_of(a):
         name = a.name or 'prov'
         world = a.out or os.path.join(ROOT, 'blender', 'cache', 'innerstad', 'world')
     else:
-        x0, z0 = BLOCK * a.bx, BLOCK * a.bz
-        x1, z1 = x0 + BLOCK, z0 + BLOCK
-        name = f'block_{a.bx}_{a.bz}'
+        x0, z0, x1, z1 = WD.block_bounds(a.bx, a.bz)
+        name = WD.block_id(a.bx, a.bz)
         world = a.out or WORLD
     cache = os.path.join(ROOT, 'blender', 'cache', 'regions', name)
     return dict(name=name, bx=a.bx, bz=a.bz, x0=x0, z0=z0, x1=x1, z1=z1,
@@ -162,6 +165,28 @@ def fetch_osm(B, force=False):
     lap(f"OSM fetched, {os.path.getsize(B['osm']) // 1024} kB")
 
 
+def get_osm(B, a):
+    """The OSM of the zone as one XML file in the cache: out of the data track's cells (src_assets/innerstad/osm/cells)
+    when they cover the zone, else one Overpass call. Returns (path, where it came from, osm_base or None)."""
+    x0, y0, x1, y1 = B['zone'].bounds
+    box_ = (x0, -y1, x1, -y0)
+    have = all(os.path.exists(OD.cell_path(*c)) for c in WD.blocks_in(*box_))
+    src = a.osm if a.osm != 'auto' else ('shared' if have else 'overpass')
+    if src == 'shared':
+        if not have:
+            raise SystemExit('the data track has not fetched every cell of the zone: ' + str(WD.blocks_in(*box_)))
+        path = B['osm'][:-4] + '.shared.osm'
+        if not os.path.exists(path) or a.fetch:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            D = OD.load_box(*box_)
+            OD.write_xml(D, path, WD.bbox_ll(*box_))
+            json.dump(dict(cells=[list(c) for c in D.cells], osm_base=sorted(D.osm_base)), open(path + '.json', 'w'))
+        meta = json.load(open(path + '.json'))
+        return path, 'src_assets/innerstad/osm/cells ' + ' '.join(f'({c[0]},{c[1]})' for c in meta['cells']), ', '.join(meta['osm_base'])
+    fetch_osm(B, a.fetch)
+    return B['osm'], 'Overpass (egen hämtning)', None
+
+
 def load_osm(path):
     root = ET.parse(path).getroot()
     nodes, nodes_ll, ntags = {}, {}, {}
@@ -194,7 +219,8 @@ def is_closed(w):
 
 def underground(tg):
     return (tg.get('tunnel') not in (None, 'no', 'building_passage')) or tg.get('indoor') == 'yes' or \
-        (fnum(tg.get('layer')) or 0) < 0 or tg.get('location') == 'underground' or tg.get('covered') == 'yes'
+        (fnum(tg.get('layer')) or 0) < 0 or (fnum(tg.get('level')) or 0) < 0 or tg.get('location') == 'underground' or \
+        tg.get('covered') == 'yes'
 
 
 def road_width(tg):
@@ -416,10 +442,12 @@ def house_rules(B, houses, ntags, nodes):
 
 # ================================================================ the plan
 def step_plan(B, a):
-    fetch_osm(B, a.fetch)
+    osm_path, osm_src, base_ = get_osm(B, a)
     os.makedirs(B['assets'], exist_ok=True)
     os.makedirs(B['cache'], exist_ok=True)
-    nodes, nodes_ll, ntags, allw, rels, osm_base = load_osm(B['osm'])
+    nodes, nodes_ll, ntags, allw, rels, osm_base = load_osm(osm_path)
+    osm_base = osm_base or base_
+    log('OSM from', osm_src)
     zone, sq = B['zone'], B['sq']
     ways = {k: w for k, w in allw.items() if 'highway' in w['tags'] and w['tags']['highway'] not in NO_WAY}
     lap(f'OSM {len(nodes)} nodes, {len(allw)} ways, {len(rels)} relations (osm_base {osm_base})')
@@ -430,6 +458,7 @@ def step_plan(B, a):
     road_pts = [nodes[k] for w in ways.values() if w['tags'].get('bridge') in (None, 'no') and not underground(w['tags'])
                 for k in w['nodes'] if k in nodes]
     tot, land_raw, piers, faces = land_of(B, nodes, allw, rels, [o['poly'].representative_point().coords[0] for o in outlines], road_pts)
+    deck_all = tot.difference(land_raw)          # bridge decks and piers over water: the height model has no ground there
     mine = tot.difference(own_u).buffer(-0.6, join_style='mitre').buffer(0.6, join_style='mitre')
     pieces = sorted(polys_of(mine, 300.0), key=lambda g: -g.area)
     pieces = [g for g in pieces if g.intersects(sq)]
@@ -689,7 +718,7 @@ def step_plan(B, a):
         for j in range(int(B['z0'] // TILE), int(B['z1'] // TILE)):
             t_sq = box(i * TILE, -(j + 1) * TILE, (i + 1) * TILE, -j * TILE)
             if (i, j) in tiles or t_sq.intersection(land).area > 4.0:
-                tile_list.append(dict(id=f't{i}_{j}', i=i, j=j, x0=i * TILE, z0=j * TILE, x1=(i + 1) * TILE, z1=(j + 1) * TILE,
+                tile_list.append(dict(id=WD.bit_id(i, j), i=i, j=j, x0=i * TILE, z0=j * TILE, x1=(i + 1) * TILE, z1=(j + 1) * TILE,
                                       buildings=sorted(tiles.get((i, j), [])), interiors=[], photo=False))
     lap(f'{len(tile_list)} tiles of {TILE:.0f} m with land, {sum(1 for t in tile_list if t["buildings"])} with houses')
 
@@ -721,7 +750,7 @@ def step_plan(B, a):
         if bad:
             miss.append(dict(way=wid, name=tg.get('name'), highway=tg['highway'], samples=samples, missed=len(bad), at=to3(bad[0])))
     foot_mask = BC.mask_of(unary_union([g for g in foot.values()]).difference(unary_union([cut] + [g['poly'] for g in gaps]).buffer(0.3)), G)
-    checks = dict(block=B['name'], osm_base=osm_base, land_m2=round(land.intersection(sq).area), walkable_m2=round(play.intersection(sq).area),
+    checks = dict(block=B['name'], osm_base=osm_base, osm_source=osm_src, land_m2=round(land.intersection(sq).area), walkable_m2=round(play.intersection(sq).area),
                   hero_area_m2=round(hero_m2), houses=n_mine, houses_zone=len(houses), tiles=len(tile_list), trees=len(trees),
                   unreached=dict(pieces=len(dropped), m2=round(sum(g.area for g in dropped))), cut_off_cells_m2=round(lost),
                   streets_reached=dict(samples=n_pts, reached=n_ok, share=round(n_ok / max(1, n_pts), 4), ways_with_misses=len(miss),
@@ -761,6 +790,8 @@ def step_plan(B, a):
         'walls': [to3(p) + to3(q) for p, q in walls], 'wall_house': [int(s) for s in wall_src],
         'boundary': [to3(p) + to3(q) for p, q in boundary], 'boundary_names': boundary_names,
         'walkable': rings,
+        # what the backdrop (web/src/backdrop.js) leaves out while the block is loaded: its land, 4 m out, to 1.5 m
+        'outline': [[to3(c) for c in g.exterior.coords] for g in polys_of(land.intersection(sq).buffer(4.0).simplify(1.5), 50.0)],
         'nav': {'cell': CELL, 'origin': [B['x0'], B['z0']], 'w': bw, 'h': bh, 'png': 'nav.png',
                 'bits': {k: v[0] for k, v in WALKERS.items()}, 'radius': {k: v[1] for k, v in WALKERS.items()}},
         'spawn': {'hero': {'pos': to3(hero), 'heading': hero_heading, 'where': 'där blocket tar vid efter ett handbyggt område, annars blockets mitt'},
@@ -816,6 +847,7 @@ def step_plan(B, a):
         photo_houses=[],
         island=ring2(Polygon(land.exterior)),
         land=[rings_of(land)],
+        decks=[rings_of(g) for g in polys_of(land.intersection(deck_all).intersection(sq.buffer(TILE)), 1.0)],
         walkable_pilot=[ring2(play_c)] + [[list(c) for c in r.coords] for r in play_c.interiors],
         hero=list(map(float, hero)), well=[1e6, 1e6],
         boundary=[[list(p), list(q)] for p, q in quay],
@@ -1044,6 +1076,11 @@ def step_terrain(B, a):
     T, src = BT.ground_mh(X, Z)
     if np.isnan(T).any():
         T = np.where(np.isnan(T), np.nanmedian(T), T)
+    Th = HD.sample(X, Z)                       # the data track's lattice (tools/innerstad/hojd.py)
+    hd_note = None
+    if np.isfinite(Th).all():
+        hd_note = dict(max_abs_diff_m=round(float(np.abs(Th - T).max()), 3), mean_abs_diff_m=round(float(np.abs(Th - T).mean()), 4))
+        T, src = Th, 'src_assets/innerstad/hojd (hojd.py), Lantmäteriet 1 m genom Mapterhorn, CC0'
 
     def raster(polys, value_of=None):
         im = Image.new('I', (w, h), 0)
@@ -1063,6 +1100,7 @@ def step_terrain(B, a):
     Ts = ndimage.gaussian_filter(T, BT.SMOOTH / cell)
     gs = json.load(open(os.path.join(ROOT, OWNERS[0][1], 'terrain.json')))
     ref = float(gs['ref_m'])
+    Ts, solved = solve_decks(B, plan, Ts, ref, x0, z0, w, h)
     ring_d = int(round(1.5 / cell)) + 1
     hb = np.zeros(len(ids) + 1, np.float32)
     for k, sl in enumerate(ndimage.find_objects(lab), start=1):
@@ -1094,9 +1132,91 @@ def step_terrain(B, a):
                          'p95': round(float(np.percentile(s_on, 95)), 2), 'max': round(float(s_on.max()), 2)},
             'slope_pct': {'p50': round(100 * float(np.percentile(slope, 50)), 1), 'p90': round(100 * float(np.percentile(slope, 90)), 1),
                           'p99': round(100 * float(np.percentile(slope, 99)), 1), 'max': round(100 * float(slope.max()), 1)},
+            'decks': solved, 'lattice_vs_tiles': hd_note,
             'houses': len(ids), 'tiles_from': 'src_assets/innerstad/hojd' if BT.SRC == shared else 'hämtade hit'}
     json.dump(meta, open(os.path.join(B['assets'], 'terrain.json'), 'w'), indent=1)
-    lap(f"terrain {w} x {h} cells, ref {ref:.2f} m, streets {meta['street_m']}, slope % {meta['slope_pct']}, tiles {meta['tiles_from']}")
+    lap(f"terrain {w} x {h} cells, ref {ref:.2f} m, streets {meta['street_m']}, slope % {meta['slope_pct']}, heights from {src}; "
+        f"lattice against the tiles {hd_note}; decks {solved}")
+
+
+def mask_rings(polys, x0, z0, w, h):
+    """Polygons with holes (pilot frame, [outer, hole, ...]) as a mask on the terrain's lattice."""
+    im = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(im)
+    for rings in polys:
+        for k, ring in enumerate(rings):
+            if len(ring) >= 3:
+                d.polygon([(qx - x0, -qy - z0) for qx, qy in ring], fill=0 if k else 1)
+    return np.asarray(im) > 0
+
+
+def solve_decks(B, plan, Ts, ref, x0, z0, w, h):
+    """The height model is a ground model: a bridge deck has the water's height in it, and a square built over water
+    is a pit. Those cells get their height from their edges instead: the land they meet (the model) and the hand-built
+    region they meet (its terrain.bin), relaxed over the deck (Laplace, no flow through the water). In the seam the
+    region's own height is taken as it is, so the two terrains agree where the two navs overlap."""
+    land = mask_rings(plan['land'], x0, z0, w, h)
+    deck = mask_rings(plan.get('decks', []), x0, z0, w, h)
+    G = (Ts - ref).astype(np.float64)
+    own = np.zeros((h, w), bool)
+    own_h = np.zeros((h, w), np.float64)
+    rep = dict(owners={})
+    for o in owners():
+        tj = os.path.join(o['dir'], 'terrain.json')
+        if not os.path.exists(tj):
+            continue
+        t = json.load(open(tj))
+        raw = np.fromfile(os.path.join(o['dir'], t['bin']), '<u2').reshape(t['h'], t['w'], -1)[..., 0] * t['scale'] + t.get('offset', 0.0)
+        m = mask_rings([rings_of(g) for g in polys_of(o['geom'])], x0, z0, w, h)
+        i0, j0 = int(round(t['z0'] - z0)), int(round(t['x0'] - x0))       # both lattices are 1 m with centres at .5
+        ii, jj = np.nonzero(m)
+        ok = (ii - i0 >= 0) & (ii - i0 < t['h']) & (jj - j0 >= 0) & (jj - j0 < t['w'])
+        ii, jj = ii[ok], jj[ok]
+        if not len(ii):
+            continue
+        vals = raw[ii - i0, jj - j0] + (t['ref_m'] - ref)
+        near = ndimage.binary_dilation(land | deck, iterations=4)[ii, jj]      # the seam: the region's cells next to the block's land
+        d = G[ii, jj][near] - vals[near]
+        rep['owners'][o['name']] = dict(cells=int(len(ii)), seam_cells=int(near.sum()),
+                                        model_minus_region_m=dict(min=round(float(d.min()), 2), median=round(float(np.median(d)), 2),
+                                                                  max=round(float(d.max()), 2)) if near.any() else None)
+        own[ii, jj] = True
+        own_h[ii, jj] = vals
+    G[own] = own_h[own]
+    pit = land & ~own & (G < -0.5)                   # land the model has under the water level: built over water
+    lab, n = ndimage.label(pit)
+    if n:   # a real pit (a square over water, a building site) has slopes round it in the smoothed model: take them in
+        size = ndimage.sum(pit, lab, range(1, n + 1))
+        big = np.isin(lab, 1 + np.nonzero(size >= 400)[0])
+        rep['pits'] = dict(pieces=int(n), large=int((size >= 400).sum()), large_m2=[int(v) for v in sorted(size[size >= 400], reverse=True)],
+                           deepest_m=round(float(G[pit].min() + ref), 2))
+        pit = pit | (ndimage.binary_dilation(big, iterations=8) & land & ~own)
+    unknown = (deck | pit) & ~own
+    known = (land | own) & ~unknown
+    rep.update(deck_cells=int((deck & ~own).sum()), pit_cells=int(pit.sum()))
+    if unknown.any() and known.any():
+        ii, jj = np.nonzero(unknown)
+        r0, r1, c0, c1 = max(int(ii.min()) - 3, 0), min(int(ii.max()) + 4, h), max(int(jj.min()) - 3, 0), min(int(jj.max()) + 4, w)
+        g, u, k = G[r0:r1, c0:c1].copy(), unknown[r0:r1, c0:c1], known[r0:r1, c0:c1]
+        _, (ni, nj) = ndimage.distance_transform_edt(~k, return_indices=True)
+        before = g[u].copy()
+        g[u] = g[ni[u], nj[u]]                       # start from the nearest known height
+        v = (u | k).astype(np.float64)
+        g = g * v
+        it = 0
+        for it in range(8000):
+            pg, pv = np.pad(g, 1), np.pad(v, 1)
+            num = pg[:-2, 1:-1] + pg[2:, 1:-1] + pg[1:-1, :-2] + pg[1:-1, 2:]
+            den = pv[:-2, 1:-1] + pv[2:, 1:-1] + pv[1:-1, :-2] + pv[1:-1, 2:]
+            new = np.where(u & (den > 0), num / np.maximum(den, 1.0), g)
+            done = it % 100 == 99 and float(np.abs(new - g).max()) < 0.0005
+            g = new
+            if done:
+                break
+        G[r0:r1, c0:c1][u] = g[u]
+        rep.update(iterations=it + 1, lifted_m=dict(median=round(float(np.median(g[u] - before)), 2), max=round(float((g[u] - before).max()), 2)),
+                   height_m=dict(min=round(float(g[u].min()), 2), median=round(float(np.median(g[u])), 2), max=round(float(g[u].max()), 2)))
+    return (G + ref).astype(np.float32), rep
 
 
 # ================================================================ tiles
@@ -1349,11 +1469,25 @@ def step_check(B, a):
                     xy = lambda p, q: [round(float(wx0 + (q + c0 + 0.5) * c), 2), round(float(wz0 + (p + r0 + 0.5) * c), 2)]
                     rec.update(path_m=round(len(path) * c, 1), handover_first=xy(*on[0]) if on else None, handover_last=xy(*on[-1]) if on else None,
                                handover_cells_on_path=len(on))
+        tb, to_ = json.load(open(os.path.join(B['assets'], 'terrain.json'))), json.load(open(os.path.join(own['dir'], 'terrain.json')))
+        ii, jj = np.nonzero(both)
+        if len(ii):
+            xs, zs = wx0 + (jj + 0.5) * c, wz0 + (ii + 0.5) * c
+            hs = []
+            for t, d_ in ((tb, B['assets']), (to_, own['dir'])):
+                raw = np.fromfile(os.path.join(d_, t['bin']), '<u2').reshape(t['h'], t['w'], -1)[..., 0] * t['scale'] + t.get('offset', 0.0)
+                hs.append(raw[np.clip(((zs - t['z0']) / t['cell']).astype(int), 0, t['h'] - 1), np.clip(((xs - t['x0']) / t['cell']).astype(int), 0, t['w'] - 1)] + t['ref_m'])
+            d = hs[0] - hs[1]
+            rec['height_block_minus_owner_m'] = dict(min=round(float(d.min()), 2), median=round(float(np.median(d)), 2), max=round(float(d.max()), 2),
+                                                     owner_median=round(float(np.median(hs[1])), 2))
         out['seams'].append(rec)
         print(f"== SÖMMEN mot {s['owner']} (de två navmaskerna hoplagda) ==")
         print(f"från {rec['frm']} (bara {s['owner']}s nav) till {rec['to']} (bara blockets nav): sammanhängande gångväg {rec['connected']}")
         print(f"celler gångbara i båda maskerna: {rec['overlap_cells']} ({rec['overlap_cells'] * c * c:.0f} m2), inom {rec.get('overlap_bounds')}, mitt {rec.get('overlap_centre')}")
-        if rec.get('path_m'):
+        print(f"markhöjden i de gemensamma cellerna, blockets terräng minus {s['owner']}s (m): {rec.get('height_block_minus_owner_m')}")
+        if not rec.get('path_m'):
+            print('kortaste vägen: inte räknad (vägen lämnar fönstret på 100 m runt ändpunkterna och sömmen)')
+        else:
             print(f"kortaste vägen {rec['path_m']} m (4-grannar); överlämningen sker mellan {rec['handover_first']} och {rec['handover_last']} ({rec['handover_cells_on_path']} celler av vägen i båda maskerna)")
     json.dump(out, open(os.path.join(B['cache'], 'judges.json'), 'w'), ensure_ascii=False, indent=1, default=str)
     shutil.copyfile(os.path.join(B['cache'], 'judges.json'), os.path.join(B['assets'], 'judges.json'))
@@ -1369,6 +1503,7 @@ def main():
     ap.add_argument('--name')
     ap.add_argument('--out')
     ap.add_argument('--fetch', action='store_true')
+    ap.add_argument('--osm', choices=['auto', 'shared', 'overpass'], default='auto')
     ap.add_argument('--jobs', type=int, default=6)
     ap.add_argument('--only')
     ap.add_argument('--force', action='store_true')

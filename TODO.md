@@ -1,5 +1,15 @@
 # TODO
 
+## Läge på grenen `innerstaden` 2027-01-01: hela innerstaden beställd, steg 0 klart, stegen 1 till 3 startade
+
+Kim 2027-01-01: "bygg hela stockholms innerstad. dinosar, människor och bilar och cyklar. vi återkommer till storyn och minigames i relation till det utbyggget." Specen är `docs/innerstaden.md`.
+
+- **Gjort (steg 0):** innerstaden räknad ur OSM (20 stadsdelar, 45,3 km² med vatten, 11 837 hus; innanför tullarna 22,2 km² och 9 330 hus; Gamla stan 423 hus), dagens motor och kedja inventerade (navet, terrängen och synligheten laddas helt per ö, ett område i taget, 18 handbyggda landmärken), designen skriven: en värld bakom `?varld=1`, bitar på disk och ett fönster i minnet som följer henne, block om 1 024 m byggda helt ur data, lådor på långt håll, trafik som ny del.
+- **Startat, var sitt arbetsträd och var sin gren ur `innerstaden`:** `innerstad-data` (steg 1), `innerstad-motor` (steg 2), `innerstad-bygge` (steg 3, provblocket Södermalm vid Slussen).
+- **Nästa:** steg 4, provet som Kim kan prova: från Stortorget över Slussen upp på Söder utan laddning, med dinosaurier och folk. Sedan trafiken (steg 5).
+- **Väntar på Kim** (`docs/innerstaden.md` Valen): avgränsningen (innanför tullarna eller alla 20 stadsdelar), vilka landmärken som byggs för hand, ett konto för laserdata (riktiga höjder och takformer), läsningen av "bilar och cyklar" som trafik och fordon att ta, och vad som händer med grenen `hjalpen` (byggd och dömd, inte ihopslagen).
+- **Overifierat:** allt utom talen ovan. Inget är byggt än. Vercels gräns är inte mätt, ingen iPad är mätt.
+
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 
 **Deploy 17 (`b296b09`, webbträd `e658d21ff35d`) 2026-12-29 på https://dinostaden.vercel.app, på Kims "commita, pusha och deploya allting nytt vi gjort":** allt i `main` sedan deploy 16 (`d5b98b1`): figurerna i backar (`skyltar`), kameran i hörn (`hornkamera`), vattnets spegelbild (`spegel`), ryckigheterna (`ryck`), husens nivåer (`hus-nivaer`), äventyret Flygturen och provet Takflyg bakom `?takflyg=1`. Det som står som "inte deployad" i avsnitten längre ner är därmed deployat. Inget ocommittat fanns i något arbetsträd.

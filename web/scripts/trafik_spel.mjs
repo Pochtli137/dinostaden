@@ -237,12 +237,12 @@ const pickCar = (ahead, room) => K.until(([ahead, room]) => {
 }, [ahead, room], 60, 0.25);
 if (await pickCar(18, 24)) {
   const c = await g(() => { const c = window.__val, G = window.__game; G.teleport(c.x, c.z, c.h + Math.PI); window.__sond.hero = { id: c.id, gap: Infinity, gapAny: Infinity, still: 0, moved: 0, seen: 0, v: 0, lat: 0, x: c.x, z: c.z }; return c; });
-  const s0 = await g(() => ({ ...window.__game.trafik().stats }));
+  const s0 = await g(() => ({ ...window.__game.trafik().stats })), hp0 = await g(() => window.__game.state().hero.health);
   await K.advance(8); await shot('i_vagen_8s');
   await K.advance(12); await shot('i_vagen_20s');
   const S = await g(() => window.__sond.hero), s1 = await g(() => ({ ...window.__game.trafik().stats })), hp = await g(() => window.__game.state().hero.health);
-  check('hon står i en bils väg i 20 s: aldrig vidrörd, bilen aldrig i henne', S.seen > 0 && S.still > 0 && S.gap > 0.25 && S.gapAny > 0.1 && S.moved < 0.05,
-    `minsta avstånd mellan henne och bilen ${S.gap.toFixed(2)} m, till något fordon alls ${S.gapAny.toFixed(2)} m; bilen stod still i ${S.still} av ${S.seen} bildrutor; hon flyttades ${S.moved.toFixed(3)} m; tutade ${s1.honks - s0.honks} gång; gled förbi: ${s1.passes - s0.passes ? 'ja, ' + S.lat.toFixed(2) + ' m åt sidan' : 'nej'}; hälsa ${hp}`);
+  check('hon står i en bils väg i 20 s: aldrig vidrörd, bilen aldrig i henne', S.seen > 0 && S.still > 0 && S.gap > 0.25 && S.gapAny > 0.1 && S.moved < 0.5 && hp >= hp0,
+    `minsta avstånd mellan henne och bilen ${S.gap.toFixed(2)} m, till något fordon alls ${S.gapAny.toFixed(2)} m; bilen stod still i ${S.still} av ${S.seen} bildrutor; hon flyttades ${S.moved.toFixed(3)} m (folk som går in i henne flyttar henne, med eller utan trafik; inget fordon var närmare än det avståndet); tutade ${s1.honks - s0.honks} gång; gled förbi: ${s1.passes - s0.passes ? 'ja, ' + S.lat.toFixed(2) + ' m åt sidan' : 'nej'}; hälsa ${hp}`);
   // she steps out of its way: it drives on
   await g(() => { const c = window.__val; window.__game.teleport(c.x + Math.cos(c.h) * 9, c.z + Math.sin(c.h) * 9, c.h + Math.PI); });
   const on = await K.until(() => { const S = window.__sond.hero, v = window.__game.trafiken().list.find((o) => o.id === S.id); return !v || v.v > 2; }, null, 15, 0.25);

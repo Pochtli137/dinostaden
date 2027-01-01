@@ -10,8 +10,8 @@ Any number of them, in the order of ownership at the seams (hand-built first), b
 
     src_assets/innerstad/world/bitar/<set>/
         index.json            the world: its extent, its regions, its blocks
-        nav/b<bx>_<bz>.bin    a pack per block (16 x 16 bits): mask and area labels per bit
-        mark/b<bx>_<bz>.bin   a pack per block: ground, house level, cover, kerb per bit
+        nav/b<bx>_<bz>.bin    a pack per block (16 x 16 bits): per bit the mask, and the area labels
+        mark/b<bx>_<bz>.bin   a pack per block: per bit the ground, house level and cover, and the kerb
         liv/b<bx>_<bz>.json   the lists per bit (walls, zones, people, streets, things ...)
         varld.json            the set's city.json, merged (what ?varld=1 reads until the lists stream)
 
@@ -205,23 +205,26 @@ class Union:
                 self.p[a] = b
 
 
-def pack(kind, bx, bz, records):
-    """records: 256 entries (bytes or None), row-major (bj, bi). Each is one zlib stream."""
-    head = struct.pack('<IIIii', MAGIC, VERSION, kind, bx, bz)
-    zs = [zlib.compress(r, 9) if r is not None else None for r in records]
-    off = len(head) + 8 * 256
+def pack(kind, bx, bz, tables):
+    """tables: each 256 entries (bytes or None), row-major (bj, bi); every entry is one zlib stream of its own,
+    so a reader inflates only what it needs (the mask without the labels, the ground without the kerb)."""
+    head = struct.pack('<IIIiiI', MAGIC, VERSION, kind, bx, bz, len(tables))
+    zs = [[zlib.compress(r, 9) if r is not None else None for r in t] for t in tables]
+    off = len(head) + 8 * 256 * len(tables)
     table = b''
-    for z in zs:
-        if z is None:
-            table += struct.pack('<II', 0, 0)
-        else:
-            table += struct.pack('<II', off, len(z))
-            off += len(z)
-    return head + table + b''.join(z for z in zs if z is not None)
+    for t in zs:
+        for z in t:
+            if z is None:
+                table += struct.pack('<II', 0, 0)
+            else:
+                table += struct.pack('<II', off, len(z))
+                off += len(z)
+    return head + table + b''.join(z for t in zs for z in t if z is not None)
 
 
-def nav_record(mask, labs):
-    """mask: 256 x 256 uint8. labs: per label bit the world's label per cell (int64, -1: none)."""
+def label_record(labs):
+    """labs: per label bit the world's label per cell (int64, -1: none), 256 x 256. Per bit the cell's local number
+    (a byte, 255: none; two bytes and 65535 where the bit has more than 254 areas) and the palette to the world's."""
     parts = [struct.pack('<I', len(labs))]
     pals, locs = [], []
     for g in labs:
@@ -234,14 +237,13 @@ def nav_record(mask, labs):
         parts.append(struct.pack('<II', len(u), wide))
     for p in pals:
         parts.append(p.tobytes())
-    parts.append(mask.tobytes())
     for l in locs:
         parts.append(l.tobytes())
     return b''.join(parts)
 
 
-def mark_record(base, top, cover, curb):
-    return base.astype('<f4').tobytes() + top.astype('<f4').tobytes() + cover.tobytes() + curb.tobytes()
+def ground_record(base, top, cover):
+    return base.astype('<f4').tobytes() + top.astype('<f4').tobytes() + cover.tobytes()
 
 
 def bit_of(x, z):
@@ -435,33 +437,35 @@ def main():
             lut = np.full(k + 1, -1, np.int64)
             lut[1:] = roots[bit][offs[(bx, bz, bit)]:offs[(bx, bz, bit)] + k]
             labs.append(lut[lab])
-        recs = []
+        recs, lrecs = [], []
         for bj in range(BLOCK):
             for bi in range(BLOCK):
                 gi, gj = bx * BLOCK + bi, bz * BLOCK + bj
                 if not have[bj, bi] or not (lo_i <= gi < hi_i and lo_j <= gj < hi_j):
-                    recs.append(None)
+                    recs.append(None); lrecs.append(None)
                     continue
                 sl = (slice(bj * NC, (bj + 1) * NC), slice(bi * NC, (bi + 1) * NC))
-                recs.append(nav_record(m[sl], [g[sl] for g in labs]))
+                recs.append(m[sl].tobytes())
+                lrecs.append(label_record([g[sl] for g in labs]))
         entry = {'nav_bits': sum(r is not None for r in recs)}
         if entry['nav_bits']:
-            data = pack(KIND_NAV, bx, bz, recs)
+            data = pack(KIND_NAV, bx, bz, [recs, lrecs])
             open(os.path.join(out, 'nav', f'b{bx}_{bz}.bin'), 'wb').write(data)
             entry['nav'] = len(data)
         base, top, cover, curb, mhave = block_mark(regions, bx, bz)
-        recs = []
+        recs, crecs = [], []
         for bj in range(BLOCK):
             for bi in range(BLOCK):
                 if not mhave[bj, bi]:
-                    recs.append(None)
+                    recs.append(None); crecs.append(None)
                     continue
                 s1 = (slice(bj * MC, (bj + 1) * MC), slice(bi * MC, (bi + 1) * MC))
                 s2 = (slice(bj * CC, (bj + 1) * CC), slice(bi * CC, (bi + 1) * CC))
-                recs.append(mark_record(base[s1], top[s1], cover[s1], curb[s2]))
+                recs.append(ground_record(base[s1], top[s1], cover[s1]))
+                crecs.append(curb[s2].tobytes())
         entry['mark_bits'] = sum(r is not None for r in recs)
         if entry['mark_bits']:
-            data = pack(KIND_MARK, bx, bz, recs)
+            data = pack(KIND_MARK, bx, bz, [recs, crecs])
             open(os.path.join(out, 'mark', f'b{bx}_{bz}.bin'), 'wb').write(data)
             entry['mark'] = len(data)
         if entry['nav_bits'] or entry['mark_bits']:

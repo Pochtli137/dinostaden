@@ -23,19 +23,22 @@ def check(name, ok, note=''):
 
 
 def read_pack(path, kind):
-    """-> {(bi, bj) in the block: inflated bytes}"""
+    """-> per table {(bi, bj) in the block: inflated bytes}"""
     b = open(path, 'rb').read()
-    magic, ver, k, bx, bz = struct.unpack_from('<IIIii', b, 0)
+    magic, ver, k, bx, bz, nt = struct.unpack_from('<IIIiiI', b, 0)
     assert magic == MAGIC and k == kind, path
-    out = {}
-    for n in range(256):
-        off, ln = struct.unpack_from('<II', b, 20 + 8 * n)
-        if ln:
-            out[(n % BLOCK, n // BLOCK)] = zlib.decompress(b[off:off + ln])
-    return (bx, bz), out
+    tabs = []
+    for t in range(nt):
+        out = {}
+        for n in range(256):
+            off, ln = struct.unpack_from('<II', b, 24 + 8 * (256 * t + n))
+            if ln:
+                out[(n % BLOCK, n // BLOCK)] = zlib.decompress(b[off:off + ln])
+        tabs.append(out)
+    return (bx, bz), tabs
 
 
-def parse_nav(rec, nbits):
+def parse_labels(rec, nbits):
     (L,) = struct.unpack_from('<I', rec, 0)
     assert L == nbits
     heads = [struct.unpack_from('<II', rec, 4 + 8 * i) for i in range(L)]
@@ -43,7 +46,6 @@ def parse_nav(rec, nbits):
     pals = []
     for npal, wide in heads:
         pals.append(np.frombuffer(rec, '<u4', npal, o)); o += 4 * npal
-    mask = np.frombuffer(rec, np.uint8, NC * NC, o).reshape(NC, NC); o += NC * NC
     labs = []
     for (npal, wide), pal in zip(heads, pals):
         if wide:
@@ -56,7 +58,7 @@ def parse_nav(rec, nbits):
         g[~none] = pal[loc[~none]]
         labs.append(g)
     assert o == len(rec)
-    return mask, labs
+    return labs
 
 
 def main():
@@ -89,10 +91,12 @@ def main():
         if ent.get('nav'):
             p = os.path.join(root, 'nav', f'b{bx}_{bz}.bin')
             sizes['nav'] += os.path.getsize(p)
-            (_, _), recs = read_pack(p, KIND_NAV)
+            (_, _), (recs, lrecs) = read_pack(p, KIND_NAV)
+            assert set(recs) == set(lrecs)
             for (bi, bj), rec in recs.items():
                 gi, gj = bx * BLOCK + bi - i0, bz * BLOCK + bj - j0
-                m, ls = parse_nav(rec, len(LB))
+                assert len(rec) == NC * NC
+                m, ls = np.frombuffer(rec, np.uint8).reshape(NC, NC), parse_labels(lrecs[(bi, bj)], len(LB))
                 sl = (slice(gj * NC, (gj + 1) * NC), slice(gi * NC, (gi + 1) * NC))
                 mask[sl] = m
                 for k, g in enumerate(ls):
@@ -101,15 +105,16 @@ def main():
         if ent.get('mark'):
             p = os.path.join(root, 'mark', f'b{bx}_{bz}.bin')
             sizes['mark'] += os.path.getsize(p)
-            (_, _), recs = read_pack(p, KIND_MARK)
+            (_, _), (recs, crecs) = read_pack(p, KIND_MARK)
+            assert set(recs) == set(crecs)
             for (bi, bj), rec in recs.items():
                 gi, gj = bx * BLOCK + bi - i0, bz * BLOCK + bj - j0
-                assert len(rec) == MC * MC * 9 + CC * CC
+                assert len(rec) == MC * MC * 9 and len(crecs[(bi, bj)]) == CC * CC
                 s1 = (slice(gj * MC, (gj + 1) * MC), slice(gi * MC, (gi + 1) * MC))
                 base[s1] = np.frombuffer(rec, '<f4', MC * MC, 0).reshape(MC, MC)
                 top[s1] = np.frombuffer(rec, '<f4', MC * MC, 4 * MC * MC).reshape(MC, MC)
                 cover[s1] = np.frombuffer(rec, np.uint8, MC * MC, 8 * MC * MC).reshape(MC, MC)
-                curb[gj * CC:(gj + 1) * CC, gi * CC:(gi + 1) * CC] = np.frombuffer(rec, np.uint8, CC * CC, 9 * MC * MC).reshape(CC, CC)
+                curb[gj * CC:(gj + 1) * CC, gi * CC:(gi + 1) * CC] = np.frombuffer(crecs[(bi, bj)], np.uint8).reshape(CC, CC)
                 have_mark[gj, gi] = True
 
     # ---- the nav mask against every region's nav.png

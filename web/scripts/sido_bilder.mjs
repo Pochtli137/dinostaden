@@ -68,7 +68,9 @@ const rectOf = (sel, i = 0) => g(([s, i]) => { const e = document.querySelectorA
 async function tapEl(sel, i = 0) { const r = await rectOf(sel, i); if (!r) return false; await tap(r.x, r.y); return true; }
 
 // ---------------------------------------------------------------- start: the evening's first mission, before the flare
-await page.goto(BASE + '/?seed=1&debug=1&hjalte=' + (process.env.HJALTE || 'tjej') + (process.env.EXTRA || ''));   // EXTRA='&foo=1' adds URL params
+// (the evening's five behind ?uppdrag=kvall since 2026-12-29, docs/hjalpen.md: this checks the quests against
+// Nödblosset and Källaren; the quests as the main line are played by scripts/hjalpen_spel.mjs)
+await page.goto(BASE + '/?seed=1&debug=1&uppdrag=kvall&hjalte=' + (process.env.HJALTE || 'tjej') + (process.env.EXTRA || ''));   // EXTRA='&foo=1' adds URL params
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 180000 });
 await K.take();
 const wall0 = Date.now();

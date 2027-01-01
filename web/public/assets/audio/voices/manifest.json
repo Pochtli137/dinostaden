@@ -27,7 +27,14 @@
    "author": "Daniel Nylander (yeagersthlm), tränad på NST:s svenska taldatabas (Språkbanken, Nasjonalbiblioteket)",
    "license": "CC BY 4.0",
    "url": "https://huggingface.co/yeagersthlm/piper-voice-sv-alma",
-   "note": "Rösten åt Ebba"
+   "note": "Rösten åt Agnes (raden om vem som behöver hjälp härnäst), Ebba, Ingrid (raden om vem som behöver hjälp härnäst), Lena (raden om vem som behöver hjälp härnäst), Nora (raden om vem som behöver hjälp härnäst), Rut (raden om vem som behöver hjälp härnäst), Tyra (raden om vem som behöver hjälp härnäst)"
+  },
+  {
+   "title": "Piper-rösten sv_SE-nst-medium",
+   "author": "KBLab, Kungliga biblioteket, tränad på NST:s svenska taldatabas (Språkbanken, Nasjonalbiblioteket)",
+   "license": "CC0 (datamängden), MIT (piper-voices)",
+   "url": "https://huggingface.co/rhasspy/piper-voices/tree/main/sv/sv_SE/nst/medium",
+   "note": "Rösten åt Bashqim (raden om vem som behöver hjälp härnäst), Kocken (raden om vem som behöver hjälp härnäst), Kungen (raden om vem som behöver hjälp härnäst), Mogge (raden om vem som behöver hjälp härnäst), Olle (raden om vem som behöver hjälp härnäst), Prästen (raden om vem som behöver hjälp härnäst)"
   },
   {
    "title": "Piper (talsyntesen)",
@@ -954,6 +961,15 @@
    "lufs_i": -25.1,
    "tp": -8.0
   },
+  "Agnes|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "agnes/17e8a8819c9b.m4a",
+   "dur": 2.745,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -21.0,
+   "tp": -7.4
+  },
   "Agnes|Kommer du ihåg vad drakens taggar är gjorda av? Riktiga älghorn!": {
    "file": "agnes/407f3e9d7c37.m4a",
    "dur": 4.344,
@@ -989,6 +1005,15 @@
    "lufs_m": -18.1,
    "lufs_i": -23.3,
    "tp": -6.3
+  },
+  "Agnes|Rut säljer fisk på Slottskajen. Nu har hon sålt slut och behöver någon som fiskar!": {
+   "file": "agnes/5a86b6b4d2d2.m4a",
+   "dur": 5.242,
+   "said": null,
+   "quest": "sankt_goran",
+   "lufs_m": -18.0,
+   "lufs_i": -23.5,
+   "tp": -9.0
   },
   "Agnes|Skulpturen i kyrkan visades första gången på nyårsafton år 1489.": {
    "file": "agnes/103dbfad908a.m4a",
@@ -1098,6 +1123,15 @@
    "lufs_i": -23.0,
    "tp": -7.5
   },
+  "Bashqim|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "bashqim/2645da13b7a1.m4a",
+   "dur": 3.175,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -21.1,
+   "tp": -5.3
+  },
   "Bashqim|Kan du bära lådorna från bilen till ståndet åt mig?": {
    "file": "bashqim/140140ab11f9.m4a",
    "dur": 2.866,
@@ -1115,6 +1149,15 @@
    "lufs_m": -18.0,
    "lufs_i": -20.7,
    "tp": -3.7
+  },
+  "Bashqim|Olle i fiskaffären på Mälartorget behöver fisk. Fiskbilen sitter fast i en bilkö!": {
+   "file": "bashqim/93e3b5f78b4d.m4a",
+   "dur": 6.442,
+   "said": null,
+   "quest": "bashqim",
+   "lufs_m": -18.0,
+   "lufs_i": -23.4,
+   "tp": -7.4
   },
   "Bashqim|Ta ett äpple på vägen. Det är på huset!": {
    "file": "bashqim/707ff3bd3959.m4a",
@@ -1971,6 +2014,15 @@
    "lufs_i": -23.4,
    "tp": -9.6
   },
+  "Ingrid|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "ingrid/2d9cb53b2798.m4a",
+   "dur": 2.771,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.0,
+   "lufs_i": -20.5,
+   "tp": -6.8
+  },
   "Ingrid|Nere i huset finns Nobelprismuseet. Gå dit någon gång!": {
    "file": "ingrid/14263b40a87c.m4a",
    "dur": 3.941,
@@ -1979,6 +2031,15 @@
    "lufs_m": -18.0,
    "lufs_i": -23.5,
    "tp": -9.8
+  },
+  "Ingrid|Nora kör bud och står vid Mårten Trotzigs gränd. Hon har tre paket och gränden är så smal!": {
+   "file": "ingrid/f66beea79347.m4a",
+   "dur": 5.758,
+   "said": null,
+   "quest": "borshuset",
+   "lufs_m": -18.1,
+   "lufs_i": -22.2,
+   "tp": -8.9
   },
   "Ingrid|Nu ligger de huller om buller. Kan du lägga dem i bokstavsordning?": {
    "file": "ingrid/fdd86a0830a9.m4a",
@@ -2169,6 +2230,15 @@
    "lufs_i": -20.6,
    "tp": -3.8
   },
+  "Kocken|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "kocken/62990e796f5f.m4a",
+   "dur": 2.713,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -18.0,
+   "lufs_i": -20.2,
+   "tp": -4.2
+  },
   "Kocken|Kan du duka långbordet åt mig?": {
    "file": "kocken/7a348f5f8930.m4a",
    "dur": 1.853,
@@ -2222,6 +2292,15 @@
    "lufs_m": -18.0,
    "lufs_i": -22.0,
    "tp": -5.9
+  },
+  "Kocken|Rektor Lena på Storkyrkoskolan hittar inte barnen. De leker kurragömma!": {
+   "file": "kocken/6708d987b60a.m4a",
+   "dur": 4.827,
+   "said": null,
+   "quest": "freden",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -4.2
   },
   "Kocken|Tack igen för hjälpen!": {
    "file": "kocken/9cef5ea80b5f.m4a",
@@ -2358,6 +2437,15 @@
    "lufs_i": -22.4,
    "tp": -8.5
   },
+  "Kungen|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "kungen/ed40a7166ca0.m4a",
+   "dur": 3.405,
+   "said": null,
+   "quest": "kungen",
+   "lufs_m": -18.0,
+   "lufs_i": -21.2,
+   "tp": -5.0
+  },
   "Kungen|Men det tog så lång tid att bygga att kungafamiljen flyttade in först 1754!": {
    "file": "kungen/40abf1b4c84f.m4a",
    "dur": 6.806,
@@ -2366,6 +2454,15 @@
    "lufs_m": -18.1,
    "lufs_i": -22.6,
    "tp": -7.7
+  },
+  "Kungen|Mogge gör sushi på Munkbron. I kväll har han fullt upp och behöver hjälp!": {
+   "file": "kungen/e22adca50d22.m4a",
+   "dur": 5.633,
+   "said": null,
+   "quest": "kungen",
+   "lufs_m": -17.9,
+   "lufs_i": -21.5,
+   "tp": -5.3
   },
   "Kungen|Nej men god dag! Välkommen till mitt slott.": {
    "file": "kungen/f370d803e3fb.m4a",
@@ -2420,6 +2517,15 @@
    "lufs_m": -18.0,
    "lufs_i": -20.9,
    "tp": -6.9
+  },
+  "Lena|Agnes är guide och står vid statyn på Köpmantorget. Hon vill prova en letlek på någon!": {
+   "file": "lena/bd0da13b0aef.m4a",
+   "dur": 5.187,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -22.7,
+   "tp": -8.6
   },
   "Lena|Alla fyra! Du är bättre på kurragömma än jag.": {
    "file": "lena/2f26413a3716.m4a",
@@ -2492,6 +2598,15 @@
    "lufs_m": -18.0,
    "lufs_i": -19.4,
    "tp": -3.5
+  },
+  "Lena|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "lena/7e881e0336a6.m4a",
+   "dur": 2.669,
+   "said": null,
+   "quest": "lena",
+   "lufs_m": -18.0,
+   "lufs_i": -20.8,
+   "tp": -7.2
   },
   "Lena|Kan du hjälpa mig att hitta dem?": {
    "file": "lena/3d4aeaafde3a.m4a",
@@ -2781,6 +2896,15 @@
    "lufs_i": -21.1,
    "tp": -6.4
   },
+  "Mogge|Bashqim säljer frukt på Munkbron. Han har ont i ryggen och lådorna är tunga!": {
+   "file": "mogge/a4229f9fc0bb.m4a",
+   "dur": 6.133,
+   "said": "Basjkim säljer frukt på Munkbron. Han har ont i ryggen och lådorna är tunga!",
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -21.1,
+   "tp": -3.6
+  },
   "Mogge|Du klarar det! Jag väntar här.": {
    "file": "mogge/175e96452062.m4a",
    "dur": 1.669,
@@ -2852,6 +2976,15 @@
    "lufs_m": -18.1,
    "lufs_i": -23.7,
    "tp": -5.1
+  },
+  "Mogge|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "mogge/d74bb3416146.m4a",
+   "dur": 2.963,
+   "said": null,
+   "quest": "mogges",
+   "lufs_m": -18.0,
+   "lufs_i": -20.7,
+   "tp": -4.5
   },
   "Mogge|Kan du bära in den åt mig? Sedan får du prova att göra sushi själv.": {
    "file": "mogge/1a13e3c0024c.m4a",
@@ -3240,6 +3373,24 @@
    "lufs_i": -22.2,
    "tp": -6.1
   },
+  "Nora|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "nora/b032f43561cf.m4a",
+   "dur": 2.567,
+   "said": null,
+   "quest": "trotzig",
+   "lufs_m": -18.1,
+   "lufs_i": -20.7,
+   "tp": -7.6
+  },
+  "Nora|Kocken på Den Gyldene Freden behöver hjälp med att duka. Följ lapparna dit!": {
+   "file": "nora/c10cdbfb4241.m4a",
+   "dur": 3.923,
+   "said": "Kocken på Den Gyllene Freden behöver hjälp med att duka. Följ lapparna dit!",
+   "quest": "trotzig",
+   "lufs_m": -18.0,
+   "lufs_i": -20.3,
+   "tp": -7.1
+  },
   "Nora|Nu tar jag alltid gränden. Mårten Trotzig hade varit stolt.": {
    "file": "nora/8298ff91b3e1.m4a",
    "dur": 3.031,
@@ -3365,6 +3516,15 @@
    "lufs_m": -18.0,
    "lufs_i": -21.7,
    "tp": -3.9
+  },
+  "Olle|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "olle/fe76309e5dca.m4a",
+   "dur": 2.955,
+   "said": null,
+   "quest": "fiskaffaren",
+   "lufs_m": -17.9,
+   "lufs_i": -20.7,
+   "tp": -4.3
   },
   "Olle|Kajen ligger rakt ner mot vattnet. Följ lapparna!": {
    "file": "olle/2212476c84f4.m4a",
@@ -3573,6 +3733,15 @@
    "lufs_i": -24.0,
    "tp": -2.9
   },
+  "Prästen|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "prasten/abb0a8e99954.m4a",
+   "dur": 3.068,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.0,
+   "lufs_i": -21.0,
+   "tp": -4.9
+  },
   "Prästen|Kan du hjälpa mig att ställa ut dem i fina rader?": {
    "file": "prasten/05e8c58945c4.m4a",
    "dur": 2.638,
@@ -3617,6 +3786,15 @@
    "lufs_m": -18.0,
    "lufs_i": -23.0,
    "tp": -3.0
+  },
+  "Prästen|Tyra och hennes morfar vid Finska kyrkan hittar inte Järnpojken. Följ lapparna dit!": {
+   "file": "prasten/94f86f1a401d.m4a",
+   "dur": 6.201,
+   "said": null,
+   "quest": "stolar",
+   "lufs_m": -18.1,
+   "lufs_i": -22.6,
+   "tp": -5.0
   },
   "Prästen|Vagnen står där borta. Åtta stolar, två rader!": {
    "file": "prasten/0da71be6560c.m4a",
@@ -3672,6 +3850,15 @@
    "lufs_i": -22.5,
    "tp": -7.1
   },
+  "Rut|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "rut/06250c42f3da.m4a",
+   "dur": 2.826,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -21.3,
+   "tp": -7.8
+  },
   "Rut|Kajkanten är där borta. Lycka till med fisket!": {
    "file": "rut/9ac41178a62a.m4a",
    "dur": 4.473,
@@ -3689,6 +3876,15 @@
    "lufs_m": -18.0,
    "lufs_i": -22.5,
    "tp": -8.5
+  },
+  "Rut|Kungen står på Yttre borggården. Han vill att någon hälsar fint på honom!": {
+   "file": "rut/002c7d678163.m4a",
+   "dur": 4.065,
+   "said": null,
+   "quest": "fisk",
+   "lufs_m": -18.0,
+   "lufs_i": -22.5,
+   "tp": -9.6
   },
   "Rut|Men i dag har jag sålt slut, och en kund vill ha fisk till middag!": {
    "file": "rut/16abc90aabfb.m4a",
@@ -4050,6 +4246,15 @@
    "lufs_i": -22.8,
    "tp": -6.5
   },
+  "Tyra|Ingrid vid Börshuset på Stortorget behöver hjälp. Vinden tog hennes ordkort!": {
+   "file": "tyra/69eccb67fdbb.m4a",
+   "dur": 4.15,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -18.0,
+   "lufs_i": -22.8,
+   "tp": -10.0
+  },
   "Tyra|Ja! Gå före du, så kommer vi efter.": {
    "file": "tyra/f67a209e8f64.m4a",
    "dur": 1.874,
@@ -4058,6 +4263,15 @@
    "lufs_m": -17.9,
    "lufs_i": -21.7,
    "tp": -4.1
+  },
+  "Tyra|Jag vet fler som behöver hjälp. Följ lapparna!": {
+   "file": "tyra/3b8aa1f8bfa6.m4a",
+   "dur": 2.552,
+   "said": null,
+   "quest": "jarnpojken",
+   "lufs_m": -18.0,
+   "lufs_i": -20.4,
+   "tp": -7.4
   },
   "Tyra|Kan du hjälpa oss att leta? Morfar har stickat en mössa till honom!": {
    "file": "tyra/6be71b36889f.m4a",
@@ -4223,8 +4437,8 @@
   }
  },
  "totals": {
-  "lines": 372,
-  "seconds": 1419.3,
-  "bytes": 12203779
+  "lines": 395,
+  "seconds": 1511.3,
+  "bytes": 12991650
  }
 }

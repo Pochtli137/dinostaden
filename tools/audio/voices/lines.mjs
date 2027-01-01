@@ -9,9 +9,11 @@
 // line and tries every answer: offer() with each answer and both heroes,
 // again(), busy, also, and every step's talk (talkTo, talks). The farm's lines
 // (web/src/farm_missions.js FARM_TALKS) are read the same way, and the few
-// lines sido/index.js says itself (GENERIC_LINES) for every giver.
+// lines sido/index.js says itself (GENERIC_LINES) for every giver. The help line's lines
+// (web/src/hjalp_missions.js handoverLines: what a giver says about who needs help next) come marked
+// local: they are spoken by Piper on this Mac whatever the person's other voice is (build_voices.py).
 //
-// Out (stdout): { speakers: { 'name@variant': { name, variant, voice, quest } }, lines: [{ who, variant, text, quest }] }
+// Out (stdout): { speakers: { 'name@variant': { name, variant, voice, quest } }, lines: [{ who, variant, text, quest, local }] }
 // with the speaker's name as the talk shows it, unique by (who, text).
 // build_voices.py runs this itself.
 
@@ -62,6 +64,7 @@ function recorder(who, picks, out, ctx) {
 async function main() {
   const vite = await createServer({ root: WEB, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
   const out = [];
+  const loaded = [];         // the quest files as this loop loaded them
   const speakers = {};       // name -> { variant, voice, quest }: who they are (the voice is chosen from this)
   // keyed name@variant: two quests may each have someone of the same name (two called Nora)
   const person = (spec, q) => { const k = spec && spec.name ? spec.name + '@' + (spec.variant || '') : null; if (k && !speakers[k]) speakers[k] = { name: spec.name, variant: spec.variant || null, voice: spec.voice || null, quest: q }; };
@@ -71,6 +74,7 @@ async function main() {
       const mod = await vite.ssrLoadModule('/src/sido/quests/' + f);
       const q = mod.default;
       if (!q || !q.id) continue;
+      loaded.push(q);
       const giver = q.giver && q.giver.name;
       // the figure of everyone in this quest (two quests can each have a person of the same name)
       const variants = Object.fromEntries([q.giver, ...(q.people || [])].filter((p) => p && p.name).map((p) => [p.name, p.variant || null]));
@@ -119,13 +123,18 @@ async function main() {
         if (!q.giver || !q.giver.name) continue;
         for (const text of Object.values(si.GENERIC_LINES || {})) out.push({ who: q.giver.name, text, quest: q.id, generic: true, variant: q.giver.variant || null });
       }
+      // the help line (docs/hjalpen.md): who needs help next, said by the one she has just helped
+      // (from the files as loaded above, not si.QUESTS: the first file loaded here, bashqim.js, imports
+      // sido/index.js, which then lists the quests before bashqim.js has its export, and leaves it out)
+      const hm = await vite.ssrLoadModule('/src/hjalp_missions.js');
+      for (const l of hm.handoverLines(loaded)) out.push({ ...l, local: true });
     } catch (e) { console.error('sido/index', e.message); }
   } finally {
     await vite.close();
   }
   // unique by (who, text)
   const seen = new Map();
-  for (const l of out) { const k = l.who + '|' + l.text; if (!seen.has(k)) seen.set(k, { who: l.who, variant: l.variant || null, text: l.text, quest: l.quest }); }
+  for (const l of out) { const k = l.who + '|' + l.text; if (!seen.has(k)) seen.set(k, { who: l.who, variant: l.variant || null, text: l.text, quest: l.quest, ...(l.local ? { local: true } : {}) }); }
   const lines = [...seen.values()].filter((l) => l.who !== 'hero');   // her own lines are read, not spoken (talk.js)
   process.stdout.write(JSON.stringify({ speakers, lines }, null, 1) + '\n');
 }

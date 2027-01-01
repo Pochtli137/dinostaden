@@ -494,7 +494,8 @@ if (['farja', 'dack', 'gard', 'brygga', 'kastellet', 'vraket', 'dyket', 'kastell
 async function missionsPage() {
   await openPage();
   const t1 = Date.now();
-  await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&berattelse=1' + (process.env.EXTRA || ''));
+  // (uppdrag=kvall since 2026-12-29: 'kaj' times Båten's quay scene and 'samtal' the evening's first mission as before)
+  await page.goto(BASE + '/?seed=1&debug=1&hjalte=tjej&profil=0&farja=1&farjetid=40&titlar=0&berattelse=1' + (/uppdrag=/.test(process.env.EXTRA || '') ? '' : '&uppdrag=kvall') + (process.env.EXTRA || ''));
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'play', null, { timeout: 300000 });
   res.play2S = (Date.now() - t1) / 1000;
   // the story's intro on Stortorget skipped (it would hold the first mission)

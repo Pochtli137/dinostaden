@@ -48,6 +48,11 @@ const FILES = import.meta.glob('./quests/*.js', { eager: true });
 export const QUESTS = Object.values(FILES).map((m) => m.default).filter((q) => q && q.id).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 
 // what the manager itself says for the people (tools/audio/voices reads these too)
+// Without a profile (?profil=0, a shortcut, automation) what is done is remembered here for the session: the
+// quests' handler is built again with every area, and the help line (hjalp_missions.js) counts what is done
+// when she comes back from Skeppsholmen. A reload forgets it, as before.
+const SESSION_DONE = new Set();
+
 export const GENERIC_LINES = { busyOwn: 'Du klarar det! Jag väntar här.', busyOther: 'Hej! Du ser upptagen ut.', again: 'Tack igen för hjälpen!' };
 
 export const SIDE = {
@@ -57,6 +62,9 @@ export const SIDE = {
   // with sideOpen: true is open at all of its steps and needs no line here (the farm's seven)
   OPEN: { nodblosset: [0], pharmarium: [0] },
   HUNTING: new Set(['chase', 'windup', 'charge', 'search', 'breach']),
+  // the ones she has helped, seeing her off on the quay (seeOff below): m within which they wave as she comes down,
+  // and the pause between two waves (s) while she comes and when she is aboard
+  BYE: { NEAR: 30, COME: [4, 8], GO: [0.5, 2.0] },
 };
 
 // ---------------------------------------------------------------- step helpers for the quests
@@ -101,9 +109,11 @@ export class SideQuests {
     this._albumButton();
     this.target = null;            // the person she could talk to now
     this.t = 0;
-    this.doneNow = new Set();      // quests finished this session without a profile
+    this.doneNow = SESSION_DONE;   // quests finished this session without a profile (kept over a trip to the other island)
     this.results = {};             // the side minigames' last results (the tests read them)
     this.extras = [];              // what a quest keeps alive beside its steps (quests/bashqim.js: the apple, sido/apple.js)
+    this.quay = [];                // the ones she has helped, standing on the quay when the ferry takes her (hjalp_missions.js gather)
+    this.bye = 'come';             // how they see her off (seeOff): 'come', 'quiet' or 'go'
     // the people of the quests are solid to her as the crowd is
     const cr = ctx.crowd;
     if (cr && cr.bodies && !cr._sideBodies) {
@@ -159,21 +169,29 @@ export class SideQuests {
     n.model.visible = !s.hidden;
     n.look = null; n.walk = null;
     n.calling = false;
+    if (n.onQuay) { n.onQuay = false; this.quay = this.quay.filter((x) => x !== n); }
   }
 
   // the nearest walkable point (the hero's cells on the island's whole grid) within 4 m; (x, z) where none
   snap(x, z, R = 4) {
     const nav = this.level.nav;
     if (!nav || !nav.full) return { x, z };
+    const roomy = (px, pz) => this.roomy(px, pz);
+    if (roomy(x, z)) return { x, z };
+    for (let d = 0.25; d <= R; d += 0.25) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (roomy(px, pz)) return { x: px, z: pz }; }
+    return { x, z };
+  }
+
+  // can a person stand at (x, z): a walkable cell of the island's whole grid with a little room round it
+  // (the cell and its neighbours at 0.35 m); true where the level has no such grid
+  roomy(x, z) {
+    const nav = this.level.nav;
+    if (!nav || !nav.full) return true;
     // (a cell that only a thing took counts, obstacles.js floor(): the cook stands behind his own counter)
     const T = nav.things;
     // (over bits, city.js BitNav: the grid is a window, any place is asked for with cellAt)
     const c = nav.cell, ok = nav.cellAt ? (px, pz) => (nav.cellAt(px, pz) & 1) !== 0 || !!(T && T.floor(px, pz)) : (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && ((nav.full[i * nav.fw + j] & 1) !== 0 || !!(T && T.floor(px, pz))); };
-    // a little room round them: the cell and its neighbours at 0.35 m
-    const roomy = (px, pz) => ok(px, pz) && ok(px + 0.35, pz) && ok(px - 0.35, pz) && ok(px, pz + 0.35) && ok(px, pz - 0.35);
-    if (roomy(x, z)) return { x, z };
-    for (let d = 0.25; d <= R; d += 0.25) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (roomy(px, pz)) return { x: px, z: pz }; }
-    return { x, z };
+    return ok(x, z) && ok(x + 0.35, z) && ok(x - 0.35, z) && ok(x, z + 0.35) && ok(x, z - 0.35);
   }
 
   // where a person stands now: {x, z}
@@ -216,17 +234,21 @@ export class SideQuests {
   update(dt, ctx) {
     this.t = ctx.t;
     if (!this.group.visible) this.group.visible = true;   // (hidden while the ferry had the frame, ferryflow.js)
+    if (this._ferryHid) { for (const c of this._ferryHid) c.visible = true; this._ferryHid = null; }
     if (!this.ready) return;
     const h = ctx.hero;
     const open = this.open();
     this.isOpen = open;
     this._places();
+    if (this.quay.length) this.seeOff(dt, ctx.hero);
     // the people: the givers call while their quest can be taken; drawn near and in view (npc.js cull)
     const cam = this.c.camera;
     if (cam) { cam.updateMatrixWorld(); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
     const camAt = cam ? cam.getWorldPosition(_ca) : null;
     for (const n of this.npcs.values()) {
-      if (n.spec.giver && !this.active) {
+      // (one who stands on the quay to see her off keeps the place and the wave: hjalp_missions.js)
+      if (n.onQuay) n.calling = false;
+      else if (n.spec.giver && !this.active) {
         n.calling = open && !this.isDone(n.quest) && n.quest._there !== false;
         // a hunt near her: they crouch where they stand (why nobody wants to talk now), and stand up after
         const want = this.hunted ? 'crouch' : n.restPose;
@@ -251,7 +273,14 @@ export class SideQuests {
   _marked(n) {
     if (!n.model.visible) return false;
     const A = this.active;
-    if (!A) return !!(n.spec.giver && n.calling);
+    if (!A) {
+      if (!(n.spec.giver && n.calling)) return false;
+      // the main line may point at one alone (hjalp_missions.js only: the priest, until she has helped
+      // somebody). The others can still be talked to and their quests taken: it is the triangle that waits.
+      const main = this.c.main && this.c.main(), mm = main && main.mission;
+      const only = mm && mm.only ? mm.only(main) : null;
+      return !only || !n.quest || n.quest.id === only;
+    }
     const s = A.M.mission && A.M.mission.steps[A.M.step];
     if (!s) return false;
     if (s.talk && s.talk.who === n.name) return true;
@@ -328,6 +357,45 @@ export class SideQuests {
     for (const d of this.c.dinos().slice()) if (!d.boss) this.c.removeDino(d);
     const m = this.c.main && this.c.main();
     if (m) m.hero = null;         // its paper trail rests (missions.js _trail: off without her)
+  }
+
+  // The ferry has the frame (game/ferryflow.js): nothing of the quests is drawn from the water, except
+  // the ones who stand on the quay to see her off (hjalp_missions.js): they wave until the island is torn down.
+  ferryFrame(dt, hero) {
+    if (!this.quay.length) { if (this.group.visible) this.group.visible = false; return; }
+    if (!this._ferryHid) {
+      const keep = new Set(this.quay.map((n) => n.model));
+      this._ferryHid = [];
+      for (const c of this.group.children) if (!keep.has(c) && c.visible) { c.visible = false; this._ferryHid.push(c); }
+    }
+    this.bye = 'go';
+    this.seeOff(dt, hero);
+    for (const n of this.quay) { n.model.visible = true; n.update(dt, { t: this.t, hero, always: true }); }
+  }
+
+  // The ones on the quay (hjalp_missions.js gather) turn to her wherever she is, on the quay or on the deck,
+  // and wave her off: a wave now and then as she comes down to them (this.bye 'come'), none in the quiet by
+  // the water ('quiet': they stand with her while the ferry comes in), and one after the other from the
+  // moment she is aboard ('go'). The wave is the one-shot gesture (npc.js), each at their own time.
+  seeOff(dt, hero) {
+    if (!hero) return;
+    const B = SIDE.BYE, mode = this.bye || 'come';
+    // (she goes aboard: the first waves come at once, one after the other, not when their old pauses run out)
+    if (this._byeWas !== mode) { this._byeWas = mode; if (mode === 'go') this.quay.forEach((n, i) => { n.byeT = 0.15 + i * 0.3 + Math.random() * 0.25; }); }
+    for (const n of this.quay) {
+      const d = Math.hypot(hero.pos.x - n.pos.x, hero.pos.z - n.pos.z);
+      n.look = hero;
+      if (d > 1.5) n.face(hero.pos.x, hero.pos.z);
+      if (n.byeT == null) n.byeT = Math.random() * 2.5;
+      if (mode === 'quiet' || n.once || n.walk) continue;
+      if (mode === 'come' && d > B.NEAR) continue;
+      n.byeT -= dt;
+      if (n.byeT > 0) continue;
+      n.gesture('wave');
+      n.byeN = (n.byeN || 0) + 1;
+      const r = mode === 'go' ? B.GO : B.COME;
+      n.byeT = 2.4 + r[0] + Math.random() * (r[1] - r[0]);   // (2.4 s: the wave itself, npc.js)
+    }
   }
 
   // ------------------------------------------------------------ the quests' extras (sido/apple.js)
@@ -420,6 +488,24 @@ export class SideQuests {
     if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
     const have = this.cards();
     if (q.card) await showCard({ ...q.card, id: q.id, place: q.place }, { n: have.length, of: QUESTS.length });
+    // the main line counts it (hjalp_missions.js onSide: its goal line, its paper and the evening), and
+    // the one she helped says who needs help next, in the talk as their other lines (no new thing on the screen)
+    const main = this.c.main && this.c.main();
+    const mm = main && main.mission;
+    if (mm && mm.onSide) try { mm.onSide(main, q, this); } catch (e) { console.warn('side onSide', e); }
+    let ho = null;
+    if (mm && mm.handover) try { ho = mm.handover(main, q, this); } catch (e) { console.warn('side handover', e); }
+    const hn = ho && ho.text ? this.npcs.get(ho.who) : null;
+    if (hn && hn.model.visible && this.active === A) {
+      this.c.log({ type: 'side', name: 'handover', id: q.id, who: ho.who, next: ho.next || null, named: !!ho.named });
+      // (the postcard fades for 0.4 s after it is put away, vykort.js: the words come when it is gone, not through it)
+      if (q.card) await new Promise((r) => setTimeout(r, 450));
+      if (this.active === A) {
+        this.talk.begin(hn, this.c.hero());
+        try { await this.talk.say(ho.text); } catch (e) { console.warn('side handover talk', e); }
+        this.talk.end();
+      }
+    }
     this.c.setPhase('play');
     // the people of the quest back home, the evening's line back
     this._drop(A.M);
@@ -451,7 +537,7 @@ export class SideQuests {
     try { M._clearWorld('side'); } catch (e) { console.warn(e); }
     if (M._trailId != null && this.c.beacons) { this.c.beacons.remove(M._trailId, 0); M._trailId = null; }
   }
-  reset() { this.cancel('reset'); for (const n of this.npcs.values()) this._home(n); for (const q of this.quests) q._there = undefined; for (const x of this.extras) if (x.reset) x.reset(); }
+  reset() { this.cancel('reset'); this.bye = 'come'; for (const n of this.npcs.values()) { this._home(n); n.byeT = null; n.byeN = 0; } for (const q of this.quests) q._there = undefined; for (const x of this.extras) if (x.reset) x.reset(); }
 
   // ------------------------------------------------------------ side minigames
   _minigame(game, step, q) {

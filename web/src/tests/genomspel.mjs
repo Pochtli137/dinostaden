@@ -28,7 +28,9 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
 const STORY = process.env.BERATTELSE === '1';
-await page.goto(BASE + '?seed=' + (process.env.SEED || 1) + '&debug=1&hjalte=tjej' + (STORY ? '&berattelse=1' : '') + (process.env.EXTRA || ''));
+// (the evening's five live behind ?uppdrag=kvall since 2026-12-29, docs/hjalpen.md: this plays them)
+const KVALL = /uppdrag=/.test(process.env.EXTRA || '') ? '' : '&uppdrag=kvall';
+await page.goto(BASE + '?seed=' + (process.env.SEED || 1) + '&debug=1&hjalte=tjej' + KVALL + (STORY ? '&berattelse=1' : '') + (process.env.EXTRA || ''));
 await page.waitForFunction(() => window.__game && window.__dbg && window.__dbg.missions, null, { timeout: 120000 });
 await page.keyboard.press('Enter');
 // the story's moments: skipped with Space (not the Enter that started the game: story.js waits 0.35 s)

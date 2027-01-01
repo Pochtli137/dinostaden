@@ -19,7 +19,7 @@ import { BreakFx, extendDino } from '../breakin.js';
 import { Beacons, loadMissionSfx } from '../beacons.js';
 import { LOOK_SKY, beaconLight, beaconSpot, camera, envTex, outdoorEnv, renderer, scene, water } from './render.js';
 import { HairWind } from '../hairwind.js';
-import { $, A, BLASTER, G, W, canvas, goneQueue, heroes, kinds, log, params, saves, setGoalLine } from './state.js';
+import { $, A, BLASTER, G, KVALL, W, canvas, goneQueue, heroes, kinds, log, params, saves, setGoalLine } from './state.js';
 import { applyBackdrop, attachLevel, buildCrowd, buildHide, loadDressing, loadFirstLevel, loadSigns, regionDrama, soundLevel, writeCredits } from './area.js';
 import { buildStar, showTitle, start } from './round.js';
 import { placeFerry } from './ferryflow.js';
@@ -125,8 +125,10 @@ export async function boot() {
   loadSigns();
   // the story's moments and its two props (story.js, 118 kB)
   W.story = new Story({
-    scene, sound: W.sound, saves, log, params, env: {
+    scene, sound: W.sound, saves, log, params, kvall: KVALL, env: {
       hero: () => W.hero, area: () => A,
+      // how many she has helped in Gamla stan, for Mormor's words on the pier (the profile's, else this session's: round.js keeps it over the crossing)
+      helped: () => G.helped || 0,
       phase: (p) => { if (p !== undefined) G.phase = p; return G.phase; },
       teleport: (x, z, hd) => window.__game.teleport(x, z, hd),
       setBody: (hd) => { R.body = hd; R.qt = null; R.pendingTurn = 0; },

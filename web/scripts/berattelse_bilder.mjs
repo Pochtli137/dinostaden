@@ -37,7 +37,8 @@ const st = () => g(() => window.__game.story());
 // step the game to story time t (s) of the moment playing
 const toT = async (t) => { for (let i = 0; i < 2000; i++) { const s = await st(); if (!s.active || s.t >= t) return s; await step(Math.max(1, Math.min(30, Math.round((t - s.t) * 60)))); } return st(); };
 
-await page.goto(BASE + '/?seed=1&debug=1&berattelse=1&profil=1&moln=0&farjetid=12');
+// (the evening's story, behind ?uppdrag=kvall since 2026-12-29; the help line's moments: scripts/hjalpen_spel.mjs)
+await page.goto(BASE + '/?seed=1&debug=1&uppdrag=kvall&berattelse=1&profil=1&moln=0&farjetid=12');
 await page.waitForFunction(() => window.__game && window.__game.state().phase === 'title', null, { timeout: 120000 });
 await page.waitForTimeout(1500);
 

@@ -26,6 +26,11 @@ export const healthEl = $('health');
 export const goalEl = $('goal');
 // The whole island is the default; ?stad=prov loads the slice (level.js).
 export const STAD_HELA = !isSlice(params);
+// Gamla stan's main line (Kim 2026-12-29, docs/hjalpen.md): helping the people of Gamla stan, the
+// side quests in an order (hjalp_missions.js). ?uppdrag=kvall brings back the evening's five
+// (gamla_missions.js) with their telling; the bot (?uppdrag=test) and the shortcuts uppdrag1 to
+// uppdrag5 play the five too.
+export const KVALL = ['kvall', 'test'].includes(params.get('uppdrag')) || /^uppdrag[1-5]$/.test((params.get('shortcut') || params.get('genvag') || '').toLowerCase().trim());
 // The toy blaster (Kim 2026-11-21: "gör så att man skjuter nerfguns istället"): foam darts, nobody dies.
 // ?vapen=pistol: the pistol, the blood and the deaths as before, for comparison (hero.js WEAPON).
 export const BLASTER = WEAPON === 'blaster';

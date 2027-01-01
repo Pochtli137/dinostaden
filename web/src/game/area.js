@@ -20,6 +20,7 @@ import { Director } from '../director.js';
 import { Farm } from '../farm.js';
 import { GARD } from '../farm_missions.js';
 import { Missions } from '../missions.js';
+import { HJALP_MISSIONS } from '../hjalp_missions.js';
 import { Announce } from '../announce.js';
 import { Harbour } from '../harbour.js';
 import { SideQuests } from '../sido/index.js';
@@ -28,11 +29,12 @@ import { Brontos } from '../bronto.js';
 import { Vaktare } from '../vaktare.js';
 import { AIR } from '../look.js';
 import { SKY, camera, envTex, hemi, outdoorEnv, pvs, renderer, scene, sun, water } from './render.js';
-import { $, A, G, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast, lockPointer } from './state.js';
+import { $, A, G, KVALL, ROUND, STAD_HELA, W, canvas, dinoPool, heroes, keysEl, log, params, rng, saves, setGoalLine, toast, lockPointer } from './state.js';
 import { applyDirectorCap, removeDino, spawnDino } from './animals.js';
 import { PROXY, buildCamProxy } from './camera/proxy.js';
 import { loadBaked } from '../obstacles.js';
 import { R } from './camera/re4.js';
+import { inView } from './camera/common.js';
 
 // ---------------------------------------------------------------- areas (region.js)
 // The first area's level (level.js: the island, or the slice with ?stad=prov).
@@ -276,6 +278,14 @@ export async function enterRegion(id, { at = null } = {}) {
   return ms;
 }
 
+// Has she been to Skeppsholmen: this session (the ferry took her), the pier's moment, or the profile
+// (its areas, the farm begun, the old ending). The help line asks (hjalp_missions.js).
+export function beenAcross() {
+  if (G.across || W.areaMissions.skeppsholmen || (W.story && W.story.seen('brygga'))) return true;
+  const p = saves.enabled && saves.current;
+  return !!(p && (p.won || (p.areas && p.areas.skeppsholmen) || (p.regions && p.regions.skeppsholmen)));
+}
+
 // The area's missions are all done (round.js, ashore off the ferry): she
 // walks it freely, as with ?uppdrag=0.
 export function freeArea() {
@@ -344,6 +354,8 @@ export function regionDrama() {
     spawn: spawnDino,
     teleport: (x, z, hd) => window.__game.teleport(x, z, hd),
     setLine: setGoalLine, onEnd: ROUND.end, onFail: ROUND.fail,
+    // Gamla stan: helping its people (hjalp_missions.js, Kim 2026-12-29); the evening's five with ?uppdrag=kvall
+    ...(!A.farm && A.region.id === 'gamla_stan' && !KVALL ? { list: HJALP_MISSIONS } : {}),
     ...(A.farm ? A.farm.missionOptions({ camera, canvas, doors: A.doors, log, hero: () => W.hero, teleport: (x, z, hd) => window.__game.teleport(x, z, hd), setPhase: (p) => { G.phase = p; if (p === 'play') G.camSnap = true; },
       phase: () => G.phase, saves, lift: (x, z) => groundAt(x, z) - (G.terrLift || 0) }) : {}),
   });
@@ -352,8 +364,21 @@ export function regionDrama() {
     // by the water at the end of Båten (?hamn=0: the old ending). Made once
     // and kept over the areas; the evening is the area's.
     // the story's moments between two missions (story.js)
-    A.missions.interlude = (done, next, go) => !!(W.story && W.story.interlude(done, next, go));
-    if (params.get('titlar') !== '0') { if (!W.announce) W.announce = new Announce(); A.missions.onTitle = (m, i, n) => W.announce.mission(m, i, n); }
+    A.missions.interlude = (done, next, go) => {
+      const held = !!(W.story && W.story.interlude(done, next, go));
+      // Mormor's "nu kan du komma" counts as come also when the story is off (the tests): the line reads it (hjalp_missions.js)
+      if (done && done.id === 'hjalpen' && W.story) W.story.mark('sms5');
+      return held;
+    };
+    // what the help line reads its place from (hjalp_missions.js helpState)
+    if (A.missions.list.line === 'hjalpen') A.missions.help = {
+      side: () => A.side,
+      across: () => beenAcross(),
+      sms: () => !!(W.story && W.story.seen('sms5')),
+      seen: (x, z) => inView(x, z, 2),
+    };
+    // (a mission with title: false has no name over the screen: the help line is not a row of missions)
+    if (params.get('titlar') !== '0') { if (!W.announce) W.announce = new Announce(); A.missions.onTitle = (m, i, n) => { if (m.title !== false) W.announce.mission(m, i, n); }; }
     if (params.get('hamn') !== '0') {
       if (!W.harbour) {
         W.harbour = new Harbour({

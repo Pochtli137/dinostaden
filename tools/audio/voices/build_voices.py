@@ -241,11 +241,12 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "_", s).strip("_") or "x"
 
 
-def voice_for(name, spec, variants):
-    if spec and spec.get("voice") and ENGINE != "eleven":
+def voice_for(name, spec, variants, local=False):
+    # local: the person's Piper voice whatever the engine (a line marked local by lines.mjs)
+    if spec and spec.get("voice") and (ENGINE != "eleven" or local):
         v = dict(DEFAULT[("", "f")]); v.update(spec["voice"]); return v
     vid = f"{name}@{(spec or {}).get('variant') or ''}"
-    if ENGINE == "eleven":
+    if ENGINE == "eleven" and not local:
         if name not in CAST and name in LOCAL:
             return dict(LOCAL[name])
         if name not in CAST:
@@ -377,11 +378,17 @@ def main():
     for l in lines:
         figs.setdefault(l["who"], set()).add(l.get("variant") or "")
     voices, speakers, entries, missing = {}, {}, {}, []
+    local_voices = {}
     for name in sorted(figs):
         for fig in sorted(figs[name]):
             vid = f"{name}@{fig}"
             v = voice_for(name, specs.get(vid) or {"variant": fig or None}, variants)
             voices[vid] = {**v, **web_params(v), "dir": slug(name) + ("_" + fig if len(figs[name]) > 1 and fig else "")}
+            # the same person's Piper voice, for the lines marked local (the help line's handovers, 2026-12-29:
+            # made on a branch without the key; take the mark away in lines.mjs to have them in the person's own voice)
+            if v.get("engine") == "eleven" and any(l.get("local") and l["who"] == name and (l.get("variant") or "") == fig for l in lines):
+                lv = voice_for(name, specs.get(vid) or {"variant": fig or None}, variants, local=True)
+                local_voices[vid] = {**lv, **web_params(lv), "dir": voices[vid]["dir"]}
         # the browser's own voice and the manifest's list: the first figure under the plain name
         speakers[name] = voices[f"{name}@{sorted(figs[name])[0]}"]
     made = 0
@@ -389,6 +396,8 @@ def main():
         for i, l in enumerate(lines):
             who, text = l["who"], l["text"]
             v = voices[f"{who}@{l.get('variant') or ''}"]
+            if l.get("local") and f"{who}@{l.get('variant') or ''}" in local_voices:
+                v = local_voices[f"{who}@{l.get('variant') or ''}"]
             say = speakable(text)
             ident = [CHAIN, "el1", EL_MODEL, v["voice"], v["semi"], v["stab"], v["style"], say] if v.get("engine") == "eleven" else [CHAIN, v["base"], v["semi"], v["length"], v.get("noise"), say]
             key = hashlib.sha1(json.dumps(ident, ensure_ascii=False).encode()).hexdigest()[:12]
@@ -436,6 +445,9 @@ def main():
         if v.get("engine") != "eleven":
             local.setdefault(v["base"], []).append(vid.split("@")[0])
     credits = [EL_CREDIT] if ENGINE == "eleven" else [BASES["alma"]["credit"], BASES["nst"]["credit"], SOFTWARE]
+    # (and for the lines marked local of people who else speak with ElevenLabs' voices)
+    for vid, v in local_voices.items():
+        local.setdefault(v["base"], []).append(vid.split("@")[0] + " (raden om vem som behöver hjälp härnäst)")
     if ENGINE == "eleven" and local:
         credits += [dict(BASES[b]["credit"], note="Rösten åt " + ", ".join(sorted(set(names)))) for b, names in sorted(local.items())] + [SOFTWARE]
     durs = [e["dur"] for e in entries.values()]

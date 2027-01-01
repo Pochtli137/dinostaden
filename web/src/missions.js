@@ -124,7 +124,8 @@ export class Missions {
     this.tries = how === 'retry' ? (this.tries || 0) + 1 : 0;
     this.log({ type: 'mission', name: 'start', id: m.id, index, how, from });
     this.times.push({ id: m.id, how, t: this.T });
-    if (this.dusk) this.dusk.set(m.dusk, how === 'next' ? 60 : how === 'retry' ? 0 : 2);
+    // (a mission's evening may be a function of what is done: hjalp_missions.js)
+    if (this.dusk) this.dusk.set(typeof m.dusk === 'function' ? m.dusk(this) : m.dusk, how === 'next' ? 60 : how === 'retry' ? 0 : 2);
     this.dir('setMission', {});
     if (m.setup) m.setup(this, how);
     this._startStep(this.resumed ? this.resumed.step : 0);
@@ -148,7 +149,8 @@ export class Missions {
     this.people.clear();
     this.i = -1;
     if (this.dusk && this.dusk.reset) this.dusk.reset(0);
-    this.start(0, 'new');
+    // (a list whose place is read from what is done says where it begins: hjalp_missions.js first)
+    this.start(this.list.first ? this.list.first(this) || 0 : 0, 'new');
     if (this.teleportFn) { const c = this.checkpoint(); this.teleportFn(c.x, c.z, c.headingDeg); }
   }
 
@@ -156,7 +158,7 @@ export class Missions {
     const m = this.mission || this.list[0];
     // after a fall the place resume() chose (round.js reads this before retry())
     const r = this.result === 'failed' && this._resume ? this._resume : null;
-    const c = r ? r.at : m.checkpoint(this.P);
+    const c = r ? r.at : m.checkpoint(this.P, this);
     const p = this.snap(c);
     return { x: p.x, z: p.z, heading: c.heading * DEG, headingDeg: c.heading };
   }

@@ -1,5 +1,7 @@
 # Sidouppdragen i Gamla stan (2026-11-22)
 
+**På grenen `hjalpen` (Kim 2026-12-29, `docs/hjalpen.md`; inte ihopslagen) är de tolv sidouppdragen i Gamla stan spelets huvudlinje:** efter varje klarat säger personen vem som behöver hjälp härnäst (i samtalet, efter vykortet), målraden och pappersspåret pekar dit, och efter fem klara skriver mormor att hon kan komma. Ordningen hon leds i är `HJALP.ORDER` i `web/src/hjalp_missions.js`; albumets ordning (`order` i varje uppdragsfil) är orörd. Alla tolv går att ta när som helst (`sideOpen` på huvudlinjens två uppdrag), och en jakt inom 40 m stänger dem som förut. `SIDE.OPEN` (Nödblossets och Pharmariums lugna steg) gäller bara kvällens fem, bakom `?uppdrag=kvall`.
+
 Kim 2026-11-22: "lägg till sidequest minigames funktionalitet, tänker 10 stycken ... tonvikt på interaktion på människor och deras problem, man kan gå in i skyrim facing person mode när man väljer att anta ett sidequest ... det ska vara kopplat till gamla stan och så att man kan lära sig något om dess historia". Tillägg samma dag: "det får inte vara många dinosar" och "det ska inte vara svårt".
 
 Ramverket och de tre första finns. Sju till byggs på samma ramverk (en fil var i `web/src/sido/quests/`).

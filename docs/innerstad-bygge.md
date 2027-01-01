@@ -296,7 +296,7 @@ gångbara celler inne i hus (två celler innanför konturen): 0
 
 ### Bilderna
 
-Bilderna ligger utanför git i `blender/cache/innerstad/bilder/<block>/`, tagna med `tools/innerstad/bilder.mjs` (testsidan `web/tests/region.html?bas=...&dimma=0`, och spelet med `spel:`). Jag har tittat på var och en som nämns här.
+Bilderna ligger utanför git i `blender/cache/innerstad/bilder/<block>/`, tagna med `tools/innerstad/bilder.mjs` (testsidan `web/tests/region.html?bas=...&dimma=0`, och spelet med `spel:`). Jag har tittat på var och en som nämns här. Bilderna 1 till 7 av block (0, 0) är tagna på första bygget, före bytet till delad data och före höjdlösningen; planen är densamma i båda (se Dataspåret) och höjden ändrades på brodäck och över vatten, i övrigt 0,009 m i medel. Bilderna 4b, 8b, 9b, 10 och 11 och alla bilder av de andra blocken är tagna på det slutliga bygget.
 
 **Block (0, 0).**
 

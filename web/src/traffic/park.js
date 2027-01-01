@@ -21,8 +21,12 @@ export const PARK = {
   USED_MOVE: 150,
   APART: 7,             // metres between two of them, at least
   EVERY: 1.0,           // seconds between the rule's looks
-  BIKE_KERB: [2.3, 2.9, 3.5],   // metres to the right of a car lane that a bicycle is stood, first that fits
-  CAR_KERB: [2.4, 2.8, 3.2],    // and a car, along the lane
+  BIKE_KERB: [2.3, 2.9, 3.5, 4.1],   // metres to the right of a car lane that a bicycle is stood, first that fits
+  CAR_KERB: [2.4, 2.8, 3.2, 3.6],    // and a car, along the lane
+  // what a standing one takes of the street, as circles along its length [metres ahead of its middle, radius]: none of
+  // them may reach into what those who drive a lane look at (traffic.js _busy), or the traffic would stop for it
+  BIKE_CIRCLES: [[0.6, 0.35], [0, 0.35], [-0.6, 0.35]],
+  CAR_CIRCLES: [[1.05, 0.8], [0, 0.8], [-1.05, 0.8]],
   BIKE_TURN: 72,        // degrees from the lane's way that a kerbside bicycle stands, front wheel toward the street
   CAR_COLOURS: [0x2f5f9e, 0x2f7f3c, 0xb3261e, 0xe8e4da],
 };
@@ -90,7 +94,8 @@ export class Park {
       if (d < PARK.NEAR || d > PARK.FAR || (sees && sees(x, z, 2))) return false;
       if (level && level.interiorAt && level.interiorAt(x, z)) return false;
       for (const o of this.list) if (o !== v && o.live && dist2(o.pos.x, o.pos.z, x, z) < PARK.APART) return false;
-      if (ctx.busy && ctx.busy(x, z, car ? 0.85 : 0.65)) return false;      // (a lane's own ground, a moving vehicle, someone standing there)
+      // (a lane's own ground, a moving vehicle, someone standing there: its whole length clear of them)
+      if (ctx.busy) { const ax = Math.sin(heading), az = -Math.cos(heading); for (const [f, r] of car ? PARK.CAR_CIRCLES : PARK.BIKE_CIRCLES) if (ctx.busy(x + ax * f, z + az * f, r)) return false; }
       if (car) return v._fits(nav, x, z, heading);
       const fx = Math.sin(heading), fz = -Math.cos(heading);
       if (!ok(x, z) || !ok(x + fx * 0.8, z + fz * 0.8) || !ok(x - fx * 0.8, z - fz * 0.8)) return false;

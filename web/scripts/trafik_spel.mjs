@@ -305,9 +305,18 @@ for (const [kind, name, verb] of [['bike', 'en parkerad cykel', 'cyklar'], ['car
   await tapTake();
   await K.advance(1.6);
   const on = await g((i) => window.__game.trafiken().park.list[i].riding, at.i);
-  await g(() => window.__game.setInput({ forward: true }));
-  await K.advance(5);
-  const far = await g((at) => { const v = window.__game.trafiken().park.list[at.i], h = window.__game.state().hero; return { d: Math.hypot(v.pos.x - at.x, v.pos.z - at.z), hd: Math.hypot(h.x - v.pos.x, h.z - v.pos.z), v: v.v }; }, at);
+  // She rides off as a child would: a kerbside bicycle stands with its front wheel toward the street, so she turns right
+  // along it; where something is in her way (the traffic is solid for her) she steers round it. What the vehicle
+  // covers is measured along its path, twice a second, for 5 s and for 5 s more if that was under 8 m.
+  const far = { d: 0, s: 0, hd: 0 };
+  let was = { x: at.x, z: at.z };
+  for (let k = 0; k < 20 && (k < 10 || far.d < 8); k++) {
+    const input = k < 3 ? { forward: true, right: kind === 'bike' } : k >= 10 && k < 14 ? { forward: true, left: true } : { forward: true };
+    await g((o) => window.__game.setInput(o), input);
+    await K.advance(0.5);
+    const now = await g((i) => { const v = window.__game.trafiken().park.list[i], h = window.__game.state().hero; return { x: v.pos.x, z: v.pos.z, hd: Math.hypot(h.x - v.pos.x, h.z - v.pos.z) }; }, at.i);
+    far.d += Math.hypot(now.x - was.x, now.z - was.z); far.s += 0.5; far.hd = now.hd; was = now;
+  }
   await shot('pa_' + kind);
   await g(() => window.__game.setInput(null));
   await tapTake();
@@ -315,7 +324,7 @@ for (const [kind, name, verb] of [['bike', 'en parkerad cykel', 'cyklar'], ['car
   await K.advance(1.5);
   const end = await g((i) => { const v = window.__game.trafiken().park.list[i], h = window.__game.state().hero; return { live: v.live, d: Math.hypot(h.x - v.pos.x, h.z - v.pos.z), hp: h.health }; }, at.i);
   check(label, offer.offer === 'own' && on && far.d > 8 && far.hd < 0.5 && off && end.live,
-    `stod vid ${at.source === 'parking' ? 'en parkering i kartan' : at.source === 'kerb' ? 'kanten av en bilgata' : 'en vägg'}; erbjöds: ${offer.offer}${PEK ? ' (knappen: ' + offer.label + ')' : ''}; uppe: ${on}; färdades ${far.d.toFixed(1)} m på 5 s; av: ${off}; fordonet står kvar ${end.d.toFixed(1)} m från henne`);
+    `stod vid ${at.source === 'parking' ? 'en parkering i kartan' : at.source === 'kerb' ? 'kanten av en bilgata' : 'en vägg'}; erbjöds: ${offer.offer}${PEK ? ' (knappen: ' + offer.label + ')' : ''}; uppe: ${on}; färdades ${far.d.toFixed(1)} m på ${far.s} s; av: ${off}; fordonet står kvar ${end.d.toFixed(1)} m från henne`);
 }
 
 // ---------------------------------------------------------------- 6: the edges, the caps, the page

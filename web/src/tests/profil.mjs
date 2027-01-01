@@ -39,8 +39,21 @@ async function reload(page, label) {
     const old = [...pend.entries()].map(([r, t]) => ((Date.now() - t) / 1000).toFixed(0) + ' s ' + r.resourceType() + ' ' + r.url().slice(0, 110));
     let rs;
     try { rs = await Promise.race([page.evaluate(() => document.readyState + ', fas ' + (window.__game ? window.__game.state().phase : '-') + ', adress ' + location.href.slice(0, 80)), new Promise((r) => setTimeout(() => r('huvudtråden svarar inte på 5 s'), 5000))]); } catch (e2) { rs = 'evaluate: ' + e2.message.slice(0, 80); }
+    // where the page's main thread stands, if it is in script: the debugger pauses it and gives the stack
+    let stack;
+    try {
+      const cdp = await page.context().newCDPSession(page);
+      const paused = new Promise((r) => {
+        cdp.once('Debugger.paused', (ev) => r(ev.callFrames.slice(0, 8).map((f) => `${f.functionName || '(anonym)'} ${String(f.url).split('/').slice(-2).join('/').split('?')[0]}:${f.location.lineNumber + 1}`).join(' <- ')));
+        setTimeout(() => r('ingen paus på 10 s (tråden står i inbyggd kod eller svarar inte alls)'), 10000);
+      });
+      await Promise.race([cdp.send('Debugger.enable'), new Promise((r) => setTimeout(r, 3000))]);
+      cdp.send('Debugger.pause').catch(() => {});
+      stack = await paused;
+      cdp.send('Debugger.resume').catch(() => {});
+    } catch (e4) { stack = 'cdp: ' + e4.message.slice(0, 80); }
     const probe = async (p) => { const t = Date.now(); try { const r = await fetch(origin + p, { signal: AbortSignal.timeout(5000) }); await r.arrayBuffer(); return `${p} ${r.status} på ${Date.now() - t} ms`; } catch (e3) { return `${p} svarar inte (${e3.name}) på ${Date.now() - t} ms`; } };
-    console.log(`omladdningen (${label}) hängde efter ${((Date.now() - t0) / 1000).toFixed(0)} s: sidan ${rs}; testservern: ${await probe('/')}, ${await probe('/src/main.js')}; ${old.length} öppna förfrågningar: ${old.slice(0, 12).join(' ; ')}`);
+    console.log(`omladdningen (${label}) hängde efter ${((Date.now() - t0) / 1000).toFixed(0)} s: sidan ${rs}; huvudtråden står i: ${stack}; testservern: ${await probe('/')}, ${await probe('/src/main.js')}; ${old.length} öppna förfrågningar: ${old.slice(0, 12).join(' ; ')}`);
     throw e;
   } finally { page.off('request', on); page.off('requestfinished', off); page.off('requestfailed', off); }
 }

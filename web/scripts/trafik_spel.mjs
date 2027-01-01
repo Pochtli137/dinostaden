@@ -167,7 +167,7 @@ await g(() => {
         if (gap < D.gap) D.gap = gap;
         // (and its own body, the capsule the game pushes her out of, against each circle of the vehicle)
         const fx = Math.sin(v.h), fz = -Math.cos(v.h);
-        for (const [f, cr] of circles(v)) { const q = d.bodyPush(d.pos.x, d.pos.z, v.x + fx * f, v.z + fz * f, cr); if (q) D.body = Math.max(D.body, Math.hypot(q.x, q.z)); }
+        for (const [f, cr] of circles(v)) { const q = d.bodyPush(d.pos.x, d.pos.z, v.x + fx * f, v.z + fz * f, cr), m = q ? Math.hypot(q.x, q.z) : 0; if (m > D.body) { D.body = m; D.by = (v.kind === 'car' ? 'en bil' : 'en cyklist') + (v.id === D.id ? ' (bilen själv)' : '') + ', fart ' + v.v.toFixed(1) + ' m/s, ' + (D.pinUntil > t.t ? 'medan djuret hölls kvar' : 'när djuret var fritt'); } }
         if (v.id === D.id) { D.seen++; D.v = v.v; if (v.v < 0.05) D.still++; D.near = Math.min(D.near, Math.hypot(d.pos.x - v.x, d.pos.z - v.z)); }
       }
     }
@@ -223,7 +223,7 @@ for (const [name, x, z] of PLACES) {
 await jump(PLACES[0][1], PLACES[0][2]);
 await loadEdges();
 // a car that drives, with a straight lane ahead of it: she is set down on its lane, 18 m ahead, facing it
-const pickCar = (ahead, room) => K.until(([ahead, room]) => {
+const pickCar = (ahead, room, clear = 0) => K.until(([ahead, room, clear]) => {
   const G = window.__game, t = G.trafiken(), h = G.state().hero;
   for (const v of t.list) {
     if (v.kind !== 'car' || v.v < 3 || Math.hypot(v.x - h.x, v.z - h.z) > 80) continue;
@@ -234,11 +234,13 @@ const pickCar = (ahead, room) => K.until(([ahead, room]) => {
       left -= len; total += len;
     }
     if (!at || total < room) continue;
+    // (no other vehicle within `clear` m of that point: what is set down there is not set down on somebody)
+    if (clear && t.list.some((o) => o !== v && Math.hypot(o.x - at.x, o.z - at.z) < clear)) continue;
     window.__val = { id: v.id, x: at.x, z: at.z, h: v.h, vx: v.x, vz: v.z };
     return true;
   }
   return false;
-}, [ahead, room], 60, 0.25);
+}, [ahead, room, clear], 60, 0.25);
 if (await pickCar(18, 24)) {
   const c = await g(() => { const c = window.__val, G = window.__game; G.teleport(c.x, c.z, c.h + Math.PI); window.__sond.hero = { id: c.id, gap: Infinity, gapAny: Infinity, still: 0, moved: 0, seen: 0, v: 0, lat: 0, x: c.x, z: c.z }; return c; });
   const s0 = await g(() => ({ ...window.__game.trafik().stats })), hp0 = await g(() => window.__game.state().hero.health);
@@ -255,9 +257,9 @@ if (await pickCar(18, 24)) {
 } else check('hon står i en bils väg i 20 s: aldrig vidrörd, bilen aldrig i henne', false, 'ingen bil med 24 m plan framför sig hittades på en minut');
 
 // ---------------------------------------------------------------- 4: a dinosaur in a car's way
-// A triceratops is set 16 m ahead of a car on its lane and kept there for 8 s, then left to itself; she stands 25 m
+// A triceratops is set 16 m ahead of a car on its lane, where no other vehicle is within 9 m, and kept there for 8 s, then left to itself; she stands 25 m
 // behind the car where she can (so the animal then comes down the lane toward the car), else where she was.
-if (await pickCar(16, 22)) {
+if (await pickCar(16, 22, 9)) {
   const D = await g(() => {
     const c = window.__val, G = window.__game, v = G.trafiken().list.find((o) => o.id === c.id);
     if (!v) return { dino: null };
@@ -272,7 +274,7 @@ if (await pickCar(16, 22)) {
   await K.advance(7); await shot('dino_12s');
   const S = await g(() => window.__sond.dino), hp = await g(() => window.__game.state().hero.health);
   check('en dinosaurie i en bils väg: bilen stannar för den och är aldrig i den', D.dino != null && S.seen > 0 && S.still > 0 && S.body <= 0.03,
-    `triceratops 16 m framför bilen i dess fält, kvarhållen där i 8 s och sedan fri${D.behind ? ', hon 25 m bakom bilen' : ''}; djurets kropp som djupast ${S.body.toFixed(3)} m i ett fordon (gräns 0.03); bilen stod still i ${S.still} av ${S.seen} bildrutor; närmast mitt till mitt ${S.near.toFixed(1)} m; hennes hälsa ${hp}`);
+    `triceratops 16 m framför bilen i dess fält, kvarhållen där i 8 s och sedan fri${D.behind ? ', hon 25 m bakom bilen' : ''}; djurets kropp som djupast ${S.body.toFixed(3)} m i ett fordon (gräns 0.03)${S.by ? ': ' + S.by : ''}; bilen stod still i ${S.still} av ${S.seen} bildrutor; närmast mitt till mitt ${S.near.toFixed(1)} m; hennes hälsa ${hp}`);
   await g(() => window.__game.clearDinos());
   const on = await K.until(() => { const S = window.__sond.dino, v = window.__game.trafiken().list.find((o) => o.id === S.id); return !v || v.v > 2; }, null, 15, 0.25);
   check('bilen kör vidare när dinosaurien är borta', on);

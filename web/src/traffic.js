@@ -248,7 +248,18 @@ export class Traffic {
     }
     if (ctx.crowd && ctx.crowd.people) for (const p of ctx.crowd.people) add(p.pos.x, p.pos.z, p.radius || 0.3, 'person', p);
     let nd = 0;
-    for (const d of ctx.dinos || []) if (!d.dead && d.pos) { add(d.pos.x, d.pos.z, (d.radius || 0.6) + 0.3, 'dino', d); nd++; }
+    for (const d of ctx.dinos || []) if (!d.dead && d.pos) {
+      // its middle, and the whole body as the game has it (dinos.js bodyPush: a capsule from the hips back to the head,
+      // half as wide as the animal) in circles along it: one circle at the middle let a cyclist ride through a tail
+      add(d.pos.x, d.pos.z, (d.radius || 0.6) + 0.3, 'dino', d);
+      const k = d.kind;
+      if (k && k.length && k.width) {
+        const fx = Math.sin(d.heading), fz = -Math.cos(d.heading), back = k.length * 0.3, fwd = (k.front || 0) * 0.8, r = k.width * 0.5 + 0.3, step = Math.max(0.6, r);
+        for (let a = -back; a < fwd; a += step) add(d.pos.x + fx * a, d.pos.z + fz * a, r, 'dino', d);
+        add(d.pos.x + fx * fwd, d.pos.z + fz * fwd, r, 'dino', d);
+      }
+      nd++;
+    }
     this.nDino = nd;
     for (const v of this.list) for (const c of v.circles) add(c.x, c.z, c.r, 'veh', v, c);
     obs.length = n;

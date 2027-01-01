@@ -394,7 +394,7 @@ De tyngsta delarna i (0, 1): t13_17 117 268 → 46 564 trianglar och 1 442 592 �
 
 ### Steg 2: trasig geometri
 
-- **Taken.** Piloten lägger en nock över hela konturen, och på ett L, ett U, en kil eller en rad med hack blir det taggar. Regeln `roof_unsound`: ett hus med gård, eller med en yta under 90 % av sin minsta omskrivna rektangel (80 % i första försöket: bilden ovanifrån över (-1, 0) hade då kvar skrynkliga tak), får ett kjoltak: plåt som stiger från takfoten runt om (konturen indragen 2,4, 1,7 eller 1,1 m, högst 2,6 m upp) till en platt topp, med sarg och skorstenar. Med 80 %: (0, 0) 112 av 255 huskroppar, (-1, 0) 199 av 573, (0, 1) 266 av 801, alla för konturen och inget för gård (konturerna når piloten utan hål). Talen med 90 % står i tabellen under Drivaren och i varje blocks domarutskrift.
+- **Taken.** Piloten lägger en nock över hela konturen, och på ett L, ett U, en kil eller en rad med hack blir det taggar. Regeln `roof_unsound`: ett hus med gård, eller med en yta under 96 % av sin minsta omskrivna rektangel, får ett kjoltak: plåt som stiger från takfoten runt om (konturen indragen 2,4, 1,7 eller 1,1 m, högst 2,6 m upp) till en platt topp, med sarg och skorstenar. Gränsen var 80 % i första försöket och 90 % i andra, och bilden ovanifrån över (-1, 0) hade båda gångerna kvar skrynkliga tak; med 96 % är de färre men inte borta (se Resultat). Med 80 %: (0, 0) 112 av 255 huskroppar, (-1, 0) 199 av 573, (0, 1) 266 av 801, alla för konturen och inget för gård (konturerna når piloten utan hål). Talen med 96 % står under Resultat. Ett funkishus med osund kontur får platt tak i stället för kjoltak.
 - **De svarta remsorna var staket.** OSM:s `barrier=fence` (2,7 km i (0, 0), 5,2 km i (-1, 0), 7,0 km i (0, 1)) byggdes som en tät nästan svart skiva, 1,2 m hög. Nu är de räcken: stolpar var 2,4 m och tre liggare i järn, 1,1 m. Murar och stödmurar var redan ljus sten.
 - **Markens färg ovanifrån.** Testsidans ljus gör marken blekt blåvit. Gamla stan ser likadan ut på samma sida (bilden `s3_gs_ovan.png`: Stortorget är lika blekt), så det är sidans ljus och inget fel i blocken. I spelet är marken grå (bilden `s3_00_spel_gotgatan.png`).
 
@@ -405,6 +405,10 @@ De tyngsta delarna i (0, 1): t13_17 117 268 → 46 564 trianglar och 1 442 592 �
 - **Trottoarer i plattor**, inte gatsten överallt: Poly Havens `concrete_pavement` (CC0), ljusad. Kantstenen och körfältsfärgen ligger i samma material med full färg i hörnen, trottoaren tas ner med sin (ett ritanrop mindre per del än med egen kantstenstextur).
 - **Brant mark är berg eller gräs.** Lutningen ur dataspårets 1 m-rutnät (gauss σ 1): från 0,6 berg, från 0,33 gräs, fläckar under 40 m² bort, inte på brodäck, inte inom 3 m från en körbana och inte vid stranden. Dessutom OSM:s `natural=cliff` och `bare_rock`. Bergets textur är Poly Havens `lichen_rock` (CC0) tagen till grått.
 - **Körfältslinjer bara där datan har körfält** (`lanes>=2`): 3 m färg, 9 m lucka.
+- **Trottoar bara i staden.** Det som blir över mellan körbana och hus är trottoar inom 7 m från en körbana och samtidigt inom 30 m från ett hus, gårdsgrus inom 10 m från ett hus, och gräs annars. Förut fick varje landsväg på Djurgården 7 m trottoar på var sida.
+- **Vatten och land.** En yta som strandlinjerna skär ut är land när kustlinjen säger det, annars när den har hus eller gator. Den andra regeln räckte inte: Riddarfjärden i block (-1, 0), 384 072 m² med fyra hus och en vägnod i kanten, byggdes som gångbar gräsmatta ända sedan första omgången, och det syntes inte i bilderna utan i drivarens kantkontroll (1 961 kantceller gångbara bara på ena sidan). Nu dras dataspårets lösta vatten (`osm/derived/water.json`, ytor över 20 000 m²) bort från sådana ytor; det gör aldrig land av vatten. Slutna `place=island` och `islet` läggs till som land. Block (-1, 0) gick från 241 till 166 delar och hjältens nav från 643 228 till 331 959 m².
+- **Fontäner och bassänger** (`water=fountain`, `basin`, `reflecting_pool`, `pond`, `pool`, `amenity=fountain`, simbassänger) skärs inte ut ur marken: Sergels torgs fontän var en grop ner till havsnivån. De byggs som plattor innanför sin kant.
+- **Ensamma hus utan våningar och höjd** får takfot efter ytan (6,2 m under 250 m², 9,3 m under 600 m², annars 16,3 m) i stället för fem våningar överallt.
 - **Nav och lutning.** Varken Gamla stans kedja eller spelet har någon lutningsregel, och blocken gör likadant. Domaren mäter lutningen på gångbara celler mot den byggda terrängen.
 
 | Block | Ytor i planen, m² | Körbana | Körfältslinjer | Gångbart brantare än 18°, 31°, 45° |
@@ -413,7 +417,9 @@ De tyngsta delarna i (0, 1): t13_17 117 268 → 46 564 trianglar och 1 442 592 �
 | (-1, 0) | plank 141, kantsten 28 473, asfalt 128 718, gatsten 10 742, plattor 21 169, berg 17 871, grus 5 573, skog 2 841, gräs 41 946 | 115 293 m² ur 286 vägar, 162 korsningar | 38 vägar, 1 341 m | 29 844, 13 090, 5 542 m² av 643 228 |
 | (0, 1) | kantsten 14 590, asfalt 211 959, gatsten 2 199, plattor 26 387, berg 13 828, grus 30 331, skog 5 076, gräs 128 282 | 151 966 m² ur 954 vägar, 815 korsningar | 48 vägar, 1 536 m | 20 427, 2 058, 243 m² av 566 949 |
 
-Ritanropen steg med marken: efter första bygget med de nya ytorna låg 20 av 111, 40 av 241 och 25 av 256 delar över 12 (högst 15, 14, 14). Därför slogs kantsten, färg och plattor ihop till ett material och skog till gräsets. Talen efter det står i tabellen under Drivaren.
+Tabellen är från bygget efter steg 3, före vattenregeln: raden för (-1, 0) räknar Riddarfjärden som land. Talen från slutbygget står under Resultat.
+
+Ritanropen steg med marken och husslagen: efter första bygget med de nya ytorna låg 20 av 111, 40 av 241 och 25 av 256 delar över 12 (högst 15, 14, 14), och i drivarens första körning med husslagen 22, 50 och 25 (högst 16, 15, 14). Därför slogs kantsten, färg och plattor ihop till ett material (också kantens sidor), skog till gräsets, och sten, sockel och löv till putsens. `glass` och `shopglass` står kvar som egna, eftersom spelet känner dem på namnet. Talen efter det står under Resultat.
 
 ### Steg 4: hus av flera slag
 
@@ -443,6 +449,8 @@ Hur många hus varje regel fångar står per block i domarens avsnitt `== HUSSLA
 
 Vad domaren och bilderna visade står under Resultat nedan.
 
+**Ett känt fel som rör alla block med flera öar: bara det största landstycket i ett block byggs** (`land = pieces[0]` i `step_plan`; felet står skrivet i koden). I (-1, 0) faller Riddarholmens södra halva bort (54 228 m²; holmen går över blockgränsen z = 0). Block (-1, -1) går fram till kanten vid x -534 till -280 och möter inget: 829 kantceller är gångbara bara på den sidan. Att bygga alla stycken (`unary_union(pieces)`) gav delarna (180 i stället för 166) men föll på att planen längre ner och hjältens nav räknar med ett stycke, och togs tillbaka. Det här ska avgöras före körningen av alla 59 block: varje block med en holme eller en udde skild från blockets största land tappar den.
+
 ### Steg 6: drivaren
 
 ```
@@ -455,6 +463,7 @@ python3 -I tools/innerstad/build_all.py --table               # inget bygge: tab
 - **Ordningen** är `world.json`: ring för ring (1 Södermalms norra kant, 2 Norrmalm, 3 resten innanför tullarna, 4 Djurgården, 5 Gärdet, 6 Hjorthagen och Norra Djurgården, 7 Essingeöarna), närmast först inom ringen.
 - **Fryst kod.** `build_block.py` och `region_block.py` kopieras till `blender/cache/innerstad/kod/<sha>/` och körningen använder kopian, så koden kan ändras medan den går. Dataspårets moduler och `blender/*.py` fryses inte.
 - **Återupptas per block och per del.** Ett block byggt ur samma kod hoppas över. Ett avbrutet block fortsätter: planen behålls, och varje del har en stämpel (`built_from.txt`: regionmodulen, planen och inställningarna) så att delar byggda ur samma sak står kvar och allt annat byggs om utan `--force`.
+- **Delar som planen inte längre har tas bort** ur blockets `tiles/`, `lm/` och cachen när hela blocket byggs (inte med `--only`), så att blocket på disk alltid är en hel och samstämmig uppsättning. Efter vattenregeln låg annars 75 gamla delar kvar i (-1, 0).
 - **Bara nätström:** före varje block, och körningen väntar (högst 12 timmar) medan datorn går på batteri.
 - **Sex Blender** (`--jobs 6`).
 - **Ett misslyckat block** skrivs upp (`failed`, eller `partial` om domaren gick men delar föll) och körningen går vidare; nästa körning försöker igen.
@@ -466,15 +475,343 @@ Drivarens tabell (skrivs av `build_all.py`):
 <!-- blocks:start (tools/innerstad/build_all.py skriver här) -->
 | Block | Ring | Stadsdel | Läge | Delar | Trianglar | Största del | Ritanrop max | Över mål (tri, anrop, byte) | GLB MB | Hus per slag | Gångvägar nådda | Celler utanför största stycket, ensam och med grannar | Misslyckade delar | Sekunder |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| (-1, 0) | 1 | Södermalm | ok | 166 of 166 | 2211571 | 49396 | 13 | 0, 2, 0 | 23.5 | stone 221, classic20 88, old 69, default 28, funkis 23, modern 17, small 17, wood 5, church 4 | 29520 av 29592 | 44812 och 44812 | 0 | 218 |
-| (0, 0) | 1 | Södermalm | partial | 110 of 111 | 1223972 | 42118 | 14 | 0, 5, 0 | 13.0 | classic20 56, old 47, stone 33, default 27, funkis 20, small 17, wood 8, modern 7, church 3 | 22277 av 22312 | 11778 och 0 | 1 | 126 |
-| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1641017 | 38730 | 12 | 0, 0, 0 | 18.1 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 6581418 | 0 | 261 |
-| (0, 1) | 3 | Södermalm | partial | 255 of 256 | 3290950 | 55654 | 12 | 0, 0, 1 | 35.0 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 18826 | 1 | 403 |
-| (2, 0) | 4 | Djurgården | ok | 137 of 137 | 340677 | 12399 | 12 | 0, 0, 0 | 4.4 | old 38, small 8, funkis 4, default 4, stone 1, wood 1 | 13391 av 13391 | 1152 och 7137918 | 0 | 120 |
+| (-1, 0) | 1 | Södermalm | ok | 166 of 166 | 2211622 | 49396 | 13 | 0, 2, 0 | 23.5 | stone 221, classic20 88, old 69, default 28, funkis 23, modern 17, small 17, wood 5, church 4 | 29520 av 29592 | 44812 och 44812 | 0 | 202 |
+| (0, 0) | 1 | Södermalm | ok | 111 of 111 | 1229014 | 42118 | 14 | 0, 5, 0 | 13.1 | classic20 56, old 47, stone 33, default 27, funkis 20, small 17, wood 8, modern 7, church 3 | 22277 av 22312 | 11778 och 0 | 0 | 123 |
+| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1639868 | 38730 | 12 | 0, 0, 0 | 18.1 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 6581503 | 0 | 341 |
+| (0, 1) | 3 | Södermalm | ok | 256 of 256 | 3301381 | 55654 | 12 | 0, 0, 1 | 35.1 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 18826 | 0 | 457 |
+| (2, 0) | 4 | Djurgården | ok | 137 of 137 | 340677 | 12399 | 12 | 0, 0, 0 | 4.4 | old 38, small 8, funkis 4, default 4, stone 1, wood 1 | 13391 av 13391 | 1152 och 7137918 | 0 | 128 |
 <!-- blocks:end -->
+
+### Resultat (slutbygget: drivaren på fem block ur committad kod `97fc935`, fryst som `602e9245ae84`)
+
+Alla fem block är `ok`, ingen del misslyckades och ingen behövde nytt försök. 889 delar, 8 722 562 trianglar, 94,2 MB GLB, 1 251 s (21 minuter) för plan, terräng, delar och domare. Varje block på disk är kontrollerat som helt: manifestets delar är samma som filerna i `tiles/`, inga ljuskartor utan del, alla grundfiler finns, en byggstämpel per block. Domarnas utskrifter står ordagrant sist i dokumentet. Allt i avsnittet är mätt om inget annat sägs.
+
+**Vikten** (omgång 1 → slutbygget; (-1, -1) och (2, 0) fanns inte i omgång 1):
+
+| Block | Delar | Trianglar | GLB | Största del | Delar över 60 000 tri | Delar över 0,5 MB | Ritanrop median och max, delar över 12 |
+|---|---|---|---|---|---|---|---|
+| (0, 0) | 111 → 111 | 2 260 390 → 1 229 014 | 29,0 → 13,1 MB | 42 118 tri | 7 → 0 | 19 → 0 | 9 och 14, 5 delar |
+| (-1, 0) | 241 → 166 | 4 343 488 → 2 211 622 | 56,2 → 23,5 MB | 49 396 tri | 9 → 0 | 28 → 0 | 10 och 13, 2 delar |
+| (0, 1) | 256 → 256 | 6 406 838 → 3 301 381 | 83,4 → 35,1 MB | 55 654 tri | 14 → 0 | 51 → 1 (504 230 byte) | 9 och 12, ingen |
+| (-1, -1) | 219 | 1 639 868 | 18,1 MB | 38 730 tri | 0 | 0 | 8 och 12, ingen |
+| (2, 0) | 137 | 340 677 | 4,4 MB | 12 399 tri | 0 | 0 | 5 och 12, ingen |
+
+Ritanropen före och efter hopslagningen av material (delar över 12, högsta inom parentes): (0, 0) 22 (16) → 5 (14), (-1, 0) 50 (15) → 2 (13), (0, 1) 25 (14) → 0 (12), (-1, -1) 16 (15) → 0 (12), (2, 0) 6 (13) → 0 (12). Målet 12 hålls alltså inte i 7 av 889 delar.
+
+**Taken** (huskroppar per takform; i omgång 1 fick varje hus en nock över hela konturen):
+
+| Block | Huskroppar | Kjoltak | Nock | Platt | Valm | Spira | Kupol | Med gränsen 80 % |
+|---|---|---|---|---|---|---|---|---|
+| (0, 0) | 255 | 134 | 68 | 42 | 4 | 4 | 3 | kjol 112, nock 132, valm 9, platt 2 |
+| (-1, 0) | 536 | 280 | 193 | 54 | 9 | 0 | 0 | kjol 199, nock 346, valm 27, platt 1 (av 573) |
+| (0, 1) | 801 | 358 | 333 | 78 | 27 | 5 | 0 | kjol 266, nock 471, valm 40, platt 24 |
+| (-1, -1) | 347 | 154 | 77 | 84 | 9 | 16 | 7 | |
+| (2, 0) | 57 | 17 | 35 | 4 | 1 | 0 | 0 | |
+
+Spirorna och kupolerna i (-1, 0) (4 och 5 i drivarens första körning, då med 573 huskroppar) stod sannolikt på Riddarholmens södra halva och föll bort med den; det är inte kontrollerat hus för hus.
+
+**Marken** (planens klassade ytor, m²; i omgång 1 var all hård mark gatsten utan kantsten, berg eller linjer, och ytorna mättes inte då):
+
+| Block | Plank | Kantsten | Asfalt | Gatsten | Plattor | Berg | Grus | Skog | Gräs | Körbana | Körfältslinjer | Gångbart brantare än 18°, 31°, 45° |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| (0, 0) | 338 | 14 295 | 85 189 | 3 419 | 17 121 | 19 006 | 4 809 | 0 | 40 746 | 73 734 m², 453 vägar, 352 korsningar | 24 vägar, 975 m | 37 560, 18 508, 6 910 av 260 671 |
+| (-1, 0) | 13 | 21 865 | 122 598 | 8 058 | 14 720 | 17 700 | 5 573 | 2 841 | 41 562 | 115 293 m², 286 vägar, 162 korsningar | 38 vägar, 1 341 m | 29 068, 13 041, 5 542 av 331 959 |
+| (0, 1) | 0 | 14 590 | 211 959 | 2 199 | 26 601 | 13 828 | 30 167 | 5 076 | 128 232 | 151 966 m², 954 vägar, 815 korsningar | 48 vägar, 1 536 m | 20 427, 2 058, 243 av 566 949 |
+| (-1, -1) | 285 | 16 626 | 154 359 | 15 368 | 62 838 | 5 284 | 4 987 | 572 | 43 971 | 124 336 m², 603 vägar, 423 korsningar | 80 vägar, 2 010 m | 18 136, 6 419, 141 av 411 344 |
+| (2, 0) | 2 766 | 2 842 | 40 095 | 93 | 5 531 | 6 841 | 21 547 | 1 479 | 86 674 | 26 904 m², 70 vägar, 26 korsningar | 1 väg, 93 m | 22 197, 1 188, 0 av 446 120 |
+
+Ytorna för (2, 0) är desamma före och efter regeln om trottoar bara nära hus. Jag drar slutsatsen att domaren räknar planens klassade ytor och att regeln verkar på det som blir över i bygget; det är inte kontrollerat i koden. I bilden har landsvägarna inte längre trottoar utom nära husen.
+
+**Husslagen** (blockens egna hus, 1 639 i fem block, och hur många varje regel fångar):
+
+| Slag | (-1, 0) | (0, 0) | (-1, -1) | (0, 1) | (2, 0) | Summa | Varav per regel |
+|---|---|---|---|---|---|---|---|
+| `stone` | 221 | 33 | 60 | 388 | 1 | 703 | sammanbyggt i kvarter 685, `start_date` 18 |
+| `classic20` | 88 | 56 | 39 | 74 | 0 | 257 | sammanbyggt med husdjup högst 11 m 255, `start_date` 2 |
+| `old` | 69 | 47 | 33 | 59 | 38 | 246 | lågt hus 229, `start_date` 17 |
+| `default` | 28 | 27 | 13 | 49 | 4 | 121 | ingen regel (7 %) |
+| `modern` | 17 | 7 | 61 | 21 | 0 | 106 | platt tak, åtta våningar eller stort kontorshus 94, `start_date` 12 |
+| `small` | 17 | 17 | 9 | 51 | 8 | 102 | under 40 m² 62, `building` 40 |
+| `funkis` | 23 | 20 | 2 | 13 | 4 | 62 | fristående lamell 50, punkthus 10, `start_date` 2 |
+| `wood` | 5 | 8 | 0 | 16 | 1 | 30 | trähusgata 20, `building:material` 10 |
+| `church` | 4 | 3 | 2 | 3 | 0 | 12 | `building` eller `amenity` |
+
+`start_date` avgör 51 av 1 639 hus (3 %). Resten är regler ur form och taggar, alltså gissningar: de är inte prövade mot något register över byggår, och (0, 1) visar svagheten (58 % `stone`: regeln tar varje sammanbyggt hus med minst tre våningar som är djupare än 11 m eller högre än fem våningar).
+
+**Nåbarhet och sömmar.** Gångbara celler inne i hus: 0 i alla fem. Namngivna gator nådda: alla i fyra block; i (-1, -1) 31 921 av 32 084 (Grytgjutargången och tre bitar av Sergelgatan, sannolikt för att de går under hus och i nedre plan). OSM:s gångbara vägar: 29 520 av 29 592, 22 277 av 22 312, 40 497 av 41 411, 47 124 av 47 142 och 13 391 av 13 391; de 35 vägarna med missar i (-1, -1) är arkader, gårdar och gator under hus (Borgargården, Jakobsarkaden, Riksgatan, Klara Norra Kyrkogata). Sömmen mot Gamla stan hänger ihop för (0, 0) (86 m² gemensamt), (-1, 0) (166 m²) och (-1, -1) (181 m²), med 0,0 m höjdskillnad i median.
+
+**Grannarnas nav kant i kant** (drivarens utskrift, ordagrant, står sist). Beviset som beställdes: det andra stycket i (0, 0), 11 778 celler (736 m²), möter gångbara celler i (-1, 0) och räknas som fogat. (0, 1) har 9 stycken med 29 191 celler utanför sitt största, varav 10 365 fogas av grannar. Kanten (-1, -1)|(-1, 0) har 0 celler gångbara på båda sidor och 829 bara i (-1, -1): Riddarholmens södra halva saknas i (-1, 0) (felet under steg 5). Fogningen lägger bara block mot block; Gamla stan och Skeppsholmen är inte med, så (-1, -1) och (2, 0) räknas som helt utanför världens största stycke fast (-1, -1) hänger ihop med Gamla stan.
+
+**Bilderna jag har sett** (`slut_*.png`, samma ståndpunkter som i omgång 1 och de två svåra blocken):
+
+- *Götgatan i spelet:* hus i flera färger och slag, asfalt med trottoarer i plattor, spelet i fasen `play` med 5 dinosaurier och 18 människor, bara 404 för `pvs/index.json` och `things.json`.
+- *Katarinavägen:* berget är grått berg med en gräskant, körbanans kant är ren, kantstenen ljus, ett funkishus med balkonger till höger. Bergets textur har ett rutmönster överst.
+- *Fasad nära:* två hus av olika slag, port med båge, butiksfönster; kantstenen syns knappt på nära håll.
+- *Mariaberget ovanifrån:* tak i ärg, oxidrött, grått och svart. Två tak längst ner till vänster är fortfarande skrynkliga med 96 %.
+- *(0, 0) och (0, 1) ovanifrån:* taken är hela. Kjoltaken gör stora kvarter till en platt mörk skiva; i verkligheten är de nockar runt en gård.
+- *Medborgarplatsen:* körbana med raka kanter, plattor, grus och gräs.
+- *Sergels torg:* fontänen är en stenlagd oval med kant, inte längre en grop. Plattan (det nedsänkta torget) är en gräsmatta med bergkant och staket: OSM har ingen yta där, och lutningsregeln gör berg av slänten. Moderna hus med fönsterband och platta tak. I ögonhöjd är fönsterbandens textur utdragen i lodräta ränder.
+- *T-Centralen ovanifrån:* tegelbruna kontorshus med fönsterband. Ett stort tak nere till höger har en sågtandad kant och ett veck. Mitt i ett kvarter finns en vit ruta (en gård utan mark eller en yta utan material; inte undersökt).
+- *Djurgården:* ensamma hus är låga, landsvägarna har trottoar bara i fläckar vid husen (fläckarna ser konstiga ut vid en korsning), tre bergremsor ligger i gräset, en stor inhägnad grå yta är inte undersökt. De tre bryggorna vid Biskopsudden (157 till 190 m, `man_made=pier`) är plankdäck. Testsidan ritar inget vatten, så de hänger i tomma luften där.
+
+**Inte verifierat i omgång 2:** kantstenens lyft av figuren i spelet (filerna laddas utan fel, lyftet är inte mätt); bildtid och iPad; skyddsnätet är inte kört, och `smoke.mjs` kontroll av områdenas valfria filer är inte körd om efter att märket `dressing: true` sattes (den faller på en maskin utan länken `web/public/assets/world`); andra block än (0, 0) är sedda bara på testsidan; husslagens regler mot verkliga byggår; vad de skrynkliga taken och den vita rutan beror på; drivarens väntan på batteri (alla körningar gick på nätström); körningen av alla 59 block (uppskattning ur de fem: 1,4 s per del, alltså 4 till 6 timmar och 1 till 2 GB, en uppräkning och ingen mätning).
+
+**Ändringar utanför `tools/innerstad/` i omgång 2:** `web/tests/region.html` två nya rader (leder `/assets/tex/` till mappen bredvid blocket när `bas=` är satt) och `web/src/region.js` en ändrad rad (`dressing: true` på raden för `block_0_0`).
 
 ### Smått
 
 - **De sex missade gångvägarna i (0, 0):** alla sex går inne i byggnader utan `tunnel`, `indoor` eller `covered`. Vägarna 1523397944, 45, 46 och 53 (6,8 till 7,8 m, bara `highway=footway`) ligger inne i väg 634716658 (`building=train_station`, en våning, höjd 5: stationshallen vid Södra stadshuset). 1358623119 (2,8 m) ligger inne i väg 805500581 (`building=transportation`) och 1523409676 (4,9 m, `level=0`) inne i bostadshuset 108674501 (en passage under ett hus). Navet håller hus täta.
 - **`things.json` för block:** inte gjort. `web/scripts/kollision_baka.mjs` går runt i själva spelet, och i spelet nås bara block (0, 0) (genom raden i `region.js`). För ett block i allmänhet krävs motorspårets strömmade värld. Blockens lösa saker (träd, räcken, murar) finns dessutom redan som väggar och träd i `city.json`.
 - **Ingen PVS** är bakad för block.
+
+## Utskrifterna från slutbygget i omgång 2, ordagrant
+
+Drivaren `tools/innerstad/build_all.py --blocks "0,0 -1,0 0,1 -1,-1 2,0"` ur committad kod `97fc935` (fryst som `602e9245ae84`), 2027-01-01 19:34 till 19:55, på nätström. Först drivarens egna rader, sedan varje blocks domare.
+
+```
+[all] 5 blocks in order; code 602e9245ae84
+[all] 2027-01-01 19:37:47 block_-1_0 ring 1 ok rc 0 delar 166 of 166 trianglar 2211622 glb 23.5 MB misslyckade 0 202 s kod 602e9245ae84
+[all] 2027-01-01 19:39:50 block_0_0 ring 1 ok rc 0 delar 111 of 111 trianglar 1229014 glb 13.1 MB misslyckade 0 123 s kod 602e9245ae84
+[all] 2027-01-01 19:45:31 block_-1_-1 ring 2 ok rc 0 delar 219 of 219 trianglar 1639868 glb 18.1 MB misslyckade 0 341 s kod 602e9245ae84
+[all] 2027-01-01 19:53:08 block_0_1 ring 3 ok rc 0 delar 256 of 256 trianglar 3301381 glb 35.1 MB misslyckade 0 457 s kod 602e9245ae84
+[all] 2027-01-01 19:55:15 block_2_0 ring 4 ok rc 0 delar 137 of 137 trianglar 340677 glb 4.4 MB misslyckade 0 128 s kod 602e9245ae84
+[all] nav of 5 blocks laid edge to edge (1 s); world main piece 18489629 cells
+[all]   block_-1_0: pieces 5, cells outside own main 44812, joined by neighbours 0 (0 pieces), outside the world's main 44812; largest others [{'cells': 31691, 'm2': 1980.7, 'joined': False, 'meets': []}, {'cells': 7799, 'm2': 487.4, 'joined': False, 'meets': []}, {'cells': 5311, 'm2': 331.9, 'joined': False, 'meets': []}]
+[all]   block_0_0: pieces 2, cells outside own main 11778, joined by neighbours 11778 (1 pieces), outside the world's main 0; largest others [{'cells': 11778, 'm2': 736.1, 'joined': True, 'meets': ['block_-1_0']}]
+[all]   block_-1_-1: pieces 3, cells outside own main 12780, joined by neighbours 0 (0 pieces), outside the world's main 6581503; largest others [{'cells': 12675, 'm2': 792.2, 'joined': False, 'meets': []}, {'cells': 105, 'm2': 6.6, 'joined': False, 'meets': []}]
+[all]   block_0_1: pieces 9, cells outside own main 29191, joined by neighbours 10365 (3 pieces), outside the world's main 18826; largest others [{'cells': 8427, 'm2': 526.7, 'joined': False, 'meets': []}, {'cells': 6890, 'm2': 430.6, 'joined': False, 'meets': []}, {'cells': 4791, 'm2': 299.4, 'joined': True, 'meets': ['block_0_0']}]
+[all]   block_2_0: pieces 4, cells outside own main 1152, joined by neighbours 0 (0 pieces), outside the world's main 7137918; largest others [{'cells': 769, 'm2': 48.1, 'joined': False, 'meets': []}, {'cells': 220, 'm2': 13.8, 'joined': False, 'meets': []}, {'cells': 163, 'm2': 10.2, 'joined': False, 'meets': []}]
+[all]   block_-1_0|block_0_0: edge cells walkable on both sides 1207, only first 6, only second 13
+[all]   block_0_0|block_0_1: edge cells walkable on both sides 2133, only first 26, only second 20
+[all]   block_-1_-1|block_-1_0: edge cells walkable on both sides 0, only first 829, only second 0
+[all] blocks.json written; document table written
+[all] 5 blocks ok; not ok: []
+```
+
+`block_-1_0`:
+
+```
+== TAL PER DEL (manifestet) ==
+delar 166 of 166; ljus: ground
+trianglar   min 20  median 12971  max 49396  summa 2211622   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 0 delar över
+ritanrop    min 2  median 10  max 13  summa 1547   | Gamla stan median 21 max 245 summa 5716 | mål 12: 2 delar över
+byte glb    min 3860  median 137272  max 475644  summa 23.5 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 0  median 3494  max 6982  summa 0.55 MB i 165 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 4264  median 141560  max 480096   | mål 500000: 0 delar över
+Blender s   min 0.9  median 2.2  max 3.1  summa 358   | Gamla stan median 8.3
+körningar 241, delar som behövde nytt försök 0 (0 extra försök), misslyckade []
+== TAK, STAKET, FÖNSTER (räknat i bygget) ==
+tak per huskropp (536): skirt: outline 280, ridge 193, flat 54, hipped 9
+murar och staket, meter: fence 4276, hedge 209, retaining_wall 1713, wall 356
+fönster som en yta (över första våningen ovan bottenvåningen): 38128
+== HUSSLAG (planen, blockets egna hus) ==
+stone       221 (47 %)  regel: sammanbyggt i kvarter: 219; osm: start_date: 2
+classic20    88 (19 %)  regel: sammanbyggt, husdjup högst 11 m: 88
+old          69 (15 %)  regel: lågt hus: 66; osm: start_date: 3
+default      28 (6 %)  ingen regel: 28
+funkis       23 (5 %)  regel: fristående lamell: 18; regel: fristående punkthus: 5
+modern       17 (4 %)  regel: platt tak, åtta våningar eller stort kontorshus: 16; osm: start_date: 1
+small        17 (4 %)  regel: under 40 m2: 10; osm: building: 7
+wood          5 (1 %)  osm: building:material: 3; regel: lågt hus vid trähusgata: 2
+church        4 (1 %)  osm: building eller amenity: 4
+== MARK (planen) ==
+ytor m2: planks 13, kerb 21865, asphalt 122598, setts 8058, paving 14720, rock 17700, gravel 5573, forest 2841, grass 41562
+körbana 115293 m2 ur 286 vägar, 162 korsningar slutna; körfältslinjer på 38 vägar med lanes>=2: 447 streck, 1341 m färg
+== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==
+gångbart 331959 m2; brantare än 18 grader 29068 m2, än 31 grader 13041 m2, än 45 grader 5542 m2; brantast 2.82 (stigning per meter)
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 5; gångbara celler utanför startens stycke: 44812
+namngivna gator (city.json streets): 22146 av 22146 punkter inom 1,5 m från nåbar mark; gator med missar: []
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 29520 av 29592; vägar med missar: 5
+   miss: väg 107846759  (footway) 54 av 57 punkter, först vid [-897.493, 477.934]
+   miss: väg 119648829  (footway) 12 av 12 punkter, först vid [-62.916, 793.641]
+   miss: väg 1521238260  (footway) 2 av 12 punkter, först vid [-428.419, 895.551]
+   miss: väg 1521238261  (footway) 2 av 15 punkter, först vid [-428.419, 895.551]
+   miss: väg 1521238262  (footway) 2 av 12 punkter, först vid [-428.419, 895.551]
+gångbara celler inne i hus (två celler innanför konturen): 0
+== SÖMMEN mot gamla_stan (de två navmaskerna hoplagda) ==
+från [-80.62, 3.12] (bara gamla_stans nav) till [-159.38, 297.62] (bara blockets nav): sammanhängande gångväg True
+celler gångbara i båda maskerna: 2655 (166 m2), inom [-230.6, 266.6, -143.9, 292.4], mitt [-188.8, 275.2]
+markhöjden i de gemensamma cellerna, blockets terräng minus gamla_stans (m): {'min': -0.0, 'median': 0.0, 'max': 0.0, 'owner_median': 1.31}
+kortaste vägen 461.0 m (4-grannar); överlämningen sker mellan [-159.38, 286.12] och [-159.38, 288.38] (10 celler av vägen i båda maskerna)
+```
+
+`block_0_0`:
+
+```
+== TAL PER DEL (manifestet) ==
+delar 111 of 111; ljus: ground
+trianglar   min 9  median 9712  max 42118  summa 1229014   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 0 delar över
+ritanrop    min 2  median 9  max 14  summa 947   | Gamla stan median 21 max 245 summa 5716 | mål 12: 5 delar över
+byte glb    min 3740  median 106572  max 424548  summa 13.1 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 344  median 3426  max 6988  summa 0.38 MB i 111 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 4084  median 111530  max 428742   | mål 500000: 0 delar över
+Blender s   min 1.1  median 2.2  max 2.9  summa 235   | Gamla stan median 8.3
+körningar 111, delar som behövde nytt försök 0 (0 extra försök), misslyckade []
+== TAK, STAKET, FÖNSTER (räknat i bygget) ==
+tak per huskropp (255): skirt: outline 134, ridge 68, flat 42, spire 4, hipped 4, dome 3
+murar och staket, meter: fence 2094, retaining_wall 383, wall 1329
+fönster som en yta (över första våningen ovan bottenvåningen): 17136
+== HUSSLAG (planen, blockets egna hus) ==
+classic20    56 (26 %)  regel: sammanbyggt, husdjup högst 11 m: 55; osm: start_date: 1
+old          47 (22 %)  regel: lågt hus: 46; osm: start_date: 1
+stone        33 (15 %)  regel: sammanbyggt i kvarter: 31; osm: start_date: 2
+default      27 (12 %)  ingen regel: 27
+funkis       20 (9 %)  regel: fristående lamell: 18; osm: start_date: 1; regel: fristående punkthus: 1
+small        17 (8 %)  regel: under 40 m2: 14; osm: building: 3
+wood          8 (4 %)  regel: lågt hus vid trähusgata: 8
+modern        7 (3 %)  regel: platt tak, åtta våningar eller stort kontorshus: 6; osm: start_date: 1
+church        3 (1 %)  osm: building eller amenity: 3
+== MARK (planen) ==
+ytor m2: planks 338, kerb 14295, asphalt 85189, setts 3419, paving 17121, rock 19006, gravel 4809, grass 40746
+körbana 73734 m2 ur 453 vägar, 352 korsningar slutna; körfältslinjer på 24 vägar med lanes>=2: 325 streck, 975 m färg
+== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==
+gångbart 260671 m2; brantare än 18 grader 37560 m2, än 31 grader 18508 m2, än 45 grader 6910 m2; brantast 2.97 (stigning per meter)
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 2; gångbara celler utanför startens stycke: 11778
+namngivna gator (city.json streets): 12422 av 12422 punkter inom 1,5 m från nåbar mark; gator med missar: []
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 22277 av 22312; vägar med missar: 6
+   miss: väg 1523397946  (footway) 8 av 8 punkter, först vid [47.055, 558.43]
+   miss: väg 1523397953  (footway) 8 av 8 punkter, först vid [54.673, 556.592]
+   miss: väg 1523397944  (footway) 7 av 7 punkter, först vid [54.673, 556.592]
+   miss: väg 1523397945  (footway) 7 av 7 punkter, först vid [61.317, 554.887]
+   miss: väg 1523409676  (footway) 4 av 5 punkter, först vid [79.262, 611.612]
+   miss: väg 1358623119  (footway) 1 av 3 punkter, först vid [46.571, 598.478]
+gångbara celler inne i hus (två celler innanför konturen): 0
+== SÖMMEN mot gamla_stan (de två navmaskerna hoplagda) ==
+från [-80.62, 3.12] (bara gamla_stans nav) till [153.62, 443.12] (bara blockets nav): sammanhängande gångväg True
+celler gångbara i båda maskerna: 1380 (86 m2), inom [146.9, 429.6, 194.4, 453.1], mitt [171.9, 441.3]
+markhöjden i de gemensamma cellerna, blockets terräng minus gamla_stans (m): {'min': -0.6, 'median': 0.0, 'max': 0.0, 'owner_median': 1.91}
+kortaste vägen 700.0 m (4-grannar); överlämningen sker mellan [155.38, 432.38] och [155.38, 434.62] (10 celler av vägen i båda maskerna)
+```
+
+`block_-1_-1`:
+
+```
+== TAL PER DEL (manifestet) ==
+delar 219 of 219; ljus: ground
+trianglar   min 24  median 3982  max 38730  summa 1639868   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 0 delar över
+ritanrop    min 3  median 8  max 12  summa 1656   | Gamla stan median 21 max 245 summa 5716 | mål 12: 0 delar över
+byte glb    min 4848  median 59636  max 382264  summa 18.1 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 328  median 2618  max 7108  summa 0.63 MB i 219 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 5192  median 63520  max 382848   | mål 500000: 0 delar över
+Blender s   min 1.4  median 2.1  max 11.0  summa 560   | Gamla stan median 8.3
+körningar 219, delar som behövde nytt försök 0 (0 extra försök), misslyckade []
+== TAK, STAKET, FÖNSTER (räknat i bygget) ==
+tak per huskropp (347): skirt: outline 154, flat 84, ridge 77, spire 16, hipped 9, dome 7
+murar och staket, meter: fence 1345, hedge 668, retaining_wall 249, wall 2422
+fönster som en yta (över första våningen ovan bottenvåningen): 37069
+== HUSSLAG (planen, blockets egna hus) ==
+modern       61 (28 %)  regel: platt tak, åtta våningar eller stort kontorshus: 52; osm: start_date: 9
+stone        60 (27 %)  regel: sammanbyggt i kvarter: 47; osm: start_date: 13
+classic20    39 (18 %)  regel: sammanbyggt, husdjup högst 11 m: 38; osm: start_date: 1
+old          33 (15 %)  regel: lågt hus: 25; osm: start_date: 8
+default      13 (6 %)  ingen regel: 13
+small         9 (4 %)  regel: under 40 m2: 6; osm: building: 3
+church        2 (1 %)  osm: building eller amenity: 2
+funkis        2 (1 %)  regel: fristående punkthus: 1; regel: fristående lamell: 1
+== MARK (planen) ==
+ytor m2: planks 285, kerb 16626, asphalt 154359, setts 15368, paving 62838, rock 5284, gravel 4987, forest 572, grass 43971
+körbana 124336 m2 ur 603 vägar, 423 korsningar slutna; körfältslinjer på 80 vägar med lanes>=2: 670 streck, 2010 m färg
+== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==
+gångbart 411344 m2; brantare än 18 grader 18136 m2, än 31 grader 6419 m2, än 45 grader 141 m2; brantast 1.56 (stigning per meter)
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 3; gångbara celler utanför startens stycke: 12780
+namngivna gator (city.json streets): 31921 av 32084 punkter inom 1,5 m från nåbar mark; gator med missar: [('Grytgjutargången', 7, 7), ('Sergelgatan', 59, 68), ('Sergelgatan', 50, 59), ('Sergelgatan', 47, 56)]
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 40497 av 41411; vägar med missar: 35
+   miss: väg 112447792 Borgargården (pedestrian) 179 av 186 punkter, först vid [-867.114, -304.859]
+   miss: väg 1275335453  (pedestrian) 163 av 171 punkter, först vid [-179.674, -314.451]
+   miss: väg 757528915 Jakobsarkaden (footway) 88 av 89 punkter, först vid [-281.612, -505.507]
+   miss: väg 1415384357  (pedestrian) 66 av 66 punkter, först vid [-909.182, -289.063]
+   miss: väg 41117677 Riksgatan (pedestrian) 63 av 66 punkter, först vid [-186.166, -306.095]
+   miss: väg 1278829901 Klara Norra Kyrkogata (unclassified) 40 av 40 punkter, först vid [-646.261, -879.542]
+   miss: väg 47361941  (footway) 38 av 42 punkter, först vid [-882.5, -262.458]
+   miss: väg 1416268747  (pedestrian) 25 av 25 punkter, först vid [-867.114, -304.859]
+   miss: väg 1416268742  (footway) 19 av 19 punkter, först vid [-893.457, -295.335]
+   miss: väg 1420764450  (footway) 19 av 20 punkter, först vid [-782.636, -583.651]
+   miss: väg 40278485 Gustav Adolfs Torg (pedestrian) 18 av 203 punkter, först vid [-72.967, -510.953]
+   miss: väg 739657793  (steps) 18 av 19 punkter, först vid [-500.541, -473.453]
+gångbara celler inne i hus (två celler innanför konturen): 0
+== SÖMMEN mot gamla_stan (de två navmaskerna hoplagda) ==
+från [-80.62, 3.12] (bara gamla_stans nav) till [-151.12, -213.38] (bara blockets nav): sammanhängande gångväg True
+celler gångbara i båda maskerna: 2901 (181 m2), inom [-320.4, -286.6, -0.1, -40.4], mitt [-196.5, -180.6]
+markhöjden i de gemensamma cellerna, blockets terräng minus gamla_stans (m): {'min': -0.01, 'median': 0.0, 'max': 0.5, 'owner_median': 3.44}
+kortaste vägen 287.2 m (4-grannar); överlämningen sker mellan [-146.12, -202.38] och [-146.12, -204.62] (10 celler av vägen i båda maskerna)
+```
+
+`block_0_1`:
+
+```
+== TAL PER DEL (manifestet) ==
+delar 256 of 256; ljus: ground
+trianglar   min 39  median 12322  max 55654  summa 3301381   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 0 delar över
+ritanrop    min 2  median 9  max 12  summa 2284   | Gamla stan median 21 max 245 summa 5716 | mål 12: 0 delar över
+byte glb    min 3948  median 134176  max 501924  summa 35.1 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 0  median 3416  max 7924  summa 0.85 MB i 255 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 4534  median 136800  max 504230   | mål 500000: 1 delar över
+Blender s   min 1.3  median 2.5  max 4.1  summa 634   | Gamla stan median 8.3
+körningar 256, delar som behövde nytt försök 0 (0 extra försök), misslyckade []
+== TAK, STAKET, FÖNSTER (räknat i bygget) ==
+tak per huskropp (801): skirt: outline 358, ridge 333, flat 78, hipped 27, spire 5
+murar och staket, meter: fence 5391, hedge 145, retaining_wall 376, wall 904
+fönster som en yta (över första våningen ovan bottenvåningen): 66156
+== HUSSLAG (planen, blockets egna hus) ==
+stone       388 (58 %)  regel: sammanbyggt i kvarter: 388
+classic20    74 (11 %)  regel: sammanbyggt, husdjup högst 11 m: 74
+old          59 (9 %)  regel: lågt hus: 55; osm: start_date: 4
+small        51 (8 %)  regel: under 40 m2: 26; osm: building: 25
+default      49 (7 %)  ingen regel: 49
+modern       21 (3 %)  regel: platt tak, åtta våningar eller stort kontorshus: 20; osm: start_date: 1
+wood         16 (2 %)  regel: lågt hus vid trähusgata: 10; osm: building:material: 6
+funkis       13 (2 %)  regel: fristående lamell: 9; regel: fristående punkthus: 3; osm: start_date: 1
+church        3 (0 %)  osm: building eller amenity: 3
+== MARK (planen) ==
+ytor m2: kerb 14590, asphalt 211959, setts 2199, paving 26601, rock 13828, gravel 30167, forest 5076, grass 128232
+körbana 151966 m2 ur 954 vägar, 815 korsningar slutna; körfältslinjer på 48 vägar med lanes>=2: 512 streck, 1536 m färg
+== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==
+gångbart 566949 m2; brantare än 18 grader 20427 m2, än 31 grader 2058 m2, än 45 grader 243 m2; brantast 1.35 (stigning per meter)
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 9; gångbara celler utanför startens stycke: 29191
+namngivna gator (city.json streets): 27414 av 27414 punkter inom 1,5 m från nåbar mark; gator med missar: []
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 47124 av 47142; vägar med missar: 4
+   miss: väg 1395545693  (footway) 14 av 232 punkter, först vid [631.956, 1300.996]
+   miss: väg 151885025  (footway) 2 av 54 punkter, först vid [113.198, 2047.834]
+   miss: väg 1510479297  (footway) 1 av 2 punkter, först vid [310.506, 1893.375]
+   miss: väg 1510479317  (footway) 1 av 2 punkter, först vid [328.583, 1881.607]
+gångbara celler inne i hus (två celler innanför konturen): 0
+```
+
+`block_2_0`:
+
+```
+== TAL PER DEL (manifestet) ==
+delar 137 of 137; ljus: ground
+trianglar   min 22  median 1189  max 12399  summa 340677   | Gamla stan median 16180 max 357625 summa 7550000 | mål 60000: 0 delar över
+ritanrop    min 1  median 5  max 12  summa 734   | Gamla stan median 21 max 245 summa 5716 | mål 12: 0 delar över
+byte glb    min 3868  median 15260  max 125248  summa 4.4 MB   | Gamla stan summa 115.7 MB
+byte ljus   min 130  median 1294  max 4982  summa 0.23 MB i 137 filer   | Gamla stan 21.4 MB i 611 filer
+packad del  min 4082  median 16956  max 128720   | mål 500000: 0 delar över
+Blender s   min 1.5  median 2.0  max 2.6  summa 273   | Gamla stan median 8.3
+körningar 137, delar som behövde nytt försök 0 (0 extra försök), misslyckade []
+== TAK, STAKET, FÖNSTER (räknat i bygget) ==
+tak per huskropp (57): ridge 35, skirt: outline 17, flat 4, hipped 1
+murar och staket, meter: fence 1115, retaining_wall 82, wall 555
+fönster som en yta (över första våningen ovan bottenvåningen): 835
+== HUSSLAG (planen, blockets egna hus) ==
+old          38 (68 %)  regel: lågt hus: 37; osm: start_date: 1
+small         8 (14 %)  regel: under 40 m2: 6; osm: building: 2
+funkis        4 (7 %)  regel: fristående lamell: 4
+default       4 (7 %)  ingen regel: 4
+stone         1 (2 %)  osm: start_date: 1
+wood          1 (2 %)  osm: building:material: 1
+== MARK (planen) ==
+ytor m2: planks 2766, kerb 2842, asphalt 40095, setts 93, paving 5531, rock 6841, gravel 21547, forest 1479, grass 86674
+körbana 26904 m2 ur 70 vägar, 26 korsningar slutna; körfältslinjer på 1 vägar med lanes>=2: 31 streck, 93 m färg
+== LUTNING (gångbara celler mot höjdmodellen, ingen regel i navet) ==
+gångbart 446120 m2; brantare än 18 grader 22197 m2, än 31 grader 1188 m2, än 45 grader 0 m2; brantast 0.95 (stigning per meter)
+== NÅBARHET (nav.png och city.json på disk) ==
+starten gångbar: True; sammanhängande stycken i hjältens nav: 4; gångbara celler utanför startens stycke: 1152
+namngivna gator (city.json streets): 3902 av 3902 punkter inom 1,5 m från nåbar mark; gator med missar: []
+alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): 13391 av 13391; vägar med missar: 0
+gångbara celler inne i hus (två celler innanför konturen): 0
+```

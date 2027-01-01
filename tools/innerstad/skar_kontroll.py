@@ -12,7 +12,7 @@ import argparse, json, os, struct, sys, zlib
 import numpy as np
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from skar import Region, OUT, BIT, BLOCK, NC, MC, CC, MAGIC, KIND_NAV, KIND_MARK, bit_of
+from skar import Region, OUT, BIT, BLOCK, NC, MC, CC, MAGIC, KIND_NAV, KIND_MARK, bit_of, world_regions
 import world as WORLD
 
 results = []
@@ -64,14 +64,25 @@ def parse_labels(rec, nbits):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--set', required=True)
+    ap.add_argument('--set')
+    ap.add_argument('--varld', action='store_true', help='the world\'s set "innerstaden" against the islands and every finished block on disk (as skar.py --varld)')
     ap.add_argument('--out', default=OUT)
-    ap.add_argument('regions', nargs='+')
+    ap.add_argument('regions', nargs='*')
     a = ap.parse_args()
+    if a.varld:
+        a.set = a.set or 'innerstaden'
+        a.regions = world_regions()
+    if not a.set or not a.regions:
+        ap.error('give --set and the region folders, or --varld')
     root = os.path.join(a.out, a.set)
     index = json.load(open(os.path.join(root, 'index.json')))
     regions = [Region(p, k) for k, p in enumerate(a.regions)]
-    check('indexet räknar upp samma områden i samma ordning', [r['id'] for r in index['regions']] == [R.id for R in regions], str([r['id'] for r in index['regions']]))
+    same = [r['id'] for r in index['regions']] == [R.id for R in regions]
+    check('indexet räknar upp samma områden i samma ordning', same, str([r['id'] for r in index['regions']]))
+    if not same:
+        # (a block came or went since the cut: nothing below can be held against it)
+        print(f'{a.set}: snittet är inte av de områden som ligger på disk nu ({", ".join(R.id for R in regions)}); skär om: python3 tools/innerstad/skar.py --varld')
+        sys.exit(1)
     # the grid is the world's (tools/innerstad/world.py), and a region's tiles are its bits
     tiles_ok = True
     for R in regions:

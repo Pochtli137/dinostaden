@@ -46,8 +46,10 @@ Skälet till packar per block i stället för en fil per bit: fönstret är 256 
 
 - **Storlek:** nx x nz bitar. Standard 16 (1 024 m). `?fonster=<meter>` avrundas uppåt till hela bitar, minst 10 (640 m), högst 48. Skälet till 640 m: en del laddas inom 150 m från henne och måste ligga helt i fönstret när dess bakade nivåer räknas, och hon står upp till 48 m från fönstrets mitt.
 - **En värld som ryms:** i en axel där världens utsträckning ryms i fönstret är fönstret utsträckningen och flyttar aldrig. Gamla stan ensam (12 x 14 bitar) ryms i standardfönstret: inga flyttar, och fälten är dagens (mätt: samma mask, ytor, mark, saker, folk och gömställen).
-- **Läge och flytt:** annars ligger fönstrets hörn på `round(p/64 - n/2)` bitar. Det flyttar, ett helt antal bitar, när hon är mer än 0,75 bit (48 m) från dess mitt; efter flytten står hon högst en halv bit från mitten, så det pendlar inte (32 m hysteres).
-- **Vad en flytt gör:** masken och markens fält skjuts i minnet (`copyWithin`), de inkommande bitarna packas upp och läggs in, ljuset ur marken (`amb`) räknas om för de inkommande bitarna, och markens och kantens texturer laddas upp hela. Skrivna bitar som lämnar fönstret sparas (64 kB per bit) och läggs tillbaka när de kommer in igen. Allt sker i flyttens bildruta. **Mätt (utforskande körning, inte ensam på maskinen, 45 flyttar över 2,4 km):** flyttens eget arbete 1,3 till 8,4 ms, och ingen bildruta runt en flytt över 16,8 ms.
+- **Läge och flytt:** annars ligger fönstrets hörn på `round(p/64 - n/2)` bitar. Det flyttar när hon är mer än 0,75 bit (48 m) från dess mitt; efter flytten står hon högst en halv bit från mitten, så det pendlar inte (32 m hysteres). Sedan omgång 2 flyttar det ett steg på en bit i en axel åt gången; går hon snett blir det två steg i två bildrutor.
+- **Vad en flytt gör (omgång 2, begränsad av hur den är byggd):** ett steg tar in en remsa av fönstret: nx eller nz bitar, 10 i ett fönster på 640 m, 16 i standardfönstret, högst 48. Remsan packas upp i förväg. Från att hon står 0,4 bit från mitten packas bitarna i den remsa som ett steg åt det hållet skulle ta in upp, två per bildruta (`BitNav._stage` i `city.js`, `Bitar.warmBit` i `bitar.js`: masken, markens två höjder som flyttal och som texturens halvflyttal, vems marken är och trottoarkanten, färdiga att kopiera), och steget väntar på sin remsa. Mellan 0,4 och 0,75 bit är det 22 m: i 7 m/s är det 190 bildrutor, och den största remsan tar 24. I stegets bildruta skjuts fälten i minnet (`copyWithin`), remsan kopieras in, skrivna bitar som lämnar fönstret sparas (64 kB per bit, högst en remsa) och läggs tillbaka när de kommer in igen, och markens och kantens texturer laddas upp hela. Ljuset ur marken (`amb`) för de nya bitarna räknas efter steget, en bit per bildruta (`terrainIdle`), eller genast om en del som byggs behöver det (`_ambAt`): de nya bitarna ligger vid fönstrets kant, minst 270 m från henne, och en del byggs inom 150 m.
+- **Vad som ändå kan hamna i en bildruta:** ett hopp (teleport, färjan, eller ett steg direkt efter en förflyttning på en bit) fyller fönstret helt i en bildruta som förut. Det är en laddning, inte en promenad, och räknas för sig (`nav.shifts.jumps`). Ett steg vars remsa inte är uppackad när hon står 1,25 bit från mitten tas ändå (`shifts.forced`); det kan bara hända om en pack inte har kommit. **En pack som kommer sent** läses inte längre in i hela fönstret på en gång (det var upp till 256 bitar i en bildruta): blockets bitar i fönstret läses fyra per bildruta (`_refillSome`), och läsarna får besked (`shiftGen`) när blocket är klart. En hel pack packas aldrig upp: den hålls som den kom, och varje bit är en egen zlib-ström.
+- **Räknarna** (`nav.shifts`, för domarna): `n`, `ms`, `maxMs`, `last`, `navMs`, `markMs` som förut, och `steps`, `jumps`, `forced`, `lastIn` och `maxIn` (bitar in i en flytt), `lastCold` (bitar som packades upp i själva flytten), `refilled`.
 - **Navfönstret ligger kvar:** navfönstret (320 m) håller sin absoluta plats när världens fönster flyttar; bara dess läge i världens fönster räknas om. Det som går (regissören, dinosaurierna, folket, följet, botarna) märker alltså ingen flytt: deras fält kastas bara när navfönstret självt flyttar, som i dag. Navfönstret kläms mot unionen av områdenas navrutor (för ett område: exakt dagens klämning, mätt: samma läge på sex platser).
 - **Ett hopp** (teleport, färja): `level.ensureAt(x, z)` väntar på packarna kring platsen; nästa `recentre` ställer fönstret där och fyller det helt.
 - **Tvingad plats** (`nav.recentre(x, z, true)`, gömställenas sökning): navfönstret ställs var som helst ur bitarna utan att världens fönster flyttar.
@@ -55,10 +57,11 @@ Skälet till packar per block i stället för en fil per bit: fönstret är 256 
 
 ### Kända gränser
 
-- **Det som ritas utanför fönstret lyfts fel.** Silhuetten av ön långt bort lyfts i programmet genom markens textur, som utanför fönstret är fönstrets kant. Med fönstret mindre än ön står alltså avlägsna silhuetter på fel höjd. Med standardfönstret över Gamla stan ensam händer det inte. För världen behövs en grov höjd för det avlägsna (per hörn ur packarna när silhuetten laddas, eller en grov textur över hela världen). Inte byggt.
+- **Det som ritas utanför fönstret lyfts fel.** Ett områdes silhuett långt bort lyfts i programmet genom markens textur, som utanför fönstret är fönstrets kant. Med fönstret mindre än ön står alltså avlägsna silhuetter på fel höjd. Med standardfönstret över Gamla stan ensam händer det inte. **I världen laddas silhuetterna inte längre** när lagret för långt håll är på (se Långt håll i världen): lagret har sina egna höjder och läser inte fönstret. Felet finns kvar bara i världen med `?fjarr=0`, och är inte rättat där.
 - **En del laddas bara när hela dess ruta ligger i fönstret** och släpps när den lämnar det, eftersom dess bakade nivåer (`aLiftFix`) räknas ur fönstret när delen laddas.
 - **Listorna läses hela:** väggar, rum, zoner, gator, saker, gatuliv och skyltar läses hela per område, och alla saker stansas vid laddningen. Det växer med världen; `liv/` finns per bit på disk för det men läses inte än.
-- **Packar som kommer sent** (en värld över 48 MB): vägen finns (`store.listeners`, biten fylls i när packen kommit) men är inte provad, för ingen värld är så stor än.
+- **Packar som kommer sent** (en värld över 48 MB; världen är 23 MB med tre block och hålls hel): inläsningen är ombyggd till fyra bitar per bildruta och prövas i domaren genom att ett block sägs ha kommit sent (fönstret är detsamma efteråt). En riktig sen pack över ett långsamt nät är inte provad, och inte heller en värld som är större än gränsen.
+- **En bit som delas av en byggd del och obyggt land** (vid en byggd rutas kant mot land utan block): lagret för långt håll döljer sin mark för hela biten när delen visas, så det obyggda landet i samma bit försvinner. Öar och block ger inte fallet i dag (blockens rutor är hela bitar, öarna har vatten runt sig utom i sömmarna där två områden delar biten), men Gamla stans norra kant mot Norrmalm är inte granskad för det.
 - **`?lutning=0`** (platt mark) finns inte över bitar.
 
 ### Vad varje läsare gör när fönstret flyttar (som det är byggt)
@@ -88,11 +91,29 @@ Den bakade synligheten är per område och per del: den gäller från områdets 
 | ingen | som i dag: ingenting av det här körs (`BITAR.on` är falskt, varje ändrad läsare tar sin gamla väg) |
 | `?bitar=1` | varje område (Gamla stan, Skeppsholmen) serveras ur sin egen bituppsättning `bitar/<område>/`; områdesbytet på färjan är kvar. Listorna (`city.json` med flera) läses ur områdets katalog som i dag |
 | `?fonster=<meter>` | tvingar fönstrets sida (minst 640 m), för att flytten ska ske inne i Gamla stan |
-| `?varld=1` | området `innerstaden` (`region.js` `WORLD_REGION`): bituppsättningen `bitar/innerstaden/`, unionen av alla områdeskataloger verktyget fått. Inga uppdrag, ingen gård, ingen färja; dinosaurier och folk på |
+| `?varld=1` | området `innerstaden` (`region.js` `WORLD_REGION`): bituppsättningen `bitar/innerstaden/`, unionen av alla områdeskataloger verktyget fått (öarna och blocken). Den gamla kulissen av, lagret för långt håll på. Inga uppdrag, ingen gård, ingen färja; dinosaurier och folk på, utom att inget jagar på Skeppsholmen |
+| `?fjarr=0` | världen utan lagret för långt håll: då laddas områdenas egna silhuetter som förut, och kulissen är av ändå |
 
 Världen är vad indexet säger: `index.json` räknar upp områdena med deras kataloger, och motorn har ingen egen lista (`WORLD_REGION` är bara uppsättningens namn och att den är en värld). Ett block som kommer senare skärs in i uppsättningen och syns nästa gång sidan laddas.
 
-**I världen** (`CityLevel` med `world`): nivåfilen är `varld.json`; varje område i indexet blir en del av nivån (`level.parts`) med eget manifest, egen laddare (delade texturer ur områdets katalog), egen skala för ljuskartorna och egna spegelmaterial; varje del (tile) vet sitt område, så två områden får ha delar med samma id. Sakerna läses ur varje områdes `things.json` och stansas som en lista. Silhuetterna laddas för alla områden. Kulissens hål är alla områdens konturer.
+**I världen** (`CityLevel` med `world`): nivåfilen är `varld.json`; varje område i indexet blir en del av nivån (`level.parts`, med indexets post i `part.index`) med eget manifest, egen laddare (delade texturer ur områdets katalog), egen skala för ljuskartorna och egna spegelmaterial; varje del (tile) vet sitt område, så två områden får ha delar med samma id (Gamla stan och `block_0_0` har båda `t2_6` vid Slussen). `level.partAt(x, z)` säger vilket områdes ruta en plats ligger i, det första i indexets ordning.
+
+- **Saker** (`things.json`) hämtas bara för områden där indexet säger `things` (blocken har ingen: förut frågade motorn och fick 404).
+- **Gatumöbler och skyltar** byggs per område som har dem (`game/area.js`: `loadDressing` och `loadSigns` går över `level.parts`, varje `Dressing` och `Signs` får områdets egna delar och katalog, och spelet håller dem som en: `Several`). Gamla stan har båda; blockens `dressing.json` och `sidewalks.json` är i dag tomma skal med bara trottoarkantens fält, så där byggs ingenting (`dressing.js` tål nu ett skal utan texturer). Skeppsholmen har inga.
+- **Inget jagar på Skeppsholmen** (Kims stående beslut): `WORLD_REGION.quiet = ['skeppsholmen']`. Regissören får inte ställa ett djur på en plats i ett tyst område och ingenting alls medan hon står i ett (`game/area.js` `regionDrama`, regissörens `spawn`), och zonerna väcker inget medan hon står där (`game/animals.js` `activateZones`). Skeppsholmen har inga egna zoner. Ett djur som redan jagar henne när hon kommer dit stoppas inte av regeln; i dag finns ingen väg dit till fots (bron går mot obyggt land), så fallet finns inte än. Brontosaurierna, väktaren och Kastellholmens äventyr är inte med i världen.
+- **Färjan går inte i världen** och tavlan vid bryggan är kvar som den var. Se Läget.
+
+### Långt håll i världen (`web/src/game/far.js`, lagret i `web/src/fjarr.js`)
+
+I världen är den gamla kulissen av (`applyBackdrop` i `game/area.js` sätter `W.backdrop.group.visible = false`): med den dess horisontring, avspärrningar, öar och Gamla stans avlägsna silhuett. I dess ställe står fjärrspårets lager (`docs/innerstad-fjarr.md`):
+
+- `farApply({ scene, camera, water })` (ur `applyBackdrop`): skapar lagret (`Fjarr.create({ params })`), lägger dess grupp i scenen, höjer kamerans bortre plan från 4 000 till lagrets 7 560 m och skalar vattnets plan 1,8 gånger.
+- `farUpdate(camera)` (varje bildruta i `game/render.js`, efter vattnet och före ritningen): `fjarr.update(camera, covered)` och `fjarr.setEvening(k, lit)` ur `A.dusk` (eller `?kvall=`).
+- `covered` är bitarna `[i, j]` för varje del i läget `shown`: lagrets hus och mark döljs bit för bit precis där en detaljerad del visas, och en del som strömmar in tar över sin bit i samma bildruta. Domaren ritar rakt ned över henne med och utan lagret och räknar bildpunkterna som skiljer.
+- Områdenas egna silhuetter laddas inte när lagret är på: det avlägsna har en gestalt, inte två. Delarna tonas därför inte in mot sin silhuett utan står där när de är klara.
+- **Spegelbilden:** lagret ritas i vattnets spegelpass, som kulissen gjorde (stränderna speglas). Fjärrspåret mätte 2,0 till 2,1 ms för det nära en strand på sin testsida. Att lämna lagret utanför spegeln är en rad i `waterReflect` (`game/render.js`) och är inte gjort.
+- **Diset:** lagret har kulissens eget svaga dis mot luftens färg (`FJARR.HAZE = [1000, 6000, 0.5]`: börjar vid 1 000 m, högst hälften). Det är lämnat som kulissen har det i dag. Ingen dimma finns i scenen. Om det ska vara kvar är Kims sak.
+- **Ingen rad i `fjarr.js` är ändrad.**
 
 **Dataspårets index:** `src_assets/innerstad/world_compact.json` (192 x 144 bitar från bit -96, -96: land och vatten, stadsdel, hus, gata per klass, vilka bitar de handbyggda områdena täcker) säger vad som finns i verkligheten. Motorn läser det inte: vad som kan laddas avgörs av `bitar/<uppsättning>/index.json`, som skärverktyget skriver. Rutnätet är dataspårets (`tools/innerstad/world.py`): skärverktyget importerar det, kontrollen prövar att områdenas delar är dess bitar och att ramen har samma origo, och `bitar.js` vägrar ett index med annat rutnät.
 
@@ -129,6 +150,17 @@ Varje bit i utsträckningen har mark; navbitar finns där något område har cel
 **Sömmar:** områdena har en ordning (handbyggda först). En navcell tas ur det första området där den inte är 0. En markcell tas ur det första området vars ruta täcker den. Med bara Gamla stan och Skeppsholmen överlappar ingenting. **Öppet till steg 4:** markens regel låter Gamla stans ruta vinna över ett block i hela sin ruta, också över blockets hus vid Slussen; den ska prövas mot det första blocket.
 
 **Kontrollen** (`tools/innerstad/skar_kontroll.py`): packarna läses tillbaka ur sina byte, sätts ihop och jämförs byte för byte med källans fält; etiketterna jämförs som uppdelning mot en egen räkning över hela källmasken; listornas bitar läggs ihop och jämförs med källans; celler utan område prövas mot närmaste områdes kantcell; rutnätet prövas mot `world.py`. En rad per kontroll, summan sist, slutkod 1 vid FEL.
+
+### Världen i ett kommando, gränsen i sömmarna och blockens datum (omgång 2)
+
+```
+python3 tools/innerstad/skar.py --varld            # öarna och alla färdiga block på disk blir uppsättningen innerstaden (27 s med tre block)
+python3 tools/innerstad/skar_kontroll.py --varld   # snittets egen domare, mot det som ligger på disk nu
+```
+
+- **Vilka block:** varje `src_assets/innerstad/world/block_*` som har `city.json`, `nav.png` och `manifest.json`. Byggaren skriver manifestet sist, så ett block utan manifest byggs just nu och tas inte med. Öarna står först (de äger sömmarna), sedan blocken i namnordning.
+- **Gränsen öppnas i sömmarna** (`open_boundary`): längs varje stycke av ett områdes `boundary` prövas var 0,25:e meter om världens mask är gångbar 0,75 m åt båda sidor och om ett annat område än styckets eget har gångbar mark på någon av sidorna. Där tas stycket bort; resten står kvar som kortare stycken. Ett staket eller en kajkant inne i ett område har bara sitt eget områdes mark omkring sig och rörs inte. Öppningar under 0,5 m görs inte. `varld.json` får den öppnade gränsen och listan `seams` (område, namn, plats, meter); motorn läser `varld.json` som förut.
+- **Datumen:** indexets post per område har `manifest: { built, mtime, city, nav }` (manifestets eget datum och filernas ändringstider när snittet lästes) och `block` (blockets ruta). Kontrollen håller dem mot disken och säger "skär om" när ett block har byggts om eller kommit till sedan snittet.
 
 ## 4. Vad byggspåret behöver veta om områdeskatalogen
 
@@ -239,3 +271,20 @@ Byggspåret har levererat `block_0_0`, `block_-1_0` och `block_0_1` som områdes
 3. Motorn: sakerna läses bara för områden där indexet säger `things` (i dag frågar `loadBaked` varje område och får 404 för ett block); kulissen av i världen (punkt 3).
 4. Domaren: en del `som` i `varld_spel.mjs` som går från Stortorget (-12, -3) till Götgatan (175, 650) med ett pappersspår, och prövar att delar ur båda områdena visas vid Slussen, att marken inte hoppar i sömmen (byggspåret: median 0,0 m i de delade cellerna) och att Gamla stan syns från blocket i en bild.
 5. Sedan samma sak mot `block_-1_0` (sömmen x -230,6..-143,9, z 266,6..292,4) och `block_0_1`.
+
+## 7. Gränssnittet för andra spår
+
+Det här hålls stilla. Allt annat i `BitNav`, `Bitar` och `terrain.js` (fält som börjar med `_`, `nav.full`, `nav.shifts`, packarna) är motorns eget och får ändras.
+
+| Vad | Hur | Vad som gäller |
+|---|---|---|
+| Delarna | `level.tiles[]`: `i`, `j` (biten, delen täcker x 64·i till 64·(i+1) och z likadant), `region` (områdets id), `id` (`t<i>_<j>`, bara unikt inom sitt område), `state`, `dist` (m från henne) | `state === 'shown'` betyder att delen ritas. Övriga lägen (`idle`, `loading`, `ready`, `failed`, `disposed`) är motorns |
+| Indexets utsträckning | `level.bits.extent`: `{ i0, j0, i1, j1 }` i bitar, slutet utanför | Hela världen som har bitar. `level.bits.index.regions[]` har per område `id`, `base`, `order`, `nav { x0, z0, w, h }` (meter och celler på 0,25 m), `things`, `signs`, `dressing`, `pvs`, `houseLevels`, `manifest`, `block` |
+| Områdena i nivån | `level.parts[]` (`id`, `base`, `index`, `manifest`) och `level.partAt(x, z)` | Bara i världen (`level.world`) |
+| Besked om en flytt | `nav.onShift.push((nav) => { ... })` | Anropas efter att fönstret har flyttat, i samma bildruta. Fönstret är då `nav.wbx`, `nav.wbz` (första biten) och `nav.nx`, `nav.nz` (bitar) |
+| Räknaren | `nav.shiftGen` | Ökar vid varje flytt av världens fönster, och när ett block som kom sent har lästs in. Den som håller något räknat ur fönstrets celler gör om det när talet har ändrats |
+| En cell var som helst | `nav.cellAt(x, z)` | Maskens byte på platsen: ur fönstret om den ligger där, annars ur packarna (en liten läsare med minne för 48 bitar), 0 där världen inte har någon bit. Bitarna som i `nav.js` `BITS` (1 är hon) |
+| Marken | `groundAt(x, z)`, `liftAt(x, y, z)`, `curbAt(x, z)` ur `terrain.js` | Rätt inom fönstret (från `nav.fx0`, `nav.fz0`, sidan `nav.nx * 64` och `nav.nz * 64` m). Utanför svarar de med fönstrets kant. En höjd utanför fönstret: `level.bits.markBit(bx, bz)` ger bitens `base`, `top` och `cover` (64 x 64) |
+| Före ett hopp | `await level.ensureAt(x, z)` | Packarna kring platsen är inne när den är klar; nästa `recentre` ställer fönstret där |
+
+Regler för den som bygger mot det: håll platser i meter i världens ram, inte i fönstrets celler, så behövs ingenting vid en flytt. Navfönstrets egna index (`nav.index`) byter mening när `nav.gen` ändras, som i dag. Fordon och annat som rör sig ska hållas inom fönstret eller läsa höjden ur `markBit`. Ingenting här finns utan `?bitar=1` eller `?varld=1`: utan växel är `nav.onShift`, `nav.shiftGen` och `nav.cellAt` odefinierade och `level.bits` saknas.

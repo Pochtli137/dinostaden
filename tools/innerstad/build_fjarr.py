@@ -803,7 +803,7 @@ def load_solids(Lr):
         rise = min(rise, max(top - base - 1.0, 0.0))
         fac, fsrc = R.facade_of(oid, t, era) if (own_fac is None or R.colour(t.get('building:colour')) or t.get('building:material')) else (own_fac, 'house')
         roof, csrc = R.roofcol_of(oid, t, era, shape) if (own_roof is None or R.colour(t.get('roof:colour')) or t.get('roof:material')) else (own_roof, 'house')
-        datum = gmin if t is b['tags'] and b['src'] == 'height' else ground_ref
+        datum = gmin if t is b['tags'] and b.get('src') == 'height' else ground_ref
         ytop = datum + top
         yeave = ytop - rise
         wall_h = max(yeave - datum - base, 1.0)
@@ -828,7 +828,15 @@ def load_solids(Lr):
         info = None
         if use_outline:
             for poly in b['polys']:
-                info = make(b, poly, t, b['top'], b['gref'], b['gmin'], base, b['id'], lv=b['lv_tag'])
+                gref_p, gmin_p = b['gref'], b['gmin']
+                if len(b['polys']) > 1 and not b['in_water']:
+                    # a house of several separate bodies (a relation): each stands on its own ground
+                    e = np.asarray(poly.exterior.coords)
+                    g = hojd.sample(e[:, 0], e[:, 1]) - REF_M
+                    g = np.maximum(g[np.isfinite(g)], LAND_MIN)
+                    if len(g):
+                        gref_p, gmin_p = float(np.median(g)), float(g.min())
+                info = make(b, poly, t, b['top'], gref_p, gmin_p, base, b['id'], lv=b['lv_tag'])
                 top_y = max(top_y, info[6]['top'])
         own_fac, own_roof = R.facade_of(b['id'], t, b['era'])[0], None
         for p in b['parts']:

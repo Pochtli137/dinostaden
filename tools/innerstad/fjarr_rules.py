@@ -46,6 +46,7 @@ def hex2rgb(s):
 # OSM colour words seen around Stockholm, sRGB (tools/backdrop/build_backdrop.py NAMED, and the CSS names the
 # mappers of the inner city use)
 NAMED = {
+    'gold': (0.79, 0.64, 0.15), 'golden': (0.79, 0.64, 0.15),
     'white': (0.93, 0.92, 0.89), 'grey': (0.62, 0.62, 0.60), 'gray': (0.62, 0.62, 0.60), 'yellow': (0.90, 0.78, 0.45),
     'beige': (0.86, 0.79, 0.66), 'brown': (0.48, 0.33, 0.22), 'red': (0.62, 0.27, 0.20), 'orange': (0.85, 0.55, 0.30),
     'pink': (0.88, 0.70, 0.66), 'black': (0.12, 0.12, 0.12), 'green': (0.33, 0.50, 0.40), 'blue': (0.40, 0.50, 0.62),
@@ -301,14 +302,15 @@ PAL_CONCRETE = _pal([('#BFC3C4', 50), ('#D8D5CE', 30), ('#A39A8C', 20)])
 PAL_STONEFRONT = _pal([('#A49C92', 50), ('#B8AFA0', 30), ('#C9BFAE', 20)])
 PAL_METAL = _pal([('#B9B6AE', 40), ('#8A8F92', 35), ('#D5D0C4', 25)])
 ERA_PAL = {'old': PAL_OLD, 'stone': PAL_STONE, 'funkis': PAL_FUNKIS, 'modern': PAL_MODERN, 'wood': PAL_WOOD}
-MATERIAL_PAL = {'brick': PAL_BRICK, 'bricks': PAL_BRICK, 'wood': PAL_WOOD, 'timber_framing': PAL_WOOD, 'glass': PAL_GLASS,
+PAL_COPPER = _pal([('#7FA794', 100)])      # a lantern or a spire clad in copper: verdigris
+MATERIAL_PAL = {'copper': PAL_COPPER, 'brick': PAL_BRICK, 'bricks': PAL_BRICK, 'wood': PAL_WOOD, 'timber_framing': PAL_WOOD, 'glass': PAL_GLASS,
                 'mirror': PAL_GLASS, 'concrete': PAL_CONCRETE, 'cement_block': PAL_CONCRETE, 'stone': PAL_STONEFRONT,
                 'sandstone': PAL_STONEFRONT, 'limestone': PAL_STONEFRONT, 'granite': PAL_STONEFRONT, 'metal': PAL_METAL,
                 'steel': PAL_METAL, 'metal_plates': PAL_METAL}
 
 ROOF_BLACK, ROOF_GREY, ROOF_LGREY = '#2E2F31', '#4A4D52', '#8C8C88'
 ROOF_TILE, ROOF_REDPLATE, ROOF_COPPER, ROOF_FLAT = '#A4553B', '#7A3E30', '#7FA794', '#55565A'
-ROOF_MATERIAL = {'copper': ROOF_COPPER, 'roof_tiles': ROOF_TILE, 'tile': ROOF_TILE, 'tiles': ROOF_TILE, 'clay': ROOF_TILE,
+ROOF_MATERIAL = {'gold': '#C9A227', 'copper': ROOF_COPPER, 'roof_tiles': ROOF_TILE, 'tile': ROOF_TILE, 'tiles': ROOF_TILE, 'clay': ROOF_TILE,
                  'metal': ROOF_BLACK, 'metal_sheet': ROOF_BLACK, 'tin': ROOF_BLACK, 'zinc': ROOF_GREY, 'slate': ROOF_GREY,
                  'tar_paper': ROOF_FLAT, 'bitumen': ROOF_FLAT, 'concrete': ROOF_LGREY, 'gravel': ROOF_LGREY,
                  'glass': '#8FA3AA', 'grass': '#6E8453', 'sedum': '#6E8453', 'asphalt': ROOF_FLAT, 'eternit': ROOF_GREY,
@@ -364,7 +366,7 @@ def roofcol_of(oid, tags, era, shape):
 
 def has_windows(tags, top):
     bt = tags.get('building') or tags.get('building:part') or 'yes'
-    if bt in NO_WINDOWS or tags.get('man_made') in ('tower', 'chimney', 'storage_tank', 'silo', 'water_tower', 'mast'):
+    if bt in NO_WINDOWS or tags.get('building:material') == 'copper' or tags.get('man_made') in ('tower', 'chimney', 'storage_tank', 'silo', 'water_tower', 'mast', 'communications_tower'):
         return False
     return top > 2.8
 

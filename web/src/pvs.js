@@ -238,7 +238,7 @@ export class PVS {
       }
       if (e.whole) {
         if (t.root.visible) { t.root.visible = false; this.hiddenNow.push(t.root); }
-        const dg = dressing && dressing.byTile && dressing.byTile.get(t.id);
+        const dg = dressing && (dressing.of ? dressing.of(t) : dressing.byTile && dressing.byTile.get(t.id));
         if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); this._uncounted.add(dg); }   // (hidden with its tile, never counted among the draws left out)
         st.tilesHidden++;
         continue;

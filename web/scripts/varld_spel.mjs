@@ -25,6 +25,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
+import os from 'os';
 import { klocka } from '../src/tests/klocka.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +33,7 @@ const OUT = path.resolve(here, '../../blender/cache/varld');
 const BILDER = process.env.BILDER === '1';
 if (BILDER) fs.mkdirSync(OUT, { recursive: true });
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
-const DEL = (process.env.DEL || 'lika,minne,vandring,varld').split(',');
+const DEL = (process.env.DEL || 'lika,minne,vandring,varld,som,tid').split(',');
 const FONSTER = +(process.env.FONSTER || 640);
 const VARV = +(process.env.VARV || 2);
 const Q = '/?seed=1&debug=1&profil=0';
@@ -48,10 +49,354 @@ const res = [];
 let del = '';
 const check = (name, ok, detail = '') => { res.push(!!ok); log((ok ? 'ok   ' : 'FEL  ') + del + ': ' + name + (detail ? '  ' + detail : '')); return !!ok; };
 const errors = [];
+const badResp = [];   // answers 4xx and 5xx (not the cloud's): a file asked for that is not there
 const t0 = Date.now();
 let power = '';
 try { power = execSync('pmset -g batt').toString().split('\n')[0].trim(); } catch (e) { power = 'okänd'; }
 log(`varld_spel: ${BASE}, delar ${DEL.join(',')}, fönster ${FONSTER} m, ${power}, ${process.env.SLOT_EXCLUSIVE === '1' ? 'ensam om maskinens platser' : 'INTE ensam (bildtiderna räknas inte)'}`);
+
+// ---------------------------------------------------------------- som: the blocks in the world, the seams walked
+// A walk along the guide's trail in real time (the tiles stream as for a player), every frame written down:
+// where she is, the ground under her, and which regions' tiles are shown round her.
+async function walkTo(goal, { maxS = 480, shots = null } = {}) {
+  await g(async (goal) => {
+    const { Guide } = await import('/src/guide.js');
+    const T = await import('/src/terrain.js');
+    const h = window.__dbg.hero, L = window.__dbg.level, n = L.nav;
+    const W = window.__vw = { guide: new Guide(n), goal, done: false, on: true, lost: 0, asked: 0, dist: 0, rec: [], seen: {}, moves0: n.shifts.n, t0: performance.now(), t1: 0 };
+    W.guide.setGoal(goal[0], goal[1]);
+    let px = h.pos.x, pz = h.pos.z, pg = T.groundAt(px, pz);
+    const frame = () => {
+      if (!W.on) return;
+      const x = h.pos.x, z = h.pos.z, gr = T.groundAt(x, z), d = Math.hypot(x - px, z - pz);
+      if (d > 0 && d < 5) { W.dist += d; W.rec.push(x, z, gr - pg, d); }   // (a jump is not a step)
+      px = x; pz = z; pg = gr;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    const step = () => {
+      if (W.done || !W.on) return;
+      W.guide.update();
+      if (W.guide.ready) {
+        const a = W.guide.ahead(h.pos.x, h.pos.z, 14);
+        W.asked++;
+        if (!a) W.lost++; else window.__game.auto([[a.x, a.z]], { sprint: true });
+        if (Math.hypot(goal[0] - h.pos.x, goal[1] - h.pos.z) < 8) { W.done = true; W.t1 = performance.now(); window.__game.auto(null); }
+      }
+      // the regions of the tiles shown within 90 m of her, per square of 16 m she passes
+      const key = Math.floor(h.pos.x / 16) + ',' + Math.floor(h.pos.z / 16);
+      const set = W.seen[key] || (W.seen[key] = {});
+      for (const t of L.tiles) if (t.state === 'shown' && t.dist < 90) set[t.region] = 1;
+      setTimeout(step, 250);
+    };
+    step();
+  }, goal);
+  const tStart = Date.now();
+  let stuckAt = null, stuckT = 0, nShot = 0, why = '';
+  for (;;) {
+    await page.waitForTimeout(1000);
+    const s = await g(() => ({ done: window.__vw.done, dist: window.__vw.dist, x: window.__dbg.hero.pos.x, z: window.__dbg.hero.pos.z, phase: window.__game.state().phase }));
+    if (shots && BILDER && s.dist > (nShot + 1) * shots.every) { nShot++; await page.screenshot({ path: path.join(OUT, `${shots.name}_${String(nShot).padStart(2, '0')}.png`) }); }
+    if (s.done) break;
+    if (stuckAt && Math.hypot(s.x - stuckAt[0], s.z - stuckAt[1]) < 2) stuckT++; else { stuckAt = [s.x, s.z]; stuckT = 0; }
+    if (stuckT > 30) { why = `står still 30 s vid ${s.x.toFixed(0)}, ${s.z.toFixed(0)}`; break; }
+    if (Date.now() - tStart > maxS * 1000) { why = `tiden slut (${maxS} s) vid ${s.x.toFixed(0)}, ${s.z.toFixed(0)}`; break; }
+    if (s.phase !== 'play') { why = 'fas ' + s.phase; break; }
+  }
+  return g((why) => {
+    const W = window.__vw, h = window.__dbg.hero, n = window.__dbg.level.nav;
+    W.on = false; window.__game.auto(null);
+    return { done: W.done, why, dist: W.dist, secs: ((W.t1 || performance.now()) - W.t0) / 1000, lost: W.lost, asked: W.asked, moves: n.shifts.n - W.moves0, at: [h.pos.x, h.pos.z], rec: W.rec, seen: W.seen };
+  }, why);
+}
+// the ground under her steps inside a box: the largest step of the ground against what the slope and a kerb allow
+const stepsIn = (w, [x0, z0, x1, z1]) => {
+  let n = 0, worst = 0, over = 0;
+  for (let k = 0; k < w.rec.length; k += 4) {
+    const x = w.rec[k], z = w.rec[k + 1], dg = Math.abs(w.rec[k + 2]), d = w.rec[k + 3];
+    if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+    n++;
+    if (dg > worst) worst = dg;
+    if (dg > 0.2 + 0.6 * d) over++;
+  }
+  return { n, worst, over };
+};
+const regionsIn = (w, [x0, z0, x1, z1]) => {
+  const out = new Set();
+  for (const [key, set] of Object.entries(w.seen)) {
+    const [i, j] = key.split(',').map(Number);
+    if ((i + 1) * 16 < x0 || i * 16 > x1 || (j + 1) * 16 < z0 || j * 16 > z1) continue;
+    for (const r of Object.keys(set)) out.add(r);
+  }
+  return [...out].sort();
+};
+// a walkable place near (x, z) with a metre of room round it (the nav reads anywhere in the world: cellAt)
+const nearWalk = (x, z, r = 80) => g(([x, z, r]) => {
+  const n = window.__dbg.level.nav, ok = (a, b) => (n.cellAt(a, b) & 1) === 1;
+  for (let d = 0; d <= r; d += 1) for (let k = 0; k < Math.max(1, Math.round(2 * Math.PI * d)); k++) {
+    const a = k / Math.max(1, d), px = x + d * Math.cos(a), pz = z + d * Math.sin(a);
+    if (ok(px, pz) && ok(px + 1, pz) && ok(px - 1, pz) && ok(px, pz + 1) && ok(px, pz - 1)) return [px, pz];
+  }
+  return null;
+}, [x, z, r]);
+const jump = async (x, z, heading) => {
+  await g(async ([x, z, heading]) => { const L = window.__dbg.level; if (L.ensureAt) await L.ensureAt(x, z); window.__game.teleport(x, z, heading); }, [x, z, heading]);
+  // the tiles round her and the far layer in (at most 30 s)
+  await page.waitForFunction(() => { const L = window.__dbg.level, f = window.__dbg.fjarr; return !L.tiles.some((t) => t.state === 'loading' || t.state === 'ready' || (t.state === 'idle' && t.dist < 110 && !(t.retryAt > performance.now()))) && (!f || f.settled()); }, null, { timeout: 30000, polling: 500 }).catch(() => {});
+  await page.waitForTimeout(800);
+};
+const life = () => g(() => {
+  const h = window.__dbg.hero.pos, L = window.__dbg.level, near = (p, r) => Math.hypot(p.x - h.x, p.z - h.z) <= r;
+  const dinos = window.__dbg.dinos.filter((d) => !d.dead && !d.removed);
+  const crowd = window.__dbg.crowd;
+  return { dinos: dinos.filter((d) => near(d.pos, 150)).length, people: crowd ? crowd.people.filter((p) => near(p.pos, 130)).length : 0, on: dinos.filter((d) => { const p = L.partAt(d.pos.x, d.pos.z); return p && p.id === 'skeppsholmen'; }).length, part: (L.partAt(h.x, h.z) || {}).id || null };
+});
+// a view from a pinned camera, drawn now
+const pinShot = async (name, from, to) => {
+  if (!BILDER) return;
+  await g(([from, to]) => window.__game.pinCam(from, to), [from, to]);
+  await page.waitForTimeout(2500);   // (the far layer's near pieces round the pinned camera)
+  await page.waitForFunction(() => { const f = window.__dbg.fjarr; return !f || f.settled(); }, null, { timeout: 20000, polling: 500 }).catch(() => {});
+  await page.screenshot({ path: path.join(OUT, name + '.png') });
+  await g(() => window.__game.pinCam(null));
+};
+// how many pixels the far layer gives a view straight down on her, where every tile is shown: none, if it is hidden
+// exactly where the detailed tiles are
+const layerUnder = async (height = 45) => g(async (height) => {
+  const f = window.__dbg.fjarr, h = window.__dbg.hero.pos, G = window.__game;
+  if (!f) return null;
+  const grab = () => new Promise((res) => {
+    G.draw();
+    const c = document.querySelector('canvas'), k = document.createElement('canvas');
+    k.width = 320; k.height = 180;
+    const x = k.getContext('2d', { willReadFrequently: true });
+    x.drawImage(c, 0, 0, 320, 180);
+    res(x.getImageData(0, 0, 320, 180).data);
+  });
+  G.pinCam([h.x, h.y + height, h.z + 0.5], [h.x, h.y, h.z]);
+  G.pause(true);
+  await new Promise((r) => setTimeout(r, 300));
+  const a = await grab(), a2 = await grab();
+  f.group.visible = false;
+  const b = await grab();
+  f.group.visible = true;
+  G.pause(false); G.pinCam(null);
+  let diff = 0, noise = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) diff++;
+    if (Math.abs(a[i] - a2[i]) + Math.abs(a[i + 1] - a2[i + 1]) + Math.abs(a[i + 2] - a2[i + 2]) > 24) noise++;
+  }
+  return { diff, noise, of: a.length / 4 };
+}, height);
+
+async function som() {
+  del = 'som';
+  const before = errors.length, bad0 = badResp.length;
+  await open('&varld=1&fonster=' + FONSTER, { fast: false });
+  await g(() => { window.__game.immortal(true); });
+  const w = await g(() => {
+    const L = window.__dbg.level, n = L.nav, ix = n.bits ? n.bits.index : null;
+    return { regions: ix ? ix.regions.map((r) => ({ id: r.id, things: r.things, signs: r.signs, dressing: r.dressing, manifest: r.manifest })) : [], extent: ix ? ix.extent : null, seams: ix && ix.seams ? ix.seams.length : 0, tiles: L.tiles.length, per: L.tiles.reduce((m, t) => { m[t.region] = (m[t.region] || 0) + 1; return m; }, {}), boundary: L.data.boundary.length, zones: L.data.spawn.dino_zones.length };
+  });
+  const blocks = w.regions.filter((r) => r.id.startsWith('block_'));
+  check('världen har öarna och blocken som ligger på disk', w.regions.length >= 5 && ['gamla_stan', 'skeppsholmen', 'block_0_0', 'block_-1_0', 'block_0_1'].every((id) => w.regions.some((r) => r.id === id) && w.per[id] > 0),
+    `${w.regions.map((r) => `${r.id} (${w.per[r.id] || 0} delar)`).join(', ')}; bitar ${w.extent ? `${w.extent.i0}..${w.extent.i1 - 1} x ${w.extent.j0}..${w.extent.j1 - 1}` : ''}`);
+  check('indexet säger blockens manifestdatum och var gränsen öppnats', blocks.length > 0 && blocks.every((r) => r.manifest && r.manifest.built && r.manifest.city) && w.seams > 0,
+    blocks.map((r) => `${r.id} byggt ${r.manifest && r.manifest.built}`).join(', ') + `; ${w.seams} öppnade stycken, ${w.boundary} gränsstycken kvar`);
+  // the old backdrop off, the far layer on
+  await page.waitForFunction(() => window.__backdrop !== undefined, null, { timeout: 60000 }).catch(() => {});
+  await jump(-12, -3, 150);
+  const far = await g(() => { const f = window.__dbg.fjarr, b = window.__backdrop; return { backdrop: b ? b.group.visible : null, on: !!f, visible: !!(f && f.group.visible && f.group.parent), far: window.__dbg.camera.far, stats: f ? f.stats() : null, water: (() => { const m = window.__dbg.scene.getObjectByName('water'); return m ? m.scale.x : null; })(), sil: !!window.__dbg.level.silhouette }; });
+  check('den gamla kulissen är av i världen', far.backdrop === false || far.backdrop === null, `kulissens grupp synlig: ${far.backdrop}`);
+  check('lagret för långt håll är på: kamerans bortre plan, vattnets plan, bitar visade', far.on && far.visible && far.far >= 7000 && far.water > 1.7 && far.stats && far.stats.far.shown > 0 && far.stats.failed === 0,
+    far.stats ? `bortre plan ${Math.round(far.far)} m, vattnet x ${far.water}, fjärran ${far.stats.far.shown} av ${far.stats.far.of}, nära ${far.stats.near.shown} av ${far.stats.near.of}, ${far.stats.failed} misslyckade, ${(far.stats.bytes / 1e6).toFixed(1)} MB` : 'inget lager');
+  await shot('som_00_stortorget');
+  // signs and dressing as in the region
+  const dress = await g(() => {
+    const S = window.__dbg.scene, cnt = (name) => { const o = S.getObjectByName(name); let n = 0; if (o) o.traverse((q) => { if (q.isMesh && q.visible) n++; }); return o ? n : -1; };
+    return { signs: cnt('signs'), dressing: cnt('dressing'), stats: window.__game.dressing() };
+  });
+  check('gatuskyltar och gatumöbler finns i världen vid Stortorget', dress.signs > 0 && dress.dressing > 0, `${dress.signs} skyltnät, ${dress.dressing} möbelnät; ${JSON.stringify(dress.stats).slice(0, 160)}`);
+  const u0 = await layerUnder();
+  check('lagret ritar ingenting där detaljerade delar visas (rakt ned över Stortorget)', !!u0 && u0.diff <= Math.max(20, 2 * u0.noise), u0 ? `${u0.diff} av ${u0.of} bildpunkter skiljer med lagret av, ${u0.noise} mellan två ritningar av samma` : 'inget lager');
+  // life on the first side
+  await page.waitForTimeout(20000);
+  const l0 = await life();
+  check('dinosaurier och folk vid Stortorget', l0.dinos > 0 && l0.people >= 5, `${l0.dinos} dinosaurier inom 150 m, ${l0.people} människor inom 130 m`);
+
+  // ---- Stortorget to Götgatan along the trail, over the seam at Slussen
+  const goal1 = (await nearWalk(175, 650)) || [175, 650];
+  const w1 = await walkTo(goal1, { maxS: 600, shots: { name: 'som_vandring_gotgatan', every: 90 } });
+  check('hon gick från Stortorget till Götgatan längs spåret', w1.done, `${Math.round(w1.dist)} m på ${Math.round(w1.secs)} s, ${w1.moves} flyttar av fönstret, utan spår ${w1.lost} av ${w1.asked} frågor, står på ${w1.at.map((v) => v.toFixed(0))}` + (w1.why ? ', ' + w1.why : ''));
+  const SEAM1 = [140, 418, 200, 446];
+  const r1 = regionsIn(w1, SEAM1), s1 = stepsIn(w1, SEAM1);
+  check('vid Slussen visas delar ur båda områdena', r1.includes('gamla_stan') && r1.includes('block_0_0'), `i sömmens ruta: ${r1.join(', ') || 'inga'}`);
+  check('marken hoppar inte under henne i sömmen vid Slussen', s1.n > 0 && s1.over === 0, `${s1.n} steg i sömmen, största steg i marken ${s1.worst.toFixed(2)} m, ${s1.over} över vad lutning och trottoarkant ger`);
+  await shot('som_20_gotgatan');
+  await page.waitForTimeout(25000);
+  const l1 = await life();
+  check('dinosaurier och folk på Götgatan', l1.dinos > 0 && l1.people >= 5, `${l1.dinos} dinosaurier inom 150 m, ${l1.people} människor inom 130 m`);
+  const u1 = await layerUnder();
+  check('lagret ritar ingenting där detaljerade delar visas (rakt ned över Götgatan)', !!u1 && u1.diff <= Math.max(20, 2 * u1.noise), u1 ? `${u1.diff} av ${u1.of} bildpunkter skiljer med lagret av, ${u1.noise} mellan två ritningar av samma` : 'inget lager');
+  await pinShot('som_21_gotgatan_uppifran', [goal1[0] - 30, 75, goal1[1] - 110], [goal1[0], 12, goal1[1] + 60]);
+
+  // ---- on to Medborgarplatsen: past z 1 024, from one block into the next
+  const goal2 = (await nearWalk(154, 1190)) || [154, 1190];
+  const w2 = await walkTo(goal2, { maxS: 480, shots: { name: 'som_vandring_medborgarplatsen', every: 150 } });
+  check('hon gick vidare från Götgatan till Medborgarplatsen, över blockkanten vid z 1 024', w2.done && w2.at[1] > 1024, `${Math.round(w2.dist)} m på ${Math.round(w2.secs)} s, ${w2.moves} flyttar, står på ${w2.at.map((v) => v.toFixed(0))}` + (w2.why ? ', ' + w2.why : ''));
+  const SEAM2 = [60, 1010, 260, 1038];
+  const r2 = regionsIn(w2, SEAM2), s2 = stepsIn(w2, SEAM2);
+  check('vid blockkanten visas delar ur båda blocken', r2.includes('block_0_0') && r2.includes('block_0_1'), `i kantens ruta: ${r2.join(', ') || 'inga'}`);
+  check('marken hoppar inte under henne i blockkanten', s2.n > 0 && s2.over === 0, `${s2.n} steg, största steg i marken ${s2.worst.toFixed(2)} m, ${s2.over} över gränsen`);
+  await shot('som_30_medborgarplatsen');
+  const l2 = await life();
+  log(`  vid Medborgarplatsen: ${l2.dinos} dinosaurier inom 150 m, ${l2.people} människor inom 130 m`);
+
+  // ---- from Gamla stan into block_-1_0
+  const from3 = (await nearWalk(-100, 250)) || [-100, 250];
+  await jump(from3[0], from3[1], 220);
+  const b3 = blocks.find((r) => r.id === 'block_-1_0');
+  const goal3 = (await nearWalk(-431, 723, 120)) || [-431, 723];
+  const w3 = await walkTo(goal3, { maxS: 600, shots: { name: 'som_vandring_block_-1_0', every: 200 } });
+  const part3 = await g(() => { const h = window.__dbg.hero.pos, L = window.__dbg.level; const t = L.tiles.filter((q) => q.state === 'shown' && q.dist < 60).map((q) => q.region); return [...new Set(t)]; });
+  check('hon gick från Gamla stan in i block_-1_0 längs spåret', !!b3 && w3.done && part3.includes('block_-1_0'), `${Math.round(w3.dist)} m på ${Math.round(w3.secs)} s, ${w3.moves} flyttar, står på ${w3.at.map((v) => v.toFixed(0))} bland delar ur ${part3.join(', ')}` + (w3.why ? ', ' + w3.why : ''));
+  const SEAM3 = [-240, 255, -135, 300];
+  const r3 = regionsIn(w3, SEAM3), s3 = stepsIn(w3, SEAM3);
+  check('i sömmen mot block_-1_0 visas delar ur båda, och marken hoppar inte', r3.includes('gamla_stan') && r3.includes('block_-1_0') && s3.over === 0, `${r3.join(', ') || 'inga delar'}; ${s3.n} steg i sömmens ruta, största steg i marken ${s3.worst.toFixed(2)} m`);
+  await shot('som_40_block_-1_0');
+
+  // ---- the pictures: Gamla stan from the block, Slussen both ways, Skeppsbron east, outside every built block
+  await jump(153.6, 443.1, 0);
+  const north = await g(() => [...new Set(window.__dbg.level.tiles.filter((t) => t.state === 'shown').map((t) => t.region))]);
+  check('från blocket vid Slussen visas Gamla stans delar', north.includes('gamla_stan') && north.includes('block_0_0'), north.join(', '));
+  await shot('som_50_fran_blocket_mot_gamla_stan');
+  await pinShot('som_51_slussen_uppifran_mot_norr', [175, 60, 560], [140, 5, 300]);
+  await pinShot('som_52_slussen_uppifran_mot_soder', [150, 55, 300], [175, 10, 560]);
+  await jump(160, 378, 180);
+  await shot('som_53_slussplan_mot_soder');
+  await jump(295, -60, 80);
+  await shot('som_60_skeppsbron_mot_ost');
+  await pinShot('som_61_norr_om_gamla_stan_utanfor_blocken', [-20, 35, -250], [-40, 12, -700]);
+  await pinShot('som_62_ost_om_blocken_utanfor', [1010, 70, 760], [1600, 10, 820]);
+  await pinShot('som_63_soder_om_blocken_utanfor', [400, 90, 2030], [420, 10, 2600]);
+
+  // ---- Skeppsholmen: nothing hunts there
+  await jump(1040, 4, 270);
+  const d0 = await g(() => window.__game.director());
+  await page.waitForTimeout(45000);
+  const l4 = await life(), d1 = await g(() => window.__game.director());
+  const arr = (d) => { const v = d && (d.arrivals ?? d.spawned ?? d.spawns ?? (d.stats && d.stats.arrivals)); return Array.isArray(v) ? v.length : v ?? null; };
+  check('på Skeppsholmen jagar ingenting: ingen dinosaurie på ön och ingen skickad dit på 45 s', l4.part === 'skeppsholmen' && l4.on === 0 && l4.dinos === 0, `hon står på ${l4.part}; ${l4.on} dinosaurier på ön, ${l4.dinos} inom 150 m, regissörens ankomster ${arr(d0)} → ${arr(d1)}`);
+  await shot('som_70_skeppsholmen_brygga');
+  await g(() => window.__game.teleport(1040, 4, 90));
+  await page.waitForTimeout(1500);
+  await shot('som_71_skeppsholmen_bryggan_mot_vattnet');
+
+  const bad = badResp.slice(bad0);
+  check('inga filer efterfrågades som inte finns (saker bara där indexet säger)', bad.length === 0, [...new Set(bad)].slice(0, 5).join(' | '));
+  check('sidan kastade inga fel', errors.length === before, errors.slice(before, before + 4).join(' | '));
+}
+
+// ---------------------------------------------------------------- tid: the frame with and without the far layer
+async function tid() {
+  del = 'tid';
+  const alone = process.env.SLOT_EXCLUSIVE === '1' && /AC Power/.test(power) && os.loadavg()[0] < 8;
+  const out = {};
+  for (const [name, q] of [['med', ''], ['utan', '&fjarr=0']]) {
+    await open('&varld=1&fonster=' + FONSTER + q, { fast: false });
+    await g(() => { window.__game.immortal(true); });
+    out[name] = [];
+    for (const [place, x, z, hd] of [['Slussen', 160, 378, 180], ['Skeppsbron', 295, -60, 80], ['Götgatan', 175, 650, 180]]) {
+      await jump(x, z, hd);
+      await page.waitForTimeout(3000);
+      const r = await g(() => new Promise((res) => {
+        const dt = []; let last = performance.now(), n = 0;
+        const f = () => { const now = performance.now(); dt.push(now - last); last = now; if (++n < 480) requestAnimationFrame(f); else { dt.sort((a, b) => a - b); res({ med: dt[dt.length >> 1], p95: dt[Math.floor(dt.length * 0.95)], max: dt[dt.length - 1], gpu: window.__game.perf ? window.__game.perf() : null }); } };
+        requestAnimationFrame(f);
+      }));
+      out[name].push({ place, ...r });
+    }
+  }
+  for (let k = 0; k < out.med.length; k++) log(`  ${out.med[k].place}: med lagret median ${out.med[k].med.toFixed(1)} ms (95:e ${out.med[k].p95.toFixed(1)}), utan ${out.utan[k].med.toFixed(1)} ms (95:e ${out.utan[k].p95.toFixed(1)})`);
+  const worst = Math.max(...out.med.map((r, k) => r.med - out.utan[k].med));
+  check('lagret kostar under 2 ms i bildrutans median på de tre platserna' + (alone ? '' : ` (INTE ensam på nätström med last under 8, lasten ${os.loadavg()[0].toFixed(1)}: räknas inte)`), !alone || worst < 2, `största skillnad ${worst.toFixed(1)} ms`);
+}
+
+// ---------------------------------------------------------------- vad: what the heap's growth over a walk is made of
+// Not a judge of right and wrong: the numbers that say what grows. After a forced collection (CDP), at every
+// VAD_STEG m of a walk of VAD_M m round the judge's loop: V8's own heap and the array buffers' storage apart
+// (Runtime.getHeapUsage), every live ArrayBuffer by size, every live geometry, texture and mesh (Runtime.queryObjects:
+// what is alive, not what was allocated), the geometries and textures that were disposed and are still held, and the
+// meshes that hang outside the scene, by the name of their root. VAD_Q: the page's switches (none: the live game).
+// VAD_SNABB=1: fast mode.
+async function vad() {
+  del = 'vad';
+  const before = errors.length;
+  const M = +(process.env.VAD_M || 3000), STEG = +(process.env.VAD_STEG || 500), FAST = process.env.VAD_SNABB === '1', QX = process.env.VAD_Q || '';
+  await open(QX, { fast: FAST });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('HeapProfiler.enable');
+  await g(() => {
+    window.__game.immortal(true);
+    const T = window.__dbg.THREE;
+    for (const C of [T.BufferGeometry, T.Texture, T.Material]) { const d0 = C.prototype.dispose; C.prototype.dispose = function () { this.__gone = 1; return d0.call(this); }; }
+    const h = window.__dbg.hero, F = window.__vd = { dist: 0 };
+    let px = h.pos.x, pz = h.pos.z;
+    const f = () => { const d = Math.hypot(h.pos.x - px, h.pos.z - pz); if (d < 5) F.dist += d; px = h.pos.x; pz = h.pos.z; requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+  const query = async (protoExpr, fnSrc) => {
+    const { result: proto } = await cdp.send('Runtime.evaluate', { expression: protoExpr });
+    const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: proto.objectId });
+    const { result, exceptionDetails } = await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: fnSrc, returnByValue: true });
+    await cdp.send('Runtime.releaseObject', { objectId: objects.objectId }).catch(() => {});
+    if (exceptionDetails) throw new Error('queryObjects ' + protoExpr + ': ' + (exceptionDetails.exception && exceptionDetails.exception.description || exceptionDetails.text).slice(0, 200));
+    return result.value;
+  };
+  const MB = (b) => (b / 1048576).toFixed(0);
+  const rows = [];
+  const snap = async (label) => {
+    const raw = await g(() => performance.memory.usedJSHeapSize);
+    await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage');
+    const hu = await cdp.send('Runtime.getHeapUsage');
+    const ab = await query('Object.getPrototypeOf(Uint8Array.prototype)', `function () { let n = 0, bytes = 0; const by = new Map(), seen = new Set(); for (const a of this) { let b; try { b = a.buffer; } catch (e) { continue; } if (!b || seen.has(b)) continue; seen.add(b); n++; bytes += b.byteLength; const e = by.get(b.byteLength) || [0, 0]; e[0]++; e[1] += b.byteLength; by.set(b.byteLength, e); } return { n, bytes, top: [...by.entries()].sort((a, b) => b[1][1] - a[1][1]).slice(0, 8).map(([k, e]) => [k, e[0]]) }; }`);
+    const geo = await query('window.__dbg.THREE.BufferGeometry.prototype', `function () { let n = 0, gone = 0, bytes = 0, goneBytes = 0; const seen = new Set(); for (const q of this) { n++; let b = 0; for (const a of Object.values(q.attributes || {}).concat(q.index ? [q.index] : [])) { const arr = a && (a.array || (a.data && a.data.array)); if (arr && arr.buffer && !seen.has(arr.buffer)) { seen.add(arr.buffer); b += arr.buffer.byteLength; } } bytes += b; if (q.__gone) { gone++; goneBytes += b; } } return { n, gone, bytes, goneBytes }; }`);
+    const tex = await query('window.__dbg.THREE.Texture.prototype', `function () { let n = 0, gone = 0, data = 0, goneData = 0; for (const t of this) { n++; let b = 0; try { const d = t.image && t.image.data; b = d && d.byteLength ? d.byteLength : 0; } catch (e) { b = 0; } data += b; if (t.__gone) { gone++; goneData += b; } } return { n, gone, data, goneData }; }`);
+    const obj = await query('window.__dbg.THREE.Object3D.prototype', `function () { let n = 0, loose = 0, meshes = 0, looseMeshes = 0; const by = new Map(), seen = new Set(); for (const o of this) { n++; if (o.isMesh) meshes++; let r = o, depth = 0; while (r.parent && depth++ < 64) r = r.parent; if (r.isScene) continue; loose++; if (!o.isMesh) continue; looseMeshes++; let b = 0; const q = o.geometry; if (q && !seen.has(q)) { seen.add(q); for (const a of Object.values(q.attributes || {}).concat(q.index ? [q.index] : [])) { const arr = a && (a.array || (a.data && a.data.array)); if (arr && arr.buffer) b += arr.buffer.byteLength; } } const key = (r.name || r.type || '?').replace(/[-0-9_]+/g, '#').slice(0, 28) + (q && q.__gone ? ' (geometrin släppt)' : ''); const e = by.get(key) || [0, 0]; e[0]++; e[1] += b; by.set(key, e); } return { n, loose, meshes, looseMeshes, top: [...by.entries()].sort((a, b) => b[1][1] - a[1][1]).slice(0, 8).map(([k, e]) => [k, e[0], Math.round(e[1] / 1048576)]) }; }`);
+    const pg = await g(() => { const L = window.__dbg.level, m = window.__game.mem(), st = {}; for (const t of L.tiles) st[t.state] = (st[t.state] || 0) + 1; const c = window.__dbg.crowd; return { used: performance.memory.usedJSHeapSize, dist: window.__vd.dist, geo: m.geometries, tex: m.textures, tiles: st, fields: c ? c.fields.size : 0, dressing: window.__game.dressing() }; });
+    const r = { label, dist: Math.round(pg.dist), raw, used: pg.used, v8: hu.usedSize, v8total: hu.totalSize, emb: hu.embedderHeapUsedSize || 0, back: hu.backingStorageSize || 0, ab, geo, tex, obj, pg };
+    rows.push(r);
+    log(`  ${label} (${r.dist} m): högen ${MB(r.used)} MB efter tvingad samling (${MB(raw)} före); V8 ${MB(r.v8)} MB, buffertarnas lagring ${MB(r.back)} MB, inbäddarens ${MB(r.emb)} MB`);
+    log(`    buffertar bakom fälten: ${ab.n} st, ${MB(ab.bytes)} MB; störst i summa: ${ab.top.map(([k, n]) => `${n} x ${(k / 1048576).toFixed(2)} MB`).join(', ')}`);
+    log(`    geometrier: ${geo.n} levande (${MB(geo.bytes)} MB i sina fält), varav ${geo.gone} släppta men kvar (${MB(geo.goneBytes)} MB); renderaren räknar ${pg.geo}`);
+    log(`    texturer: ${tex.n} levande, ${tex.gone} släppta men kvar, data ${MB(tex.data)} MB (släppta ${MB(tex.goneData)} MB); renderaren räknar ${pg.tex}`);
+    log(`    objekt: ${obj.n}, utanför scenen ${obj.loose}; nät ${obj.meshes}, utanför scenen ${obj.looseMeshes}: ${obj.top.map(([k, n, mb]) => `${k} ${n} st ${mb} MB`).join('; ')}`);
+    log(`    delar ${JSON.stringify(pg.tiles)}, folkets fält ${pg.fields}, gatumöbler ${JSON.stringify(pg.dressing).slice(0, 120)}`);
+    return r;
+  };
+  const tick = async (ms) => { if (FAST) await g((s) => window.__game.run(s, { state: false }), ms / 1000); else await page.waitForTimeout(ms); };
+  const R = await route();
+  await g(([x, z]) => window.__game.teleport(x, z), R.pts[0]);
+  await tick(8000);
+  await snap('start');
+  await g((pts) => window.__game.auto(pts, { loop: true, sprint: true }), R.pts);
+  let next = STEG;
+  const tStart = Date.now();
+  while (next <= M && Date.now() - tStart < 1500000) {
+    await tick(1000);
+    const d = await g(() => window.__vd.dist);
+    if (d >= next) { await snap('under gång'); next += STEG; }
+  }
+  await g(() => window.__game.auto(null));
+  await tick(30000);
+  await snap('stilla 30 s');
+  await g(([x, z]) => window.__game.teleport(x, z), R.pts[0]);
+  await tick(15000);
+  const end = await snap('åter vid starten');
+  const a = rows[0], mid = rows[Math.floor((rows.length - 3) / 2)], last = rows[rows.length - 3];
+  log(`  i summa: ${MB(a.used)} MB vid start, ${MB(mid.used)} MB efter ${mid.dist} m, ${MB(last.used)} MB efter ${last.dist} m, ${MB(end.used)} MB åter vid starten; ${FAST ? 'snabbläge' : 'verklig tid'}, växlar "${QX}"`);
+  check('sidan kastade inga fel', errors.length === before, errors.slice(before, before + 4).join(' | '));
+}
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
 let context = null, page = null, K = null;
@@ -68,6 +413,7 @@ async function open(query, { fast = true, hero = 'tjej' } = {}) {
     if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|ERR_INTERNET_DISCONNECTED|supabase|favicon/.test(t)) errors.push(del + ' error: ' + t.slice(0, 240));
     else if (m.type() === 'warning' && /bitar|fast mode: still behind/.test(t)) errors.push(del + ' warning: ' + t.slice(0, 240));
   });
+  page.on('response', (r) => { if (r.status() >= 400 && !/supabase/.test(r.url())) badResp.push(r.status() + ' ' + r.url().replace(BASE, '').slice(0, 110)); });
   await page.route(/supabase\.co/, (r) => r.abort('internetdisconnected'));
   await page.goto(BASE + Q + query);
   await page.waitForFunction(() => window.__game && window.__game.state().phase === 'title', null, { timeout: 240000 });
@@ -336,7 +682,7 @@ async function vandring() {
   const worst = F.moves.map((i) => { let w = 0; for (let q = Math.max(0, i - 2); q <= Math.min(F.dt.length - 1, i + 2); q++) { near[q] = 1; if (F.dt[q] > w) w = F.dt[q]; } return w; });
   const away = F.dt.filter((d, i) => !near[i]), awayLong = away.filter((d) => d > RYCK_MS).length, awayWorst = away.reduce((a, b) => Math.max(a, b), 0);
   const ws = worst.slice().sort((a, b) => a - b);
-  const alone = process.env.SLOT_EXCLUSIVE === '1' && /AC Power/.test(power);
+  const alone = process.env.SLOT_EXCLUSIVE === '1' && /AC Power/.test(power) && os.loadavg()[0] < 8;
   log(`  bildtid: median ${med.toFixed(1)} ms, 99:e percentilen ${p99.toFixed(1)} ms över ${F.dt.length} bildrutor; utanför flyttarna ${awayLong} rutor över ${RYCK_MS} ms, längsta ${awayWorst.toFixed(0)} ms`);
   log(`  runt flyttarna (två rutor före till två efter): median ${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms, längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms; alla: ${worst.map((w) => w.toFixed(0)).join(' ')}`);
   log(`  flyttens eget arbete: ${F.moveMs.map((m) => m.toFixed(1)).join(' ')} ms (navet ${n1.navMs} ms, marken ${n1.markMs} ms i snitt)`);
@@ -366,9 +712,10 @@ async function vandring() {
     });
     check('en sen pack läses in några bitar per bildruta, och fönstret är detsamma efteråt', R.n > 0 && R.left === 0 && R.most <= 8 && R.same && R.ground && R.gen >= 1, `block ${R.block}: ${R.n} bitar över ${R.frames} bildrutor, flest ${R.most} i en ruta, masken ${R.same ? 'lika' : 'OLIKA'}, marken ${R.ground ? 'lika' : 'OLIKA'}`);
   }
-  check('flyttens eget arbete ryms i en halv bildruta', F.moveMs.length > 0 && Math.max(...F.moveMs) <= MOVE_MS, `längst ${F.moveMs.length ? Math.max(...F.moveMs).toFixed(1) : '-'} ms av ${F.moveMs.length}, gränsen ${MOVE_MS} ms`);
-  check(`ingen flytt ger en bildruta över ${RYCK_MS} ms` + (alone ? '' : ' (INTE ensam på nätström: räknas inte)'), ws.length > 0 && ws[ws.length - 1] <= RYCK_MS, `längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms mot vandringens median ${med.toFixed(1)} ms`);
-  check('den typiska flytten syns inte: medianen runt flyttarna är under två medianrutor', ws.length > 0 && ws[ws.length >> 1] <= 2 * med + 1, `${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms mot ${med.toFixed(1)} ms`);
+  const unc = alone ? '' : ` (INTE ensam på nätström med last under 8, lasten ${os.loadavg()[0].toFixed(1)}: räknas inte)`;
+  check('flyttens eget arbete ryms i en halv bildruta' + unc, !alone || (F.moveMs.length > 0 && Math.max(...F.moveMs) <= MOVE_MS), `längst ${F.moveMs.length ? Math.max(...F.moveMs).toFixed(1) : '-'} ms av ${F.moveMs.length}, gränsen ${MOVE_MS} ms`);
+  check(`ingen flytt ger en bildruta över ${RYCK_MS} ms` + (alone ? '' : unc), !alone || (ws.length > 0 && ws[ws.length - 1] <= RYCK_MS), `längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms mot vandringens median ${med.toFixed(1)} ms`);
+  check('den typiska flytten syns inte: medianen runt flyttarna är under två medianrutor' + unc, !alone || (ws.length > 0 && ws[ws.length >> 1] <= 2 * med + 1), `${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms mot ${med.toFixed(1)} ms`);
   // the trail
   check('spåret som begärdes före flyttarna ledde henne fram över dem', !!T && T.done && T.moves >= 1, T ? `mål ${T.goal.map((v) => v.toFixed(0))}, ${Math.round(T.left0)} m väg, ${T.moves} flyttar på vägen, utan spår ${T.lost} av ${T.asked} frågor` : 'inget spår begärt');
   // after the last move: the director and the people
@@ -457,6 +804,9 @@ try {
   if (DEL.includes('minne')) await minne();
   if (DEL.includes('vandring')) await vandring();
   if (DEL.includes('varld')) await varld();
+  if (DEL.includes('som')) await som();
+  if (DEL.includes('tid')) await tid();
+  if (DEL.includes('vad')) await vad();
 } catch (e) {
   del = del || 'start';
   check('domaren gick till slutet', false, (e.stack || String(e)).split('\n').slice(0, 3).join(' | '));

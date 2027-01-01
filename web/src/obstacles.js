@@ -94,7 +94,8 @@ export async function loadBaked(level) {
   const get = (base) => fetch(base + 'things.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let d = null;
   if (level.parts) {
-    const all = (await Promise.all(level.parts.map((p) => get(p.base)))).filter((q) => q && Array.isArray(q.boxes));
+    // (asked for only where the set's index says the part has the file: a block has none)
+    const all = (await Promise.all(level.parts.filter((p) => !p.index || p.index.things).map((p) => get(p.base)))).filter((q) => q && Array.isArray(q.boxes));
     d = { kinds: [], boxes: [] };
     for (const q of all) { const at = d.kinds.length; d.kinds.push(...(q.kinds || [])); for (const b of q.boxes) d.boxes.push([b[0], b[1], b[2], b[3], b[4], b[5] + at]); }
   } else d = await get(level.base);

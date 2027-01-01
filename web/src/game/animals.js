@@ -63,6 +63,8 @@ export function activateZones() {
     const hunting = d.state === 'chase' || d.state === 'windup' || d.state === 'charge' || d.state === 'search' || d.state === 'breach';
     if (!hunting && dist2(d.pos.x, d.pos.z, hx, hz) > ZONE.FAR && !inView(d.pos.x, d.pos.z, 3)) removeDino(d);
   }
+  // (the world's quiet parts, area.js regionDrama: no zone wakes while she stands on Skeppsholmen)
+  if (A.quiet && A.quiet(hx, hz)) return;
   const zones = A.level.data.spawn.dino_zones || [];
   let near = 0, alive = 0;
   for (const d of W.dinos) { if (d.dead || d.removed) continue; alive++; if (dist2(d.pos.x, d.pos.z, hx, hz) <= DIR.CAP_R) near++; }

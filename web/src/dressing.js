@@ -298,7 +298,8 @@ export class Dressing {
     this.mat.glass.customProgramCacheKey = ((prev) => () => prev() + '|lamp')(this.mat.glass.customProgramCacheKey);
     // the pavements: small square setts on top, granite kerb stones, lit by
     // the street's lightmap under them (vertex colour = light / 2)
-    if (sw) {
+    // (a block's file can be a shell with the kerb's field and nothing to build: no textures named, no tiles)
+    if (sw && sw.tex) {
       const tl = new THREE.TextureLoader();
       const tex = (f) => { const t = tl.load(this.base + f); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
       this.mat.paveTop = mk({ map: tex(sw.tex.top) });

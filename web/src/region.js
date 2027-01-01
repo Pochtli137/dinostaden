@@ -62,7 +62,9 @@ export const DEFAULT_REGION = 'gamla_stan';
 // that follows her (bitar.js, city.js BitNav). Its folder is a bit set and its index says which regions are in it;
 // nothing is listed here. It is not one of REGIONS: no ferry goes there, no missions run, and nothing optional is
 // asked for by its folder.
-export const WORLD_REGION = { id: 'innerstaden', name: 'Innerstaden', base: '/assets/world/bitar/innerstaden/', world: true, missions: false, weapons: true };
+// quiet: the parts of the world where nothing hunts (Kim's standing decision for Skeppsholmen: the director sends no
+// hunter there, game/area.js regionDrama)
+export const WORLD_REGION = { id: 'innerstaden', name: 'Innerstaden', base: '/assets/world/bitar/innerstaden/', world: true, missions: false, weapons: true, quiet: ['skeppsholmen'] };
 const WORLD_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('varld') === '1';
 // the area the game starts in
 export const startRegion = () => (WORLD_ON ? WORLD_REGION.id : DEFAULT_REGION);

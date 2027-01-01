@@ -618,9 +618,11 @@ class BitNav extends CityNav {
     const nbx = alongX ? bx : this.wbx, nbz = alongX ? this.wbz : bz;
     const ready = this._stageStrip(nbx, nbz, 2 * STAGE_PER_FRAME);
     if (!ready) {
-      if (Math.abs(alongX ? ox : oz) < FORCE_AT) { for (const fn of this.onIdle) fn(this); return false; }
-      this.shifts.forced++;
+      if (Math.abs(alongX ? ox : oz) < FORCE_AT) { this._waited = true; for (const fn of this.onIdle) fn(this); return false; }
+      // (past FORCE_AT at first sight she was put there, one bit away: a jump; after waiting, a pack is not in: forced)
+      if (this._waited) this.shifts.forced++; else this.shifts.jumps++;
     }
+    this._waited = false;
     this.shifts.steps++;
     this._shift(nbx, nbz);
     return true;
@@ -934,7 +936,8 @@ export class CityLevel extends Level {
     this.terrain = flatLand ? (resetTerrain(), null) : await loadTerrain(BASE);
     if (this.world) {
       if (!this.bits) throw new Error('världen läses bara ur bitar');
-      this.parts = await Promise.all((this.bits.index.regions || []).map(async (r) => ({ id: r.id, base: r.base, manifest: await getJson(r.base + 'manifest.json').catch(() => ({})) })));
+      // (index: the region's record in the set's index.json, with what its folder holds: things, signs, dressing, pvs)
+      this.parts = await Promise.all((this.bits.index.regions || []).map(async (r) => ({ id: r.id, base: r.base, index: r, manifest: await getJson(r.base + 'manifest.json').catch(() => ({})) })));
       this.manifest = {};
     } else this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
     // a room with a level floor of its own (Storkyrkan: the ground model slopes 3 m under it)
@@ -975,7 +978,9 @@ export class CityLevel extends Level {
         if (m) this.tiles.push({ ...t, ...m, part: p, state: 'idle', root: null, sil: null, mats: [], lmTex: [], dist: Infinity });
       }
     }
-    if (this.parts) await this._loadSilhouettes(); else
+    // (the world with its far layer, game/far.js: the layer is what she sees of a tile that is not shown, and the
+    // parts' own silhouettes are not loaded; ?fjarr=0: they are, as in a region)
+    if (this.parts) { if (new URLSearchParams(location.search).get('fjarr') === '0') await this._loadSilhouettes(); } else
     await this._loadSilhouette();
     this._buildWater();
     this._buildShadowCatcher();
@@ -1120,6 +1125,16 @@ export class CityLevel extends Level {
   streetWallsNear(x, z, r = 60) {
     const n = this.wallGroups.street ?? this.data.walls.length;
     return this.nav.wallsNear(x, z, r, n).map((i) => this.data.walls[i]);
+  }
+
+  // The world: the part whose grid holds (x, z), the first in the index's order (a hand-built island before a
+  // block: its grid is the island and the water round it), or null.
+  partAt(x, z) {
+    for (const p of this.parts || []) {
+      const n = p.index && p.index.nav;
+      if (n && x >= n.x0 && z >= n.z0 && x < n.x0 + n.w * 0.25 && z < n.z0 + n.h * 0.25) return p;
+    }
+    return null;
   }
 
   // Spawn places within r of (x, z): kind 'dinos' ({type, pos}) or 'people' ({pos, face}).

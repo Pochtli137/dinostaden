@@ -216,6 +216,9 @@ window.__game = {
   rides: () => (W.rides ? W.rides.state() : null),
   rideAct: () => (W.rides ? W.rides.act() : false),
   fordon: (kind) => (W.rides ? W.rides.get(kind) : null),
+  // the traffic (traffic.js, ?trafik=1): its state, and the live object for the tests
+  trafik: () => (W.traffic ? W.traffic.state() : null),
+  trafiken: () => W.traffic || null,
   // Kastellholmen's things (kastellholmen.js): where they stand, and the ground's height (the hills) at a point
   kastell: () => (A.kastell ? A.kastell.state() : null),
   // the brontosaurs on Skeppsholmen (bronto.js) and the pterosaur by the ferry (flygodla.js), for the tests

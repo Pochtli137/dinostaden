@@ -1268,6 +1268,9 @@ def step_tiles(B, a):
                         rec['timeout'] = True
                 if ok:
                     break
+                # keep the failed attempt's log: the next attempt writes over blender.log (two tiles of block (0, 1) failed once, cause unknown)
+                os.replace(os.path.join(d, 'blender.log'), os.path.join(d, f'blender.log.failed{attempt}'))
+                rec.setdefault('failed_logs', []).append(f'blender.log.failed{attempt}')
             rec['ok'] = ok
             rec['blender_wall_s'] = round(time.time() - t0, 1)
         if rec['ok'] and (a.force or not os.path.exists(pj) or rec['attempts']):

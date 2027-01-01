@@ -156,7 +156,8 @@ export class PVS {
     this.data.clear();
     this.cache.clear();
     this.stats.bytes = 0; this.stats.files = 0;
-    if (!level || !level.base || !level.tiles) return;
+    // (the world of several regions, city.js: nothing baked for it yet, the occlusion queries see for it)
+    if (!level || !level.base || !level.tiles || level.world) return;
     this.index = 'wait';
     fetch(level.base + 'pvs/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (this.level !== level) return;

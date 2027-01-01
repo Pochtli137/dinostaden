@@ -635,10 +635,12 @@ class BitNav extends CityNav {
     // the nav window stays where it is in the world: its place in the window's cells moves
     if (this.aj0 !== undefined) { this.j0 = this.aj0 - bx * NAV_N; this.i0 = this.ai0 - bz * NAV_N; }
     this.shiftGen++;
+    const t1 = performance.now();
     for (const fn of this.onShift) fn(this);
     const p = this.bits.reach(bx, bz, nx, nz);
     if (!p) this.bits.trim(bx, bz, nx, nz);
-    if (!first) { const ms = performance.now() - t0; this.shifts.n++; this.shifts.ms += ms; this.shifts.last = ms; if (ms > this.shifts.maxMs) this.shifts.maxMs = ms; }
+    // (the move's own time, and its two halves: the nav's cells, and the listeners, the ground's window first of them)
+    if (!first) { const t2 = performance.now(), ms = t2 - t0, S = this.shifts; S.n++; S.ms += ms; S.navMs = (S.navMs || 0) + t1 - t0; S.markMs = (S.markMs || 0) + t2 - t1; S.last = ms; if (ms > S.maxMs) S.maxMs = ms; }
   }
 
   _fillSlot(sx, sz) {
@@ -848,13 +850,16 @@ export class CityLevel extends Level {
     this.renderer = renderer;
     this.envTex = envTex;
     const BASE = this.base;
-    this.data = await getJson(BASE + 'city.json');
+    const area = regionAt(BASE);
+    // the world of several regions (?varld=1, region.js WORLD_REGION): the folder is a bit set, its level file the
+    // regions' merged one (tools/innerstad/skar.py varld.json), and each tile comes out of its own region's folder
+    this.world = !!(area && area.world);
+    this.data = await getJson(BASE + (this.world ? 'varld.json' : 'city.json'));
     const flatLand = new URLSearchParams(location.search).get('backar') === '0';
     // ?bitar=1: the nav and the ground out of the area's bit set, through a window that follows her (bitar.js);
     // the window first, since the ground's window lies where the nav's does
     if (BITAR.on) {
-      const area = regionAt(BASE);
-      this.bits = await Bitar.open(bitsBase(this.bitSet || (area && area.id) || 'gamla_stan'));
+      this.bits = await Bitar.open(this.world ? BASE : bitsBase((area && area.id) || 'gamla_stan'));
       this.nav = new BitNav(this.data, this.bits, windowBits());
       const at = opts.at || this.data.spawn.hero.pos;
       await this.nav.open(at[0], at[1]);
@@ -865,7 +870,11 @@ export class CityLevel extends Level {
     // the hills, before any tile: their meshes are split and their bounds lifted as they load (?backar=0: flat)
     // (an area without terrain.json is flat: loadTerrain resets the last area's)
     this.terrain = flatLand ? (resetTerrain(), null) : await loadTerrain(BASE);
-    this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
+    if (this.world) {
+      if (!this.bits) throw new Error('världen läses bara ur bitar');
+      this.parts = await Promise.all((this.bits.index.regions || []).map(async (r) => ({ id: r.id, base: r.base, manifest: await getJson(r.base + 'manifest.json').catch(() => ({})) })));
+      this.manifest = {};
+    } else this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
     // a room with a level floor of its own (Storkyrkan: the ground model slopes 3 m under it)
     if (this.terrain) { const fl = (this.data.interiors || []).find((it) => it.flat); setFlatZone(fl ? fl.flat : null); }
     this._initInteriors(this.data.interiors || []);
@@ -880,7 +889,7 @@ export class CityLevel extends Level {
     this.wallGroups = this.data.wall_groups || {};
     // the manifest's tiles, with the bounds from the level file where missing
     const byId = new Map((this.manifest.tiles || []).map((t) => [t.id, t]));
-    for (const t of this.data.tiles.list) {
+    for (const t of this.world ? [] : this.data.tiles.list) {
       const m = byId.get(t.id);
       if (!m) continue;
       this.tiles.push({ ...t, ...m, state: 'idle', root: null, sil: null, mats: [], lmTex: [], dist: Infinity });
@@ -891,6 +900,20 @@ export class CityLevel extends Level {
     this.loader.register((parser) => new SharedTexturePlugin(parser, BASE + 'tiles/', this.shared));
     this.lmScale = (this.manifest.lightmaps && this.manifest.lightmaps.albedo_scale) || {};
     this.envNames = new Set(((this.manifest.materials && this.manifest.materials.envmap) || []));
+    // (the world: a loader, the lightmaps' scale and the mirror materials per part, and each tile knows its part)
+    for (const p of this.parts || []) {
+      p.loader = new GLTFLoader();
+      p.loader.setMeshoptDecoder(MeshoptDecoder);
+      p.loader.register((parser) => new SharedTexturePlugin(parser, p.base + 'tiles/', this.shared));
+      p.lmScale = (p.manifest.lightmaps && p.manifest.lightmaps.albedo_scale) || {};
+      p.envNames = new Set(((p.manifest.materials && p.manifest.materials.envmap) || []));
+      const ids = new Map((p.manifest.tiles || []).map((t) => [t.id, t]));
+      for (const t of this.data.tiles.list) {
+        const m = t.region === p.id ? ids.get(t.id) : null;
+        if (m) this.tiles.push({ ...t, ...m, part: p, state: 'idle', root: null, sil: null, mats: [], lmTex: [], dist: Infinity });
+      }
+    }
+    if (this.parts) await this._loadSilhouettes(); else
     await this._loadSilhouette();
     this._buildWater();
     this._buildShadowCatcher();
@@ -951,6 +974,36 @@ export class CityLevel extends Level {
       this.silhouette = g.scene;
     } catch (e) { console.warn('silhouette', e); }
   }
+
+  // The world's far view: every part's silhouette, in one group.
+  async _loadSilhouettes() {
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+    addDitherHole(mat);
+    this.silMat = mat;
+    const all = new THREE.Group();
+    all.name = 'silhouette';
+    all.userData.terrSkip = true;
+    all.userData.cameraIgnore = true;
+    for (const p of this.parts) {
+      if (!p.manifest.silhouette) continue;
+      try {
+        const g = await p.loader.loadAsync(p.base + p.manifest.silhouette);
+        g.scene.traverse((o) => {
+          if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; o.updateMatrix(); evenFix(o.geometry); }
+        });
+        g.scene.updateMatrixWorld(true);
+        const by = new Map();
+        g.scene.traverse((o) => { if (/^sil_/.test(o.name || '')) by.set(o.name.slice(4), o); });
+        for (const t of this.tiles) if (t.part === p) t.sil = by.get(t.id) || null;
+        all.add(g.scene);
+      } catch (e) { console.warn('silhouette', p.id, e); }
+    }
+    this.group.add(all);
+    this.silhouette = all;
+  }
+
+  // The packs round a place far from her (a jump in a world over bits): resolves when the window can be read there.
+  async ensureAt(x, z) { if (this.bits && this.nav && this.nav.ensureAt) await this.nav.ensureAt(x, z); }
 
   // The water is one for the whole game (water.js, kept over the area
   // switches and under the ferry): the area only knows it. Its shores are
@@ -1139,7 +1192,7 @@ export class CityLevel extends Level {
     const t0 = performance.now();
     try {
       const fb = now && this._firstBytes;
-      const gltf = await this.loader.loadAsync(this.base + t.glb, fb ? (e) => fb(t, e.loaded) : undefined);
+      const gltf = await (t.part ? t.part.loader : this.loader).loadAsync((t.part ? t.part.base : this.base) + t.glb, fb ? (e) => fb(t, e.loaded) : undefined);
       const tp = RYCK.on ? performance.now() : 0;
       const root = gltf.scene;
       root.name = 'tile_' + t.id;
@@ -1541,7 +1594,7 @@ export class CityLevel extends Level {
         m = m0.clone();
         if (wk !== undefined) m.userData.weather = wk;
         m.metalness = 0;
-        t.mats.push({ m, entries: lmEntries, albedo: this.lmScale[bn] ?? 1 });
+        t.mats.push({ m, entries: lmEntries, albedo: (t.part ? t.part.lmScale : this.lmScale)[bn] ?? 1 });
       }
       else if (wk !== undefined) m.userData.weather = wk;
       // the lampshades and their cords fade near the camera inside the cut
@@ -1549,7 +1602,7 @@ export class CityLevel extends Level {
       // the props test reads the nearest named node, and the tile's
       // primitives are named (mesh_4_1)
       if (bn === 'int_lamp' || bn === 'metal') { if (m === m0) m = m0.clone(); m.userData.nearFade = true; }
-      if (this.envNames.has(bn) && this.envTex) { m.envMap = this.envTex; m.envMapIntensity = 1; }
+      if ((t.part ? t.part.envNames : this.envNames).has(bn) && this.envTex) { m.envMap = this.envTex; m.envMapIntensity = 1; }
       if (m.map && m.map.userData && m.map.userData.lazyUrl) (t.photoMats = t.photoMats || []).push({ m, url: m.map.userData.lazyUrl, stub: m.map });
       addDitherHole(m);
       return m;
@@ -1563,7 +1616,7 @@ export class CityLevel extends Level {
       const meta = (t.lm || {})[file];
       if (!meta) return Promise.resolve(null);
       const cache = t.lmCache;
-      t.lmCache[file] = bitmapLoader.loadAsync(this.base + meta.file).then((bmp) => {
+      t.lmCache[file] = bitmapLoader.loadAsync((t.part ? t.part.base : this.base) + meta.file).then((bmp) => {
         if (t.lmCache !== cache || this.disposed) { if (bmp.close) bmp.close(); return null; }   // the tile was dropped meanwhile
         const tex = new THREE.Texture(bmp);
         tex.flipY = false;

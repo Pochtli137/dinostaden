@@ -90,7 +90,14 @@ export function thingsOf(nav) {
 export async function loadBaked(level) {
   const nav = level && level.nav;
   if (!nav || !level.base || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('saker') === '0')) return 0;
-  const d = await fetch(level.base + 'things.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // (the world of several regions, city.js: every part's file, as one)
+  const get = (base) => fetch(base + 'things.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  let d = null;
+  if (level.parts) {
+    const all = (await Promise.all(level.parts.map((p) => get(p.base)))).filter((q) => q && Array.isArray(q.boxes));
+    d = { kinds: [], boxes: [] };
+    for (const q of all) { const at = d.kinds.length; d.kinds.push(...(q.kinds || [])); for (const b of q.boxes) d.boxes.push([b[0], b[1], b[2], b[3], b[4], b[5] + at]); }
+  } else d = await get(level.base);
   if (!d || !Array.isArray(d.boxes) || level.nav !== nav) return 0;
   const T = thingsOf(nav), DEG = Math.PI / 180;
   // the star spots and both sides of every door stay hers: their cells are kept, and an optional

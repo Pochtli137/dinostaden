@@ -13,6 +13,7 @@ import numpy as np
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skar import Region, OUT, BIT, BLOCK, NC, MC, CC, MAGIC, KIND_NAV, KIND_MARK, bit_of
+import world as WORLD
 
 results = []
 
@@ -71,6 +72,20 @@ def main():
     index = json.load(open(os.path.join(root, 'index.json')))
     regions = [Region(p, k) for k, p in enumerate(a.regions)]
     check('indexet räknar upp samma områden i samma ordning', [r['id'] for r in index['regions']] == [R.id for R in regions], str([r['id'] for r in index['regions']]))
+    # the grid is the world's (tools/innerstad/world.py), and a region's tiles are its bits
+    tiles_ok = True
+    for R in regions:
+        fr = R.city.get('frame') or {}
+        o = fr.get('origin') or fr.get('origin_ll') or [fr.get('lat0'), fr.get('lon0')]
+        if o and o[0] is not None:
+            x, z = WORLD.ll2xz(o[0], o[1])
+            tiles_ok &= abs(x) < 1e-6 and abs(z) < 1e-6
+        for t in R.city.get('tiles', {}).get('list', []):
+            b = WORLD.bit_bounds(t['i'], t['j'])
+            tiles_ok &= t['id'] == WORLD.bit_id(t['i'], t['j']) and all(abs(t[k] - v) < 1e-9 for k, v in zip(('x0', 'z0', 'x1', 'z1'), b) if k in t)
+    check('rutnätet är världens (world.py): bit 64 m, block 16 bitar, områdenas delar är bitarna och ramen har samma origo',
+          index['bit'] == WORLD.BIT and index['block'] == WORLD.BLOCK_BITS and index['nav_cell'] * NC == WORLD.BIT and index['mark_cell'] * MC == WORLD.BIT and index['curb_cell'] * CC == WORLD.BIT and tiles_ok,
+          f'bit {index["bit"]} m, block {index["block"]} bitar, {sum(len(R.city.get("tiles", {}).get("list", [])) for R in regions)} delar')
     e = index['extent']
     i0, j0, i1, j1 = e['i0'], e['j0'], e['i1'], e['j1']
     W, H = i1 - i0, j1 - j0

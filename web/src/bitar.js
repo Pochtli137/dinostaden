@@ -48,6 +48,7 @@ export class Bitar {
   constructor(base, index) {
     this.base = base;
     this.index = index;
+    if (index.bit !== BIT || index.block !== BLOCK) throw new Error('bitar: indexets rutnät är inte motorns (bit ' + index.bit + ' m, block ' + index.block + ' bitar)');
     this.extent = index.extent;                 // { i0, j0, i1, j1 } in bits, i1 and j1 exclusive
     this.labelBits = index.label_bits || [];
     this.packs = new Map();                     // 'nav:bx_bz' -> { u8, dv, nt } | Promise | null (none)

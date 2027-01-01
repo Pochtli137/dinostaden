@@ -22,7 +22,12 @@ Allt står i `docs/innerstad-data.md`. Koden i `tools/innerstad/`, datan i `src_
 
 ### Spår motor (grenen `innerstad-motor`, steg 2)
 
-- Inte börjat.
+Allt står i `docs/innerstad-motor.md` (designen, formaten, vad byggspåret behöver veta, läget med domarnas svar). Koden: `tools/innerstad/skar.py` och `skar_kontroll.py`, `web/src/bitar.js`, `BitNav` i `web/src/city.js`, markens fönster i `web/src/terrain.js`, domaren `web/scripts/varld_spel.mjs`. Bitarna ligger i `src_assets/innerstad/world/bitar/` (utanför git) och nås av spelet genom länken `web/public/assets/world` (skapas per worktree, se dokumentet).
+
+- **Gjort 2027-01-01:** skärverktyget (vilken områdeskatalog som helst blir bitar; kört på Gamla stan, Skeppsholmen och båda, kontrollen utan fel); motorn på bitar och ett fönster bakom `?bitar=1` och `?fonster=<meter>`, växeln av ändrar ingenting; `?varld=1`: området `innerstaden` är vad bitarnas index säger, båda områdena i en värld med ett fönster, hopp mellan dem. Grenen `innerstaden` (dataspåret) är inslagen i grenen; skärverktyget importerar `world.py`.
+- **Domarna:** DOMARRAD
+- **Nästa:** listan sist i `docs/innerstad-motor.md` avsnitt 5: avlägsna silhuetters höjd utanför fönstret, gatuliv och skyltar per område i världen, listorna per bit ur `liv/`, ett block ur byggspåret i uppsättningen.
+- **Overifierat:** OVERIFRAD
 
 ### Spår bygge (grenen `innerstad-bygge`, steg 3)
 

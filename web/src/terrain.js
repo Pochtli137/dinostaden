@@ -455,12 +455,26 @@ export async function loadTerrain(base) {
 let bitsT = null;   // { store, bx, bz, nx, nz, half, tex, cover, curbTex }
 const slide = (a, s) => { if (s > 0) a.copyWithin(0, s); else if (s < 0) a.copyWithin(-s, 0, a.length + s); };
 function fillMark(sx, sz) {
-  const B = bitsT, w = data.w, M = 64, mb = B.store.markBit(B.bx + sx, B.bz + sz);
+  const B = bitsT, w = data.w, M = 64, e = B.store.extent, bx = B.bx + sx, bz = B.bz + sz;
+  let mb = B.store.markBit(bx, bz);
+  // a bit outside the world reads the world's edge, as the island's texture clamped at its own: the nearest
+  // bit's nearest column and row (cx, cz; -1: the cell's own), and it is nobody's (cover 0)
+  let cx = -1, cz = -1, out = false;
+  if (!mb && e && (bx < e.i0 || bx >= e.i1 || bz < e.j0 || bz >= e.j1)) {
+    mb = B.store.markBit(Math.max(e.i0, Math.min(e.i1 - 1, bx)), Math.max(e.j0, Math.min(e.j1 - 1, bz)));
+    if (bx < e.i0) cx = 0; else if (bx >= e.i1) cx = M - 1;
+    if (bz < e.j0) cz = 0; else if (bz >= e.j1) cz = M - 1;
+    out = true;
+  }
   const base = data.base, top = data.top, half = B.half, toHalf = THREE.DataUtils.toHalfFloat;
   let lb = NaN, hb = 0, lt = NaN, ht = 0;
   for (let r = 0; r < M; r++) {
-    const o = (sz * M + r) * w + sx * M;
-    if (mb) { base.set(mb.base.subarray(r * M, r * M + M), o); top.set(mb.top.subarray(r * M, r * M + M), o); B.cover.set(mb.cover.subarray(r * M, r * M + M), o); }
+    const o = (sz * M + r) * w + sx * M, sr = cz >= 0 ? cz : r;
+    if (mb && out) {
+      if (cx < 0) { base.set(mb.base.subarray(sr * M, sr * M + M), o); top.set(mb.top.subarray(sr * M, sr * M + M), o); }
+      else { base.fill(mb.base[sr * M + cx], o, o + M); top.fill(mb.top[sr * M + cx], o, o + M); }
+      B.cover.fill(0, o, o + M);
+    } else if (mb) { base.set(mb.base.subarray(r * M, r * M + M), o); top.set(mb.top.subarray(r * M, r * M + M), o); B.cover.set(mb.cover.subarray(r * M, r * M + M), o); }
     else { base.fill(0, o, o + M); top.fill(0, o, o + M); B.cover.fill(0, o, o + M); }
     for (let q = o; q < o + M; q++) {
       const b = base[q], t = top[q];

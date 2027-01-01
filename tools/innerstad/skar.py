@@ -24,8 +24,6 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-BIT = 64            # m
-BLOCK = 16          # bits
 NC = 256            # nav cells a bit (0.25 m)
 MC = 64             # terrain cells a bit (1 m)
 CC = 128            # kerb cells a bit (0.5 m)
@@ -35,6 +33,13 @@ VERSION = 1
 KIND_NAV, KIND_MARK = 1, 2
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+# the frame and the grids are the world's (tools/innerstad/world.py): a bit is 64 m, a block 16 x 16 bits, and bit
+# (i, j) is the square a hand-built region calls tile t<i>_<j>
+sys.path.insert(0, HERE)
+import world as WORLD  # noqa: E402
+BIT = int(WORLD.BIT)            # m
+BLOCK = WORLD.BLOCK_BITS        # bits
+assert BIT == WORLD.BIT and NC * 0.25 == BIT and MC * 1.0 == BIT and CC * 0.5 == BIT and BLOCK * BIT == WORLD.BLOCK
 OUT = os.path.join(ROOT, 'src_assets', 'innerstad', 'world', 'bitar')
 Image.MAX_IMAGE_PIXELS = None
 
@@ -267,8 +272,7 @@ def ground_record(base, top, cover):
     return base.astype('<f4').tobytes() + top.astype('<f4').tobytes() + cover.tobytes()
 
 
-def bit_of(x, z):
-    return int(np.floor(x / BIT)), int(np.floor(z / BIT))
+bit_of = WORLD.bit_of
 
 
 def seg_bits(x1, z1, x2, z2):

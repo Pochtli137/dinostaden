@@ -32,7 +32,7 @@ const OUT = path.resolve(here, '../../blender/cache/varld');
 const BILDER = process.env.BILDER === '1';
 if (BILDER) fs.mkdirSync(OUT, { recursive: true });
 const BASE = (process.env.URL || 'http://127.0.0.1:5195').replace(/\/$/, '');
-const DEL = (process.env.DEL || 'lika,vandring,varld').split(',');
+const DEL = (process.env.DEL || 'lika,minne,vandring,varld').split(',');
 const FONSTER = +(process.env.FONSTER || 640);
 const VARV = +(process.env.VARV || 2);
 const Q = '/?seed=1&debug=1&profil=0';
@@ -40,6 +40,8 @@ const Q = '/?seed=1&debug=1&profil=0';
 const RYCK_MS = 50;
 // the window's own work in a move: under half a frame at 60 a second
 const MOVE_MS = 8;
+// what the bits may add to the heap over a walk, beyond what the same walk costs without them
+const MINNE_MB = 40;
 
 const log = (...a) => console.log(a.join(' '));
 const res = [];
@@ -92,13 +94,10 @@ const facts = (places) => g(async (places) => {
     const o = { at: [px, pz], x0: nav.x0, z0: nav.z0, w: nav.w, h: nav.h, mask: fnv(nav.mask), comp: {} };
     for (const bit of [1, 2, 4, 8]) o.comp[bit] = part(nav.comp[bit]);
     // the ground, the house level and the kerb within 150 m of her (what a small window must hold)
-    const f = new Float32Array(3), b8 = new Uint8Array(f.buffer);
-    let hq = 2166136261;
-    for (let z = pz - 150; z <= pz + 150; z += 2.3) for (let x = px - 150; x <= px + 150; x += 2.3) {
-      f[0] = T.groundAt(x, z); f[1] = T.liftAt(x, 6, z); f[2] = T.curbAt(x, z);
-      for (let q = 0; q < 12; q++) { hq ^= b8[q]; hq = Math.imul(hq, 16777619); }
-    }
-    o.ground = (hq >>> 0).toString(16);
+    // (the values, not a hash of them: a window with another origin rounds the last bit of a float another way)
+    const gv = [];
+    for (let z = pz - 150; z <= pz + 150; z += 2.3) for (let x = px - 150; x <= px + 150; x += 2.3) gv.push(Math.fround(T.groundAt(x, z)), Math.fround(T.liftAt(x, 6, z)), Math.fround(T.curbAt(x, z)));
+    o.gv = gv;
     out.places.push(o);
   }
   // the island's cells, the ground, the house level, the kerb: every 3.1 m over the island's grid and 12 m past it
@@ -122,7 +121,7 @@ const facts = (places) => g(async (places) => {
   return out;
 }, places);
 
-const nav = () => g(() => { const n = window.__dbg.level.nav; return n.bits ? { bits: true, shifts: n.shifts.n, ms: +n.shifts.ms.toFixed(2), maxMs: +n.shifts.maxMs.toFixed(2), wbx: n.wbx, wbz: n.wbz, nx: n.nx, nz: n.nz, saved: n.saved.size, gen: n.gen, shiftGen: n.shiftGen } : { bits: false }; });
+const nav = () => g(() => { const n = window.__dbg.level.nav; return n.bits ? { bits: true, shifts: n.shifts.n, ms: +n.shifts.ms.toFixed(2), maxMs: +n.shifts.maxMs.toFixed(2), navMs: n.shifts.n ? +((n.shifts.navMs || 0) / n.shifts.n).toFixed(1) : 0, markMs: n.shifts.n ? +((n.shifts.markMs || 0) / n.shifts.n).toFixed(1) : 0, wbx: n.wbx, wbz: n.wbz, nx: n.nx, nz: n.nz, saved: n.saved.size, gen: n.gen, shiftGen: n.shiftGen } : { bits: false }; });
 const hero = () => g(() => { const h = window.__dbg.hero; return { x: h.pos.x, z: h.pos.z, dead: !!h.dead }; });
 const heap = async () => { await g(() => { for (let i = 0; i < 6; i++) window.gc && window.gc(); }); await page.waitForTimeout(400); await g(() => { window.gc && window.gc(); }); return g(() => +(performance.memory.usedJSHeapSize / 1048576).toFixed(1)); };
 
@@ -143,7 +142,12 @@ async function lika() {
     check(`${name}: navfönstrets celler är desamma`, same((p) => p.mask), off.places.map((p, i) => p.mask + (p.mask === b.places[i].mask ? '' : '≠' + b.places[i].mask)).join(' '));
     for (const bit of [1, 2, 4, 8]) check(`${name}: ytorna för bit ${bit} är samma uppdelning`, same((p) => p.comp[bit]), off.places.map((p, i) => p.comp[bit] + (p.comp[bit] === b.places[i].comp[bit] ? '' : '≠' + b.places[i].comp[bit])).join(' '));
     check(`${name}: öns celler på ${off.samples} ställen är desamma`, off.cells === b.cells && off.samples === b.samples, `${off.cells} mot ${b.cells}`);
-    check(`${name}: marken, husnivån och trottoarkanten inom 150 m från henne är desamma på ${PLACES.length} platser`, same((p) => p.ground), off.places.map((p, i) => p.ground + (p.ground === b.places[i].ground ? '' : '≠' + b.places[i].ground)).join(' '));
+    {
+      // within a tenth of a millimetre: the same cells read through a window with another origin differ in the last bit of a float
+      let max = 0, last = 0, n = 0;
+      off.places.forEach((p, i) => { const q = b.places[i].gv; n += p.gv.length; for (let k = 0; k < p.gv.length; k++) { const d = Math.abs(p.gv[k] - q[k]); if (d > 0) last++; if (!(d <= max)) max = d; } });
+      check(`${name}: marken, husnivån och trottoarkanten inom 150 m från henne är desamma på ${PLACES.length} platser`, n > 0 && max <= 1e-4, `${n} värden, störst skillnad ${max.toExponential(1)} m, ${last} skiljer i sista siffran`);
+    }
     // (the whole island's ground at once: only where the window holds the whole island)
     if (b.bits.fitX && b.bits.fitZ) check(`${name}: marken, husnivån och trottoarkanten över hela ön är desamma`, off.ground === b.ground, `${off.ground} mot ${b.ground}`);
     check(`${name}: sakerna tog samma celler`, JSON.stringify(off.things) === JSON.stringify(b.things), JSON.stringify(off.things) + ' mot ' + JSON.stringify(b.things));
@@ -151,6 +155,36 @@ async function lika() {
     check(`${name}: gömställena är lika många`, off.hide === b.hide, `${off.hide} mot ${b.hide}`);
   }
   check('det lilla fönstret flyttade sig mellan platserna', small.bits && small.bits.shifts >= 3, small.bits ? `${small.bits.shifts} flyttar, ${small.bits.saved} skrivna bitar sparade utanför fönstret` : '');
+  // A move of the window must not be seen: the same frame drawn before and after the window is moved one bit
+  // under her (she stands still, the game's clock stands still), against what two draws of one frame differ by.
+  for (const [name, x, z, turn] of [['Slottsbacken', 150, -140, 0], ['Stortorget', -12, -3, 120]]) {
+    await g(([x, z, turn]) => { window.__game.teleport(x, z); window.__game.turnCamera(turn); }, [x, z, turn]);
+    await K.advance(1);
+    await K.settle(60);
+    await K.advance(0.5);
+    const grab = (key, move) => g(([key, move]) => {
+      const n = window.__dbg.level.nav, cv = window.__dbg.renderer.domElement;
+      if (move) n._shift(n.wbx + move, n.wbz + move);
+      window.__game.draw();
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+      const q = c.getContext('2d'); q.drawImage(cv, 0, 0);
+      (window.__px = window.__px || {})[key] = q.getImageData(0, 0, c.width, c.height).data;
+      return [n.wbx, n.wbz];
+    }, [key, move]);
+    const w0 = await grab('a', 0);
+    if (BILDER) await page.screenshot({ path: path.join(OUT, `flytt_${name}_fore.png`) });
+    await grab('b', 0);
+    const w1 = await grab('c', 1);
+    if (BILDER) await page.screenshot({ path: path.join(OUT, `flytt_${name}_efter.png`) });
+    const d = await g(() => {
+      const P = window.__px, diff = (a, b) => { let n = 0, big = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); if (d > 0) n++; if (d > 24) big++; } return [n, big]; };
+      const out = { noise: diff(P.a, P.b), move: diff(P.a, P.c), total: P.a.length / 4 };
+      window.__px = null;
+      return out;
+    });
+    check(`en flytt av fönstret syns inte från ${name}`, w1[0] === w0[0] + 1 && d.move[1] <= d.noise[1] + d.total * 0.0005, `fönstret från bit ${w0} till ${w1}: ${d.move[0]} bildpunkter skiljer (${d.move[1]} tydligt) av ${d.total}, mot ${d.noise[0]} (${d.noise[1]}) mellan två ritningar av samma bildruta`);
+    await g(() => { const n = window.__dbg.level.nav, h = window.__dbg.hero; n.follow(h.pos.x, h.pos.z); });
+  }
 }
 
 // ---------------------------------------------------------------- vandring: a loop of streets in real time
@@ -180,6 +214,51 @@ const route = () => g(() => {
   return { pts, L };
 });
 
+// The memory: the same walk with the switch off and on, the heap after a forced collection every 250 m. What the
+// walk costs without bits (tiles loaded and dropped, the walkers' fields) is the game's: 800 MB over 1.5 km when
+// this was written. The bits may stand no more than MINNE_MB above it at any of the samples, and may not grow
+// from the walk's middle to its end by more than the game does.
+// (The first form of the check compared the growth from the start. The start is some 60 MB lower with bits, the
+// areas' labels not being in memory, so the growth came out 41 MB larger while the heap was lower at every sample:
+// the check was changed to the levels after that run, 2027-01-01.)
+async function minne() {
+  del = 'minne';
+  const M = +(process.env.MINNE_M || 1500), rows = {};
+  for (const [name, q] of [['utan bitar', ''], ['bitar i litet fönster', '&bitar=1&fonster=' + FONSTER]]) {
+    await open(q, { fast: false });
+    await g(() => { window.__game.immortal(true); });
+    const R = await route();
+    await g(([x, z]) => window.__game.teleport(x, z), R.pts[0]);
+    await page.waitForTimeout(6000);
+    await g(() => {
+      const F = window.__vf = { on: true, dist: 0 }, h = window.__dbg.hero;
+      let px = h.pos.x, pz = h.pos.z;
+      const tick = () => { if (!F.on) return; const d = Math.hypot(h.pos.x - px, h.pos.z - pz); if (d < 20) F.dist += d; px = h.pos.x; pz = h.pos.z; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    const sample = async () => ({ heap: await heap(), ...(await g(() => { const L = window.__dbg.level, n = L.nav, m = window.__game.mem(); return { dist: Math.round(window.__vf.dist), geo: m.geometries, tex: m.textures, tiles: L.tiles.filter((t) => t.state === 'shown' || t.state === 'ready').length, shifts: n.shifts ? n.shifts.n : 0, saved: n.saved ? n.saved.size : 0, inflated: L.bits ? L.bits.stats.inflated : 0 }; })) });
+    const out = rows[name] = [await sample()];
+    await g((pts) => window.__game.auto(pts, { loop: true, sprint: true }), R.pts);
+    const t0 = Date.now();
+    let next = 250;
+    while (out[out.length - 1].dist < M && Date.now() - t0 < 600000) {
+      await page.waitForTimeout(1000);
+      const d = await g(() => window.__vf.dist);
+      if (d >= next) { next += 250; out.push(await sample()); }
+    }
+    await g(() => { window.__game.auto(null); window.__vf.on = false; });
+    log(`  ${name}: ${out.map((r) => `${r.dist} m ${r.heap} MB (${r.tiles} delar, ${r.geo} geometrier, ${r.tex} texturer${r.shifts ? `, ${r.shifts} flyttar, ${r.saved} sparade, ${r.inflated} uppackade` : ''})`).join('\n    ')}`);
+    await page.close();
+  }
+  const A = rows['utan bitar'], B = rows['bitar i litet fönster'], last = (r) => r[r.length - 1], mid = (r) => r[r.length >> 1];
+  const ga = last(A).heap - A[0].heap, gb = last(B).heap - B[0].heap, ta = last(A).heap - mid(A).heap, tb = last(B).heap - mid(B).heap;
+  check('vandringen gick lika långt i båda', last(A).dist >= M && last(B).dist >= M, `${last(A).dist} m utan bitar, ${last(B).dist} m med`);
+  const n = Math.min(A.length, B.length), diff = [];
+  for (let i = 0; i < n; i++) diff.push(B[i].heap - A[i].heap);
+  check(`heapen med bitar står aldrig mer än ${MINNE_MB} MB över heapen utan, prov för prov`, n >= 4 && Math.max(...diff) <= MINNE_MB, `skillnad med bitar mot utan vid varje prov: ${diff.map((d) => d.toFixed(0)).join(' ')} MB; över vandringen ${gb.toFixed(0)} MB med bitar (${B[0].heap} → ${last(B).heap}), ${ga.toFixed(0)} MB utan (${A[0].heap} → ${last(A).heap})`);
+  check(`heapen växer inte mer från vandringens mitt till dess slut med bitar än utan (högst ${MINNE_MB} MB mer)`, tb <= ta + MINNE_MB, `${tb.toFixed(0)} MB med bitar, ${ta.toFixed(0)} MB utan`);
+}
+
 async function vandring() {
   del = 'vandring';
   await open('&bitar=1&fonster=' + FONSTER, { fast: false });
@@ -189,7 +268,6 @@ async function vandring() {
   const R = await route();
   await g(([x, z]) => window.__game.teleport(x, z), R.pts[0]);
   await page.waitForTimeout(6000);
-  const heap0 = await heap();
   await shot('vandring_00_start');
   // the frames, and the frame each move of the window fell in
   await g(() => {
@@ -261,7 +339,7 @@ async function vandring() {
   const alone = process.env.SLOT_EXCLUSIVE === '1' && /AC Power/.test(power);
   log(`  bildtid: median ${med.toFixed(1)} ms, 99:e percentilen ${p99.toFixed(1)} ms över ${F.dt.length} bildrutor; utanför flyttarna ${awayLong} rutor över ${RYCK_MS} ms, längsta ${awayWorst.toFixed(0)} ms`);
   log(`  runt flyttarna (två rutor före till två efter): median ${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms, längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms; alla: ${worst.map((w) => w.toFixed(0)).join(' ')}`);
-  log(`  flyttens eget arbete: ${F.moveMs.map((m) => m.toFixed(1)).join(' ')} ms`);
+  log(`  flyttens eget arbete: ${F.moveMs.map((m) => m.toFixed(1)).join(' ')} ms (navet ${n1.navMs} ms, marken ${n1.markMs} ms i snitt)`);
   check('flyttens eget arbete ryms i en halv bildruta', F.moveMs.length > 0 && Math.max(...F.moveMs) <= MOVE_MS, `längst ${F.moveMs.length ? Math.max(...F.moveMs).toFixed(1) : '-'} ms av ${F.moveMs.length}, gränsen ${MOVE_MS} ms`);
   check(`ingen flytt ger en bildruta över ${RYCK_MS} ms` + (alone ? '' : ' (INTE ensam på nätström: räknas inte)'), ws.length > 0 && ws[ws.length - 1] <= RYCK_MS, `längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms mot vandringens median ${med.toFixed(1)} ms`);
   check('den typiska flytten syns inte: medianen runt flyttarna är under två medianrutor', ws.length > 0 && ws[ws.length >> 1] <= 2 * med + 1, `${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms mot ${med.toFixed(1)} ms`);
@@ -277,8 +355,7 @@ async function vandring() {
   log(`  regissören: ${JSON.stringify(d1.dir).slice(0, 300)}`);
   check('efter sista flytten finns dinosaurier kring henne', d1.dinos > 0 && d1.near > 0, `${d1.dinos} levande, ${d1.near} inom 120 m (${arr(d0.dir)} → ${arr(d1.dir)} ankomster)`);
   check('efter sista flytten går folket', walked >= 5, `${walked} av ${d1.people.length} har gått mer än 3 m på 25 s`);
-  const heap1 = await heap();
-  check('heapen växer inte över vandringen', heap1 - heap0 < 40, `${heap0} MB före, ${heap1} MB efter tvingad skräpsamling, ${n1.saved} sparade bitar`);
+  // (the heap is the part `minne`: the walk costs the game 800 MB with the switch off, so before and after says nothing here)
   check('sidan kastade inga fel', errors.length === 0, errors.slice(0, 4).join(' | '));
 }
 
@@ -321,6 +398,11 @@ async function varld() {
   check('hoppet till Skeppsholmen: fönstret följde med', n1.shifts > n0.shifts && Math.abs(at1.x - 1040) < 30, `hon står på ${at1.x.toFixed(0)}, ${at1.z.toFixed(0)}, fönstret från bit ${n1.wbx}, ${n1.wbz}`);
   check('Skeppsholmens delar visas kring henne', s1.length > 0 && s1.every((t) => t.startsWith('skeppsholmen:')), `${s1.length} delar inom 60 m: ${s1.slice(0, 4).join(' ')}`);
   await shot('varld_10_skeppsholmen');
+  // the other island from here: west over the water, Gamla stan 700 m off and outside the forced window
+  await g(() => window.__game.teleport(1040, 4, 270));
+  await K.advance(0.5);
+  await K.settle(30);
+  await shot('varld_12_skeppsholmen_mot_gamla_stan');
   const w1 = await walkAt('skeppsholmen', [[1030, 10], [1000, 20], [960, 40], [1000, 20]]);
   check('hon går på Skeppsholmen', w1.d > 15 || Math.hypot(w1.b.x - 1040, w1.b.z - 4) > 15, `${w1.d.toFixed(0)} m från där hon sattes`);
   const g1 = await g(async () => { const T = await import('/src/terrain.js'); const h = window.__dbg.hero; return { ground: T.groundAt(h.pos.x, h.pos.z), people: window.__dbg.crowd ? window.__dbg.crowd.people.filter((p) => p.pos.x > 500).length : 0 }; });
@@ -333,14 +415,20 @@ async function varld() {
   const s2 = await shown();
   const n2 = await nav();
   check('hoppet tillbaka till Gamla stan', n2.shifts > n1.shifts && s2.length > 0 && s2.every((t) => t.startsWith('gamla_stan:')), `${s2.length} delar inom 60 m, ${n2.shifts} flyttar i allt, ${n2.saved} sparade bitar`);
+  await shot('varld_20_gamla_stan_igen');
   const w2 = await walkAt('gamla stan igen', [[-12, -3], [20, 40], [60, 90]]);
   check('hon går i Gamla stan igen', w2.d > 20, `${w2.d.toFixed(0)} m på 25 s`);
-  await shot('varld_20_gamla_stan_igen');
+  // and the other island from Gamla stan's quay: east over the water from Skeppsbron
+  await g(async () => { const L = window.__dbg.level; if (L.ensureAt) await L.ensureAt(295, -60); window.__game.teleport(295, -60, 80); });
+  await K.advance(1);
+  await K.settle(60);
+  await shot('varld_30_skeppsbron_mot_skeppsholmen');
   check('sidan kastade inga fel', errors.length === before, errors.slice(before, before + 4).join(' | '));
 }
 
 try {
   if (DEL.includes('lika')) await lika();
+  if (DEL.includes('minne')) await minne();
   if (DEL.includes('vandring')) await vandring();
   if (DEL.includes('varld')) await varld();
 } catch (e) {

@@ -459,13 +459,13 @@ async function vad() {
     const label = (i) => String(str[nodes[i * NF + nN]]).slice(0, 48);
     const ename = (e) => { const t = etypes[edges[e * EF + eT]], v = edges[e * EF + eN]; return t === 'element' || t === 'hidden' ? `[${v}]` : `${String(str[v]).slice(0, 48)}${t === 'property' ? '' : ' (' + t + ')'}`; };
     const direct = new Map(targets.map((t) => [t, []]));
-    for (let i = 0; i < N; i++) for (let e = first[i]; e < first[i + 1]; e++) { const d = direct.get(edges[e * EF + eTo] / NF); if (d && edges[e * EF + eT] !== weak && d.length < 12) d.push(`${ename(e)} i ${label(i)}`); }
+    for (let i = 0; i < N; i++) for (let e = first[i]; e < first[i + 1]; e++) { const d = direct.get(edges[e * EF + eTo] / NF); if (!d || edges[e * EF + eT] === weak) continue; const nm = ename(e); if (nm === 'parent') continue; if (d.length < 24) { const parts = []; for (let k = i; k > 0 && from[k] >= 0 && parts.length < 9; k = from[k]) parts.push(`${ename(via[k])} i ${label(from[k])}`); d.push(`${nm} i ${label(i)} [<- ${parts.join(' <- ')}]`); } }
     log(`    högens bild: ${(bytes / 1e6).toFixed(0)} MB, ${N} objekt, ${edges.length / EF} referenser, ${targets.length} märkta funna`);
     for (const t of targets) {
       const parts = [];
       for (let i = t; i > 0 && from[i] >= 0 && parts.length < 30; i = from[i]) parts.push(`${ename(via[i])} i ${label(from[i])}`);
       log(`    ${label(t)} hålls kortast av: ${parts.join(' <- ')}`);
-      log(`      allt som pekar rakt på det: ${direct.get(t).join(' ; ')}`);
+      log(`      allt som pekar rakt på det (utom barnens parent): ${direct.get(t).join(' ; ')}`);
     }
   };
   const tick = async (ms) => { if (FAST) await g((s) => window.__game.run(s, { state: false }), ms / 1000); else await page.waitForTimeout(ms); };

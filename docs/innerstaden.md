@@ -113,6 +113,7 @@ cd web && node scripts/world_publish.mjs --ta-bort <version>   # ta bort en vers
 | Samma sju vyer mot produktionens (världen i deployen) | bilderna lika: medelskillnad 1,5 till 1,8 av 255 per kanal, 0,01 till 0,27 % pixlar som skiljer mycket (folk, vatten, moln); samordnaren såg dem |
 | Det byggda spelet (`DRY=1 sh scripts/deploy.sh`, serverat med `serve_dist.mjs`) | deployen 2 825 filer och 478 MB (med världen i deployen 6 748 och 738); röktestet "alla 17 kontroller gick igenom", "404: []"; världen som ovan |
 | Genvägen `?shortcut=gotgatan` (blockets eget område, trottoarbilden läst genom en canvas) | spelar, inga sidfel; två valfria filer som blocken saknar svarar 404 (`things.json`, `pvs/index.json`), som i produktionen i dag |
+| Produktionen efter deploy 19 (2027-01-01 23:53) | röktestet "alla 17 kontroller gick igenom", "404: []"; sju vyer: inga sidfel, 327 filer och 32 MB från lagringen, ingen världsfil från spelets egen adress; genvägen `?shortcut=gotgatan` spelar |
 
 **Vad det kostar** (Vercels dokument "Vercel Blob Pricing and Limits", uppdaterat 2026-12-16, primär källa; priserna är sidans förvalda region, Stockholm kan ligga annorlunda; uträkningarna är samordnarens)
 

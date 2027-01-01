@@ -5,14 +5,21 @@
 Kim 2027-01-01: "bygg hela stockholms innerstad. dinosar, människor och bilar och cyklar. vi återkommer till storyn och minigames i relation till det utbyggget." Specen är `docs/innerstaden.md`.
 
 - **Gjort (steg 0):** innerstaden räknad ur OSM (20 stadsdelar, 45,3 km² med vatten, 11 837 hus; innanför tullarna 22,2 km² och 9 330 hus; Gamla stan 423 hus), dagens motor och kedja inventerade (navet, terrängen och synligheten laddas helt per ö, ett område i taget, 18 handbyggda landmärken), designen skriven: en värld bakom `?varld=1`, bitar på disk och ett fönster i minnet som följer henne, block om 1 024 m byggda helt ur data, lådor på långt håll, trafik som ny del.
-- **Startat, var sitt arbetsträd och var sin gren ur `innerstaden`:** `innerstad-data` (steg 1), `innerstad-motor` (steg 2), `innerstad-bygge` (steg 3, provblocket Södermalm vid Slussen).
+- **Steg 1 (data) är klart och ihopslaget 2027-01-01:** samordnaren körde `tools/innerstad/verify.py` själv ("alla kontroller gick igenom") och såg kartan över täckningen.
+- **Pågår, var sitt arbetsträd och var sin gren ur `innerstaden`:** `innerstad-motor` (steg 2), `innerstad-bygge` (steg 3, provblocket Södermalm vid Slussen), `innerstad-trafik` (steg 5), `innerstad-fjarr` (steg 6).
 - **Nästa:** steg 4, provet som Kim kan prova: från Stortorget över Slussen upp på Söder utan laddning, med dinosaurier och folk. Sedan trafiken (steg 5).
 - **Väntar på Kim** (`docs/innerstaden.md` Valen): avgränsningen (innanför tullarna eller alla 20 stadsdelar), vilka landmärken som byggs för hand, ett konto för laserdata (riktiga höjder och takformer), läsningen av "bilar och cyklar" som trafik och fordon att ta, och vad som händer med grenen `hjalpen` (byggd och dömd, inte ihopslagen).
 - **Overifierat:** allt utom talen ovan. Inget är byggt än. Vercels gräns är inte mätt, ingen iPad är mätt.
 
 ### Spår data (grenen `innerstad-data`, steg 1)
 
-- Inte börjat.
+Allt står i `docs/innerstad-data.md`. Koden i `tools/innerstad/`, datan i `src_assets/innerstad/` (827 MB, utanför git).
+
+- **Gjort 2027-01-01:** ramen och rutnäten (`world.py`: bit 64 m, block 1 024 m, de 20 stadsdelarnas polygoner); all OSM för unionen med 300 m marginal i 76 celler (439 676 noder, 80 158 linjer, 3 924 relationer, 147 MB); höjder på 1 m ur Mapterhorn i 76 block (875 rutor, ingen saknades); `world.json` och `world_compact.json` (per block och bit: land och vatten, stadsdel, hus, metrar gata per klass, träd, ring i byggordningen, de handbyggda områdena); vägnätet som graf per block (54 635 noder, 76 266 kanter); kartan över täckningen, tittad på; `verify.py`: "alla kontroller gick igenom" (39 kontroller).
+- **Domarna:** antalen i stadsdelarna räknade som samordnaren räknade: 11 836 hus, 27 580 highway-linjer, 5 051 träd, mot 11 837, 27 583 och 5 051. Gamla stans husväggar i `city.json` mot samma hus i cellerna: median 0,000 m, 98,8 % inom 1 m.
+- **Avvikelse från planen:** Overpass vägrade efter 28 celler (tre instanser: 429 och vägrad anslutning, 504, vägrad anslutning). De 48 återstående cellerna är skurna ur BBBikes utdrag av Stockholm (ODbL, fem till sju dagar äldre); `cells/index.json` säger källan per cell. En fjärde instans svarade på räknefrågorna; `fetch_osm.py --server 3 --replace-extract` hämtar om de 48 cellerna därifrån, inte gjort.
+- **Nästa:** inget beställt i spåret. Möjligt: hämta om de 48 cellerna genom Overpass för en enda ögonblicksbild; pröva att `build_region.py` bygger ett block ur `osmdata.py --block`; kreditraden för innerstaden.
+- **Overifierat:** varför Overpass vägrade; att en befintlig byggare bygger rätt ur datan (bara att utsnittet läses felfritt är prövat); vattnets härledning mot en oberoende källa; tre highway-linjer som Overpass räknar till en stadsdel till. `web/krediter.html` nämner OSM bara för Gamla stan och utsikten: en rad för innerstaden behövs innan något ur den här datan publiceras.
 
 ### Spår motor (grenen `innerstad-motor`, steg 2)
 
@@ -26,6 +33,14 @@ Designen och läget står i `docs/innerstad-bygge.md`.
 - **Byggt (2027-01-01):** block (0, 0) i Blender, 111 delar på 104 + 19 s med sex samtidigt: 2 260 390 trianglar (median 14 987, högst 102 511; 7 delar över målet 60 000), 924 ritanrop (median 9, högst 12; ingen över målet 12), 29,0 MB delar och 0,27 MB ljuskartor (19 delar över 0,5 MB). Ljus: en ljuskarta per del på marken, husen utan (provdelen på tre sätt står i dokumentet). Blocket syns i spelet med `?shortcut=gotgatan` och `?shortcut=sodermalm` (en rad i `web/src/region.js`, två i `web/src/game/shortcut.js`) och i `web/tests/region.html?bas=/assets/world/block_0_0/`.
 - **Nästa:** läsa dataspårets delade data i stället för egen hämtning; brodäckens höjd i sömmen vid Slussen (blockets mark ligger under Gamla stans däck, sett i spelet); kulissens Södermalm som lyser igenom blocket; bergskanten som blir en vit kulle av plattor; trianglarna i de tyngsta delarna.
 - **Overifierat:** `things.json` och `pvs/` är inte bakade för blocket (404 vid laddning); ingen domare ur skyddsnätet är körd mot ändringen i `web/src/`.
+
+### Spår trafik (grenen `innerstad-trafik`, steg 5)
+
+- Inte börjat.
+
+### Spår långt håll (grenen `innerstad-fjarr`, steg 6)
+
+- Inte börjat.
 
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 

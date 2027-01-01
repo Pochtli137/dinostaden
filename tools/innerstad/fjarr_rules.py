@@ -243,7 +243,7 @@ FLAT_TYPES = {'industrial', 'warehouse', 'retail', 'commercial', 'parking', 'gar
 PITCH_P = {'old': 0.97, 'stone': 0.90, 'funkis': 0.55, 'modern': 0.10, 'wood': 0.97}
 
 
-def roof_of(oid, tags, era, kl, top, levels):
+def roof_of(oid, tags, era, kl, top, levels, width=None):
     """(shape, rise, source). shape: flat, pitched (an inset mansard), point, dome, onion. rise in metres, part of top."""
     raw = (tags.get('roof:shape') or '').strip().lower()
     bt = tags.get('building') or tags.get('building:part') or 'yes'
@@ -267,7 +267,11 @@ def roof_of(oid, tags, era, kl, top, levels):
     if rh is not None and 0.2 <= rh <= 0.9 * top:
         return shape, rh, src
     if shape in ('point', 'dome', 'onion'):
-        return shape, (0.6 if shape != 'dome' else 0.45) * top, src
+        rise = (0.6 if shape != 'dome' else 0.45) * top
+        if width:       # no roof:height: a cap in proportion to the body, not a share of the height (a tall tower with a
+            # pyramidal cap became a bottle: Stadshuset's tower, 86 m, got a 52 m roof)
+            rise = min(rise, width * {'pyramidal': 0.75, 'dome': 0.5, 'round': 0.5, 'onion': 1.2}.get(raw, 2.5))
+        return shape, rise, src
     if rlv and rlv >= 1:
         return shape, min(2.8 * rlv, 0.4 * top), src
     if kl == 'small':

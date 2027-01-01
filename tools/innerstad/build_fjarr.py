@@ -567,7 +567,7 @@ def deck_mesh(sp, seg, an, ground_y):
     underside, the sides with a parapet, and a pier where the deck is high and the stretch carries one."""
     x0, z0, y0, x1, z1, y1, w, kind = seg[:8]
     nx0, nz0, nx1, nz1 = seg[8:12]
-    T, Pp = (1.0, 1.0) if kind == 0 else (1.4, 0.3)
+    T, Pp = (1.0, 0.0) if kind == 0 else (1.4, 0.3)       # no parapet on a road: its lanes and paths are decks side by side
     side = DECK_SIDE if kind == 0 else DECK_STEEL
     L0, R0 = (x0 + nx0 * w / 2, z0 + nz0 * w / 2), (x0 - nx0 * w / 2, z0 - nz0 * w / 2)
     L1, R1 = (x1 + nx1 * w / 2, z1 + nz1 * w / 2), (x1 - nx1 * w / 2, z1 - nz1 * w / 2)
@@ -578,8 +578,9 @@ def deck_mesh(sp, seg, an, ground_y):
     face(sp, v(L0, y0 - T), v(L1, y1 - T), v(R1, y1 - T), v(R0, y0 - T), dn, side * 0.7, an)
     face(sp, v(L0, y0 - T), v(L1, y1 - T), v(L1, y1 + Pp), v(L0, y0 + Pp), nL, side, an)
     face(sp, v(R0, y0 - T), v(R1, y1 - T), v(R1, y1 + Pp), v(R0, y0 + Pp), -nL, side, an)
-    face(sp, v(L0, y0), v(L1, y1), v(L1, y1 + Pp), v(L0, y0 + Pp), -nL, side, an)
-    face(sp, v(R0, y0), v(R1, y1), v(R1, y1 + Pp), v(R0, y0 + Pp), nL, side, an)
+    if Pp > 0:
+        face(sp, v(L0, y0), v(L1, y1), v(L1, y1 + Pp), v(L0, y0 + Pp), -nL, side, an)
+        face(sp, v(R0, y0), v(R1, y1), v(R1, y1 + Pp), v(R0, y0 + Pp), nL, side, an)
     if seg[12] > 0.5 and y0 - T - ground_y > 3.0:
         dx, dz = x1 - x0, z1 - z0
         ln = math.hypot(dx, dz) or 1.0
@@ -799,7 +800,7 @@ def load_solids(Lr):
     def make(b, poly, t, top, ground_ref, gmin, base, oid, own_fac=None, own_roof=None, era=None, kl=None, lv=None):
         era = era or b['era']
         kl = kl or b['kl']
-        shape, rise, rsrc = R.roof_of(oid, t, era, kl, max(top - base, 1.0), lv)
+        shape, rise, rsrc = R.roof_of(oid, t, era, kl, max(top - base, 1.0), lv, width=math.sqrt(max(poly.area, 1.0)))
         rise = min(rise, max(top - base - 1.0, 0.0))
         fac, fsrc = R.facade_of(oid, t, era) if (own_fac is None or R.colour(t.get('building:colour')) or t.get('building:material')) else (own_fac, 'house')
         roof, csrc = R.roofcol_of(oid, t, era, shape) if (own_roof is None or R.colour(t.get('roof:colour')) or t.get('roof:material')) else (own_roof, 'house')
@@ -910,10 +911,10 @@ CROWNS = {'Västerbron': 30.0, 'Tranebergsbron': 28.5, 'Liljeholmsbron': 17.5}
 
 
 def crown_profiles(br, nodes, water):
-    """node id -> deck height, for the nodes of any bridge way within 24 m of a bridge in CROWNS."""
-    from shapely.geometry import Point
+    """(node id -> deck height, node id -> profile, the profiles as (line, height along it)), for the nodes of any
+    bridge way within 24 m of a bridge in CROWNS."""
     from shapely.ops import linemerge
-    out = {}
+    out, which, profs = {}, {}, []
     ids = list(nodes)
     P = shapely.points(np.array([nodes[k] for k in ids]))
     for name, crown in CROWNS.items():
@@ -940,13 +941,19 @@ def crown_profiles(br, nodes, water):
         g = hojd.sample(pts[[0, -1], 0], pts[[0, -1], 1]) - REF_M
         y0, y1 = [(max(float(v), LAND_MIN) if np.isfinite(v) else LAND_MIN) + 0.25 for v in g]
         rise = max(0.0, crown - REF_M - (y0 + (y1 - y0) * sc / Lt))
+        cp = line.interpolate(sc)
+        log(f'  krön {name}: vid ({cp.x:.0f}, {cp.y:.0f}), {sc:.0f} m av {Lt:.0f} m, däcket {crown - REF_M:.1f} m i spelets höjd, ändarna {y0:.1f} och {y1:.1f}')
+        def height(v, y0=y0, y1=y1, Lt=Lt, sc=sc, rise=rise):
+            bump = math.sin(0.5 * math.pi * v / sc) ** 2 if v < sc else math.sin(0.5 * math.pi * (Lt - v) / max(Lt - sc, 1.0)) ** 2
+            return y0 + (y1 - y0) * v / Lt + rise * bump
+
         near = shapely.distance(P, line) < 24.0
         for k, on, q in zip(ids, near, P):
             if on:
-                v = float(line.project(q))
-                bump = math.sin(0.5 * math.pi * v / sc) ** 2 if v < sc else math.sin(0.5 * math.pi * (Lt - v) / max(Lt - sc, 1.0)) ** 2
-                out[k] = y0 + (y1 - y0) * v / Lt + rise * bump
-    return out
+                out[k] = height(float(line.project(q)))
+                which[k] = len(profs)
+        profs.append((line, height))
+    return out, which, profs
 
 
 def bridge_segments(Lr, water):
@@ -969,7 +976,7 @@ def bridge_segments(Lr, water):
     gy = dict(zip(ids, g.tolist()))
     anchor = {k for k in ids if k in Lr['ground_nodes'] or len(adj.get(k, [])) <= 1}
     y = {k: gy[k] + 0.25 for k in ids}
-    prof = crown_profiles(br, nodes, water)
+    prof, which, profs = crown_profiles(br, nodes, water)
     y.update(prof)
     anchor |= set(prof)
     free = [k for k in ids if k not in anchor]
@@ -1011,6 +1018,10 @@ def bridge_segments(Lr, water):
                 p0, p1 = pts[i] + d[i] * a, pts[i] + d[i] * c
                 n0, n1 = nrm[i] + (nrm[i + 1] - nrm[i]) * a, nrm[i] + (nrm[i + 1] - nrm[i]) * c
                 y0, y1 = ys[i] + (ys[i + 1] - ys[i]) * a, ys[i] + (ys[i + 1] - ys[i]) * c
+                ka, kb = b['nodes'][i], b['nodes'][i + 1]
+                if ka in which and which.get(kb) == which[ka]:     # along a crowned bridge: its curve, not a straight line between two far nodes
+                    line, height = profs[which[ka]]
+                    y0, y1 = height(float(line.project(shapely.Point(p0)))), height(float(line.project(shapely.Point(p1))))
                 pier = 1.0 if int(run / 36.0) != int((run + L[i] / k) / 36.0) else 0.0
                 run += L[i] / k
                 segs.append((p0[0], p0[1], y0, p1[0], p1[1], y1, b['w'], 0 if b['kind'] == 'road' else 1, n0[0], n0[1], n1[0], n1[1], pier))

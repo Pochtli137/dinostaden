@@ -574,6 +574,10 @@ def house_rules(B, houses, ntags, nodes, measured=None):
 
 
 # ================================================================ the plan
+MIN_LAND = 300.0       # m2: a piece of land smaller than this is not built
+MIN_WALK = 100.0       # m2: a piece's walkable area smaller than this is not kept in the nav
+
+
 def step_plan(B, a):
     osm_path, osm_src, base_ = get_osm(B, a)
     os.makedirs(B['assets'], exist_ok=True)
@@ -593,23 +597,22 @@ def step_plan(B, a):
     tot, land_raw, piers, faces = land_of(B, nodes, allw, rels, [o['poly'].representative_point().coords[0] for o in outlines], road_pts)
     deck_all = tot.difference(land_raw)          # bridge decks and piers over water: the height model has no ground there
     mine = tot.difference(own_u).buffer(-0.6, join_style='mitre').buffer(0.6, join_style='mitre')
-    pieces = sorted(polys_of(mine, 300.0), key=lambda g: -g.area)
+    pieces = sorted(polys_of(mine, MIN_LAND), key=lambda g: -g.area)
     pieces = [g for g in pieces if g.intersects(sq)]
     if not pieces:
         raise SystemExit('no land in the block outside the hand-built regions')
-    # KNOWN FAULT (2027-01-01, docs/innerstad-bygge.md): only the largest piece of land is built. An island, or land
-    # that only a neighbour block or a hand-built region joins to the rest, is left out: the south of Riddarholmen in
-    # block (-1, 0), 54 228 m2. Taking unary_union(pieces) here builds its tiles (180 instead of 166), but the plan's
-    # `island=` ring further down and the hero's nav still assume one piece; not finished.
-    land = pieces[0]
+    # Every piece of land in the block is built (Stockholm is islands): an island, an islet, a headland, the half of an
+    # island that a block edge cuts. Pieces under MIN_LAND are left out. Two pieces that a bridge joins are one piece
+    # already: land_of adds the decks (man_made=bridge areas and the highway bridges as strips) to the land.
+    land = unary_union(pieces)
     seams = []
     for o in own:
         strip = land.buffer(OVERLAP).intersection(o['geom'])
         if strip.area > 1.0:
             seams.append(dict(owner=o['name'], geom=strip))
     nav_land = unary_union([land] + [s['geom'] for s in seams])
-    lap(f'land {land.area:.0f} m2 in the zone ({land.intersection(sq).area:.0f} m2 in the block), {len(pieces) - 1} more pieces left out '
-        f'({sum(g.area for g in pieces[1:]):.0f} m2); owners {[o["name"] for o in own]}, seams ' +
+    lap(f'land {land.area:.0f} m2 in the zone ({land.intersection(sq).area:.0f} m2 in the block) in {len(pieces)} pieces, in the block: '
+        f'{[round(g.intersection(sq).area) for g in pieces][:12]} m2; owners {[o["name"] for o in own]}, seams ' +
         str([(s['owner'], round(s['geom'].area)) for s in seams]))
     for f in faces[:8]:
         log('  face', json.dumps(f, ensure_ascii=False))
@@ -648,9 +651,19 @@ def step_plan(B, a):
     blocks = unary_union([U, closed]).difference(cut)
     free = nav_land.difference(blocks)
     fp = sorted(polys_of(free), key=lambda g: -g.area)
-    play = fp[0].simplify(0.01, preserve_topology=True)
-    dropped = fp[1:]
-    lap(f'walkable {play.area:.0f} m2; {len(dropped)} pieces no street reaches ({sum(g.area for g in dropped):.0f} m2, courtyards)')
+    # one walkable piece per piece of land: its largest (what is left are courtyards no street reaches)
+    land_ps = polys_of(nav_land)
+    keep, seen = [], set()
+    for g in fp:
+        rp_ = g.representative_point()
+        k = next((i for i, lp_ in enumerate(land_ps) if lp_.contains(rp_)), None)
+        if k is not None and k not in seen and (not keep or g.area >= MIN_WALK):
+            seen.add(k)
+            keep.append(g)
+    dropped = [g for g in fp if not any(g is h for h in keep)]
+    play = unary_union([g.simplify(0.01, preserve_topology=True) for g in keep])
+    lap(f'walkable {play.area:.0f} m2 in {len(keep)} pieces {[round(g.area) for g in keep][:12]}; {len(dropped)} pieces no street reaches '
+        f'({sum(g.area for g in dropped):.0f} m2, courtyards)')
 
     # ---- barriers (OSM walls, fences, hedges, cliffs), opened at gates and where a way crosses them
     blines = []
@@ -707,7 +720,13 @@ def step_plan(B, a):
     lab = BC.label4(masks['hero'])
     cnt = np.bincount(lab.ravel())
     cnt[0] = 0
-    hero_main = lab == int(np.argmax(cnt))
+    keep_l = {int(np.argmax(cnt))}
+    for pg in polys_of(play):             # an island's nav is its own piece: kept, not closed as cut off
+        c_ = np.bincount(lab[BC.mask_of(pg, G)], minlength=len(cnt))
+        c_[0] = 0
+        if c_.max() * CELL * CELL >= MIN_WALK:
+            keep_l.add(int(np.argmax(c_)))
+    hero_main = np.isin(lab, sorted(keep_l))
     lost = float((masks['hero'] & ~hero_main).sum() * CELL * CELL)
     for k in masks:
         masks[k] &= hero_main
@@ -730,7 +749,10 @@ def step_plan(B, a):
 
     # ---- the start and the life: where the block takes over from an owner, else the middle of the block
     rng = random.Random(53)
-    ok = masks['hero'] & in_box & (clear >= 1.2)
+    cb_ = np.bincount(lab[masks['hero'] & in_box], minlength=len(cnt))
+    cb_[0] = 0
+    start_piece = lab == int(np.argmax(cb_))          # the largest piece inside the block: the start, the dinosaurs, the people
+    ok = masks['hero'] & start_piece & in_box & (clear >= 1.2)
     if seams:
         sg = max(seams, key=lambda s: s['geom'].area)['geom']
         target = np.array(sg.centroid.coords[0])
@@ -744,19 +766,19 @@ def step_plan(B, a):
     hero = Pc[int(np.argmin(np.hypot(Pc[:, 0] - target[0], Pc[:, 1] - target[1])))]
     away = BL.unit(np.array(land.intersection(sq).centroid.coords[0]) - hero)
     hero_heading = round(math.degrees(math.atan2(away[0], away[1])) % 360, 1)
-    hero_m2 = float((masks['hero'] & in_box).sum()) * CELL * CELL
+    hero_m2 = float((masks['hero'] & start_piece & in_box).sum()) * CELL * CELL
     gs_nav = np.array(Image.open(os.path.join(ROOT, OWNERS[0][1], 'nav.png')))
     k_area = hero_m2 / (float((gs_nav & 1).astype(bool).sum()) * CELL * CELL)
     spawns = dict(dinos=[], people=[])
     for typ, n in BC.N_DINOS.items():
         bit, rad = WALKERS[typ]
-        m = masks[typ] & in_box & (clear >= rad + 0.4)
+        m = masks[typ] & start_piece & in_box & (clear >= rad + 0.4)
         ii, jj = np.nonzero(m)
         Pm = np.stack([x0 + (jj + 0.5) * CELL, -(z0 + (ii + 0.5) * CELL)], 1)
         for p in BC.spread(Pm, max(1, round(n * k_area)), 25.0 if typ == 'raptor' else 40.0, [hero] + [d['p'] for d in spawns['dinos']], rng):
             if math.dist(p, hero) >= BC.MIN_DINO_FROM_HERO:
                 spawns['dinos'].append(dict(type=typ, p=p))
-    m = masks['hero'] & in_box & (clear >= 0.9)
+    m = masks['hero'] & start_piece & in_box & (clear >= 0.9)
     ii, jj = np.nonzero(m)
     Pm = np.stack([x0 + (jj + 0.5) * CELL, -(z0 + (ii + 0.5) * CELL)], 1)
     for p in BC.spread(Pm, max(4, round(BC.N_PEOPLE * k_area)), 8.0, [], rng):
@@ -788,7 +810,7 @@ def step_plan(B, a):
     zb = zone.boundary.buffer(0.6)
     shapely.prepare(zb)
     quay = []
-    for ring in [play.exterior] + list(play.interiors):
+    for ring in [r_ for pg in polys_of(play) for r_ in [pg.exterior] + list(pg.interiors)]:
         cs = list(ring.coords)
         for p, q in zip(cs, cs[1:]):
             e = LineString([p, q])
@@ -902,6 +924,11 @@ def step_plan(B, a):
     # on the millimetre grid the file is written in, and valid there: blender/city_build.py intersects it as it is read
     play_c = max(polys_of(shapely.set_precision(play_c, 0.001)), key=lambda g: g.area)
     rings = [[to3(c) for c in play_c.exterior.coords]] + [[to3(c) for c in r.coords] for r in play_c.interiors]
+    more_rings = []                       # the other pieces (islands), each [outer ring, holes...]; `walkable` stays one polygon
+    for g in polys_of(play.intersection(sq.buffer(TILE)), 1.0):
+        for h in polys_of(shapely.set_precision(g, 0.001), 1.0):
+            if not h.intersects(play_c.buffer(-0.05)):
+                more_rings.append([[to3(c) for c in h.exterior.coords]] + [[to3(c) for c in r.coords] for r in h.interiors])
     street_out = []
     for mrec in measured:
         cl = mrec['line']
@@ -928,6 +955,7 @@ def step_plan(B, a):
         'walls': [to3(p) + to3(q) for p, q in walls], 'wall_house': [int(s) for s in wall_src],
         'boundary': [to3(p) + to3(q) for p, q in boundary], 'boundary_names': boundary_names,
         'walkable': rings,
+        'walkable_pieces': more_rings,
         # what the backdrop (web/src/backdrop.js) leaves out while the block is loaded: its land, 4 m out, to 1.5 m
         'outline': [[to3(c) for c in g.exterior.coords] for g in polys_of(land.intersection(sq).buffer(4.0).simplify(1.5), 50.0)],
         'nav': {'cell': CELL, 'origin': [B['x0'], B['z0']], 'w': bw, 'h': bh, 'png': 'nav.png',
@@ -990,8 +1018,8 @@ def step_plan(B, a):
         outlines=[dict(id=o['id'], tags=o['tags'], poly=ring2(o['poly'])) for o in houses],
         parts=[dict(id=o['id'], tags=o['tags'], poly=ring2(o['poly'])) for o in parts],
         photo_houses=[],
-        island=ring2(Polygon(land.exterior)),
-        land=[rings_of(land)],
+        island=ring2(land.convex_hull),        # blender/city_build.py cuts the tile's ground from it; region_block clips to `land`
+        land=[rings_of(g) for g in polys_of(land)],
         decks=[rings_of(g) for g in polys_of(land.intersection(deck_all).intersection(sq.buffer(TILE)), 1.0)],
         walkable_pilot=[ring2(play_c)] + [[list(c) for c in r.coords] for r in play_c.interiors],
         hero=list(map(float, hero)), well=[1e6, 1e6],
@@ -1288,7 +1316,8 @@ def plot(B, land, own, seams, houses, foot, play, quay, barriers, trees, surf, h
             verts += c
             codes += [MPath.MOVETO] + [MPath.LINETO] * (len(c) - 2) + [MPath.CLOSEPOLY]
         return MPath(verts, codes)
-    ax.add_patch(PathPatch(holed(land), fc='#d9cdb8', ec='none', zorder=0.2))
+    for lp_ in polys_of(land):
+        ax.add_patch(PathPatch(holed(lp_), fc='#d9cdb8', ec='none', zorder=0.2))
     sc = {'grass': '#b9d99a', 'forest': '#8fb878', 'gravel': '#e2d6bd', 'asphalt': '#8c8c8c', 'setts': '#b8a58f', 'planks': '#b98d5a',
           'paving': '#c9c2b6', 'kerb': '#5d5d5d'}
     for k, ps in surf.items():
@@ -1384,6 +1413,7 @@ def step_terrain(B, a):
     Ts, solved = solve_decks(B, plan, Ts, ref, x0, z0, w, h)
     ring_d = int(round(1.5 / cell)) + 1
     hb = np.zeros(len(ids) + 1, np.float32)
+    has_level = set()
     for k, sl in enumerate(ndimage.find_objects(lab), start=1):
         if sl is None:
             continue
@@ -1395,12 +1425,28 @@ def step_terrain(B, a):
         ring = near & street[sy, sx]
         vals = Ts[sy, sx][ring] if ring.sum() >= 3 else Ts[sy, sx][near | me]
         hb[k] = float(np.median(vals))
+        has_level.add(k)
     dist, (iy, ix) = ndimage.distance_transform_edt(~inside, return_indices=True)
     t = np.clip((dist * cell - 2.0) / 2.0, 0, 1)
     wgt = 1 - t * t * (3 - 2 * t)
     top = np.where(inside, hb[lab], wgt * hb[lab[iy, ix]] + (1 - wgt) * Ts)
     base = np.maximum(Ts - ref, 0)
     top = np.maximum(top - ref, 0)
+    # Each house's outline and its one level, as tools/terrain/house_levels.py writes them for Gamla stan (without the
+    # tilt): the texture's house channel is read bilinearly from 1 m cells, so within a metre of a party wall a vertex
+    # gets a blend of two houses' levels, and on a hill the roof's edge and the facade's end are sheared. With this file
+    # the game gives every vertex its own house's level (web/src/houselevels.js; the area's mark houseLevels).
+    hl = []
+    for k, i in enumerate(ids, start=1):
+        ring = plan['footprints'][i]
+        if k not in has_level or len(ring) < 3:
+            continue
+        if ring[0] == ring[-1]:
+            ring = ring[:-1]
+        hl.append(dict(id=int(i) if str(i).lstrip('-').isdigit() else i, y=round(max(float(hb[k]) - ref, 0.0), 3),
+                       p=[round(float(c), 3) for q in ring for c in (q[0], -q[1])]))
+    json.dump(dict(houses=hl, by='tools/innerstad/build_block.py step_terrain', levels='one level per house, no tilt'),
+              open(os.path.join(B['assets'], 'terrain_houses.json'), 'w'), separators=(',', ':'))
     hi = float(max(base.max(), top.max()))
     scale = max(hi, 1e-3) / 65535.0
     np.stack([np.round(base / scale), np.round(top / scale)], axis=-1).astype('<u2').tofile(os.path.join(B['assets'], 'terrain.bin'))
@@ -1888,7 +1934,7 @@ def step_check(B, a):
     house = ndimage.binary_erosion(np.asarray(im) > 0, iterations=2)      # two cells in from the outline: the raster's edge is not the wall
     ck = json.load(open(B['checks']))
     sr = ck['streets_reached']
-    dt = ndimage.distance_transform_edt(~main) * nv['cell']
+    dt = ndimage.distance_transform_edt(~hero) * nv['cell']      # any piece: reach across pieces is the world's, judged by the driver
     st_pts = st_ok = 0
     st_bad = []
     for s in city['streets']:
@@ -1903,15 +1949,19 @@ def step_check(B, a):
                     bad += 1
         if bad:
             st_bad.append((s['name'], bad, len(s['polyline'])))
+    sizes_ = sorted((int(c) for c in cnt if c > 0), reverse=True)
     out['reach'] = dict(hero_start_walkable=bool(hero[hc]), components=int((cnt > 0).sum()), main_m2=round(float(main.sum()) * nv['cell'] ** 2),
                         walkable_outside_main_cells=int((hero & ~main).sum()), named_street_points=st_pts, named_street_points_reached=st_ok,
                         named_streets_with_misses=st_bad, osm_way_samples=sr['samples'], osm_way_samples_reached=sr['reached'],
                         osm_ways_with_misses=sr['ways_with_misses'], worst=sr['missed'][:12],
-                        walkable_cells_inside_houses=int((hero & house).sum()))
+                        walkable_cells_inside_houses=int((hero & house).sum()),
+                        pieces_m2=[round(c * nv['cell'] ** 2) for c in sizes_[:10]],
+                        start_on_largest=bool(hero[hc] and sizes_ and int(cnt[lab[hc]]) == sizes_[0]))
     Rr = out['reach']
     print('== NÅBARHET (nav.png och city.json på disk) ==')
     print(f"starten gångbar: {Rr['hero_start_walkable']}; sammanhängande stycken i hjältens nav: {Rr['components']}; gångbara celler utanför startens stycke: {Rr['walkable_outside_main_cells']}")
-    print(f"namngivna gator (city.json streets): {Rr['named_street_points_reached']} av {Rr['named_street_points']} punkter inom 1,5 m från nåbar mark; gator med missar: {Rr['named_streets_with_misses']}")
+    print(f"styckena i m2, störst först: {Rr['pieces_m2']}; starten på det största: {Rr['start_on_largest']}")
+    print(f"namngivna gator (city.json streets): {Rr['named_street_points_reached']} av {Rr['named_street_points']} punkter inom 1,5 m från gångbar mark i något stycke; gator med missar: {Rr['named_streets_with_misses']}")
     print(f"alla gångbara OSM-vägar i blocket (provpunkt varje meter, inom 1,0 m): {Rr['osm_way_samples_reached']} av {Rr['osm_way_samples']}; vägar med missar: {Rr['osm_ways_with_misses']}")
     for m in Rr['worst']:
         print(f"   miss: väg {m['way']} {m.get('name') or ''} ({m['highway']}) {m['missed']} av {m['samples']} punkter, först vid {m['at']}")

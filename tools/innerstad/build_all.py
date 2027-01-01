@@ -146,6 +146,10 @@ def row_of(b, st):
     return r
 
 
+REGION_NAVS = [('gamla_stan', 'web/public/assets/city'), ('skeppsholmen', 'web/public/assets/regions/skeppsholmen')]
+BLOCK_M = 1024.0
+
+
 def nav_join(ids):
     """The hero's nav of the built blocks laid edge to edge. Per block: the cells its own largest piece does not reach,
     and how many of them (and of its pieces) reach the world's largest piece through a neighbour. Per pair of
@@ -162,6 +166,22 @@ def nav_join(ids):
             x = parent[x]
         return x
 
+    # the hand-built regions lie over the blocks' seams: a block's cell that is walkable in a region's nav too joins the
+    # block's piece and the region's, so a block joined to the rest only through Gamla stan counts as joined
+    regs, reg_pairs = {}, {}
+    for name, rel in REGION_NAVS:
+        cj, pn = os.path.join(ROOT, rel, 'city.json'), os.path.join(ROOT, rel, 'nav.png')
+        if not (os.path.exists(cj) and os.path.exists(pn)):
+            continue
+        nv = json.load(open(cj))['nav']
+        Lr, n = ndimage.label((np.asarray(Image.open(pn)) & int(nv['bits']['hero'])) > 0)
+        sz = np.bincount(Lr.ravel(), minlength=n + 1)
+        sz[0] = 0
+        regs[name] = dict(L=Lr, ox=float(nv['origin'][0]), oz=float(nv['origin'][1]), cell=float(nv['cell']), sizes=sz, n=n,
+                          main=int(sz.argmax()) if n else 0)
+        for i in range(1, n + 1):
+            parent[(name, i)] = (name, i)
+            size[(name, i)] = int(sz[i])
     for k in ids:
         p = os.path.join(WORLD, WD.block_id(*k), 'nav.png')
         if not os.path.exists(p):
@@ -175,8 +195,25 @@ def nav_join(ids):
         for i in range(1, n + 1):
             parent[(k, i)] = (k, i)
             size[(k, i)] = int(sz[i])
+        for name, R in regs.items():
+            c = R['cell']
+            oi = int(np.floor((k[1] * BLOCK_M + 0.5 * c - R['oz']) / c))      # the region's row under the block's row 0
+            oj = int(np.floor((k[0] * BLOCK_M + 0.5 * c - R['ox']) / c))
+            i0, i1 = max(0, -oi), min(L.shape[0], R['L'].shape[0] - oi)
+            j0, j1 = max(0, -oj), min(L.shape[1], R['L'].shape[1] - oj)
+            if i1 <= i0 or j1 <= j0:
+                continue
+            A_, B_ = L[i0:i1, j0:j1], R['L'][i0 + oi:i1 + oi, j0 + oj:j1 + oj]
+            both = (A_ > 0) & (B_ > 0)
+            if both.any():
+                for i, j in set(zip(A_[both].tolist(), B_[both].tolist())):
+                    direct.setdefault((k, i), set()).add(name)
+                    ra, rb = find((k, i)), find((name, j))
+                    if ra != rb:
+                        parent[ra] = rb
+                reg_pairs[f'{WD.block_id(*k)}|{name}'] = dict(edge='overlap', both=int(both.sum()), only_first=0, only_second=0)
         del L, a
-    pairs = {}
+    pairs = dict(reg_pairs)
     for (bx, bz), A in info.items():
         for other, ea, eb in (((bx + 1, bz), 'E', 'W'), ((bx, bz + 1), 'S', 'N')):
             if other not in info:
@@ -212,7 +249,9 @@ def nav_join(ids):
             largest_other_pieces=[dict(cells=int(A['sizes'][i]), m2=round(int(A['sizes'][i]) / 16.0, 1),
                                        joined=bool(find((k, i)) == world_main),
                                        meets=sorted(direct.get((k, i), ()))) for i in big])
-    return dict(blocks=blocks, pairs=pairs, world_main_cells=int(tot.get(world_main, 0)) if world_main else 0,
+    reg_out = {name: dict(pieces=R['n'], main_cells=int(R['sizes'][R['main']]) if R['n'] else 0,
+                          main_in_world_main=bool(R['n'] and find((name, R['main'])) == world_main)) for name, R in regs.items()}
+    return dict(blocks=blocks, regions=reg_out, pairs=pairs, world_main_cells=int(tot.get(world_main, 0)) if world_main else 0,
                 note='hero bit of nav.png, 4-neighbours, 0.25 m cells; a piece is joined when it meets walkable cells across a block edge')
 
 
@@ -342,7 +381,12 @@ def main():
                 f"{v['cells_joined_by_neighbours']} ({v['pieces_joined_by_neighbours']} pieces), outside the world's main {v['cells_outside_world_main']}; "
                 f"largest others {v['largest_other_pieces']}")
         for pr, v in T['nav']['pairs'].items():
+            if v.get('edge') == 'overlap':
+                say(f"  {pr}: cells walkable in both navs {v['both']} (the hand-built region lies over the block's seam)")
+                continue
             say(f"  {pr}: edge cells walkable on both sides {v['both']}, only first {v['only_first']}, only second {v['only_second']}")
+        for name, v in (T['nav'].get('regions') or {}).items():
+            say(f"  region {name}: pieces {v['pieces']}, main piece {v['main_cells']} cells, in the world's main piece: {v['main_in_world_main']}")
     save_table(T)
     say('blocks.json written;', 'document table written' if write_doc(T) else 'no marks in the document: table not written there')
     bad = [bid for bid, r in T['blocks'].items() if r.get('status') not in ('ok',)]

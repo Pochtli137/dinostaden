@@ -9,6 +9,7 @@
 // ?fonster=<metres> sets the window's side (default 1 024 m, never under 640).
 
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+import { DataUtils } from 'three';
 
 export const BIT = 64;          // m
 export const BLOCK = 16;        // bits
@@ -21,6 +22,7 @@ const WINDOW_BITS = 16, WINDOW_MIN = 10, WINDOW_MAX = 48;
 // A world whose packs are no more than this is held whole (compressed); a larger one only round the window.
 const HOLD_ALL = 48e6;
 const AHEAD = 4;                // bits past the window whose packs are asked for
+const WARM_MAX = 128;           // bits held unpacked ahead of a move (two strips of the largest window, and some)
 
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const BITAR = {
@@ -55,7 +57,9 @@ export class Bitar {
     this.navLru = new Lru(48);
     this.labLru = new Lru(64);
     this.listeners = [];                        // (kx, kz) => void: a block's pack came in after it was asked for
-    this.stats = { packs: 0, bytes: 0, inflated: 0, inflateMs: 0 };
+    this.stats = { packs: 0, bytes: 0, inflated: 0, inflateMs: 0, warmed: 0 };
+    // bits unpacked ahead of the move that brings them in (city.js BitNav._stage): the move then only copies
+    this.warm = new Map();                      // bitKey -> { nav, base, top, cover, half, curb }
     let tot = 0;
     for (const b of Object.values(index.blocks || {})) tot += (b.nav || 0) + (b.mark || 0);
     this.holdAll = tot <= HOLD_ALL;
@@ -181,4 +185,60 @@ export class Bitar {
   }
   // The kerb's field of a bit, 128 x 128 bytes.
   curbBit(bx, bz) { return this._piece('mark', 1, bx, bz); }
+
+  // A bit's ground as the window holds it, ready to copy in: the ground and the house level (floats and the
+  // texture's half floats), whose it is, and the kerb. A bit outside the world reads the world's edge, as the
+  // island's texture clamped at its own: the nearest bit's nearest column and row, and it is nobody's (cover 0).
+  // undefined while a pack it needs is on its way.
+  _ground(bx, bz) {
+    const e = this.extent, M = MARK_N, n = M * M;
+    const inside = bx >= e.i0 && bx < e.i1 && bz >= e.j0 && bz < e.j1;
+    const raw = this._piece('mark', 0, Math.max(e.i0, Math.min(e.i1 - 1, bx)), Math.max(e.j0, Math.min(e.j1 - 1, bz)));
+    if (raw === undefined) return undefined;
+    const curb = inside ? this._piece('mark', 1, bx, bz) : null;
+    if (curb === undefined) return undefined;
+    const base = new Float32Array(n), top = new Float32Array(n), cover = new Uint8Array(n), half = new Uint16Array(2 * n);
+    if (raw) {
+      const u = aligned(raw), b = new Float32Array(u.buffer, u.byteOffset, n), t = new Float32Array(u.buffer, u.byteOffset + 4 * n, n);
+      if (inside) { base.set(b); top.set(t); cover.set(u.subarray(8 * n, 9 * n)); }
+      else {
+        const cx = bx < e.i0 ? 0 : bx >= e.i1 ? M - 1 : -1, cz = bz < e.j0 ? 0 : bz >= e.j1 ? M - 1 : -1;
+        for (let r = 0; r < M; r++) { const sr = cz >= 0 ? cz : r; for (let c = 0; c < M; c++) { const sc = cx >= 0 ? cx : c; base[r * M + c] = b[sr * M + sc]; top[r * M + c] = t[sr * M + sc]; } }
+      }
+      const toHalf = DataUtils.toHalfFloat;
+      let lb = NaN, hb = 0, lt = NaN, ht = 0;
+      for (let q = 0; q < n; q++) {
+        const bb = base[q], tt = top[q];
+        if (bb !== lb) { lb = bb; hb = toHalf(bb); }
+        if (tt !== lt) { lt = tt; ht = toHalf(tt); }
+        half[2 * q] = hb; half[2 * q + 1] = ht;
+      }
+    }
+    return { base, top, cover, half, curb };
+  }
+  // The window's readers: a bit unpacked ahead is taken as it lies, another is unpacked now.
+  navOf(bx, bz) { const w = this.warm.get(bitKey(bx, bz)); return w ? w.nav : this._piece('nav', 0, bx, bz); }
+  groundOf(bx, bz) { return this.warm.get(bitKey(bx, bz)) || this._ground(bx, bz); }
+  isWarm(bx, bz) { return this.warm.has(bitKey(bx, bz)); }
+  // One bit unpacked ahead of a move: true when it is (or was), false while its pack is on its way.
+  warmBit(bx, bz) {
+    const key = bitKey(bx, bz);
+    if (this.warm.has(key)) return true;
+    const nav = this._piece('nav', 0, bx, bz);
+    if (nav === undefined) return false;
+    const g = this._ground(bx, bz);
+    if (g === undefined) return false;
+    g.nav = nav;
+    this.warm.set(key, g);
+    this.stats.warmed++;
+    if (this.warm.size > WARM_MAX) this.warm.delete(this.warm.keys().next().value);
+    return true;
+  }
+  // After a move: what was unpacked ahead and now lies in the window goes.
+  usedWarm(bx, bz, nx, nz) {
+    for (const key of this.warm.keys()) {
+      const kx = (key % 65536) - 32768, kz = Math.floor(key / 65536) - 32768;
+      if (kx >= bx && kz >= bz && kx < bx + nx && kz < bz + nz) this.warm.delete(key);
+    }
+  }
 }

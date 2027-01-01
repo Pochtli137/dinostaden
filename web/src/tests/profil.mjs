@@ -73,7 +73,22 @@ code = st.current.code; id = st.current.id;
 check('molnkopian har en profilkod', /^DINO-[A-Z0-9]{6}$/.test(code || ''), code + ' moln: ' + st.cloud);
 
 // 2. reload, Fortsätt
-await a.reload();
+// (a reload that does not reach "load" says what it waited for before it fails: the requests still open, and
+// whether the page's main thread answers; four runs hung here 2027-01-01 and left nothing to read)
+{
+  const pend = new Map();
+  const on = (r) => pend.set(r, Date.now()), off = (r) => pend.delete(r);
+  a.on('request', on); a.on('requestfinished', off); a.on('requestfailed', off);
+  const t0 = Date.now();
+  try { await a.reload(); } catch (e) {
+    const old = [...pend.entries()].map(([r, t]) => ((Date.now() - t) / 1000).toFixed(0) + ' s ' + r.resourceType() + ' ' + r.url().slice(0, 110));
+    let rs;
+    try { rs = await Promise.race([a.evaluate(() => document.readyState + ', fas ' + (window.__game ? window.__game.state().phase : '-') + ', adress ' + location.href.slice(0, 80)), new Promise((r) => setTimeout(() => r('huvudtråden svarar inte på 5 s'), 5000))]); } catch (e2) { rs = 'evaluate: ' + e2.message.slice(0, 80); }
+    console.log(`omladdningen hängde efter ${((Date.now() - t0) / 1000).toFixed(0)} s: sidan ${rs}; ${old.length} öppna förfrågningar: ${old.slice(0, 12).join(' ; ')}`);
+    throw e;
+  }
+  a.off('request', on); a.off('requestfinished', off); a.off('requestfailed', off);
+}
 await title(a);
 const who = await a.textContent('#who');
 check('titeln visar profilen och uppdraget', who.includes(name) && /uppdrag 3 av/.test(who), who);

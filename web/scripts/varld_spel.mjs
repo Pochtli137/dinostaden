@@ -271,13 +271,13 @@ async function vandring() {
   await shot('vandring_00_start');
   // the frames, and the frame each move of the window fell in
   await g(() => {
-    const F = window.__vf = { dt: [], at: [], moves: [], moveMs: [], navMoves: [], on: true, dist: 0 };
+    const F = window.__vf = { dt: [], at: [], moves: [], moveMs: [], moveIn: [], moveCold: [], moveStep: [], navMoves: [], on: true, dist: 0 };
     const n = window.__dbg.level.nav, h = window.__dbg.hero;
     let last = performance.now(), sg = n.shifts.n, gen = n.gen, px = h.pos.x, pz = h.pos.z;
     const tick = (now) => {
       if (!F.on) return;
       F.dt.push(now - last); F.at.push(now); last = now;
-      if (n.shifts.n !== sg) { sg = n.shifts.n; F.moves.push(F.dt.length - 1); F.moveMs.push(n.shifts.last); }
+      if (n.shifts.n !== sg) { sg = n.shifts.n; F.moves.push(F.dt.length - 1); F.moveMs.push(n.shifts.last); F.moveIn.push(n.shifts.lastIn); F.moveCold.push(n.shifts.lastCold); F.moveStep.push(n.shifts.lastStep ? 1 : 0); }
       if (n.gen !== gen) { gen = n.gen; F.navMoves.push(F.dt.length - 1); }
       const d = Math.hypot(h.pos.x - px, h.pos.z - pz);
       if (d < 20) F.dist += d;
@@ -325,7 +325,7 @@ async function vandring() {
     if (stuckT > 25 || Date.now() - tStart > 900000 || s.phase !== 'play') { log(`  (avbröt: står still ${stuckT} s vid ${s.x.toFixed(0)}, ${s.z.toFixed(0)}, fas ${s.phase})`); break; }
   }
   await shot('vandring_90_slut');
-  const F = await g(() => { const F = window.__vf; F.on = false; return { dt: F.dt, moves: F.moves, moveMs: F.moveMs, navMoves: F.navMoves, dist: F.dist }; });
+  const F = await g(() => { const F = window.__vf; F.on = false; return { dt: F.dt, moves: F.moves, moveMs: F.moveMs, moveIn: F.moveIn, moveCold: F.moveCold, moveStep: F.moveStep, navMoves: F.navMoves, dist: F.dist }; });
   const T = await g(() => { const G = window.__vt; return G ? { done: G.done, lost: G.lost, asked: G.asked, left0: G.left0, leftMin: G.leftMin, moves: (G.moves1 ?? window.__dbg.level.nav.shifts.n) - G.moves0, goal: G.goal, from: G.from } : null; });
   const n1 = await nav();
   check('hon gick 2 km eller mer i slingan', F.dist >= 2000, `${Math.round(F.dist)} m, slingan ${Math.round(R.L)} m, ${Math.round((Date.now() - tStart) / 1000)} s`);
@@ -340,6 +340,32 @@ async function vandring() {
   log(`  bildtid: median ${med.toFixed(1)} ms, 99:e percentilen ${p99.toFixed(1)} ms över ${F.dt.length} bildrutor; utanför flyttarna ${awayLong} rutor över ${RYCK_MS} ms, längsta ${awayWorst.toFixed(0)} ms`);
   log(`  runt flyttarna (två rutor före till två efter): median ${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms, längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms; alla: ${worst.map((w) => w.toFixed(0)).join(' ')}`);
   log(`  flyttens eget arbete: ${F.moveMs.map((m) => m.toFixed(1)).join(' ')} ms (navet ${n1.navMs} ms, marken ${n1.markMs} ms i snitt)`);
+  // the move as it is built (no clock: holds under any load): a step is one bit in one axis and brings in one
+  // strip of the window, unpacked before the step; nothing is unpacked in the step itself
+  {
+    const S = await g(() => { const n = window.__dbg.level.nav, s = n.shifts; return { steps: s.steps, jumps: s.jumps, forced: s.forced, maxIn: s.maxIn, nx: n.nx, nz: n.nz, warmed: n.bits.stats.warmed, warm: n.bits.warm.size, amb: window.__dbg.level.terrain ? 1 : 0 }; });
+    const strip = Math.max(S.nx, S.nz), cold = F.moveCold.reduce((a, b) => a + b, 0);
+    log(`  flyttarna: ${S.steps} steg, ${S.jumps} hopp, ${S.forced} tvingade; bitar in per flytt: ${F.moveIn.join(' ')}; uppackade i flytten: ${F.moveCold.join(' ')}; uppackade i förväg ${S.warmed}, ${S.warm} ligger kvar`);
+    check('varje flytt under vandringen är ett steg på en bit i en axel', F.moveStep.length > 0 && F.moveStep.every((v) => v === 1), `${F.moveStep.filter((v) => v === 1).length} av ${F.moveStep.length} flyttar`);
+    check('ett steg tar in högst en remsa av fönstret', F.moveIn.length > 0 && Math.max(...F.moveIn) <= strip, `flest ${F.moveIn.length ? Math.max(...F.moveIn) : '-'} bitar, remsan är ${strip}`);
+    check('remsan var uppackad före steget: inget packas upp i själva flytten', cold === 0 && S.forced === 0, `${cold} bitar uppackade i en flytt, ${S.forced} tvingade steg`);
+  }
+  // a pack that comes in late: its bits are read into the window a few a frame, and the window is the same after
+  {
+    const R = await g(async () => {
+      const n = window.__dbg.level.nav, h = window.__dbg.hero, T = await import('/src/terrain.js');
+      const sum = () => { let a = 0; const f = n.full; for (let i = 0; i < f.length; i += 7) a = (a * 31 + f[i]) >>> 0; return a; };
+      const pts = []; for (let k = 0; k < 40; k++) pts.push([h.pos.x + 250 * Math.cos(k), h.pos.z + 250 * Math.sin(k * 1.7)]);
+      const gr = () => pts.map((p) => T.groundAt(p[0], p[1]).toFixed(4)).join(',');
+      const s0 = sum(), g0 = gr(), r0 = n.shifts.refilled, gen0 = n.shiftGen;
+      const kx = Math.floor(Math.floor(h.pos.x / 64) / 16), kz = Math.floor(Math.floor(h.pos.z / 64) / 16);
+      n._lateQ.push({ kx, kz, at: 0 });
+      const per = [];
+      for (let i = 0; i < 400 && n._lateQ.length; i++) { const b = n.shifts.refilled; await new Promise((r) => requestAnimationFrame(r)); per.push(n.shifts.refilled - b); }
+      return { same: sum() === s0, ground: gr() === g0, n: n.shifts.refilled - r0, frames: per.length, most: Math.max(0, ...per), left: n._lateQ.length, gen: n.shiftGen - gen0, block: [kx, kz] };
+    });
+    check('en sen pack läses in några bitar per bildruta, och fönstret är detsamma efteråt', R.n > 0 && R.left === 0 && R.most <= 8 && R.same && R.ground && R.gen >= 1, `block ${R.block}: ${R.n} bitar över ${R.frames} bildrutor, flest ${R.most} i en ruta, masken ${R.same ? 'lika' : 'OLIKA'}, marken ${R.ground ? 'lika' : 'OLIKA'}`);
+  }
   check('flyttens eget arbete ryms i en halv bildruta', F.moveMs.length > 0 && Math.max(...F.moveMs) <= MOVE_MS, `längst ${F.moveMs.length ? Math.max(...F.moveMs).toFixed(1) : '-'} ms av ${F.moveMs.length}, gränsen ${MOVE_MS} ms`);
   check(`ingen flytt ger en bildruta över ${RYCK_MS} ms` + (alone ? '' : ' (INTE ensam på nätström: räknas inte)'), ws.length > 0 && ws[ws.length - 1] <= RYCK_MS, `längsta ${ws.length ? ws[ws.length - 1].toFixed(1) : '-'} ms mot vandringens median ${med.toFixed(1)} ms`);
   check('den typiska flytten syns inte: medianen runt flyttarna är under två medianrutor', ws.length > 0 && ws[ws.length >> 1] <= 2 * med + 1, `${ws.length ? ws[ws.length >> 1].toFixed(1) : '-'} ms mot ${med.toFixed(1)} ms`);

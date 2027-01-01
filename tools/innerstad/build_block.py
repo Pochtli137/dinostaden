@@ -313,12 +313,14 @@ def land_of(B, nodes, allw, rels, house_pts, road_pts):
     for r in rels:
         if r['tags'].get('natural') == 'water' or r['tags'].get('waterway') in ('riverbank', 'dock'):
             rel_ways |= {ref for typ, ref, role in r['members'] if typ == 'way'}
-    coast, shore, water, decks, piers = [], [], [], [], []
+    coast, shore, water, decks, piers, islets = [], [], [], [], [], []
     for wid, w in allw.items():
         pts = way_pts(nodes, w)
         if not pts:
             continue
         tg = w['tags']
+        if tg.get('place') in ('island', 'islet') and is_closed(w):
+            islets.append(Polygon(pts).buffer(0))      # an island drawn as its own outline is land, whatever the faces say
         if tg.get('natural') == 'coastline':
             coast.append(LineString(pts))
         elif wid in rel_ways:
@@ -377,6 +379,13 @@ def land_of(B, nodes, allw, rels, house_pts, road_pts):
         rep.append(dict(m2=round(f.area), land=bool(land), land_m2=round(piece.area) if land else 0, why=why,
                         coast_votes=[int(votes[k, 0]), int(votes[k, 1])], houses=int(nb[k]), road_nodes=int(nr[k])))
     land = unary_union([g for g, ok in zip(parts, is_land) if ok]) if any(is_land) else Polygon()
+    if islets:
+        # the south half of Riddarholmen lay in one face with Riddarfjärden, and the data track's water covers it too
+        # (its island ring is cut at the cell border); OSM has the islet as a closed way of its own
+        isl = unary_union(islets).intersection(zone)
+        rep.append(dict(m2=round(isl.area), land=True, land_m2=round(isl.difference(land).area), why='place=island eller islet, egen kontur',
+                        coast_votes=[0, 0], houses=0, road_nodes=0))
+        land = unary_union([land, isl])
     if water:
         land = land.difference(unary_union(water))
     tot = (unary_union([land] + decks) if decks else land).intersection(zone)      # a deck may run on past the zone
@@ -588,6 +597,10 @@ def step_plan(B, a):
     pieces = [g for g in pieces if g.intersects(sq)]
     if not pieces:
         raise SystemExit('no land in the block outside the hand-built regions')
+    # KNOWN FAULT (2027-01-01, docs/innerstad-bygge.md): only the largest piece of land is built. An island, or land
+    # that only a neighbour block or a hand-built region joins to the rest, is left out: the south of Riddarholmen in
+    # block (-1, 0), 54 228 m2. Taking unary_union(pieces) here builds its tiles (180 instead of 166), but the plan's
+    # `island=` ring further down and the hero's nav still assume one piece; not finished.
     land = pieces[0]
     seams = []
     for o in own:
@@ -1210,7 +1223,7 @@ def plant_trees(nodes, ntags, allw, land, foot_u, road_u, rng):
     for k, tg in ntags.items():
         if tg.get('natural') == 'tree' and k in nodes and land.contains(Point(nodes[k])):
             trees.append(dict(p=np.array(nodes[k]), src='osm', h=fnum(tg.get('height'))))
-    keep_out = unary_union([foot_u.buffer(3.0), road_u.buffer(0.8), land.exterior.buffer(2.0)])
+    keep_out = unary_union([foot_u.buffer(3.0), road_u.buffer(0.8), land.boundary.buffer(2.0)])
     shapely.prepare(keep_out)
     for wid, w in allw.items():
         tg = w['tags']

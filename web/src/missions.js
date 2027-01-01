@@ -262,7 +262,8 @@ export class Missions {
     const n = this.level && this.level.nav;
     if (!n || !n.full) return P2(x, z);
     const c = n.cell, w = n.fw, h = n.fh, m = n.full;
-    const ok = (px, pz) => { const j = Math.floor((px - n.fx0) / c), i = Math.floor((pz - n.fz0) / c); return i >= 0 && j >= 0 && i < h && j < w && (m[i * w + j] & 1) !== 0; };
+    // (over bits, city.js BitNav: the grid is a window, any place is asked for with cellAt)
+    const ok = n.cellAt ? (px, pz) => (n.cellAt(px, pz) & 1) !== 0 : (px, pz) => { const j = Math.floor((px - n.fx0) / c), i = Math.floor((pz - n.fz0) / c); return i >= 0 && j >= 0 && i < h && j < w && (m[i * w + j] & 1) !== 0; };
     const free = (px, pz, r) => {
       for (let dz = -r; dz <= r; dz += c) for (let dx = -r; dx <= r; dx += c) if (dx * dx + dz * dz <= r * r && !ok(px + dx, pz + dz)) return false;
       return true;

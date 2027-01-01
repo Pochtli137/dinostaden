@@ -330,6 +330,7 @@ export function resetTerrain() {
   curb = null;
   houses = null;
   amb = null;
+  bitsT = null;
 }
 
 // A level floor inside one house (Storkyrkan, docs/storkyrkan.md): the ground model slopes 3 m under the church
@@ -446,6 +447,173 @@ export async function loadTerrain(base) {
   return data;
 }
 
+// ------------------------------------------------------------ the ground over bits: a window that follows her
+// ?bitar=1 (bitar.js, docs/innerstad-motor.md): the world's ground lies on disk in bits of 64 m and `data` is a
+// window of it, nx x nz bits from bit (bx, bz), the same window as the nav's (city.js BitNav, which moves it).
+// The arrays, the texture and uTerrXf are the window's; a move slides what stays and reads the bits that come in.
+// What is drawn outside the window reads the window's edge (the texture clamps), as it read the island's edge.
+let bitsT = null;   // { store, bx, bz, nx, nz, half, tex, cover, curbTex }
+const slide = (a, s) => { if (s > 0) a.copyWithin(0, s); else if (s < 0) a.copyWithin(-s, 0, a.length + s); };
+function fillMark(sx, sz) {
+  const B = bitsT, w = data.w, M = 64, e = B.store.extent, bx = B.bx + sx, bz = B.bz + sz;
+  let mb = B.store.markBit(bx, bz);
+  // a bit outside the world reads the world's edge, as the island's texture clamped at its own: the nearest
+  // bit's nearest column and row (cx, cz; -1: the cell's own), and it is nobody's (cover 0)
+  let cx = -1, cz = -1, out = false;
+  if (!mb && e && (bx < e.i0 || bx >= e.i1 || bz < e.j0 || bz >= e.j1)) {
+    mb = B.store.markBit(Math.max(e.i0, Math.min(e.i1 - 1, bx)), Math.max(e.j0, Math.min(e.j1 - 1, bz)));
+    if (bx < e.i0) cx = 0; else if (bx >= e.i1) cx = M - 1;
+    if (bz < e.j0) cz = 0; else if (bz >= e.j1) cz = M - 1;
+    out = true;
+  }
+  const base = data.base, top = data.top, half = B.half, toHalf = THREE.DataUtils.toHalfFloat;
+  let lb = NaN, hb = 0, lt = NaN, ht = 0;
+  for (let r = 0; r < M; r++) {
+    const o = (sz * M + r) * w + sx * M, sr = cz >= 0 ? cz : r;
+    if (mb && out) {
+      if (cx < 0) { base.set(mb.base.subarray(sr * M, sr * M + M), o); top.set(mb.top.subarray(sr * M, sr * M + M), o); }
+      else { base.fill(mb.base[sr * M + cx], o, o + M); top.fill(mb.top[sr * M + cx], o, o + M); }
+      B.cover.fill(0, o, o + M);
+    } else if (mb) { base.set(mb.base.subarray(r * M, r * M + M), o); top.set(mb.top.subarray(r * M, r * M + M), o); B.cover.set(mb.cover.subarray(r * M, r * M + M), o); }
+    else { base.fill(0, o, o + M); top.fill(0, o, o + M); B.cover.fill(0, o, o + M); }
+    for (let q = o; q < o + M; q++) {
+      const b = base[q], t = top[q];
+      if (b !== lb) { lb = b; hb = toHalf(b); }
+      if (t !== lt) { lt = t; ht = toHalf(t); }
+      half[2 * q] = hb; half[2 * q + 1] = ht;
+    }
+  }
+}
+function fillCurb(sx, sz) {
+  const B = bitsT, c = curb, M = 128, a = B.store.curbBit(B.bx + sx, B.bz + sz);
+  for (let r = 0; r < M; r++) {
+    const o = (sz * M + r) * c.w + sx * M;
+    if (a) c.v.set(a.subarray(r * M, r * M + M), o); else c.v.fill(0, o, o + M);
+  }
+}
+// Where a read of the house channel can blend (as loadTerrain marks the whole island), for the window's cells
+// [i0, i1) x [j0, j1): a region's own cells only (cover), the cells round them through the window's.
+function ambRect(i0, j0, i1, j1) {
+  if (!amb || !houses) return;
+  const w = data.w, h = data.h, top = data.top, cov = bitsT.cover, cell = data.cell;
+  i0 = Math.max(0, i0); j0 = Math.max(0, j0); i1 = Math.min(w, i1); j1 = Math.min(h, j1);
+  for (let j = j0; j < j1; j++) {
+    for (let i = i0; i < i1; i++) {
+      const k = j * w + i;
+      if (!cov[k]) { amb[k] = 0; continue; }
+      const c = top[k];
+      let on = 0;
+      for (let dj = -1; dj <= 1 && !on; dj++) {
+        const jj = Math.max(0, Math.min(h - 1, j + dj));
+        for (let di = -1; di <= 1; di++) { if (Math.abs(top[jj * w + Math.max(0, Math.min(w - 1, i + di))] - c) > 0.01) { on = 1; break; } }
+      }
+      amb[k] = on;
+    }
+  }
+  const cl = (v, hi) => Math.max(0, Math.min(hi, v));
+  for (let q = 0; q < houses.houses.length; q++) {
+    const H = houses.houses[q];
+    if (!H.tilted) continue;
+    const a0 = Math.max(i0, cl(Math.floor((H.x0 - 3 - data.x0) / cell), w - 1)), a1 = Math.min(i1 - 1, cl(Math.floor((H.x1 + 3 - data.x0) / cell), w - 1));
+    const b0 = Math.max(j0, cl(Math.floor((H.z0 - 3 - data.z0) / cell), h - 1)), b1 = Math.min(j1 - 1, cl(Math.floor((H.z1 + 3 - data.z0) / cell), h - 1));
+    for (let j = b0; j <= b1; j++) {
+      const ja = Math.max(0, j - 1), jb = Math.min(h - 1, j + 1);
+      for (let i = a0; i <= a1; i++) {
+        if (amb[j * w + i] !== 1) continue;
+        const ia = Math.max(0, i - 1), ib = Math.min(w - 1, i + 1);
+        const c = top[j * w + i], gx = (top[j * w + ib] - top[j * w + ia]) / 2, gz = (top[jb * w + i] - top[ja * w + i]) / 2;
+        let plane = 1;
+        for (let dj = -1; dj <= 1 && plane; dj++) {
+          const jj = Math.max(0, Math.min(h - 1, j + dj));
+          for (let di = -1; di <= 1; di++) { if (Math.abs(top[jj * w + Math.max(0, Math.min(w - 1, i + di))] - (c + gx * di + gz * dj)) > 0.01) { plane = 0; break; } }
+        }
+        if (!plane) continue;
+        const x = data.x0 + (i + 0.5) * cell, z = data.z0 + (j + 0.5) * cell;
+        if (Math.abs(houses.levelAt(q, x, z) - c) < 0.01 && (houses._in(H, x, z) || houses._dist2(H, x, z) < 2.5 * 2.5)) amb[j * w + i] = 0;
+      }
+    }
+  }
+}
+export async function loadTerrainBits(store, bx, bz, nx, nz) {
+  resetTerrain();
+  const regions = (store.index.regions || []).filter((r) => r.terrain);
+  if (!regions.length) return null;
+  const w = nx * 64, h = nz * 64, n = w * h;
+  const half = new Uint16Array(2 * n);
+  data = { x0: bx * 64, z0: bz * 64, cell: 1, w, h, base: new Float32Array(n), top: new Float32Array(n), max: 0, source: regions[0].terrain.source, bits: true };
+  const tex = new THREE.DataTexture(half, w, h, THREE.RGFormat, THREE.HalfFloatType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  bitsT = { store, bx, bz, nx, nz, half, tex, cover: new Uint8Array(n), curbTex: null };
+  for (let sz = 0; sz < nz; sz++) for (let sx = 0; sx < nx; sx++) fillMark(sx, sz);
+  tex.needsUpdate = true;
+  TERRAIN.uTerr.value = tex;
+  TERRAIN.uTerrXf.value.set(data.x0, data.z0, 1 / w, 1 / h);
+  // the houses' footprints and levels, of every region that has them (?lutning=0 is not read over bits)
+  tiltOff = false;
+  fixOff = new URLSearchParams(location.search).get('husniva') === '0';
+  const mine = data;
+  const metas = fixOff ? [] : await Promise.all((store.index.regions || []).filter((r) => r.houseLevels && r.base)
+    .map((r) => fetch(r.base + 'terrain_houses.json').then((q) => (q.ok ? q.json() : null)).catch(() => null)));
+  if (data !== mine) return data;   // another area's ground came in meanwhile
+  const got = metas.filter((m) => m && m.houses);
+  if (got.length) {
+    houses = new HouseLevels(got.length === 1 ? got[0] : { ...got[0], houses: got.flatMap((m) => m.houses) }, { tilt: true });
+    amb = new Uint8Array(n);
+    ambRect(0, 0, w, h);
+  }
+  return data;
+}
+// The window moved to bit (bx, bz) (again: a pack came in late, every bit is read anew).
+export function shiftTerrain(store, bx, bz, again = false) {
+  const B = bitsT;
+  if (!B || B.store !== store || !data) return;
+  const dx = again ? 0 : bx - B.bx, dz = again ? 0 : bz - B.bz;
+  if (!dx && !dz && !again) return;
+  const nx = B.nx, nz = B.nz, w = data.w;
+  const overlap = !again && Math.abs(dx) < nx && Math.abs(dz) < nz;
+  if (overlap) {
+    const s = (dz * w + dx) * 64;
+    slide(data.base, s); slide(data.top, s); slide(B.cover, s); slide(B.half, 2 * s);
+    if (amb) slide(amb, s);
+    if (curb && B.curbTex) slide(curb.v, (dz * curb.w + dx) * 128);
+  }
+  B.bx = bx; B.bz = bz;
+  data.x0 = bx * 64; data.z0 = bz * 64;
+  if (curb && B.curbTex) { curb.x0 = data.x0; curb.z0 = data.z0; }
+  const fresh = [];
+  for (let sz = 0; sz < nz; sz++) for (let sx = 0; sx < nx; sx++) {
+    const qx = sx + dx, qz = sz + dz;
+    if (overlap && qx >= 0 && qz >= 0 && qx < nx && qz < nz) continue;
+    fillMark(sx, sz);
+    if (curb && B.curbTex) fillCurb(sx, sz);
+    fresh.push(sx, sz);
+  }
+  // (a cell by a bit that came in has new cells round it: one cell more each way)
+  for (let q = 0; q < fresh.length; q += 2) ambRect(fresh[q] * 64 - 1, fresh[q + 1] * 64 - 1, fresh[q] * 64 + 65, fresh[q + 1] * 64 + 65);
+  B.tex.needsUpdate = true;
+  TERRAIN.uTerrXf.value.set(data.x0, data.z0, 1 / w, 1 / data.h);
+  if (curb && B.curbTex) { B.curbTex.needsUpdate = true; TERRAIN.uCurbXf.value.set(curb.x0, curb.z0, 1 / (curb.w * curb.cell), 1 / (curb.h * curb.cell)); }
+}
+// The kerbs' field over bits: the window's, out of the packs (meta and kerbH as loadCurb gets them).
+function curbBits(meta, kerbH) {
+  const B = bitsT, w = B.nx * 128, h = B.nz * 128;
+  curb = { x0: data.x0, z0: data.z0, cell: 0.5, w, h, v: new Uint8Array(w * h), zero: meta.zero ?? 128, per: meta.per_m ?? 100, kh: kerbH };
+  for (let sz = 0; sz < B.nz; sz++) for (let sx = 0; sx < B.nx; sx++) fillCurb(sx, sz);
+  const tex = new THREE.DataTexture(curb.v, w, h, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  B.curbTex = tex;
+  TERRAIN.uCurb.value = tex;
+  TERRAIN.uCurbXf.value.set(curb.x0, curb.z0, 1 / (w * 0.5), 1 / (h * 0.5));
+  TERRAIN.uCurbH.value = kerbH;
+  return curb;
+}
+
 export const terrainData = () => data;
 
 function bilinear(a, x, z) {
@@ -471,6 +639,7 @@ export const groundAt = (x, z) => {
 // (?backar=0) nothing is lifted, so the pavements are not either.
 export async function loadCurb(base, meta, kerbH) {
   if (!data || !meta) return null;
+  if (bitsT) return curbBits(meta, kerbH);   // over bits: the window's field out of the packs (above)
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = versioned(base + meta.file); });
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;

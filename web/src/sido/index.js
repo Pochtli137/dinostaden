@@ -167,7 +167,8 @@ export class SideQuests {
     if (!nav || !nav.full) return { x, z };
     // (a cell that only a thing took counts, obstacles.js floor(): the cook stands behind his own counter)
     const T = nav.things;
-    const c = nav.cell, ok = (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && ((nav.full[i * nav.fw + j] & 1) !== 0 || !!(T && T.floor(px, pz))); };
+    // (over bits, city.js BitNav: the grid is a window, any place is asked for with cellAt)
+    const c = nav.cell, ok = nav.cellAt ? (px, pz) => (nav.cellAt(px, pz) & 1) !== 0 || !!(T && T.floor(px, pz)) : (px, pz) => { const j = Math.floor((px - nav.fx0) / c), i = Math.floor((pz - nav.fz0) / c); return i >= 0 && j >= 0 && i < nav.fh && j < nav.fw && ((nav.full[i * nav.fw + j] & 1) !== 0 || !!(T && T.floor(px, pz))); };
     // a little room round them: the cell and its neighbours at 0.35 m
     const roomy = (px, pz) => ok(px, pz) && ok(px + 0.35, pz) && ok(px - 0.35, pz) && ok(px, pz + 0.35) && ok(px, pz - 0.35);
     if (roomy(x, z)) return { x, z };

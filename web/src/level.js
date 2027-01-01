@@ -27,6 +27,7 @@
 // is discarded in the shader, with a dither fade when level.update(dt) is
 // called every frame (otherwise at once).
 
+import { WORLD_REGION } from './region.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
@@ -855,7 +856,8 @@ export function isSlice(params = new URLSearchParams(location.search)) {
 export async function loadLevel(renderer, envTex, params = new URLSearchParams(location.search), opts = {}) {
   if (!isSlice(params)) {
     const { CityLevel } = await import('./city.js');
-    return new CityLevel().load(renderer, envTex, opts);
+    // (?varld=1: the world's bit set instead of Gamla stan's folder, region.js WORLD_REGION)
+    return new CityLevel(params.get('varld') === '1' ? WORLD_REGION.base : undefined).load(renderer, envTex, opts);
   }
   return new Level().load(renderer, envTex);
 }

@@ -22,6 +22,9 @@ const REAL = flag('--realtid') || process.env.REALTID === '1';
 const LOGS = path.resolve(WEB, '../blender/cache/skyddsnat', REAL ? 'realtid' : 'snabb');
 fs.mkdirSync(LOGS, { recursive: true });
 const TAG = opt('--tag', 'skyddsnat');
+// VAXLAR='&bitar=1&fonster=640': URL switches put on every check's page (a game behind a switch passes the same net)
+const VAXLAR = process.env.VAXLAR || '';
+const switched = (name, env) => (VAXLAR ? { EXTRA: (env.EXTRA || '') + VAXLAR, ...(name === 'smoke' ? { URL: env.URL + VAXLAR } : {}) } : {});
 
 // how each check runs and how its log says it passed: [name, command, env, bot (fast mode), judge]
 const last = (re) => (log) => { const m = [...log.matchAll(re)].pop(); return m || null; };
@@ -61,14 +64,14 @@ const chosen = CHECKS.filter(([name]) => (only ? only.includes(name) : name !== 
 
 const t0 = Date.now();
 const sec = (ms) => Math.round(ms / 1000) + ' s';
-console.log(`skyddsnätet mot ${URL}, ${REAL ? 'realtid' : 'snabbläge'}: ${chosen.map((c) => c[0]).join(', ')}`);
+console.log(`skyddsnätet mot ${URL}, ${REAL ? 'realtid' : 'snabbläge'}: ${chosen.map((c) => c[0]).join(', ')}${VAXLAR ? ', växlar ' + VAXLAR : ''}`);
 const results = await Promise.all(chosen.map(([name, cmd, env, bot, judge]) => new Promise((resolve) => {
   const file = path.join(LOGS, name + '.log');
   const out = fs.createWriteStream(file);
   const light = bot && !REAL;
   // the time in the queue for a slot is told apart from the run itself (slot.sh starts the command)
   const wrapped = ['-c', 'echo "__start $(date +%s)"; exec "$@"', 'sh', ...cmd];
-  const p = spawn('scripts/slot.sh', ['sh', ...wrapped], { cwd: WEB, env: { ...process.env, ...env, ...(light ? { SLOT_LIGHT: '1' } : {}), ...(REAL ? { REALTID: '1' } : {}) } });
+  const p = spawn('scripts/slot.sh', ['sh', ...wrapped], { cwd: WEB, env: { ...process.env, ...env, ...switched(name, env), ...(light ? { SLOT_LIGHT: '1' } : {}), ...(REAL ? { REALTID: '1' } : {}) } });
   let log = '';
   const take = (d) => { log += d; out.write(d); };
   p.stdout.on('data', take); p.stderr.on('data', take);

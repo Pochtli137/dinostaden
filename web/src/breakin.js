@@ -114,6 +114,7 @@ function pointInPoly(poly, x, z) {
 // Write `bit` on window cell k, and on the island's grid behind a CityNav
 // window (so the patch survives a move of the window).
 function setBit(nav, k, bit) {
+  if (nav.writeK) { nav.writeK(k, bit, true); return; }   // over bits (city.js BitNav): the window and beyond
   nav.mask[k] |= bit;
   if (nav.full && nav.j0 !== undefined) {
     const j = k % nav.w, i = (k - j) / nav.w;
@@ -250,6 +251,7 @@ export function resetBreaks(level, { nav = level && level.nav, fx = null, dinos 
 
 function clearBit(nav, x, z, bit) {
   if (!nav) return;
+  if (nav.writeAt) { nav.writeAt(x, z, bit, false); return; }
   const k = nav.index(x, z);
   if (k >= 0) nav.mask[k] &= ~bit;
   if (nav.full && nav.fx0 !== undefined) {

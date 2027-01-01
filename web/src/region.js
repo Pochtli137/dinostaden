@@ -58,9 +58,19 @@ export const FERRY_ROUTE = {
 
 export const DEFAULT_REGION = 'gamla_stan';
 
-export function regionOf(id) { return REGIONS[id] || REGIONS[DEFAULT_REGION]; }
+// The inner city as one world (?varld=1, docs/innerstad-motor.md): every region that has bits, through one window
+// that follows her (bitar.js, city.js BitNav). Its folder is a bit set and its index says which regions are in it;
+// nothing is listed here. It is not one of REGIONS: no ferry goes there, no missions run, and nothing optional is
+// asked for by its folder.
+export const WORLD_REGION = { id: 'innerstaden', name: 'Innerstaden', base: '/assets/world/bitar/innerstaden/', world: true, missions: false, weapons: true };
+const WORLD_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('varld') === '1';
+// the area the game starts in
+export const startRegion = () => (WORLD_ON ? WORLD_REGION.id : DEFAULT_REGION);
+
+// (the world only behind its switch: a profile's saved area never opens it)
+export function regionOf(id) { return (WORLD_ON && id === WORLD_REGION.id ? WORLD_REGION : null) || REGIONS[id] || REGIONS[DEFAULT_REGION]; }
 // The area whose folder `base` is, or null (a folder outside the list is asked for nothing optional).
-export function regionAt(base) { return Object.values(REGIONS).find((r) => r.base === base) || null; }
+export function regionAt(base) { return base === WORLD_REGION.base ? WORLD_REGION : Object.values(REGIONS).find((r) => r.base === base) || null; }
 // The files an area holds only where its mark above says so: mark -> the files in its folder. The game asks for
 // them only where the mark is set; the smoke test holds the marks against the folders on disk.
 export const OPTIONAL_FILES = {

@@ -90,7 +90,14 @@ export function thingsOf(nav) {
 export async function loadBaked(level) {
   const nav = level && level.nav;
   if (!nav || !level.base || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('saker') === '0')) return 0;
-  const d = await fetch(level.base + 'things.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // (the world of several regions, city.js: every part's file, as one)
+  const get = (base) => fetch(base + 'things.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  let d = null;
+  if (level.parts) {
+    const all = (await Promise.all(level.parts.map((p) => get(p.base)))).filter((q) => q && Array.isArray(q.boxes));
+    d = { kinds: [], boxes: [] };
+    for (const q of all) { const at = d.kinds.length; d.kinds.push(...(q.kinds || [])); for (const b of q.boxes) d.boxes.push([b[0], b[1], b[2], b[3], b[4], b[5] + at]); }
+  } else d = await get(level.base);
   if (!d || !Array.isArray(d.boxes) || level.nav !== nav) return 0;
   const T = thingsOf(nav), DEG = Math.PI / 180;
   // the star spots and both sides of every door stay hers: their cells are kept, and an optional
@@ -132,13 +139,17 @@ export class Obstacles {
   }
 
   // ------------------------------------------------------------ the grid (the island's whole one where there is one)
+  // (over bits, city.js BitNav: the island's grid is a window that moves, so the cells are counted in the world's
+  // whole extent, nav.ww x nav.wh from (nav.wx0, nav.wz0), and read and written through worldGet and worldSet)
   get _m() { return this.nav.full || this.nav.mask; }
-  get _w() { return this.nav.full ? this.nav.fw : this.nav.w; }
-  get _h() { return this.nav.full ? this.nav.fh : this.nav.h; }
-  get _x0() { return this.nav.full ? this.nav.fx0 : this.nav.x0; }
-  get _z0() { return this.nav.full ? this.nav.fz0 : this.nav.z0; }
+  get _far() { return this.nav.worldGet ? this.nav : null; }
+  get _w() { return this.nav.worldGet ? this.nav.ww : this.nav.full ? this.nav.fw : this.nav.w; }
+  get _h() { return this.nav.worldGet ? this.nav.wh : this.nav.full ? this.nav.fh : this.nav.h; }
+  get _x0() { return this.nav.worldGet ? this.nav.wx0 : this.nav.full ? this.nav.fx0 : this.nav.x0; }
+  get _z0() { return this.nav.worldGet ? this.nav.wz0 : this.nav.full ? this.nav.fz0 : this.nav.z0; }
   _set(k, v) {
     const nav = this.nav;
+    if (nav.worldSet) { nav.worldSet(k, v); return; }
     this._m[k] = v;
     if (nav.full && nav.mask && nav.j0 !== undefined) {
       const j = (k % nav.fw) - nav.j0, i = Math.floor(k / nav.fw) - nav.i0;
@@ -250,7 +261,8 @@ export class Obstacles {
     if (!gone.length) return;
     // their cells back as they were, then every box still there that reaches them takes its own again
     let changed = false;
-    for (const b of gone) if (b.cells) for (const k of b.cells) { const o = this.orig.get(k); if (o !== undefined && this._m[k] !== o) { this._set(k, o); changed = true; } }
+    const far = this._far;
+    for (const b of gone) if (b.cells) for (const k of b.cells) { const o = this.orig.get(k); if (o !== undefined && (far ? far.worldGet(k) : this._m[k]) !== o) { this._set(k, o); changed = true; } }
     for (const o of this.boxes.values()) if (o.cells && gone.some((b) => Math.hypot(b.x - o.x, b.z - o.z) < b.R + o.R + 4)) this._stamp(o, true);
     if (changed) this._changed();
     this.stats.boxes = this.boxes.size;
@@ -411,13 +423,14 @@ export class Obstacles {
   // Is (x, z) ground of hers now, joined to at least ROOMY cells of the same (a street, a room:
   // not a pocket between a thing and a wall)? A flood over her cells as they are, stopped at ROOMY.
   _roomy(x, z) {
-    const nav = this.nav, c = nav.cell, m = this._m, W = this._w, H = this._h;
+    const nav = this.nav, c = nav.cell, far = this._far, m = far ? null : this._m, W = this._w, H = this._h;
+    const at = far ? (k) => far.worldGet(k) : (k) => m[k];
     const j0 = Math.floor((x - this._x0) / c), i0 = Math.floor((z - this._z0) / c);
-    if (j0 < 0 || i0 < 0 || j0 >= W || i0 >= H || !(m[i0 * W + j0] & BITS.hero)) return false;
+    if (j0 < 0 || i0 < 0 || j0 >= W || i0 >= H || !(at(i0 * W + j0) & BITS.hero)) return false;
     const seen = new Set([i0 * W + j0]), st = [i0 * W + j0];
     while (st.length && seen.size < OBST.ROOMY) {
       const k = st.pop(), j = k % W;
-      for (const n of [j > 0 ? k - 1 : -1, j < W - 1 ? k + 1 : -1, k - W, k + W]) if (n >= 0 && n < W * H && !seen.has(n) && (m[n] & BITS.hero)) { seen.add(n); st.push(n); }
+      for (const n of [j > 0 ? k - 1 : -1, j < W - 1 ? k + 1 : -1, k - W, k + W]) if (n >= 0 && n < W * H && !seen.has(n) && (at(n) & BITS.hero)) { seen.add(n); st.push(n); }
     }
     return seen.size >= OBST.ROOMY;
   }
@@ -430,13 +443,13 @@ export class Obstacles {
   }
   // a straight way over cells that were the hero's before any thing was put out (no wall between)
   _open(ax, az, bx, bz) {
-    const nav = this.nav, c = nav.cell, m = this._m, W = this._w, H = this._h, X0 = this._x0, Z0 = this._z0;
+    const nav = this.nav, c = nav.cell, m = this._m, far = this._far, W = this._w, H = this._h, X0 = this._x0, Z0 = this._z0;
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (c * 0.5)));
     for (let q = 0; q <= n; q++) {
       const j = Math.floor((ax + (bx - ax) * q / n - X0) / c), i = Math.floor((az + (bz - az) * q / n - Z0) / c);
       if (j < 0 || i < 0 || j >= W || i >= H) return false;
       const k = i * W + j, o = this.orig.get(k);
-      if (!((o === undefined ? m[k] : o) & BITS.hero)) return false;
+      if (!((o === undefined ? (far ? far.worldGet(k) : m[k]) : o) & BITS.hero)) return false;
     }
     return true;
   }
@@ -448,7 +461,7 @@ export class Obstacles {
     return lx <= 0 && lz <= 0 ? 0 : Math.hypot(Math.max(lx, 0), Math.max(lz, 0));
   }
   _stamp(b, quiet = false) {
-    const nav = this.nav, m = this._m;
+    const nav = this.nav, m = this._m, far = this._far;
     if (!m || !b.bits) return;
     const c = nav.cell, W = this._w, H = this._h, X0 = this._x0, Z0 = this._z0;
     let maxR = 0;
@@ -468,7 +481,7 @@ export class Obstacles {
     const cells = b.cells || (b.cells = []);
     let changed = false;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-      const k = i * W + j, v = m[k];
+      const k = i * W + j, v = far ? far.worldGet(k) : m[k];
       if (!(v & take)) continue;
       const d = this._dist(b, X0 + (j + 0.5) * c, Z0 + (i + 0.5) * c);
       // a kept place (protect): its cells stay, and the box is known to stand in one
@@ -491,7 +504,7 @@ export class Obstacles {
   // only parts of CUT_MIN cells or more that reach the window's edge (a
   // pocket between two things is not a street).
   _cuts(b, bit, r) {
-    const nav = this.nav, m = this._m, c = nav.cell, W = this._w, H = this._h, X0 = this._x0, Z0 = this._z0;
+    const nav = this.nav, m = this._m, far = this._far, c = nav.cell, W = this._w, H = this._h, X0 = this._x0, Z0 = this._z0;
     const reach = b.R + r + OBST.CUT_PAD;
     const j0 = Math.max(0, Math.floor((b.x - reach - X0) / c)), j1 = Math.min(W - 1, Math.floor((b.x + reach - X0) / c));
     const i0 = Math.max(0, Math.floor((b.z - reach - Z0) / c)), i1 = Math.min(H - 1, Math.floor((b.z + reach - Z0) / c));
@@ -501,7 +514,7 @@ export class Obstacles {
     let any = false;
     for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) {
       const k = (i0 + i) * W + j0 + j;
-      if (!(m[k] & bit)) continue;
+      if (!((far ? far.worldGet(k) : m[k]) & bit)) continue;
       const kept = this.kept && this.kept.has(k);
       open[i * w + j] = !kept && this._dist(b, X0 + (j0 + j + 0.5) * c, Z0 + (i0 + i + 0.5) * c) < r ? 1 : kept ? 3 : 2;
       if (open[i * w + j] === 1) any = true;

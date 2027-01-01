@@ -279,6 +279,7 @@ export class Crowd {
   _okFull(x, z) {
     const nav = this.nav;
     if (!nav.full) return nav.ok(x, z, BIT);
+    if (nav.cellAt) return (nav.cellAt(x, z) & BIT) !== 0;   // over bits (city.js BitNav): any place in the world
     const c = Math.floor((x - nav.fx0) / nav.cell), r = Math.floor((z - nav.fz0) / nav.cell);
     if (c < 0 || r < 0 || c >= nav.fw || r >= nav.fh) return false;
     return (nav.full[r * nav.fw + c] & BIT) !== 0;

@@ -34,6 +34,8 @@ if REGION:
     CITY = os.path.join(ROOT, 'web', 'public', 'assets', 'regions', REGION)
     CACHE = os.path.join(ROOT, 'blender', 'cache', 'regions', REGION, 'tiles')
     PLAN = os.path.join(ROOT, 'blender', 'cache', 'regions', REGION, 'city_plan.json')
+if REGION and os.environ.get('DINO_REGION_ASSETS'):   # the region's folder lies elsewhere (a block of the inner city, tools/innerstad/)
+    CITY = os.environ['DINO_REGION_ASSETS']
 BLENDER = os.environ.get('DINO_BLENDER') or '/opt/homebrew/bin/blender'   # DINO_BLENDER: a wrapper (tools/slice/blender_locked.sh)
 GLTFPACK = ['npx', '-y', 'gltfpack@1.3.0']
 LM_MAX = 2048

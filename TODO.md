@@ -20,7 +20,11 @@ Kim 2027-01-01: "bygg hela stockholms innerstad. dinosar, människor och bilar o
 
 ### Spår bygge (grenen `innerstad-bygge`, steg 3)
 
-- Inte börjat.
+Designen och läget står i `docs/innerstad-bygge.md`.
+
+- **Gjort (2027-01-01):** blockbyggaren `tools/innerstad/build_block.py` (plan, terräng, delar, domare) och Blender-modulen `tools/innerstad/region_block.py`; tre miljövariabler i `tools/slice/` och `blender/` så att ett block kan ligga i `src_assets/innerstad/world/` (Skeppsholmens plansteg ger samma filer före och efter, sha256 i dokumentet). Plansteget, terrängen och domarna på navet är körda för block (0, 0): 218 egna hus, 111 delar med mark, 260 671 m² nåbar yta, 22 277 av 22 312 provpunkter på OSM:s gångbara vägar nås, 0 gångbara celler inne i hus, gångväg i de hoplagda navmaskerna från Gamla stans start till blockets start med överlämningen vid (155,4, 432,4) till (155,4, 434,6).
+- **Nästa:** Blender: en provdel på tre sätt (ljuskartor som Gamla stan, bara marken, ingen bakning) för talen och bilderna, sedan hela block (0, 0), manifestets tal mot Gamla stans och målen, bilder, och den minsta ändringen som gör blocket synligt i spelet.
+- **Overifierat:** inget Blender-bygge är kört än; brodäckens höjd vid Slussen (höjdmodellen är en markmodell); lutningen vid Södermalms bergskant (navet är plant).
 
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 

@@ -36,7 +36,10 @@ export const TRAFFIC = {
   SPAWN_GAP: 14,                // metres to the nearest other vehicle where one comes
   STUCK_S: 12,                  // seconds standing, out of her sight: gone
   STUCK_FAR_S: 25, STUCK_FAR_M: 75,   // and in her sight, further off than the people are drawn
-  THING_S: 20,                  // seconds at a thing in the lane: the lane ends before it from now on (net.js block)
+  THING_PASS: 2.5,              // seconds at a thing in the lane before the vehicle tries to go round it (a thing does not move: no long wait)
+  THING_S: 8,                   // seconds at a thing it cannot go round: the lane ends before it from now on (net.js block); under STUCK_S,
+                                // or one that is taken away unseen would never tell and the next would stand there too
+  JOIN_BACK: 2.0,               // metres back along a lane that a way on may have begun and still be taken (lanes shorter than their turns)
   LOOK_MIN: 9,                  // metres ahead it looks, at least
   DINO_AHEAD: 18,               // and with a dinosaur about
   EMERGENCY: 9,                 // m/s2: the braking when something is suddenly there
@@ -177,17 +180,22 @@ export class Traffic {
   _turnV(K, j, v) { return Math.min(v, j.round ? K.turnV[1] * 0.85 : K.turnV[0] + (K.turnV[1] - K.turnV[0]) * clamp(j.turn / (Math.PI / 2), 0, 1)); }
   // the way on from a lane, for one that is at `from` on it: mostly straight on, round only when there is nothing else
   _pick(L, from) {
-    let sum = 0;
-    const c = [];
-    for (const j of L.succ) {
-      if (j.sL <= from + 0.3 || !j.to.live) continue;
-      const w = j.round ? 0.2 : j.turn < 0.5 ? 3 : 1.2;
-      c.push(j, w); sum += w;
+    // First the ways on that begin ahead. On a lane shorter than its two turns the way in ends past where the way on
+    // begins: then one that began up to JOIN_BACK m back is taken, and the vehicle joins it that far along.
+    for (const back of [-0.3, TRAFFIC.JOIN_BACK]) {
+      let sum = 0;
+      const c = [];
+      for (const j of L.succ) {
+        if (j.sL <= from - back || !j.to.live) continue;
+        const w = j.round ? 0.2 : j.turn < 0.5 ? 3 : 1.2;
+        c.push(j, w); sum += w;
+      }
+      if (!c.length) continue;
+      let r = this.rng() * sum;
+      for (let i = 0; i < c.length; i += 2) { r -= c[i + 1]; if (r <= 0) return c[i]; }
+      return c[c.length - 2];
     }
-    if (!c.length) return null;
-    let r = this.rng() * sum;
-    for (let i = 0; i < c.length; i += 2) { r -= c[i + 1]; if (r <= 0) return c[i]; }
-    return c[c.length - 2];
+    return null;
   }
   _laneSeg(L, from) { const j = L.live ? this._pick(L, from) : null; return { line: L.g, lane: L, join: null, next: j, a: from, b: j ? j.sL : L.s1, v: L.v }; }
   _extend(veh) {
@@ -374,7 +382,7 @@ export class Traffic {
       if (this.sound) this.sound.play(veh.kind === 'car' ? CAR.HORN : 'bike_bell', { x: veh.x, y: 0.8, z: veh.z }, {});
       this.stats[veh.kind === 'car' ? 'honks' : 'bells']++;
     }
-    if ((by === 'hero' || by === 'person' || by === 'thing') && hit && veh.wait > K.pass && this.t - veh.passT > 3) {
+    if ((by === 'hero' || by === 'person' || by === 'thing') && hit && veh.wait > (by === 'thing' ? TRAFFIC.THING_PASS : K.pass) && this.t - veh.passT > 3) {
       veh.passT = this.t;
       if (this._tryPass(veh, hit, nav, T)) this.stats.passes++;
     }

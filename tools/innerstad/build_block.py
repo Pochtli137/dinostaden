@@ -220,6 +220,14 @@ def is_closed(w):
     return len(w['nodes']) > 3 and w['nodes'][0] == w['nodes'][-1]
 
 
+def inland_water(tg):
+    """A fountain's basin, a pond, a pool: water that stands on the ground, not the sea. It is not cut out of the land
+    (the sea's surface lies at 0 and a basin on Sergels torg became a pit down to it); it is built as paved ground
+    inside its own rim, an empty basin, until something draws water in it."""
+    return tg.get('water') in ('fountain', 'basin', 'reflecting_pool', 'pond', 'pool') or tg.get('amenity') == 'fountain' \
+        or tg.get('leisure') == 'swimming_pool'
+
+
 def underground(tg):
     return (tg.get('tunnel') not in (None, 'no', 'building_passage')) or tg.get('indoor') == 'yes' or \
         (fnum(tg.get('layer')) or 0) < 0 or (fnum(tg.get('level')) or 0) < 0 or tg.get('location') == 'underground' or \
@@ -282,6 +290,21 @@ def owners():
     return out
 
 
+def data_water(zone):
+    """The data track's solved water (osm/derived/water.json, game frame) in the pilot frame, cut to the zone: the large
+    polygons only (a lake, the sea, a canal; not a pond or a basin). None when the file is not there."""
+    p = os.path.join(ROOT, 'src_assets', 'innerstad', 'osm', 'derived', 'water.json')
+    if not os.path.exists(p):
+        return None
+    out = []
+    for rings in json.load(open(p))['polygons']:
+        g = Polygon([(x, -z) for x, z in rings[0]], [[(x, -z) for x, z in r] for r in rings[1:]])
+        g = g if g.is_valid else g.buffer(0)
+        if g.area >= 20000.0 and g.intersects(zone):
+            out.append(g.intersection(zone))
+    return unary_union(out) if out else Polygon()
+
+
 def land_of(B, nodes, allw, rels, house_pts, road_pts):
     """The zone cut by every shore line into faces, each face land or water. The coastline's direction decides where
     it can (OSM: land on the left); elsewhere a face with houses or streets in it is land."""
@@ -300,7 +323,7 @@ def land_of(B, nodes, allw, rels, house_pts, road_pts):
             coast.append(LineString(pts))
         elif wid in rel_ways:
             shore.append(LineString(pts))
-        elif (tg.get('natural') == 'water' or tg.get('waterway') in ('riverbank', 'dock')) and is_closed(w) and tg.get('water') != 'fountain':
+        elif (tg.get('natural') == 'water' or tg.get('waterway') in ('riverbank', 'dock')) and is_closed(w) and not inland_water(tg):
             water.append(Polygon(pts).buffer(0))
         if tg.get('man_made') == 'bridge' and is_closed(w):
             decks.append(Polygon(pts).buffer(0))
@@ -332,17 +355,28 @@ def land_of(B, nodes, allw, rels, house_pts, road_pts):
         if len(arr):
             _, ti = tree.query(shapely.points(np.asarray(arr)), predicate='within')
             np.add.at(cnt, ti, 1)
-    is_land, rep = [], []
+    # A lake's shore comes from a half-fetched multipolygon and can be open: in block (-1, 0) the south of Riddarholmen
+    # and all of Riddarfjärden were one face (384 072 m2, four houses), built as a lawn one can walk on. Where no
+    # coastline decides and the face counts as land, the data track's water is taken out of it. It never makes land.
+    DW = data_water(zone)
+    is_land, rep, parts = [], [], []
     for k, f in enumerate(faces):
+        piece = f
         if votes[k].sum() >= 3:
             land = votes[k, 0] > votes[k, 1]
             why = 'kustlinjens riktning'
         else:
             land = nb[k] >= 1 or nr[k] >= 10
             why = 'hus eller gator i ytan'
+            if land and DW is not None and not DW.is_empty:
+                piece = f.difference(DW).buffer(-1.0, join_style=2).buffer(1.0, join_style=2)
+                land = piece.area >= 50.0
+                why = 'hus eller gator i ytan, minus dataspårets vatten'
         is_land.append(bool(land))
-        rep.append(dict(m2=round(f.area), land=bool(land), why=why, coast_votes=[int(votes[k, 0]), int(votes[k, 1])], houses=int(nb[k]), road_nodes=int(nr[k])))
-    land = unary_union([f for f, ok in zip(faces, is_land) if ok]) if any(is_land) else Polygon()
+        parts.append(piece)
+        rep.append(dict(m2=round(f.area), land=bool(land), land_m2=round(piece.area) if land else 0, why=why,
+                        coast_votes=[int(votes[k, 0]), int(votes[k, 1])], houses=int(nb[k]), road_nodes=int(nr[k])))
+    land = unary_union([g for g, ok in zip(parts, is_land) if ok]) if any(is_land) else Polygon()
     if water:
         land = land.difference(unary_union(water))
     tot = (unary_union([land] + decks) if decks else land).intersection(zone)      # a deck may run on past the zone
@@ -502,7 +536,10 @@ def house_rules(B, houses, ntags, nodes, measured=None):
         if near:
             eave[o['id']], src[o['id']] = float(np.median(near)), 'grannar'
         else:
-            eave[o['id']], src[o['id']] = 3.9 + 4 * 3.1, 'regel'
+            # no floors, no height and no neighbour with either: a small house alone is low (a villa on Djurgården stood
+            # five floors high in a field), a large one keeps the city's five floors
+            a_ = o['poly'].area
+            eave[o['id']], src[o['id']] = (6.2 if a_ < 250 else 9.3 if a_ < 600 else 3.9 + 4 * 3.1), 'regel'
     # a second time, now with floors for the houses that OSM gives neither floors nor height (their eave is their neighbours')
     kinds = house_kinds(houses, measured, {o['id']: max(1, int(round((eave[o['id']] - 0.9) / 3.1))) for o in houses})
     shops = [nodes[k] for k, tg in ntags.items() if k in nodes and tg.get('name') and (tg.get('shop') or tg.get('amenity') in ('cafe', 'restaurant', 'bar', 'pub', 'fast_food', 'bank', 'pharmacy'))]
@@ -1088,7 +1125,10 @@ def surfaces(B, nodes, allw, land, foot_u, piers, barriers=(), decks=None):
             continue
         k = tg.get('landuse') or tg.get('leisure') or tg.get('natural')
         hw = tg.get('highway')
-        if closed and k in GREEN:
+        if closed and inland_water(tg) and (tg.get('natural') == 'water' or tg.get('amenity') == 'fountain'):
+            lay['paving'].append(Polygon(pts).buffer(0))
+            GROUND_INFO['basins'] = GROUND_INFO.get('basins', 0) + 1
+        elif closed and k in GREEN:
             lay['grass'].append(Polygon(pts).buffer(0))
         elif closed and k in WOODS:
             lay['forest'].append(Polygon(pts).buffer(0))
@@ -1595,6 +1635,23 @@ def step_tiles(B, a):
     hx, hz = plan['hero'][0], -plan['hero'][1]
     ids.sort(key=lambda i: (by[i]['x0'] + 32 - hx) ** 2 + (by[i]['z0'] + 32 - hz) ** 2)
     os.makedirs(B['tiles_cache'], exist_ok=True)
+    if not a.only:
+        # what an earlier plan built and this one does not have (land that became water): off the disk, so that the
+        # block's folder holds the plan's tiles and nothing else
+        gone = 0
+        td, ld = os.path.join(B['assets'], 'tiles'), os.path.join(B['assets'], 'lm')
+        for f in (os.listdir(td) if os.path.isdir(td) else []):
+            if f.endswith('.glb') and f[:-4] not in by:
+                os.remove(os.path.join(td, f))
+                gone += 1
+        for d in (os.listdir(ld) if os.path.isdir(ld) else []):
+            if d.startswith('t') and d not in by and os.path.isdir(os.path.join(ld, d)):
+                shutil.rmtree(os.path.join(ld, d))
+        for d in os.listdir(B['tiles_cache']):
+            if d.startswith('t') and d not in by and os.path.isdir(os.path.join(B['tiles_cache'], d)):
+                shutil.rmtree(os.path.join(B['tiles_cache'], d))
+        if gone:
+            log(f'{gone} tiles of an earlier plan removed from {td}')
     logf = open(os.path.join(B['tiles_cache'], 'build_log.jsonl'), 'a')
     lock = threading.Lock()
     shared_tex(B)

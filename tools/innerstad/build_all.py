@@ -154,7 +154,7 @@ def nav_join(ids):
     from PIL import Image
     from scipy import ndimage
     Image.MAX_IMAGE_PIXELS = None
-    info, parent, size = {}, {}, {}
+    info, parent, size, direct = {}, {}, {}, {}
 
     def find(x):
         while parent[x] != x:
@@ -184,6 +184,8 @@ def nav_join(ids):
             la, lb = A[ea], info[other][eb]
             both = (la > 0) & (lb > 0)
             for i, j in set(zip(la[both].tolist(), lb[both].tolist())):
+                direct.setdefault(((bx, bz), i), set()).add(WD.block_id(*other))
+                direct.setdefault((other, j), set()).add(WD.block_id(bx, bz))
                 ra, rb = find(((bx, bz), i)), find((other, j))
                 if ra != rb:
                     parent[ra] = rb
@@ -208,7 +210,8 @@ def nav_join(ids):
             pieces_joined_by_neighbours=len(joined), cells_joined_by_neighbours=int(sum(int(A['sizes'][i]) for i in joined)),
             cells_outside_world_main=world_out,
             largest_other_pieces=[dict(cells=int(A['sizes'][i]), m2=round(int(A['sizes'][i]) / 16.0, 1),
-                                       joined=bool(find((k, i)) == world_main)) for i in big])
+                                       joined=bool(find((k, i)) == world_main),
+                                       meets=sorted(direct.get((k, i), ()))) for i in big])
     return dict(blocks=blocks, pairs=pairs, world_main_cells=int(tot.get(world_main, 0)) if world_main else 0,
                 note='hero bit of nav.png, 4-neighbours, 0.25 m cells; a piece is joined when it meets walkable cells across a block edge')
 

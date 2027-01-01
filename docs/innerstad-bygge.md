@@ -464,6 +464,13 @@ python3 -I tools/innerstad/build_all.py --table               # inget bygge: tab
 Drivarens tabell (skrivs av `build_all.py`):
 
 <!-- blocks:start (tools/innerstad/build_all.py skriver här) -->
+| Block | Ring | Stadsdel | Läge | Delar | Trianglar | Största del | Ritanrop max | Över mål (tri, anrop, byte) | GLB MB | Hus per slag | Gångvägar nådda | Celler utanför största stycket, ensam och med grannar | Misslyckade delar | Sekunder |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| (-1, 0) | 1 | Södermalm | ok | 166 of 166 | 2211571 | 49396 | 13 | 0, 2, 0 | 23.5 | stone 221, classic20 88, old 69, default 28, funkis 23, modern 17, small 17, wood 5, church 4 | 29520 av 29592 | 44812 och 44812 | 0 | 218 |
+| (0, 0) | 1 | Södermalm | partial | 110 of 111 | 1223972 | 42118 | 14 | 0, 5, 0 | 13.0 | classic20 56, old 47, stone 33, default 27, funkis 20, small 17, wood 8, modern 7, church 3 | 22277 av 22312 | 11778 och 0 | 1 | 126 |
+| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1641017 | 38730 | 12 | 0, 0, 0 | 18.1 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 6581418 | 0 | 261 |
+| (0, 1) | 3 | Södermalm | partial | 255 of 256 | 3290950 | 55654 | 12 | 0, 0, 1 | 35.0 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 18826 | 1 | 403 |
+| (2, 0) | 4 | Djurgården | ok | 137 of 137 | 340677 | 12399 | 12 | 0, 0, 0 | 4.4 | old 38, small 8, funkis 4, default 4, stone 1, wood 1 | 13391 av 13391 | 1152 och 7137918 | 0 | 120 |
 <!-- blocks:end -->
 
 ### Smått

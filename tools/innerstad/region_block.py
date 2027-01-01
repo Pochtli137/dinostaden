@@ -74,9 +74,12 @@ GROUND_ORDER = ('planks', 'mark', 'kerb', 'asphalt', 'setts', 'paving', 'rock', 
 GROUND_COL = {'mark': (1.0, 1.0, 1.0), 'kerb': (0.9, 0.9, 0.9), 'paving': (0.5, 0.5, 0.5), 'forest': (0.45, 0.5, 0.35),
               'asphalt': (1.0, 0.93, 0.85)}
 PAVE_ZONE, YARD_ZONE = 7.0, 10.0       # m: what no class covers is pavement this near a carriageway, yard gravel this near a house
+URBAN_ZONE = 30.0                      # m: a pavement only where a house stands this near; a road through a park or a field has grass to its edge
 # material slots that share a texture become one slot (one draw call): the colour is in the vertex colours already
-MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'stone',
-         'leaves': 'stone', 'bark': 'door', 'benchwood': 'frame',
+# 'stone' into 'plaster' as well (2027-01-01): plinths, stone walls and the trees' leaves take the plaster's grain
+# instead of the stone's. One draw call less in every tile with houses; the two detail textures are both fine grain.
+MERGE = {'rustic': 'plaster', 'trim': 'plaster', 'plinth': 'plaster', 'stone': 'plaster',
+         'leaves': 'plaster', 'bark': 'door', 'benchwood': 'frame',
          'roofmetal': 'plaster',      # sheet metal takes the plaster's grain under its own colour (it was flat black)
          'shopframe': 'frame', 'metal': 'frame', 'gold': 'frame', 'bronze': 'frame',
          'signboard': 'frame', 'fabric': 'frame', 'lampglass': 'frame', 'enamel': 'frame', 'white': 'frame'}
@@ -500,8 +503,8 @@ def roof_unsound(m):
     poly = m.poly
     if len(poly.interiors):
         return 'courtyard'
-    if poly.area < 0.9 * max(poly.minimum_rotated_rectangle.area, 1e-6):
-        return 'outline'            # an L, a U, a wedge, a jogged row: under 90 % of its own rectangle
+    if poly.area < 0.96 * max(poly.minimum_rotated_rectangle.area, 1e-6):
+        return 'outline'            # an L, a U, a wedge, a jogged row, a skewed end: under 96 % of its own rectangle
     return None
 
 
@@ -772,7 +775,7 @@ def clip_plan():
         if gs:
             surf[kind] = unary_union(gs)
     _CLIP['surf'] = surf
-    wide = _tile_sq().buffer(PAVE_ZONE + YARD_ZONE, join_style=2)
+    wide = _tile_sq().buffer(max(PAVE_ZONE + YARD_ZONE, URBAN_ZONE + 1.0), join_style=2)
     car = []
     for rings in PLANJ.get('carriage', []):
         g = Polygon(rings[0], rings[1:])
@@ -818,7 +821,8 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
             # what no class covers: pavement near a carriageway, a yard's gravel near a house, grass beyond (a rule)
             from shapely.geometry import Polygon
             car_ = C['carriage']
-            pave = rest.intersection(car_.buffer(PAVE_ZONE)) if not car_.is_empty else Polygon()
+            pave = rest.intersection(car_.buffer(PAVE_ZONE)).intersection(C['houses'].buffer(URBAN_ZONE)) \
+                if not car_.is_empty and not C['houses'].is_empty else Polygon()
             yard = rest.difference(pave) if not pave.is_empty else rest
             near = yard.intersection(C['houses'].buffer(YARD_ZONE)) if not C['houses'].is_empty else Polygon()
             far = yard.difference(near) if not near.is_empty else yard
@@ -830,6 +834,10 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
     n_faces = 0
     fcol = []
     car, kh = C['carriage'], C['kerb_h']
+    if car.geom_type == 'GeometryCollection':
+        # a clip can leave a line or a point beside the polygons, and a collection has no boundary (two tiles failed on it)
+        from shapely.ops import unary_union as _uu
+        car = _uu([g_ for g_ in car.geoms if g_.geom_type in ('Polygon', 'MultiPolygon')]) if len(car.geoms) else Polygon()
     for kind, part in zones:
         key = GROUND_KEY[kind]
         if key not in keys:
@@ -862,9 +870,11 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
         # the kerb's face: along the carriageway's edge inside this ground, turned to the carriageway
         from shapely.geometry import Point
         from shapely.prepared import prep
-        if 'ground_kerb' not in keys:
-            keys.append('ground_kerb')
-        mi, pc = keys.index('ground_kerb'), prep(car)
+        kk = GROUND_KEY['kerb']         # the kerb's face lies in the kerb top's material (the slabs'): no draw call of its own
+        if kk not in keys:
+            keys.append(kk)
+        mi, pc = keys.index(kk), prep(car)
+        ktile = LS.SPEC[kk].get('tile', 1.0)
         edge = car.boundary.intersection(poly.buffer(0.02))
         for ln in (edge.geoms if hasattr(edge, 'geoms') else [edge]):
             if ln.geom_type != 'LineString':
@@ -880,8 +890,8 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
                 pts = [Vector((xa, ya, 0)), Vector((xb, yb, 0)), Vector((xb, yb, kh)), Vector((xa, ya, kh))]
                 if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(Vector((nx, ny, 0))) < 0:
                     pts = [pts[1], pts[0], pts[3], pts[2]]
-                mb.face(pts, mi, [(0, 0), (L, 0), (L, kh), (0, kh)], [0, 0, 0, 0])
-                fcol.append((1.0, 1.0, 1.0))
+                mb.face(pts, mi, [(0, 0), (L / ktile, 0), (L / ktile, kh / ktile), (0, kh / ktile)], [0, 0, 0, 0])
+                fcol.append(GROUND_COL.get('kerb', (1.0, 1.0, 1.0)))
                 n_faces += 1
                 STATS['kerb_face_m'] = round(STATS.get('kerb_face_m', 0.0) + L, 1)
     if not n_faces:

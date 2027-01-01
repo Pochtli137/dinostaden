@@ -10,6 +10,18 @@ Kim 2027-01-01: "bygg hela stockholms innerstad. dinosar, människor och bilar o
 - **Väntar på Kim** (`docs/innerstaden.md` Valen): avgränsningen (innanför tullarna eller alla 20 stadsdelar), vilka landmärken som byggs för hand, ett konto för laserdata (riktiga höjder och takformer), läsningen av "bilar och cyklar" som trafik och fordon att ta, och vad som händer med grenen `hjalpen` (byggd och dömd, inte ihopslagen).
 - **Overifierat:** allt utom talen ovan. Inget är byggt än. Vercels gräns är inte mätt, ingen iPad är mätt.
 
+### Spår data (grenen `innerstad-data`, steg 1)
+
+- Inte börjat.
+
+### Spår motor (grenen `innerstad-motor`, steg 2)
+
+- Inte börjat.
+
+### Spår bygge (grenen `innerstad-bygge`, steg 3)
+
+- Inte börjat.
+
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 
 **Deploy 17 (`b296b09`, webbträd `e658d21ff35d`) 2026-12-29 på https://dinostaden.vercel.app, på Kims "commita, pusha och deploya allting nytt vi gjort":** allt i `main` sedan deploy 16 (`d5b98b1`): figurerna i backar (`skyltar`), kameran i hörn (`hornkamera`), vattnets spegelbild (`spegel`), ryckigheterna (`ryck`), husens nivåer (`hus-nivaer`), äventyret Flygturen och provet Takflyg bakom `?takflyg=1`. Det som står som "inte deployad" i avsnitten längre ner är därmed deployat. Inget ocommittat fanns i något arbetsträd.

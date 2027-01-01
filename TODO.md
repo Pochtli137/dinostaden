@@ -23,8 +23,9 @@ Kim 2027-01-01: "bygg hela stockholms innerstad. dinosar, människor och bilar o
 Designen och läget står i `docs/innerstad-bygge.md`.
 
 - **Gjort (2027-01-01):** blockbyggaren `tools/innerstad/build_block.py` (plan, terräng, delar, domare) och Blender-modulen `tools/innerstad/region_block.py`; tre miljövariabler i `tools/slice/` och `blender/` så att ett block kan ligga i `src_assets/innerstad/world/` (Skeppsholmens plansteg ger samma filer före och efter, sha256 i dokumentet). Plansteget, terrängen och domarna på navet är körda för block (0, 0): 218 egna hus, 111 delar med mark, 260 671 m² nåbar yta, 22 277 av 22 312 provpunkter på OSM:s gångbara vägar nås, 0 gångbara celler inne i hus, gångväg i de hoplagda navmaskerna från Gamla stans start till blockets start med överlämningen vid (155,4, 432,4) till (155,4, 434,6).
-- **Nästa:** Blender: en provdel på tre sätt (ljuskartor som Gamla stan, bara marken, ingen bakning) för talen och bilderna, sedan hela block (0, 0), manifestets tal mot Gamla stans och målen, bilder, och den minsta ändringen som gör blocket synligt i spelet.
-- **Overifierat:** inget Blender-bygge är kört än; brodäckens höjd vid Slussen (höjdmodellen är en markmodell); lutningen vid Södermalms bergskant (navet är plant).
+- **Byggt (2027-01-01):** block (0, 0) i Blender, 111 delar på 104 + 19 s med sex samtidigt: 2 260 390 trianglar (median 14 987, högst 102 511; 7 delar över målet 60 000), 924 ritanrop (median 9, högst 12; ingen över målet 12), 29,0 MB delar och 0,27 MB ljuskartor (19 delar över 0,5 MB). Ljus: en ljuskarta per del på marken, husen utan (provdelen på tre sätt står i dokumentet). Blocket syns i spelet med `?shortcut=gotgatan` och `?shortcut=sodermalm` (en rad i `web/src/region.js`, två i `web/src/game/shortcut.js`) och i `web/tests/region.html?bas=/assets/world/block_0_0/`.
+- **Nästa:** läsa dataspårets delade data i stället för egen hämtning; brodäckens höjd i sömmen vid Slussen (blockets mark ligger under Gamla stans däck, sett i spelet); kulissens Södermalm som lyser igenom blocket; bergskanten som blir en vit kulle av plattor; trianglarna i de tyngsta delarna.
+- **Overifierat:** `things.json` och `pvs/` är inte bakade för blocket (404 vid laddning); ingen domare ur skyddsnätet är körd mot ändringen i `web/src/`.
 
 ## Läge 2026-12-29: deploy 17, allt i `main` är ute
 

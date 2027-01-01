@@ -732,6 +732,8 @@ def step_plan(B, a):
     # ================================================================ write
     play_c = play.intersection(sq.buffer(TILE))
     play_c = max(polys_of(play_c), key=lambda g: g.area)
+    # on the millimetre grid the file is written in, and valid there: blender/city_build.py intersects it as it is read
+    play_c = max(polys_of(shapely.set_precision(play_c, 0.001)), key=lambda g: g.area)
     rings = [[to3(c) for c in play_c.exterior.coords]] + [[to3(c) for c in r.coords] for r in play_c.interiors]
     street_out = []
     for mrec in measured:
@@ -766,7 +768,6 @@ def step_plan(B, a):
                   'dino_zones': [{'type': d['type'], 'pos': to3(d['p'])} for d in spawns['dinos']],
                   'people': [{'pos': to3(p['p']), 'face': p['face']} for p in spawns['people']],
                   'note': 'Zoner och folk utspridda av en regel, antalet efter gångbar yta mot Gamla stans.'},
-        'weapons': True,
         'star_spots': [], 'interiors': [],
         'wall_groups': {'street': len(walls), 'interior': 0, 'note': 'walls are the house facades along the streets; no rooms in a block'},
         'streets': street_out,
@@ -1181,6 +1182,27 @@ def stat(v):
     return dict(min=v[0], median=v[len(v) // 2], max=v[-1], sum=round(sum(v), 1)) if v else {}
 
 
+def steps_from(mask, start, goal):
+    """Steps over 4-neighbours from start to every cell reached before the goal is (-1: not reached). The front is a
+    list of cells, so a walk of a kilometre over millions of cells takes seconds."""
+    H, W = mask.shape
+    dist = np.full(mask.shape, -1, np.int32)
+    dist[start] = 0
+    fi, fj = np.array([start[0]]), np.array([start[1]])
+    step = 0
+    while len(fi) and dist[goal] < 0:
+        step += 1
+        ni = np.concatenate([fi + 1, fi - 1, fi, fi])
+        nj = np.concatenate([fj, fj, fj + 1, fj - 1])
+        ok = (ni >= 0) & (ni < H) & (nj >= 0) & (nj < W)
+        ni, nj = ni[ok], nj[ok]
+        ok = mask[ni, nj] & (dist[ni, nj] < 0)
+        flat = np.unique(ni[ok] * W + nj[ok])
+        fi, fj = flat // W, flat % W
+        dist[fi, fj] = step
+    return dist
+
+
 def step_check(B, a):
     out = {}
     man_p = os.path.join(B['assets'], 'manifest.json')
@@ -1310,16 +1332,8 @@ def step_check(B, a):
             c0, c1 = max(0, min(aj, tj, int(jj.min())) - 400), min(Wn, max(aj, tj, int(jj.max())) + 400)
             m = sub[r0:r1, c0:c1]
             dist = np.full(m.shape, -1, np.int32)
-            front = np.zeros(m.shape, bool)
             if m[ai - r0, aj - c0]:
-                front[ai - r0, aj - c0] = True
-                dist[ai - r0, aj - c0] = 0
-                step = 0
-                while front.any() and dist[ti - r0, tj - c0] < 0:
-                    step += 1
-                    grow = ndimage.binary_dilation(front, structure=[[0, 1, 0], [1, 1, 1], [0, 1, 0]]) & m & (dist < 0)
-                    dist[grow] = step
-                    front = grow
+                dist = steps_from(m, (ai - r0, aj - c0), (ti - r0, tj - c0))
                 if dist[ti - r0, tj - c0] >= 0:
                     i, j = ti - r0, tj - c0
                     path = [(i, j)]

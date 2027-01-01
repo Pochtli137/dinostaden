@@ -21,6 +21,9 @@ export const SHORTCUTS = {
   motorcykeln: [G, -103.0, -216.5, 62],       // Mynttorget, beside it (vehicles.js MOTO.HOME)
   bilen: [G, 144.0, 343.0, 111],              // Slussplan, beside it (vehicles.js CAR.HOME)
   cykeln: [G, -125.2, 134.2, 231],            // Lilla Nygatan, facing Gamla Stans Cykel (bike.js BIKE.SHOP)
+  // the inner city's first block, built from data (docs/innerstad-bygge.md; the folder is not in git)
+  gotgatan: ['block_0_0', 39, 800, 165],      // Götgatan, facing south
+  sodermalm: ['block_0_0', 153.6, 443.1, 350],   // where the block takes over at Slussen, facing Gamla stan
   // the ferry: on board at Skeppsbron and off at once (the four pterosaurs come on the way)
   farjan: [G, null, null, null, { ferry: true }],
   flygodlorna: [G, null, null, null, { ferry: true }],

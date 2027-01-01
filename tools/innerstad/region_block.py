@@ -31,7 +31,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'blender', 'landmarks'))
 
 MODE = os.environ.get('DINO_BLOCK_LIGHT') or 'ground'
-STATS = dict(mode=MODE, trees=0, tree_tris=0, barriers_m=0.0, ground={}, walls={}, merged_slots=0, empty_ground=0)
+STATS = dict(mode=MODE, trees=0, tree_tris=0, barriers_m=0.0, ground={}, walls={}, merged_slots=0, empty_ground=0, slot_tris={},
+             windows=0)
+WINDOWS = os.environ.get('DINO_BLOCK_WINDOWS') or 'light'
 P = LS = LM = KIT = CF = None
 PLANJ = CJ = TILE = None
 UP = Vector((0, 0, 1))
@@ -120,6 +122,18 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
             # the pilot's 40 to 50 degrees is Gamla stan's; the inner city's sheet-metal roofs are low (a rule)
             m.pitch = math.radians(24 + 8 * CF.hval('pitch', m.oid))
     P.mass_setup = mass_setup
+    if WINDOWS == 'light':
+        P.window_frame = window_frame
+        _fbox = P.fbox
+
+        def fbox(mb, F, u0, u1, z0, z1, d0, d1, mat, skip_back=True):
+            # a band thinner than 5 cm (window surrounds, quoins, the plinth's face) is its front only: 2 triangles for 10
+            if skip_back and abs(d1 - d0) <= 0.05:
+                P.quad(mb, [F.p(u0, z0, d1), F.p(u1, z0, d1), F.p(u1, z1, d1), F.p(u0, z1, d1)], mat,
+                       [(u0, z0), (u1, z0), (u1, z1), (u0, z1)], F.n)
+                return
+            _fbox(mb, F, u0, u1, z0, z1, d0, d1, mat, skip_back)
+        P.fbox = fbox
     # ---- brick where OSM says so; the plinth colour per house (city_build.py calls post_objects only for Gamla stan)
     from shapely.geometry import Polygon as _Poly
     wall_of = {}
@@ -179,6 +193,21 @@ def install(P_, LS_, LM_, planj, cj, tile, args):
         LS.join = join
 
 
+def window_frame(mb, F, u0, u1, z0, z1, dr, rng):
+    """A window in 12 triangles in the place of the pilot's about 170 (its frame, two sashes and glazing bars as
+    boxes): one pane of glass, the frame as four flat strips and a mullion. A block has hundreds of windows a tile."""
+    fw = 0.085
+    d = -dr - 0.04
+    fm = P.S['frame']
+    for a0, a1, b0, b1 in ((u0, u0 + fw, z0, z1), (u1 - fw, u1, z0, z1), (u0 + fw, u1 - fw, z0, z0 + fw),
+                           (u0 + fw, u1 - fw, z1 - fw, z1), ((u0 + u1) / 2 - 0.04, (u0 + u1) / 2 + 0.04, z0 + fw, z1 - fw)):
+        P.quad(mb, [F.p(a0, b0, d), F.p(a1, b0, d), F.p(a1, b1, d), F.p(a0, b1, d)], fm, P.rect(a0, b0, a1, b1), F.n)
+    pts = [F.p(u0 + fw, z0 + fw, d - 0.02), F.p(u1 - fw, z0 + fw, d - 0.02), F.p(u1 - fw, z1 - fw, d - 0.02), F.p(u0 + fw, z1 - fw, d - 0.02)]
+    mb.face(pts, P.S['glass'], P.rect(u0, z0, u1, z1), [P.hag_of(q) for q in pts])
+    P.PANE.append((len(mb.f) - 1, rng.random()))
+    STATS['windows'] += 1
+
+
 def merge_slots(ob):
     """Material slots with the same texture become one (MERGE): the colours are vertex colours after convert_object."""
     me = ob.data
@@ -195,14 +224,23 @@ def merge_slots(ob):
         lut.append(new.index(key))
     mi = np.empty(len(me.polygons), np.int32)
     me.polygons.foreach_get('material_index', mi)
-    mi = np.array(lut, np.int32)[np.clip(mi, 0, len(lut) - 1)]
+    mi = np.clip(mi, 0, len(lut) - 1)
+    lt = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get('loop_total', lt)
+    for i, n in enumerate(names):            # triangles per slot before the merge, for the report
+        t = int((lt[mi == i] - 2).sum())
+        if t:
+            STATS['slot_tris'][n] = STATS['slot_tris'].get(n, 0) + t
+    mi = np.array(lut, np.int32)[mi]
     used = sorted(set(int(v) for v in np.unique(mi)))
-    remap = {u: i for i, u in enumerate(used)}
-    mi = np.array([remap[int(v)] for v in mi], np.int32) if len(mi) else mi
-    me.polygons.foreach_set('material_index', mi)
-    me.materials.clear()
+    remap = np.full(len(new) + 1, 0, np.int32)
+    for i, u in enumerate(used):
+        remap[u] = i
+    mi = remap[mi]
+    me.materials.clear()                      # clearing the slots resets the indices: set them afterwards
     for u in used:
         me.materials.append(LS.export_mat(new[u]))
+    me.polygons.foreach_set('material_index', mi)
     STATS['merged_slots'] += len(names) - len(used)
     me.update()
 

@@ -99,6 +99,15 @@ Rakt skalat väger världen flera GB. Den ligger inte i git och troligen inte p�
 
 Stegen 1, 2 och 3 går parallellt. Steg 4 är det första Kim kan prova.
 
+## Gemensamt för spåren (bestämt av samordnaren, så att spåren kan gå parallellt)
+
+- **Ramen** är spelets: tangentplanet kring Stortorget (`tools/pilot/views.py`), samma som Gamla stan och Skeppsholmen.
+- **Bitar** (navet, terrängen och allt annat som hör till marken) är 64 m och ligger i ett rutnät med origo i ramens origo: bit (i, j) täcker x från 64·i till 64·(i+1) och z från 64·j till 64·(j+1). **Block** är 16 x 16 bitar, 1 024 m, i samma rutnät: block (bx, bz) är bitarna 16·bx till 16·bx+15. Husens delar (glb) får ligga i det rutnät deras byggare använder; de strömmas efter avstånd.
+- **Gränssnittet mellan kedjan och motorn är dagens områdeskatalog** (det `build_region.py` skriver: `city.json`, `nav.png`, terrängen, `tiles/`, `manifest.json`). Kedjan skriver ett block som en sådan katalog. Motorns verktyg skär vilken områdeskatalog som helst till bitar. Inget nytt format förhandlas mellan spåren.
+- **Ägande vid sömmarna:** där ett handbyggt område redan har mark (Gamla stan med Slussen och broarna, Skeppsholmen) gäller det; blocket tar vid där dess gångbara mark slutar, med överlapp hellre än glapp.
+- **Var datat ligger:** allt stort ligger utanför git i `src_assets/innerstad/` (gemensamt för alla arbetsträd genom länken `src_assets`): `osm/` och `hojd/` (spår data), `world/block_<bx>_<bz>/` (spår bygge, områdeskataloger), `world/bitar/` (spår motor). Spelet når det genom länken `web/public/assets/world`, som git ignorerar.
+- **Mål för en ny del om 64 m utanför Gamla stan** (förslag som provblocket prövar): högst 60 000 trianglar, högst 12 ritanrop, högst 0,5 MB packad. Gamla stans median är 16 180 trianglar och 21 ritanrop, dess största del 357 625 och 245.
+
 ## Grenar
 
 `innerstaden` är samlingsgrenen (det här dokumentet och läget). Varje spår arbetar i ett eget arbetsträd på en egen gren ur den: `innerstad-data`, `innerstad-motor`, `innerstad-bygge`. Ett spår slås ihop med `innerstaden` när dess domare har svarat.

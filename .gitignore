@@ -15,3 +15,6 @@ node_modules
 src_assets
 # the test server's own dependency cache (web/src/tests/vite.test.config.mjs)
 web/.vite-test/
+
+# the inner city's built world: a link to src_assets/innerstad/world (docs/innerstaden.md), never in git
+web/public/assets/world

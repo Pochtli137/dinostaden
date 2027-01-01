@@ -110,7 +110,7 @@ Stegen 1, 2 och 3 går parallellt. Steg 4 är det första Kim kan prova.
 
 ## Grenar
 
-`innerstaden` är samlingsgrenen (det här dokumentet och läget). Varje spår arbetar i ett eget arbetsträd på en egen gren ur den: `innerstad-data`, `innerstad-motor`, `innerstad-bygge`. Ett spår slås ihop med `innerstaden` när dess domare har svarat.
+`innerstaden` är samlingsgrenen (det här dokumentet och läget). Varje spår arbetar i ett eget arbetsträd på en egen gren ur den: `innerstad-data` (klart, `docs/innerstad-data.md`), `innerstad-motor`, `innerstad-bygge`, `innerstad-trafik`, `innerstad-fjarr`. Ett spår slås ihop med `innerstaden` när dess domare har svarat.
 
 ## Valen åt Kim (inget är beslutat)
 

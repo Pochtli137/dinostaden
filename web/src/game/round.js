@@ -11,7 +11,7 @@ import { loadScreen } from '../loadscreen.js';
 import { Dino, freshDinoId } from '../dinos.js';
 import { resetBreaks } from '../breakin.js';
 import { $, A, G, ROUND, W, dinoPool, goalEl, heard, heroes, kinds, lockPointer, log, rng, saves, setGoalLine } from './state.js';
-import { boardFromBoat, crossTo, placeFerry } from './ferryflow.js';
+import { boardFromBoat, crossTo, pierHere, placeFerry } from './ferryflow.js';
 import { shortcut } from './shortcut.js';
 import { camera, envTex, scene } from './render.js';
 import { enterRegion, freeArea } from './area.js';
@@ -36,7 +36,7 @@ function arriveAshore(p) {
   // the first landing on Skeppsholmen: Mormor on the pier before the farm's day (story.js)
   if (!(W.story && W.story.onAshore(p, resumeMissions))) resumeMissions();
   window.__game.teleport(p.x, p.z, ((p.heading / DEG) % 360 + 360) % 360);
-  if (saves.enabled && saves.current) saves.update((q) => { q.region = A.region.id; q.areas[A.region.id] = true; });
+  if (saves.enabled && saves.current && !A.region.world) saves.update((q) => { q.region = A.region.id; q.areas[A.region.id] = true; });
   placeFerry();
   log({ type: 'game', name: 'ashore', region: A.region.id });
 }
@@ -239,12 +239,13 @@ export function jumpTo(x, z, heading) {
 function takeShortcut(sc) {
   if (sc.mission != null && A.missions && A.missions.list[sc.mission]) A.missions.start(sc.mission, 'jump');
   if (sc.x != null) jumpTo(sc.x, sc.z, sc.heading);
-  if (sc.ferry && W.ferry) {
+  const pierId = sc.ferry && W.ferry ? pierHere() : null;
+  if (pierId) {
     // on board at the gangway and off at once
-    W.ferry.place(A.region.id, true);
+    W.ferry.place(pierId, true);
     const g = W.ferry.gangway();
     jumpTo(g.x - g.p.nx * 1.2, g.z - g.p.nz * 1.2, ((Math.atan2(g.p.nx, -g.p.nz) / DEG) + 360) % 360);
-    crossTo(W.ferry.other(A.region.id));
+    crossTo(W.ferry.other(pierId));
   }
   // a side quest begun at one of its steps, once its people are there (they load after the area)
   if (sc.side) {

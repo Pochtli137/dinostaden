@@ -12,7 +12,7 @@ import argparse, json, os, struct, sys, zlib
 import numpy as np
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from skar import Region, OUT, BIT, BLOCK, NC, MC, CC, MAGIC, KIND_NAV, KIND_MARK, bit_of
+from skar import Region, OUT, BIT, BLOCK, NC, MC, CC, MAGIC, KIND_NAV, KIND_MARK, bit_of, world_regions
 import world as WORLD
 
 results = []
@@ -64,14 +64,25 @@ def parse_labels(rec, nbits):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--set', required=True)
+    ap.add_argument('--set')
+    ap.add_argument('--varld', action='store_true', help='the world\'s set "innerstaden" against the islands and every finished block on disk (as skar.py --varld)')
     ap.add_argument('--out', default=OUT)
-    ap.add_argument('regions', nargs='+')
+    ap.add_argument('regions', nargs='*')
     a = ap.parse_args()
+    if a.varld:
+        a.set = a.set or 'innerstaden'
+        a.regions = world_regions()
+    if not a.set or not a.regions:
+        ap.error('give --set and the region folders, or --varld')
     root = os.path.join(a.out, a.set)
     index = json.load(open(os.path.join(root, 'index.json')))
     regions = [Region(p, k) for k, p in enumerate(a.regions)]
-    check('indexet räknar upp samma områden i samma ordning', [r['id'] for r in index['regions']] == [R.id for R in regions], str([r['id'] for r in index['regions']]))
+    same = [r['id'] for r in index['regions']] == [R.id for R in regions]
+    check('indexet räknar upp samma områden i samma ordning', same, str([r['id'] for r in index['regions']]))
+    if not same:
+        # (a block came or went since the cut: nothing below can be held against it)
+        print(f'{a.set}: snittet är inte av de områden som ligger på disk nu ({", ".join(R.id for R in regions)}); skär om: python3 tools/innerstad/skar.py --varld')
+        sys.exit(1)
     # the grid is the world's (tools/innerstad/world.py), and a region's tiles are its bits
     tiles_ok = True
     for R in regions:
@@ -278,9 +289,35 @@ def main():
     src_all = sorted(tuple(w) for R in regions for w in R.city['walls'])
     check('varld.json: väggarna är alla områdens, gatufasaderna först', [tuple(w) for w in city['walls'][:ns]] == src_street and sorted(tuple(w) for w in city['walls']) == src_all and len(city['wall_house']) == ns,
           f'{len(city["walls"])} väggar, {ns} gatufasader')
+    # the cut is of what lies on disk now: the dates the cut wrote down against the files
+    idx_regions = {r['id']: r for r in json.load(open(os.path.join(root, 'index.json')))['regions']}
+    stale = [R.id for R in regions if (idx_regions.get(R.id) or {}).get('manifest') != R.manifest]
+    check('snittet är av det som ligger på disk nu (manifestens, city.json och navets datum)', not stale, 'skär om: python3 tools/innerstad/skar.py --varld; ändrade sedan snittet: ' + ', '.join(stale) if stale else f'{len(regions)} områden')
     n_of = lambda key: sum(len(R.city.get(key, [])) for R in regions)
-    check('varld.json: rum, gator, stjärnplatser, kajkant, zoner och delar är alla områdens',
-          all(len(city[k]) == n_of(k) for k in ('interiors', 'streets', 'star_spots', 'boundary')) and len(city['boundary_names']) == len(city['boundary'])
+    seg_len = lambda w: float(np.hypot(w[2] - w[0], w[3] - w[1]))
+    src_len = sum(seg_len(w) for R in regions for w in R.city.get('boundary', []))
+    left = sum(seg_len(w) for w in city['boundary'])
+    gone = sum(o['m'] for o in city.get('seams', []))
+    check('varld.json: gränsen är områdenas minus det som öppnats i sömmarna', abs(left + gone - src_len) < 0.02 * max(1, len(city.get('seams', []))) + 0.5,
+          f'{left:.1f} m kvar + {gone:.1f} m öppnat i {len(city.get("seams", []))} stycken = {left + gone:.1f} m, områdenas {src_len:.1f} m')
+    # (read another way than the cutter: the middle of every piece left, a metre to each side, in every region's mask)
+    bad, tried = [], 0
+    if len(regions) > 1:
+        for w in city['boundary']:
+            L = seg_len(w)
+            if L < 2.0:
+                continue
+            mx, mz, nx, nz = (w[0] + w[2]) / 2, (w[1] + w[3]) / 2, -(w[3] - w[1]) / L, (w[2] - w[0]) / L
+            sides = [[bool(R.walk(np.array([mx + d * nx]), np.array([mz + d * nz]))[0]) for R in regions] for d in (1.0, -1.0)]
+            tried += 1
+            owners = [{k for k, v in enumerate(side) if v} for side in sides]
+            if owners[0] and owners[1] and len(owners[0] | owners[1]) > 1:
+                bad.append((round(mx, 1), round(mz, 1), round(L, 1)))
+    check('varld.json: inget kvarvarande gränsstycke står mellan två områdens gångbara mark', len(bad) <= max(2, tried // 200), f'{len(bad)} av {tried} stycken över 2 m' + (f', t.ex. {bad[:4]}' if bad else ''))
+    for o in sorted(city.get('seams', []), key=lambda o: -o['m'])[:0]:
+        print('   ', o)
+    check('varld.json: rum, gator, stjärnplatser, zoner och delar är alla områdens',
+          all(len(city[k]) == n_of(k) for k in ('interiors', 'streets', 'star_spots')) and len(city['boundary_names']) == len(city['boundary'])
           and len(city['spawn']['dino_zones']) == sum(len(R.city.get('spawn', {}).get('dino_zones', [])) for R in regions)
           and len(city['tiles']['list']) == sum(len(R.city.get('tiles', {}).get('list', [])) for R in regions),
           f'{len(city["interiors"])} rum, {len(city["streets"])} gator, {len(city["tiles"]["list"])} delar')

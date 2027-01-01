@@ -102,6 +102,17 @@ class Region:
         self.things = opt('things.json')
         self.dressing = opt('dressing.json')
         self.signs = opt('signs/signs.json')
+        mp = os.path.join(self.path, 'manifest.json')
+        self.manifest = {'built': None, 'mtime': None}
+        if os.path.exists(mp):
+            try:
+                self.manifest['built'] = json.load(open(mp)).get('built')
+            except ValueError:
+                pass
+            self.manifest['mtime'] = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(os.path.getmtime(mp)))
+        # (what the cut read, to tell a stale cut by: skar_kontroll.py holds these against the disk)
+        for key, f in (('city', 'city.json'), ('nav', nv.get('png') or 'nav.png')):
+            self.manifest[key] = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(os.path.getmtime(os.path.join(self.path, f))))
         self.has = {
             'houseLevels': os.path.exists(os.path.join(self.path, 'terrain_houses.json')),
             'dressing': self.dressing is not None and self.sidewalks is not None,
@@ -109,6 +120,15 @@ class Region:
             'things': self.things is not None,
             'signs': self.signs is not None,
         }
+
+    def walk(self, x, z):
+        """Her bit of the mask at the places (arrays of metres): False outside the region's grid."""
+        c = np.floor(np.asarray(x) / 0.25).astype(np.int64) - self.nc0
+        r = np.floor(np.asarray(z) / 0.25).astype(np.int64) - self.nr0
+        ok = (c >= 0) & (r >= 0) & (c < self.nav.shape[1]) & (r < self.nav.shape[0])
+        out = np.zeros(c.shape, bool)
+        out[ok] = (self.nav[r[ok], c[ok]] & 1) > 0
+        return out
 
     # the rectangles in world cells: (c0, r0, c1, r1), c1 and r1 exclusive
     def nav_rect(self):
@@ -337,6 +357,74 @@ def cut_lists(regions):
     return bits
 
 
+SEAM_STEP = 0.25    # m between the places tried along a boundary segment
+SEAM_SIDE = 0.75    # m to each side of the segment where the masks are read
+SEAM_MIN = 0.5      # m: a shorter opening is not made, a shorter piece left between two openings goes with them
+
+
+def open_boundary(regions):
+    """Each region's boundary with the seams opened: a piece of a segment goes where she can walk on both sides of it
+    in the world's mask and another region than the segment's own has walkable ground at one of the sides (a fence
+    or a quay inside one region has only its own ground round it and stays). Returns per region the segments and
+    their names, and what was opened: [{region, name, at: [x, z], m}]."""
+    out, opened = [], []
+    for R in regions:
+        segs, names = [], []
+        own_names = R.city.get('boundary_names') or []
+        for i, w in enumerate(R.city.get('boundary', [])):
+            name = own_names[i] if i < len(own_names) else ''
+            x1, z1, x2, z2 = w[:4]
+            L = float(np.hypot(x2 - x1, z2 - z1))
+            n = max(1, int(np.ceil(L / SEAM_STEP)))
+            if L < 1e-6:
+                segs.append(w); names.append(name)
+                continue
+            t = (np.arange(n) + 0.5) / n
+            px, pz = x1 + (x2 - x1) * t, z1 + (z2 - z1) * t
+            nx, nz = -(z2 - z1) / L * SEAM_SIDE, (x2 - x1) / L * SEAM_SIDE
+            a = [(px + nx, pz + nz), (px - nx, pz - nz)]
+            any_a = np.zeros(n, bool); any_b = np.zeros(n, bool); other = np.zeros(n, bool)
+            for Q in regions:
+                wa, wb = Q.walk(*a[0]), Q.walk(*a[1])
+                any_a |= wa; any_b |= wb
+                if Q is not R:
+                    other |= wa | wb
+            op = any_a & any_b & other
+            if not op.any():
+                segs.append(w); names.append(name)
+                continue
+            # runs of opened places; short openings close, short pieces between openings open
+            runs, k = [], 0
+            while k < n:
+                q = k
+                while q < n and op[q] == op[k]:
+                    q += 1
+                runs.append([bool(op[k]), k, q])
+                k = q
+            for r in runs:
+                if r[0] and (r[2] - r[1]) * L / n < SEAM_MIN:
+                    r[0] = False
+            for j, r in enumerate(runs):
+                if not r[0] and 0 < j < len(runs) - 1 and runs[j - 1][0] and runs[j + 1][0] and (r[2] - r[1]) * L / n < SEAM_MIN:
+                    r[0] = True
+            merged = []
+            for r in runs:
+                if merged and merged[-1][0] == r[0]:
+                    merged[-1][2] = r[2]
+                else:
+                    merged.append(list(r))
+            for on, k0, k1 in merged:
+                t0, t1 = k0 / n, k1 / n
+                if on:
+                    tm = (t0 + t1) / 2
+                    opened.append({'region': R.id, 'name': name, 'at': [round(x1 + (x2 - x1) * tm, 2), round(z1 + (z2 - z1) * tm, 2)], 'm': round((t1 - t0) * L, 2)})
+                else:
+                    segs.append([round(x1 + (x2 - x1) * t0, 3), round(z1 + (z2 - z1) * t0, 3), round(x1 + (x2 - x1) * t1, 3), round(z1 + (z2 - z1) * t1, 3), *w[4:]])
+                    names.append(name)
+        out.append((segs, names))
+    return out, opened
+
+
 def merged_city(regions, name, extent):
     """The set's city.json: the regions' lists joined, the street facades first (wall_groups.street stays a limit)."""
     out = {'frame': regions[0].city.get('frame'), 'city': True, 'region': name, 'regions': [R.id for R in regions]}
@@ -358,9 +446,12 @@ def merged_city(regions, name, extent):
     out['wall_groups'] = {'street': ns, 'note': 'walls[0:street] are every region\'s street facades, region by region; then the regions\' other walls'}
     out['photo_walls'] = [wmap[k](i) for k, R in enumerate(regions) for i in R.city.get('photo_walls', [])]
     cat = lambda key: [x for R in regions for x in R.city.get(key, [])]
-    for key in ('boundary', 'walkable', 'star_spots', 'interiors', 'streets', 'buildings', 'solids', 'trees'):
+    for key in ('walkable', 'star_spots', 'interiors', 'streets', 'buildings', 'solids', 'trees'):
         out[key] = cat(key)
-    out['boundary_names'] = [n for R in regions for n in (R.city.get('boundary_names') or [''] * len(R.city.get('boundary', [])))]
+    bnd, opened = open_boundary(regions)
+    out['boundary'] = [w for segs, _ in bnd for w in segs]
+    out['boundary_names'] = [n for _, names in bnd for n in names]
+    out['seams'] = opened
     ids = [it['id'] for it in out['interiors']]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
@@ -389,12 +480,26 @@ def merged_city(regions, name, extent):
     return out
 
 
+def world_regions():
+    """The world's regions as they lie on disk: the hand-built islands first (they own the seams), then the blocks."""
+    wld = os.path.join(ROOT, 'src_assets', 'innerstad', 'world')
+    # (a block without its manifest is being built: the build writes the manifest last)
+    blocks = sorted(d for d in os.listdir(wld) if d.startswith('block_') and all(os.path.exists(os.path.join(wld, d, f)) for f in ('city.json', 'nav.png', 'manifest.json')))
+    return [os.path.join(ROOT, 'web', 'public', 'assets', 'city'), os.path.join(ROOT, 'web', 'public', 'assets', 'regions', 'skeppsholmen')] + [os.path.join(wld, d) for d in blocks]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--set', required=True, help='the bit set\'s name (its folder under bitar/)')
+    ap.add_argument('--set', help='the bit set\'s name (its folder under bitar/)')
+    ap.add_argument('--varld', action='store_true', help='the world\'s set "innerstaden": the two hand-built islands and every block on disk (world/block_*), in that order')
     ap.add_argument('--out', default=OUT)
-    ap.add_argument('regions', nargs='+', help='region folders, the owner at a seam first')
+    ap.add_argument('regions', nargs='*', help='region folders, the owner at a seam first')
     a = ap.parse_args()
+    if a.varld:
+        a.set = a.set or 'innerstaden'
+        a.regions = world_regions()
+    if not a.set or not a.regions:
+        ap.error('give --set and the region folders, or --varld')
     t0 = time.time()
     regions = [Region(p, k) for k, p in enumerate(a.regions)]
     out = os.path.join(a.out, a.set)
@@ -521,8 +626,10 @@ def main():
                          'scale': R.terr['meta']['scale'], 'offset': R.terr['meta']['offset'], 'source': R.terr['meta'].get('source')} if R.terr else None),
             'curb': ({'kerb_h': R.curb['kerb_h'], 'zero': R.curb['meta'].get('zero'), 'per_m': R.curb['meta'].get('per_m')} if R.curb else None),
             'spawn': R.city.get('spawn', {}).get('hero'),
+            'manifest': R.manifest, 'block': (R.city.get('block') or {}).get('box'),
             **R.has,
         } for R in regions],
+        'seams': city['seams'],
         'blocks': index_blocks,
     }
     open(os.path.join(out, 'index.json'), 'w').write(json.dumps(index, ensure_ascii=False, indent=1))
@@ -530,6 +637,14 @@ def main():
     print(f'{a.set}: {len(regions)} områden, bitar {lo_i}..{hi_i - 1} x {lo_j}..{hi_j - 1}, {len(index_blocks)} block, '
           f'{sum(e.get("nav_bits", 0) for e in index_blocks.values())} navbitar, {sum(e.get("mark_bits", 0) for e in index_blocks.values())} markbitar, '
           f'etiketter {world_labels}, {size / 1e6:.2f} MB, {time.time() - t0:.1f} s -> {out}')
+    by = {}
+    for o in city['seams']:
+        by.setdefault(o['region'], []).append(o)
+    for rid, v in by.items():
+        print(f'  gränsen öppnad i {rid}: {len(v)} stycken, {sum(o["m"] for o in v):.1f} m; ' + ', '.join(f'{o["m"]:.1f} m vid {o["at"][0]:.0f}, {o["at"][1]:.0f}' for o in sorted(v, key=lambda o: -o['m'])[:6]))
+    for R in regions:
+        late = R.manifest['mtime'] and R.manifest['city'] > R.manifest['mtime']
+        print(f'  {R.id}: manifest byggt {R.manifest["built"]}, filen ändrad {R.manifest["mtime"]}' + (f'; city.json är nyare ({R.manifest["city"]}): bygget pågår, skär om när det är klart' if late else ''))
 
 
 if __name__ == '__main__':

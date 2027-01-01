@@ -12,6 +12,7 @@ import { TileOcclusion } from '../occlusion.js';
 import { PVS } from '../pvs.js';
 import { DEG } from '../util.js';
 import { A, G, W, canvas, params } from './state.js';
+import { farUpdate } from './far.js';
 
 // With the post passes on, the scene is drawn into the post's own multisampled
 // target and the canvas only gets the final full-screen quad: a multisampled
@@ -169,6 +170,7 @@ function renderFrame() {
   if (A.dressing) A.dressing.update(A.dusk);
   if (W.sky) { W.sky.uniforms.uDay.value = 1 - 0.93 * (A.dusk ? A.dusk.k : 0); W.sky.uniforms.uTime.value = G.t; }
   waterUpdate();
+  farUpdate(camera);
   // the hills (terrain.js): new materials onto them, the camera and the
   // lights lifted by the ground under her for the draw only
   sweepShown(scene);

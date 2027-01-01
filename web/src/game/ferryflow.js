@@ -22,30 +22,52 @@ function missionBoat() {
   for (const [id, b] of W.beacons.list) if (b.handle && b.handle.kind === 'boat') return { id, b };
   return null;
 }
+// The pier that counts where she is: the area's own, or in the world (?varld=1: both islands in one level) the
+// one of the route's two piers that is nearest her. Null where there is no ferry to take.
+export function pierHere() {
+  if (A.region.pier) return A.region.id;
+  if (!W.ferry || !A.region.world || !A.level || !A.level.parts) return null;
+  const R = W.ferry.route, a = REGIONS[R.from], b = REGIONS[R.to];
+  if (!a || !b || !a.pier || !b.pier) return null;
+  if (!A.level.parts.some((p) => p.id === R.from) || !A.level.parts.some((p) => p.id === R.to)) return null;
+  const h = W.hero && W.hero.pos;
+  if (!h) return R.from;
+  return Math.hypot(b.pier.x - h.x, b.pier.z - h.z) < Math.hypot(a.pier.x - h.x, a.pier.z - h.z) ? R.to : R.from;
+}
 // The timetable (ferry.js): on where the ferry may be taken, off while
 // Slussen is shut or the last mission's boat is there. Every second (update.js).
 export function placeFerry() {
-  if (!W.ferry || W.ferry.busy || !A.region.pier) return;
-  if (W.ferry.fitted !== A.level && A.level && A.level.data) { W.ferry.fitted = A.level; W.ferry.fit(A.region.id, A.level.data); applyBackdrop(); }
-  const boat = A.region.id === 'gamla_stan' && !!missionBoat();
+  const here = pierHere();
+  if (!W.ferry || W.ferry.busy || !here) return;
+  if (W.ferry.fitted !== A.level && A.level && A.level.data) {
+    W.ferry.fitted = A.level;
+    // (the world has both piers in its one level, and the old backdrop is off there: no hole to widen)
+    if (A.region.world) { W.ferry.fit(W.ferry.route.from, A.level.data); W.ferry.fit(W.ferry.route.to, A.level.data); }
+    else { W.ferry.fit(A.region.id, A.level.data); applyBackdrop(); }
+  }
+  const boat = here === 'gamla_stan' && !!missionBoat();
   W.ferry.mode.gamla_stan = boat ? 'mission' : skeppsholmenOpen() ? 'service' : 'closed';
   W.ferry.mode.skeppsholmen = 'service';
-  W.ferry.setService(W.ferry.mode[A.region.id] === 'service', A.region.id);
+  W.ferry.setService(W.ferry.mode[here] === 'service', here);
 }
 // Across to `to`; from: the boat already under way ({x, z, heading}).
 export function crossTo(to, from = null) {
-  if (!W.ferry || W.ferry.busy || !REGIONS[to] || !W.hero) return false;
-  if (W.ferry.at !== A.region.id) W.ferry.place(A.region.id, true);
+  const here = pierHere();
+  if (!W.ferry || W.ferry.busy || !REGIONS[to] || !W.hero || !here) return false;
+  if (W.ferry.at !== here) W.ferry.place(here, true);
   // where this area's missions were, so they go on there when she comes back (round.js arriveAshore)
   if (A.missions) W.areaMissions[A.region.id] = { index: A.missions.index, done: A.missions.done };
   const was = G.phase;
   G.phase = 'ferry';
   G.target = null;
   setGoalLine('');
-  const ok = W.ferry.begin({ to, hero: W.hero, from, swap: () => enterRegion(to), arrive: (p) => { if (W.flyg) W.flyg.cancel(); ROUND.ashore(p); } });
+  // in the world both islands are one level: nothing is swapped, only the packs round the other pier are asked for
+  const world = !!A.region.world, pier = REGIONS[to].pier;
+  const swap = world ? () => (A.level.ensureAt && pier ? A.level.ensureAt(pier.x, pier.z) : null) : () => enterRegion(to);
+  const ok = W.ferry.begin({ to, hero: W.hero, from, swap, arrive: (p) => { if (W.flyg) W.flyg.cancel(); ROUND.ashore(p); } });
   if (!ok) G.phase = was;
-  // does the swan lizard come up beside her this time (svanodla.js)
-  else { if (W.svan) W.svan.begin(); if (W.flyg) W.flyg.begin(); }
+  // does the swan lizard come up beside her this time (svanodla.js); not in the world, which has no adventures yet
+  else if (!world) { if (W.svan) W.svan.begin(); if (W.flyg) W.flyg.begin(); }
   return ok;
 }
 // The last mission's boat becomes Djurgårdsfärjan: she crosses to Skeppsholmen

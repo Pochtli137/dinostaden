@@ -220,7 +220,11 @@ export class PVS {
     this._skipped = -1;
     let n = 0;
     for (const t of level.tiles) {
-      if (!t.root || !t.root.parent || (t.state !== 'shown' && t.state !== 'ready')) continue;
+      // (a dropped tile's entry goes with it: the entry holds the tile's root and its hidden meshes, and kept
+      // every dropped tile's whole tree, with the arrays of each geometry, until the tile came back: with the
+      // camera's memo (game/camera/proxy.js tileBox) that was 800 MB over a walk round Gamla stan, 2027-01-01)
+      if (!t.root) { if (this.cache.has(t.id)) this.cache.delete(t.id); continue; }
+      if (!t.root.parent || (t.state !== 'shown' && t.state !== 'ready')) continue;
       n++;
       const d = this.data.get(t.id);
       if (!d || d === 'wait') continue;   // not in yet, or not baked: drawn whole
@@ -238,7 +242,7 @@ export class PVS {
       }
       if (e.whole) {
         if (t.root.visible) { t.root.visible = false; this.hiddenNow.push(t.root); }
-        const dg = dressing && dressing.byTile && dressing.byTile.get(t.id);
+        const dg = dressing && (dressing.of ? dressing.of(t) : dressing.byTile && dressing.byTile.get(t.id));
         if (dg && dg.visible) { dg.visible = false; this.hiddenNow.push(dg); this._uncounted.add(dg); }   // (hidden with its tile, never counted among the draws left out)
         st.tilesHidden++;
         continue;

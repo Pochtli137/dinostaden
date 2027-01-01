@@ -37,7 +37,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Nav, BITS, segX } from './nav.js';
 import { Level, addDitherHole, glassMaterial, buildCeilings, plasterMap } from './level.js';
-import { loadTerrain, loadTerrainBits, shiftTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, evenFix, WHOLE_PIECES } from './terrain.js';
+import { loadTerrain, loadTerrainBits, shiftTerrain, terrainIdle, refillTerrain, resetTerrain, subdivideLong, subdivideSteps, liftBounds, setFlatZone, houseFix, houseFixSteps, evenFix, WHOLE_PIECES } from './terrain.js';
 import { Bitar, BITAR, bitsBase, windowBits, bitKey, BIT as BIT_M, NAV_N } from './bitar.js';
 import { regionAt } from './region.js';
 import { workJob, inFrame } from './budget.js';
@@ -529,6 +529,11 @@ class CityNav extends Nav {
 // from her asks cellAt(), and what writes goes through writeAt() or worldSet(), which reach a bit outside the
 // window too. A bit something wrote in is kept when it leaves the window (saved) and comes back as it was left.
 // The area labels are baked per bit by the cutter, over the whole world and its seams.
+const STAGE_AT = 0.4;         // bits from the middle where the strip a move would bring in starts to be unpacked
+const STAGE_PER_FRAME = 2;    // bits unpacked ahead in a frame (0.3 ms each when this was measured)
+const REFILL_PER_FRAME = 4;   // bits of a late pack read into the window in a frame
+const BLOCK_BITS = 16;        // bits along a block (a pack is a block's: bitar.js, tools/innerstad/world.py)
+const FORCE_AT = 1.25;        // bits from the middle where the window moves whether its strip is unpacked or not
 const SHIFT_AT = 0.75;        // bits from the window's middle before it moves (48 m: she is back in the middle, 16 m the other way)
 class BitNav extends CityNav {
   constructor(level, store, N) {
@@ -561,10 +566,12 @@ class BitNav extends CityNav {
     for (const b of Object.values(BITS)) this.edits[b] = new Map();
     this.shiftGen = 0;                                // counts the window's moves (guide.js)
     this.onShift = [];                                // (nav) => void, after a move (the ground's window: terrain.js)
-    this.shifts = { n: 0, ms: 0, maxMs: 0, last: 0 };
+    this.onIdle = [];                                 // (nav) => void, a frame without a move (work put off by one)
+    this.shifts = { n: 0, ms: 0, maxMs: 0, last: 0, steps: 0, jumps: 0, forced: 0, lastIn: 0, lastCold: 0, maxIn: 0, lastStep: false, refilled: 0 };
     this._fk = -1; this._fa = null;
-    this._late = false;
-    store.listeners.push(() => { this._late = true; });
+    this._lateQ = [];                                 // blocks whose pack came in after its bits were asked for
+    this.onRefill = [];                               // (nav, sx, sz) => void, a slot read again (the ground's: terrain.js)
+    store.listeners.push((kx, kz) => { this._lateQ.push({ kx, kz, at: 0 }); });
   }
 
   // The packs in reach and the window round (x, z): before anything reads the grid.
@@ -572,7 +579,7 @@ class BitNav extends CityNav {
     const [bx, bz] = this._origin(x, z);
     await this.bits.reach(bx, bz, this.nx, this.nz);
     this._shift(bx, bz);
-    this._late = false;
+    this._lateQ.length = 0;
   }
   // The packs round a place far away (a jump): resolves when the window can be filled there.
   async ensureAt(x, z) {
@@ -591,15 +598,53 @@ class BitNav extends CityNav {
   }
 
   // The window after her: moves a whole number of bits when she is SHIFT_AT bits from its middle.
+  // A move is bounded by design (docs/innerstad-motor.md "Vad en flytt gör"): a step is one bit in one axis, so
+  // it brings in one strip of the window (nx or nz bits); the strip is unpacked ahead of the step, STAGE_PER_FRAME
+  // bits a frame from the moment she is STAGE_AT bits off the middle, and the step waits for it (to FORCE_AT).
+  // The step itself slides the fields and copies the strip in. A jump (teleport, ferry) fills the window whole.
   follow(x, z) {
     if (!this.full) return false;
     const [bx, bz] = this._origin(x, z);
-    if (bx === this.wbx && bz === this.wbz) {
-      if (this._late) { this._late = false; this._refill(); return true; }
+    const dx = bx - this.wbx, dz = bz - this.wbz;
+    if (!dx && !dz) {
+      if (this._lateQ.length) this._refillSome();
+      this._stage(x, z);
+      for (const fn of this.onIdle) fn(this);
       return false;
     }
-    this._shift(bx, bz);
+    if (Math.abs(dx) > 1 || Math.abs(dz) > 1) { this.shifts.jumps++; this._shift(bx, bz); return true; }
+    const ox = x / BIT_M - (this.wbx + this.nx / 2), oz = z / BIT_M - (this.wbz + this.nz / 2);
+    const alongX = dx && (!dz || Math.abs(ox) >= Math.abs(oz));
+    const nbx = alongX ? bx : this.wbx, nbz = alongX ? this.wbz : bz;
+    const ready = this._stageStrip(nbx, nbz, 2 * STAGE_PER_FRAME);
+    if (!ready) {
+      if (Math.abs(alongX ? ox : oz) < FORCE_AT) { this._waited = true; for (const fn of this.onIdle) fn(this); return false; }
+      // (past FORCE_AT at first sight she was put there, one bit away: a jump; after waiting, a pack is not in: forced)
+      if (this._waited) this.shifts.forced++; else this.shifts.jumps++;
+    }
+    this._waited = false;
+    this.shifts.steps++;
+    this._shift(nbx, nbz);
     return true;
+  }
+  // The bits the window at (nbx, nbz) holds that this one does not, unpacked ahead: true when all of them are.
+  _stageStrip(nbx, nbz, max) {
+    let all = true;
+    for (let sz = 0; sz < this.nz; sz++) for (let sx = 0; sx < this.nx; sx++) {
+      const qx = nbx + sx, qz = nbz + sz;
+      if (qx >= this.wbx && qz >= this.wbz && qx < this.wbx + this.nx && qz < this.wbz + this.nz) continue;
+      if (this.bits.isWarm(qx, qz)) continue;
+      if (max <= 0) { all = false; continue; }
+      if (this.bits.warmBit(qx, qz)) max--; else all = false;   // (false: its pack is on its way)
+    }
+    return all;
+  }
+  // She is off the middle: the strip a step that way would bring in.
+  _stage(x, z) {
+    const ox = this.fitX ? 0 : x / BIT_M - (this.wbx + this.nx / 2), oz = this.fitZ ? 0 : z / BIT_M - (this.wbz + this.nz / 2);
+    let max = STAGE_PER_FRAME;
+    if (Math.abs(ox) > STAGE_AT && !this._stageStrip(this.wbx + Math.sign(ox), this.wbz, max)) max = 0;
+    if (Math.abs(oz) > STAGE_AT) this._stageStrip(this.wbx, this.wbz + Math.sign(oz), max);
   }
 
   _shift(bx, bz) {
@@ -627,39 +672,58 @@ class BitNav extends CityNav {
     this.wbx = bx; this.wbz = bz;
     this.fx0 = bx * BIT_M; this.fz0 = bz * BIT_M;
     this._fk = -1; this._fa = null;
+    let came = 0, cold = 0;
     for (let sz = 0; sz < nz; sz++) for (let sx = 0; sx < nx; sx++) {
       const qx = sx + dx, qz = sz + dz;               // where this bit was in the window before
       if (overlap && qx >= 0 && qz >= 0 && qx < nx && qz < nz) continue;
+      if (!this.bits.isWarm(bx + sx, bz + sz)) cold++;   // (unpacked now, in the move: a jump, or a step that was forced)
       this._fillSlot(sx, sz);
+      came++;
     }
     // the nav window stays where it is in the world: its place in the window's cells moves
     if (this.aj0 !== undefined) { this.j0 = this.aj0 - bx * NAV_N; this.i0 = this.ai0 - bz * NAV_N; }
     this.shiftGen++;
+    for (const q of this._lateQ) q.at = 0;            // (a refill under way looks at the window's slots anew)
     const t1 = performance.now();
     for (const fn of this.onShift) fn(this);
     const p = this.bits.reach(bx, bz, nx, nz);
     if (!p) this.bits.trim(bx, bz, nx, nz);
     // (the move's own time, and its two halves: the nav's cells, and the listeners, the ground's window first of them)
-    if (!first) { const t2 = performance.now(), ms = t2 - t0, S = this.shifts; S.n++; S.ms += ms; S.navMs = (S.navMs || 0) + t1 - t0; S.markMs = (S.markMs || 0) + t2 - t1; S.last = ms; if (ms > S.maxMs) S.maxMs = ms; }
+    this.bits.usedWarm(bx, bz, nx, nz);
+    if (!first) { const t2 = performance.now(), ms = t2 - t0, S = this.shifts; S.n++; S.ms += ms; S.navMs = (S.navMs || 0) + t1 - t0; S.markMs = (S.markMs || 0) + t2 - t1; S.last = ms; S.lastIn = came; S.lastCold = cold; S.lastStep = Math.abs(dx) + Math.abs(dz) === 1; if (S.lastStep && came > S.maxIn) S.maxIn = came; if (ms > S.maxMs) S.maxMs = ms; }
   }
 
   _fillSlot(sx, sz) {
     const fw = this.fw, full = this.full, key = bitKey(this.wbx + sx, this.wbz + sz);
     let a = this.saved.get(key);
     if (a) { this.saved.delete(key); this.dirty[sz * this.nx + sx] = 1; }
-    else { a = this.bits.navBit(this.wbx + sx, this.wbz + sz); this.dirty[sz * this.nx + sx] = 0; }
+    else { a = this.bits.navOf(this.wbx + sx, this.wbz + sz); this.dirty[sz * this.nx + sx] = 0; }
     for (let r = 0; r < NAV_N; r++) {
       const o = (sz * NAV_N + r) * fw + sx * NAV_N;
       if (a) full.set(a.subarray(r * NAV_N, r * NAV_N + NAV_N), o); else full.fill(0, o, o + NAV_N);
     }
     if (this._walk2) this._coarseSlot(sx, sz);
   }
-  // A pack came in after its bits were asked for: the bits nothing wrote in are read again, and the nav window.
-  _refill() {
-    for (let sz = 0; sz < this.nz; sz++) for (let sx = 0; sx < this.nx; sx++) if (!this.dirty[sz * this.nx + sx]) this._fillSlot(sx, sz);
-    this.shiftGen++;
-    for (const fn of this.onShift) fn(this, true);
-    this._stale = true;
+  // A pack came in after its bits were asked for (a slow line: the pack is asked for AHEAD bits before the window
+  // reaches it): the block's bits in the window that nothing wrote in are read again, REFILL_PER_FRAME a frame,
+  // and the readers are told when the block is done. (A bit outside the world reads the world's edge bit.)
+  _refillSome() {
+    const e = this.bits.extent, n = this.nx * this.nz;
+    let left = REFILL_PER_FRAME;
+    while (left > 0 && this._lateQ.length) {
+      const q = this._lateQ[0];
+      for (; q.at < n && left > 0; q.at++) {
+        if (this.dirty[q.at]) continue;
+        const sx = q.at % this.nx, sz = (q.at - sx) / this.nx;
+        const cx = Math.max(e.i0, Math.min(e.i1 - 1, this.wbx + sx)), cz = Math.max(e.j0, Math.min(e.j1 - 1, this.wbz + sz));
+        if (Math.floor(cx / BLOCK_BITS) !== q.kx || Math.floor(cz / BLOCK_BITS) !== q.kz) continue;
+        this._fillSlot(sx, sz);
+        for (const fn of this.onRefill) fn(this, sx, sz);
+        this.shifts.refilled++;
+        left--;
+      }
+      if (q.at >= n) { this._lateQ.shift(); this.shiftGen++; this._stale = true; }
+    }
   }
 
   // The hero's cells at half the resolution, for the guide's trail (guide.js): kept with the window once asked for.
@@ -865,14 +929,15 @@ export class CityLevel extends Level {
       await this.nav.open(at[0], at[1]);
       this.terrain = flatLand ? (resetTerrain(), null) : await loadTerrainBits(this.bits, this.nav.wbx, this.nav.wbz, this.nav.nx, this.nav.nz);
       const bits = this.bits;
-      if (this.terrain) this.nav.onShift.push((n, again) => shiftTerrain(bits, n.wbx, n.wbz, again));
+      if (this.terrain) { this.nav.onShift.push((n, again) => shiftTerrain(bits, n.wbx, n.wbz, again)); this.nav.onIdle.push(() => terrainIdle(1)); this.nav.onRefill.push((n, sx, sz) => refillTerrain(bits, sx, sz)); }
     } else
     // the hills, before any tile: their meshes are split and their bounds lifted as they load (?backar=0: flat)
     // (an area without terrain.json is flat: loadTerrain resets the last area's)
     this.terrain = flatLand ? (resetTerrain(), null) : await loadTerrain(BASE);
     if (this.world) {
       if (!this.bits) throw new Error('världen läses bara ur bitar');
-      this.parts = await Promise.all((this.bits.index.regions || []).map(async (r) => ({ id: r.id, base: r.base, manifest: await getJson(r.base + 'manifest.json').catch(() => ({})) })));
+      // (index: the region's record in the set's index.json, with what its folder holds: things, signs, dressing, pvs)
+      this.parts = await Promise.all((this.bits.index.regions || []).map(async (r) => ({ id: r.id, base: r.base, index: r, manifest: await getJson(r.base + 'manifest.json').catch(() => ({})) })));
       this.manifest = {};
     } else this.manifest = await getJson(BASE + 'manifest.json').catch(() => ({}));
     // a room with a level floor of its own (Storkyrkan: the ground model slopes 3 m under it)
@@ -913,7 +978,9 @@ export class CityLevel extends Level {
         if (m) this.tiles.push({ ...t, ...m, part: p, state: 'idle', root: null, sil: null, mats: [], lmTex: [], dist: Infinity });
       }
     }
-    if (this.parts) await this._loadSilhouettes(); else
+    // (the world with its far layer, game/far.js: the layer is what she sees of a tile that is not shown, and the
+    // parts' own silhouettes are not loaded; ?fjarr=0: they are, as in a region)
+    if (this.parts) { if (new URLSearchParams(location.search).get('fjarr') === '0') await this._loadSilhouettes(); } else
     await this._loadSilhouette();
     this._buildWater();
     this._buildShadowCatcher();
@@ -1058,6 +1125,16 @@ export class CityLevel extends Level {
   streetWallsNear(x, z, r = 60) {
     const n = this.wallGroups.street ?? this.data.walls.length;
     return this.nav.wallsNear(x, z, r, n).map((i) => this.data.walls[i]);
+  }
+
+  // The world: the part whose grid holds (x, z), the first in the index's order (a hand-built island before a
+  // block: its grid is the island and the water round it), or null.
+  partAt(x, z) {
+    for (const p of this.parts || []) {
+      const n = p.index && p.index.nav;
+      if (n && x >= n.x0 && z >= n.z0 && x < n.x0 + n.w * 0.25 && z < n.z0 + n.h * 0.25) return p;
+    }
+    return null;
   }
 
   // Spawn places within r of (x, z): kind 'dinos' ({type, pos}) or 'people' ({pos, face}).

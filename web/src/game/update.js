@@ -12,7 +12,7 @@ import { damageHero, layoutLabels } from './round.js';
 import { adaptResolution, camera, render, renderer } from './render.js';
 import { RYCK, frameTick, note } from '../ryck.js';
 import { WORK } from '../budget.js';
-import { crossTo, placeFerry, updateFerry } from './ferryflow.js';
+import { crossTo, pierHere, placeFerry, updateFerry } from './ferryflow.js';
 import { currentInput } from './input.js';
 import { findTarget, shoot, updateLaser } from './combat.js';
 import { activateZones, removeDino, updateFields } from './animals.js';
@@ -399,7 +399,7 @@ export function update(dt) {
   if (W.ferry) {
     if (G.t >= (G.ferryT || 0)) { G.ferryT = G.t + 1; placeFerry(); }
     W.ferry.update(dt, { t: G.t, hero: W.hero, camera, level: A.level });
-    if (playing && W.ferry.atGangway(W.hero)) crossTo(W.ferry.other(A.region.id));
+    if (playing && W.ferry.atGangway(W.hero)) { const here = pierHere(); if (here) crossTo(W.ferry.other(here)); }
   }
   A.dusk.update(dt);
   if (A.signs) A.signs.setDusk(A.dusk.k);

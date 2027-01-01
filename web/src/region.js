@@ -48,7 +48,7 @@ export const REGIONS = {
 // The inner city's first block, built from data (tools/innerstad/build_block.py, docs/innerstad-bygge.md): Södermalm's
 // north edge at Slussen. Its folder lies outside git (public/assets/world is a link into src_assets); nothing leads
 // here but ?shortcut=gotgatan and ?shortcut=sodermalm (game/shortcut.js).
-REGIONS.block_0_0 = { id: 'block_0_0', name: 'Södermalm', base: '/assets/world/block_0_0/', missions: false, weapons: true, dressing: true };
+REGIONS.block_0_0 = { id: 'block_0_0', name: 'Södermalm', base: '/assets/world/block_0_0/', missions: false, weapons: true, dressing: true, houseLevels: true };
 
 export const FERRY_ROUTE = {
   name: 'Djurgårdsfärjan',
@@ -62,7 +62,9 @@ export const DEFAULT_REGION = 'gamla_stan';
 // that follows her (bitar.js, city.js BitNav). Its folder is a bit set and its index says which regions are in it;
 // nothing is listed here. It is not one of REGIONS: no ferry goes there, no missions run, and nothing optional is
 // asked for by its folder.
-export const WORLD_REGION = { id: 'innerstaden', name: 'Innerstaden', base: '/assets/world/bitar/innerstaden/', world: true, missions: false, weapons: true };
+// quiet: the parts of the world where nothing hunts (Kim's standing decision for Skeppsholmen: the director sends no
+// hunter there, game/area.js regionDrama)
+export const WORLD_REGION = { id: 'innerstaden', name: 'Innerstaden', base: '/assets/world/bitar/innerstaden/', world: true, missions: false, weapons: true, quiet: ['skeppsholmen'] };
 const WORLD_ON = typeof location !== 'undefined' && new URLSearchParams(location.search).get('varld') === '1';
 // the area the game starts in
 export const startRegion = () => (WORLD_ON ? WORLD_REGION.id : DEFAULT_REGION);

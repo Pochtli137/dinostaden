@@ -26,6 +26,38 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok }); con
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] });
 
+// A reload that does not reach "load" says what it waited for before it fails: the requests still open, whether
+// the page's main thread answers, and whether the test server answers from here. (2027-01-01: four runs hung at
+// the first reload, one at the reload without network, with the bits' switch on and off, and left nothing to
+// read.) The timeout is the default and nothing is tried again.
+async function reload(page, label) {
+  const pend = new Map();
+  const on = (r) => pend.set(r, Date.now()), off = (r) => pend.delete(r);
+  page.on('request', on); page.on('requestfinished', off); page.on('requestfailed', off);
+  const t0 = Date.now(), origin = new URL(page.url()).origin;
+  try { await page.reload(); } catch (e) {
+    const old = [...pend.entries()].map(([r, t]) => ((Date.now() - t) / 1000).toFixed(0) + ' s ' + r.resourceType() + ' ' + r.url().slice(0, 110));
+    let rs;
+    try { rs = await Promise.race([page.evaluate(() => document.readyState + ', fas ' + (window.__game ? window.__game.state().phase : '-') + ', adress ' + location.href.slice(0, 80)), new Promise((r) => setTimeout(() => r('huvudtråden svarar inte på 5 s'), 5000))]); } catch (e2) { rs = 'evaluate: ' + e2.message.slice(0, 80); }
+    // where the page's main thread stands, if it is in script: the debugger pauses it and gives the stack
+    let stack;
+    try {
+      const cdp = await page.context().newCDPSession(page);
+      const paused = new Promise((r) => {
+        cdp.once('Debugger.paused', (ev) => r(ev.callFrames.slice(0, 8).map((f) => `${f.functionName || '(anonym)'} ${String(f.url).split('/').slice(-2).join('/').split('?')[0]}:${f.location.lineNumber + 1}`).join(' <- ')));
+        setTimeout(() => r('ingen paus på 10 s (tråden står i inbyggd kod eller svarar inte alls)'), 10000);
+      });
+      await Promise.race([cdp.send('Debugger.enable'), new Promise((r) => setTimeout(r, 3000))]);
+      cdp.send('Debugger.pause').catch(() => {});
+      stack = await paused;
+      cdp.send('Debugger.resume').catch(() => {});
+    } catch (e4) { stack = 'cdp: ' + e4.message.slice(0, 80); }
+    const probe = async (p) => { const t = Date.now(); try { const r = await fetch(origin + p, { signal: AbortSignal.timeout(5000) }); await r.arrayBuffer(); return `${p} ${r.status} på ${Date.now() - t} ms`; } catch (e3) { return `${p} svarar inte (${e3.name}) på ${Date.now() - t} ms`; } };
+    console.log(`omladdningen (${label}) hängde efter ${((Date.now() - t0) / 1000).toFixed(0)} s: sidan ${rs}; huvudtråden står i: ${stack}; testservern: ${await probe('/')}, ${await probe('/src/main.js')}; ${old.length} öppna förfrågningar: ${old.slice(0, 12).join(' ; ')}`);
+    throw e;
+  } finally { page.off('request', on); page.off('requestfinished', off); page.off('requestfailed', off); }
+}
+
 async function open(ctx, label, { offline = false } = {}) {
   const page = await ctx.newPage();
   const errors = [];
@@ -73,7 +105,7 @@ code = st.current.code; id = st.current.id;
 check('molnkopian har en profilkod', /^DINO-[A-Z0-9]{6}$/.test(code || ''), code + ' moln: ' + st.cloud);
 
 // 2. reload, Fortsätt
-await a.reload();
+await reload(a, 'A, omladdningen före Fortsätt');
 await title(a);
 const who = await a.textContent('#who');
 check('titeln visar profilen och uppdraget', who.includes(name) && /uppdrag 3 av/.test(who), who);
@@ -120,7 +152,7 @@ await play(c);
 await c.evaluate(() => { window.__game.mission(1); window.__game.step(10); });
 st = await c.evaluate(() => window.__game.saves.flush());
 check('utan nät: sparat lokalt', st.current.checkpoint.index === 1 && !st.current.code, 'moln: ' + st.cloud);
-await c.reload();
+await reload(c, 'C, utan nät');
 await title(c);
 await c.click('[data-act=continue]');
 await play(c);
@@ -131,7 +163,7 @@ await c.evaluate(() => { window.__game.saves.sideDone('bashqim', 3); });
 st = await c.evaluate(() => window.__game.saves.flush());
 const before = st.current;
 check('före Nytt spel: ett sidouppdrag klart och ett vykort', !!before.side.done.bashqim && before.side.cards.includes('bashqim'), JSON.stringify(before.side));
-await c.reload();
+await reload(c, 'C, efter Nytt spel');
 await title(c);
 await c.click('[data-act=new]');
 await c.click('.pick[data-hero=kille]');

@@ -455,40 +455,49 @@ export async function loadTerrain(base) {
 let bitsT = null;   // { store, bx, bz, nx, nz, half, tex, cover, curbTex }
 const slide = (a, s) => { if (s > 0) a.copyWithin(0, s); else if (s < 0) a.copyWithin(-s, 0, a.length + s); };
 function fillMark(sx, sz) {
-  const B = bitsT, w = data.w, M = 64, e = B.store.extent, bx = B.bx + sx, bz = B.bz + sz;
-  let mb = B.store.markBit(bx, bz);
-  // a bit outside the world reads the world's edge, as the island's texture clamped at its own: the nearest
-  // bit's nearest column and row (cx, cz; -1: the cell's own), and it is nobody's (cover 0)
-  let cx = -1, cz = -1, out = false;
-  if (!mb && e && (bx < e.i0 || bx >= e.i1 || bz < e.j0 || bz >= e.j1)) {
-    mb = B.store.markBit(Math.max(e.i0, Math.min(e.i1 - 1, bx)), Math.max(e.j0, Math.min(e.j1 - 1, bz)));
-    if (bx < e.i0) cx = 0; else if (bx >= e.i1) cx = M - 1;
-    if (bz < e.j0) cz = 0; else if (bz >= e.j1) cz = M - 1;
-    out = true;
-  }
-  const base = data.base, top = data.top, half = B.half, toHalf = THREE.DataUtils.toHalfFloat;
-  let lb = NaN, hb = 0, lt = NaN, ht = 0;
+  const B = bitsT, w = data.w, M = 64, g = B.store.groundOf(B.bx + sx, B.bz + sz);
+  const base = data.base, top = data.top, half = B.half;
   for (let r = 0; r < M; r++) {
-    const o = (sz * M + r) * w + sx * M, sr = cz >= 0 ? cz : r;
-    if (mb && out) {
-      if (cx < 0) { base.set(mb.base.subarray(sr * M, sr * M + M), o); top.set(mb.top.subarray(sr * M, sr * M + M), o); }
-      else { base.fill(mb.base[sr * M + cx], o, o + M); top.fill(mb.top[sr * M + cx], o, o + M); }
-      B.cover.fill(0, o, o + M);
-    } else if (mb) { base.set(mb.base.subarray(r * M, r * M + M), o); top.set(mb.top.subarray(r * M, r * M + M), o); B.cover.set(mb.cover.subarray(r * M, r * M + M), o); }
-    else { base.fill(0, o, o + M); top.fill(0, o, o + M); B.cover.fill(0, o, o + M); }
-    for (let q = o; q < o + M; q++) {
-      const b = base[q], t = top[q];
-      if (b !== lb) { lb = b; hb = toHalf(b); }
-      if (t !== lt) { lt = t; ht = toHalf(t); }
-      half[2 * q] = hb; half[2 * q + 1] = ht;
+    const o = (sz * M + r) * w + sx * M, p = r * M;
+    if (g) { base.set(g.base.subarray(p, p + M), o); top.set(g.top.subarray(p, p + M), o); B.cover.set(g.cover.subarray(p, p + M), o); half.set(g.half.subarray(2 * p, 2 * p + 2 * M), 2 * o); }
+    else { base.fill(0, o, o + M); top.fill(0, o, o + M); B.cover.fill(0, o, o + M); half.fill(0, 2 * o, 2 * o + 2 * M); }
+  }
+  if (curb && B.curbTex) {
+    const c = curb, N = 128, a = g ? g.curb : null;
+    for (let r = 0; r < N; r++) {
+      const o = (sz * N + r) * c.w + sx * N;
+      if (a) c.v.set(a.subarray(r * N, r * N + N), o); else c.v.fill(0, o, o + N);
     }
   }
 }
+// (the kerb alone: its field is made after the ground's window, loadCurb)
 function fillCurb(sx, sz) {
   const B = bitsT, c = curb, M = 128, a = B.store.curbBit(B.bx + sx, B.bz + sz);
   for (let r = 0; r < M; r++) {
     const o = (sz * M + r) * c.w + sx * M;
     if (a) c.v.set(a.subarray(r * M, r * M + M), o); else c.v.fill(0, o, o + M);
+  }
+}
+// The light out of the ground (amb) of the bits a move brought in is made after the move, a bit a frame
+// (terrainIdle), or at once where a tile's levels ask for it (_ambAt): the bits come in at the window's edge,
+// 270 m and more from her, and a tile is made within 150 m.
+function ambBit(key) {
+  const B = bitsT;
+  if (!B.ambPend.delete(key)) return;
+  const sx = (key % 65536) - 32768 - B.bx, sz = Math.floor(key / 65536) - 32768 - B.bz;
+  if (sx < 0 || sz < 0 || sx >= B.nx || sz >= B.nz) return;
+  ambRect(sx * 64 - 1, sz * 64 - 1, sx * 64 + 65, sz * 64 + 65);
+}
+export function terrainIdle(n = 1) {
+  const B = bitsT;
+  if (!B || !B.ambPend.size) return;
+  for (const key of B.ambPend) { ambBit(key); if (--n <= 0) break; }
+}
+function ambEnsure(i, j) {
+  const B = bitsT;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+    const key = (B.bz + Math.floor((j + dj) / 64) + 32768) * 65536 + B.bx + Math.floor((i + di) / 64) + 32768;
+    if (B.ambPend.has(key)) ambBit(key);
   }
 }
 // Where a read of the house channel can blend (as loadTerrain marks the whole island), for the window's cells
@@ -545,7 +554,7 @@ export async function loadTerrainBits(store, bx, bz, nx, nz) {
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.generateMipmaps = false;
-  bitsT = { store, bx, bz, nx, nz, half, tex, cover: new Uint8Array(n), curbTex: null };
+  bitsT = { store, bx, bz, nx, nz, half, tex, cover: new Uint8Array(n), curbTex: null, ambPend: new Set() };
   for (let sz = 0; sz < nz; sz++) for (let sx = 0; sx < nx; sx++) fillMark(sx, sz);
   tex.needsUpdate = true;
   TERRAIN.uTerr.value = tex;
@@ -587,14 +596,27 @@ export function shiftTerrain(store, bx, bz, again = false) {
     const qx = sx + dx, qz = sz + dz;
     if (overlap && qx >= 0 && qz >= 0 && qx < nx && qz < nz) continue;
     fillMark(sx, sz);
-    if (curb && B.curbTex) fillCurb(sx, sz);
     fresh.push(sx, sz);
   }
-  // (a cell by a bit that came in has new cells round it: one cell more each way)
-  for (let q = 0; q < fresh.length; q += 2) ambRect(fresh[q] * 64 - 1, fresh[q + 1] * 64 - 1, fresh[q] * 64 + 65, fresh[q + 1] * 64 + 65);
+  // (a cell by a bit that came in has new cells round it: one cell more each way; after a step of the window
+  // later, a bit a frame, else now)
+  for (let q = 0; q < fresh.length; q += 2) {
+    if (!amb) break;
+    if (overlap) B.ambPend.add((bz + fresh[q + 1] + 32768) * 65536 + bx + fresh[q] + 32768);
+    else ambRect(fresh[q] * 64 - 1, fresh[q + 1] * 64 - 1, fresh[q] * 64 + 65, fresh[q + 1] * 64 + 65);
+  }
   B.tex.needsUpdate = true;
   TERRAIN.uTerrXf.value.set(data.x0, data.z0, 1 / w, 1 / data.h);
   if (curb && B.curbTex) { B.curbTex.needsUpdate = true; TERRAIN.uCurbXf.value.set(curb.x0, curb.z0, 1 / (curb.w * curb.cell), 1 / (curb.h * curb.cell)); }
+}
+// One slot read again (its pack came in late).
+export function refillTerrain(store, sx, sz) {
+  const B = bitsT;
+  if (!B || B.store !== store || !data) return;
+  fillMark(sx, sz);
+  if (amb) B.ambPend.add((B.bz + sz + 32768) * 65536 + B.bx + sx + 32768);
+  B.tex.needsUpdate = true;
+  if (curb && B.curbTex) B.curbTex.needsUpdate = true;
 }
 // The kerbs' field over bits: the window's, out of the packs (meta and kerbH as loadCurb gets them).
 function curbBits(meta, kerbH) {
@@ -726,6 +748,7 @@ export function liftAt(x, y, z) {
 // vertex the level of the house it is part of: the attribute aLiftFix, added to the texture's reads in the shader.
 const _ambAt = (x, z) => {
   const i = Math.floor((x - data.x0) / data.cell), j = Math.floor((z - data.z0) / data.cell);
+  if (bitsT && bitsT.ambPend.size) ambEnsure(i, j);
   return i >= 0 && j >= 0 && i < data.w && j < data.h && amb[j * data.w + i] === 1;
 };
 

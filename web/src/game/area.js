@@ -11,6 +11,7 @@ import { Crowd } from '../people.js';
 import { groundAt, liftAt } from '../terrain.js';
 import { cutUniforms, loadLevel } from '../level.js';
 import { regionOf } from '../region.js';
+import { farApply } from './far.js';
 import { Hide } from '../hide.js';
 import { extendCrowd } from '../follow.js';
 import { Doors } from '../doors.js';
@@ -54,7 +55,33 @@ export async function attachLevel() {
   await A.level.setFacade(G.facade);
   applyVariantLight();
 }
+// The world (city.js parts): what is made per area is made per part that has it (the set's index says which), each
+// over its own tiles and folder, and the game holds them as one.
+const partView = (L, p) => ({ tiles: L.tiles.filter((t) => t.part === p), data: L.data, nav: L.nav, base: p.base, group: L.group, manifest: p.manifest });
+class Several {
+  constructor(list, parts, name) {
+    this.list = list; this.parts = parts;
+    this.group = new THREE.Group();
+    this.group.name = name;
+    for (const d of list) this.group.add(d.group);
+  }
+  of(t) { const i = this.parts.indexOf(t.part); return i >= 0 && this.list[i].byTile ? this.list[i].byTile.get(t.id) : undefined; }
+  update(...a) { for (const d of this.list) d.update(...a); }
+  setDusk(...a) { for (const d of this.list) if (d.setDusk) d.setDusk(...a); }
+  stats() { const out = { parts: this.list.length }; for (const d of this.list) { const s = d.stats ? d.stats() : {}; for (const k in s) if (typeof s[k] === 'number') out[k] = (out[k] || 0) + s[k]; } return out; }
+  dispose() { for (const d of this.list) d.dispose(); if (this.group.parent) this.group.parent.remove(this.group); }
+}
 export async function loadDressing() {
+  const L = A.level;
+  if (L && L.parts) {
+    if (params.get('gatuliv') === '0') { A.dressing = null; return; }
+    const parts = L.parts.filter((p) => p.index && p.index.dressing);
+    const made = await Promise.all(parts.map((p) => Dressing.load(partView(L, p)).catch((e) => { console.warn('dressing', p.id, e); return null; })));
+    const ok = parts.filter((p, i) => made[i]);
+    A.dressing = ok.length ? new Several(made.filter(Boolean), ok, 'dressing') : null;
+    if (A.dressing) scene.add(A.dressing.group);
+    return;
+  }
   // (an area without the files is not asked for them: two 404 in the console on every crossing)
   A.dressing = !A.region || !A.region.dressing ? null : await Dressing.load(A.level).catch((e) => { console.warn('dressing', e); return null; });
   if (A.dressing) scene.add(A.dressing.group);
@@ -73,15 +100,34 @@ export function buildCrowd() {
 // (docs/integration-utseende.md, rättningen R2). writeCredits() adds the
 // signs' fonts once they are in.
 export function loadSigns() {
-  if (!(STAD_HELA && A.level.manifest && A.level.manifest.signs && params.get('skyltar') !== '0')) return;
   const L = A.level;
+  if (L && L.parts) {
+    const parts = L.parts.filter((p) => p.index && p.index.signs && p.manifest && p.manifest.signs);
+    if (!STAD_HELA || !parts.length || params.get('skyltar') === '0') return;
+    G.signsLoad = import('../signs.js').then(({ Signs }) => Promise.all(parts.map((p) => new Signs(renderer).load(p.base, p.manifest.signs))))
+      .then((list) => {
+        if (L !== A.level) { for (const s of list) s.dispose(); return false; }
+        for (let i = 0; i < list.length; i++) list[i].attach(partView(L, parts[i]));
+        A.signs = new Several(list, parts, 'signs');
+        L.group.add(A.signs.group);
+        writeCredits();
+        return true;
+      }).catch((e) => { console.warn('signs', e); A.signs = null; return false; });
+    return;
+  }
+  if (!(STAD_HELA && A.level.manifest && A.level.manifest.signs && params.get('skyltar') !== '0')) return;
   G.signsLoad = import('../signs.js').then(({ Signs }) => new Signs(renderer).load(L.base || '/assets/city/', L.manifest.signs))
     .then((s) => { if (L !== A.level) { s.dispose(); return false; } A.signs = s; s.attach(A.level); writeCredits(); return true; })
     .catch((e) => { console.warn('signs', e); A.signs = null; return false; });
 }
 // The backdrop for this area: the island it replaces left out, and Gamla stan far off from elsewhere.
 export function applyBackdrop() {
+  // the world: the old backdrop is off (it draws its own Södermalm where the blocks stand, and its horizon ring
+  // and barricades with it), and the far layer stands in its place (far.js; ?fjarr=0: nothing does)
+  const world = !!(A.level && A.level.world);
+  farApply({ scene, camera, water });
   if (!W.backdrop) return;
+  W.backdrop.group.visible = !world;
   W.backdrop.level = A.level;
   // the evening (dusk.js): the backdrop's light follows its k and its lanterns
   W.backdrop.dusk = A.dusk;
@@ -271,9 +317,14 @@ export function regionDrama() {
   // the area before's evening gives the lights back to their base first: the new one takes them as it finds them
   if (A.dusk) A.dusk.reset(0);
   A.dusk = new Dusk({ renderer, scene, sun, hemi, sky: SKY, air: AIR, level: A.level, water });
+  const still = A.region.quiet && A.level.partAt ? A.region.quiet : null;
+  const quiet = still ? (x, z) => { const p = A.level.partAt(x, z); return !!p && still.includes(p.id); } : null;
+  A.quiet = quiet;
   A.director = new Director({
     nav: A.level.nav, zones: A.level.data.spawn.dino_zones || A.level.data.spawn.dinos || [], rng,
-    spawn: spawnDino, remove: removeDino, sound: W.sound, log, level: A.level, crowd: A.crowd, dusk: A.dusk,
+    // (the world's quiet parts, region.js: nothing is sent to a place on Skeppsholmen, and nothing while she is there)
+    spawn: quiet ? (type, x, z, ...rest) => (quiet(x, z) || (W.hero && quiet(W.hero.pos.x, W.hero.pos.z)) ? null : spawnDino(type, x, z, ...rest)) : spawnDino,
+    remove: removeDino, sound: W.sound, log, level: A.level, crowd: A.crowd, dusk: A.dusk,
     fx: (n, o) => W.breakFx.fx(n, o),
     ring: A.level.data.city ? undefined : [25, 80],                // the slice is 56 x 82 m
   });

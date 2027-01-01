@@ -17,7 +17,7 @@ import { damageHero, highlight, jumpTo, start } from './round.js';
 import { R, RE, re4Reset, startQuickTurn } from './camera/re4.js';
 import { laser } from './combat.js';
 import { removeDino, spawnDino } from './animals.js';
-import { crossTo } from './ferryflow.js';
+import { crossTo, pierHere } from './ferryflow.js';
 import { enterRegion } from './area.js';
 import { groundAt, fixStats } from '../terrain.js';
 import { updateCameraOld } from './camera/old.js';
@@ -197,9 +197,10 @@ window.__game = {
   // a direct switch (resolves with its ms), and the memory for the leak check
   region: () => ({ id: A.region.id, base: A.level ? A.level.base : null, phase: G.phase, stats: G.regionStats || null, ferry: W.ferry ? W.ferry.state() : null }),
   ferry(to) {
-    if (!W.ferry || !W.hero || G.phase !== 'play') return false;
-    to = to || W.ferry.other(A.region.id);
-    W.ferry.place(A.region.id, true);
+    const here = pierHere();
+    if (!W.ferry || !W.hero || G.phase !== 'play' || !here) return false;
+    to = to || W.ferry.other(here);
+    W.ferry.place(here, true);
     const g = W.ferry.gangway();
     this.teleport(g.x - g.p.nx * 1.2, g.z - g.p.nz * 1.2, ((Math.atan2(g.p.nx, -g.p.nz) / DEG) + 360) % 360);
     return crossTo(to);
@@ -364,4 +365,4 @@ window.__game = {
   },
 };
 
-if (params.get("debug")) window.__dbg = { scene, renderer, camera, post, occlusion, pvs, THREE, work: WORK, get level() { return A.level; }, get hero() { return W.hero; }, get audio() { return W.sound && W.sound.e; }, get dinos() { return W.dinos; }, get crowd() { return A.crowd; }, get hide() { return A.hide; }, get director() { return A.director; }, get missions() { return A.missions; }, get farm() { return A.farm; }, get ferry() { return W.ferry; }, get beacons() { return W.beacons; }, get dusk() { return A.dusk; }, get pool() { return dinoPool; }, get G() { return G; }, boomLimit, boomLimitWide, houseCell, proxyNear, camClearance, fixStats, R, C, RE };
+if (params.get("debug")) window.__dbg = { scene, renderer, camera, post, occlusion, pvs, THREE, work: WORK, get level() { return A.level; }, get fjarr() { return W.fjarr; }, get hero() { return W.hero; }, get audio() { return W.sound && W.sound.e; }, get dinos() { return W.dinos; }, get crowd() { return A.crowd; }, get hide() { return A.hide; }, get director() { return A.director; }, get missions() { return A.missions; }, get farm() { return A.farm; }, get ferry() { return W.ferry; }, get beacons() { return W.beacons; }, get dusk() { return A.dusk; }, get pool() { return dinoPool; }, get G() { return G; }, boomLimit, boomLimitWide, houseCell, proxyNear, camClearance, fixStats, R, C, RE };

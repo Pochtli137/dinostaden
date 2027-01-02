@@ -124,6 +124,54 @@ Uppdragens scener ställer egna djur ovanpå regissörens, därför kan toppen l
 
 **Stillastående i 180 s utan uppdrag (`scripts/gatuliv.mjs`, tre frön, medel):** levande inom 120 m vid Stortorget 2,63 mot 2,82 (högst 3 mot 5), Västerlånggatan 1,41 mot 1,58 (högst 3 mot 4), Järntorget 0,52 mot 0,56 (högst 1 mot 1); ankomster 1,0 mot 1,33, 1,67 och 1,0. Står hon still är det alltså zonerna inom räckhåll som sätter antalet, inte taket: vid Järntorget finns en enda zon som kan vakna. Hälften fler märks när hon rör sig och när regissören hinner skicka jakter.
 
+## Som i första versionen (Kim 2027-01-02)
+
+Kim: "vi behöver fler dinosar. ha så många som vi hade i ursprungsversionen av spelet. samma spelmekanik som nu dock."
+
+**Hur "ursprungsversionen" är läst** (samordnarens läsning, inte bekräftad av Kim): den första hela Gamla stan, från 2026-10-30 till 2026-11-22, alltså talen i kolumnen "Före" under Färre och lättare. Provsträckan före den hade fem dinosaurier per runda, vilket är färre än i går och inte kan vara det Kim menar med fler.
+
+**Ändrat: bara antalen.** Allt annat är dagens: farterna, betten, att djuren tröttnar, blastern (en pil, två för T. rex), hälsan, att en träffad springer bort för gott, att de hålls borta medan ett sidouppdrag pågår, gallringen och utbytet av djur som bara strövar.
+
+| Ratt | 2026-12-06 till 2027-01-02 | Nu, som 2026-10-30 |
+|---|---|---|
+| `DIR.CAP_NEAR` (levande inom 120 m) | 6 | 24 |
+| `DIR.CAP_TOTAL` (levande på ön) | 8 | 32 |
+| `DIR.FIRST` (första jakten) | 17 s | 15 s |
+| `DIR.INTERVAL` (mellan jakterna) | 30 till 17 s | 15 till 5 s |
+| `DIR.AMBIENT_EVERY` (omgivningens djur) | 23 till 37 s | 12 till 20 s |
+| `DIR.HUNT_N` (en jakts raptorer) | 1, senare 1 till 2 | 2 till 4, senare 3 till 5; en andra triceratops sent, 30 % |
+| `DIR.AMBIENT_N` (omgivningens grupper) | hjord 2, annars 1 till 2 och 1 | hjord 3 till 4 (triceratops) eller 2 till 3, annars 2 till 3 och 2 |
+| `DIR.ZONE_KEEP` (platser zonerna lämnar åt regissören) | 3: zonerna fyller till 3 nära henne | 4: zonerna fyller till 20 |
+
+Gruppstorlekarna och zonernas plats är nu rattar i `DIR` (förut tal i koden). De förra talen står kvar som `DIR_FEW` i `director.js`, och `?dinos=fa` sätter dem, för jämförelse och mätning. Kvällens fem uppdrag (bakom `?uppdrag=kvall`) har sina egna djur i scenerna som 2026-11-22; de är inte ändrade.
+
+**Mätt 2027-01-02** (egna körningar, medan ett tungt bygge gick i maskinen; talen om antal och bett beror inte på lasten i snabbläge, men är få körningar).
+
+Hjälpens domare, boten som skjuter allt som jagar inom 22 m, ett frö, vägarna mellan de fem första (`hjalpen_spel.mjs`, snabbläge):
+
+| | Förut (trädet `4e2f6c825407`) | Nu (trädet `f175b4d39ca3`) |
+|---|---|---|
+| Kontroller | 120 av 120 | 120 av 120 |
+| Ankomster och djur på 112 till 114 s och 558 m | 4 ankomster, 4 djur | 8 ankomster, 26 djur |
+| Sedda djur, jagade av | 35, 3 | 58, 3 |
+| Bett | 0 | 0 |
+| Mest nära henne, mest på ön | 6, 9 | 17, 26 |
+| Väntan vid givaren innan sidouppdraget öppnade | 2, 0, 0, 7 och 0 s | 17, 0, 0, 0 och 0 s (och hos prästen stängde en jakt det en gång till framför henne) |
+
+Ett barn som aldrig skjuter (egna sonder i realtid, utanför repot; `?dinos=fa` är de förra talen):
+
+| Prov | Förra talen | Nya talen |
+|---|---|---|
+| Står på Stortorget, huvudlinjen på, frö 1, 90 s | dog efter 87 s, 43 bett, mest 6 nära | dog efter 68 s, 29 bett, mest 15 nära, 5 jagande på en gång |
+| Står vid Stortorget utan uppdrag, frö 1 och 2, 240 s | levde 240 s båda gångerna, 71 och 73 bett | dog efter 69 och 67 s, 21 och 23 bett |
+| Går första vägen till prästen (95 m, 20 s), frö 1 till 3 | 0 bett, uppdraget öppnade direkt | 0 bett, uppdraget öppnade direkt; upp till 7 jagande på ön, ingen inom 40 m när hon kom fram |
+
+Vad talen säger: ett barn som skjuter klarar vägarna som förut, fast med sex gånger så många djur omkring sig. Ett barn som står still utan att skjuta dör efter drygt en minut, där hon förut oftast klarade fyra minuter. Den första vägen är för kort för att visa skillnaden. Ett barn som går de långa vägarna utan att skjuta är inte mätt (sondens gång mot en avlägsen punkt fungerade inte, hon stod kvar).
+
+**Bilder** (samordnaren har sett dem): Stortorget efter 60 s utan skott, fyra raptorer runt henne och skärmen röd av bett. Före det, vid 30 s, folk som springer över torget och inga djur i bild.
+
+**Inte mätt:** bildrutans tid med 24 djur nära (maskinen var upptagen; den gamla mätningen i Taket och kostnaden är från oktober, före dubbla folkmängden), iPad, och hur det känns i handen.
+
 ## In i husen
 
 `extendDino(Dino, env)` lägger till `summon`, `scare`, `roam`, `drive`, `sightCap`, `makeLeader` och `breach` på `Dino`, och tillstånden `scare`, `roam`, `drive` och `breach`. Det görs genom att `update`, `hear` och `spawn` lindas in. `dinos.js` ändras inte. En triceratops eller T. rex som jagar och har sett henne de senaste 8 s bryter sig in av sig själv, om hon är inne i ett hus och djuret är inom 14 m från dörren. Regissörens `house_breakin` och uppdragens belägring anropar `d.breach(it)` direkt.

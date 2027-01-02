@@ -1,5 +1,18 @@
 # TODO
 
+## Läge 2027-01-02 natt: fler dinosaurier och bilar i Gamla stan, byggt och dömt, inte deployat
+
+Kim 2027-01-02: "vi behöver fler dinosar. ha så många som vi hade i ursprungsversionen av spelet. samma spelmekanik som nu dock." och "och vi behöver bilar på de bilgatorna i gamla stan."
+
+- **Dinosaurierna:** antalen från första hela Gamla stan (2026-10-30 till 2026-11-22; samordnarens läsning av "ursprungsversionen"): 24 nära henne och 32 på ön (var 6 och 8), en jakt var 15:e till 5:e sekund (var 30 till 17), raptorer 2 till 5 åt gången (var 1 till 2), zonerna fyller till 20 (var 3). Inget annat är rört. `?dinos=fa` ger de förra talen. Allt i `docs/regi.md`, Som i första versionen.
+- **Bilarna:** trafikens bilar går utan växel där hon är i Gamla stan, högst sex nära henne (Skeppsbron, Slottsbacken, Munkbroleden, Slussen). Cyklister och fordon att ta ligger kvar bakom `?trafik=1`; `?trafik=0` stänger av. Allt i `docs/innerstad-trafik.md`, Bilar i Gamla stan utan växel.
+- **Domare:** spelkoden är trädet `f175b4d39ca3`: skyddsnätet "6 av 6 kontroller gick igenom på 160 s", `hjalpen` "120 av 120". Trädet `d2a22d611796` (samma spelkod, trafikdomaren rättad): `trafik` "16 av 16". På `f175b4d39ca3` föll `trafik` på "hon står i en bils väg i 20 s" (flyttades 0,855 m, ett fordon 0,09 m bort) och på min egen nya kontroll (ett fel i kontrollen); domaren håller sedan dess dinosaurierna borta i den scenen. Orsaken till det första fallet är inte isolerad.
+- **Mätt:** på hjälpens vägar kom 26 djur mot 4 förut, mest 17 nära henne mot 6, 0 bett med boten som skjuter. Ett barn som står still på Stortorget utan att skjuta dör efter 67 till 69 s (två frön); med de förra talen levde hon 240 s i samma prov.
+- **Inte gjort:** deploy (sker när Kim ber om det) och push. Grenen `fler-dinos-bilar` är ihopslagen i `main` lokalt.
+- **Inte mätt:** bildrutans tid med 24 djur och sex bilar (maskinen var upptagen av blockbygget hela tiden), iPad och Safari, ett barn som går de långa vägarna utan att skjuta, hur mycket bilarna står still bland fyra gånger så många dinosaurier. Inte körda på det nya trädet: `hjalpen_pek`, `trafik_realtid`, `trafik_pek`, `varld_som` (en egen sond med `?varld=1` gav bilar på Skeppsbron, inga på Skeppsholmen, inga fel).
+- **Kända följder:** trafikens kända brister syns nu utan växel (köer bakom folk i körbanan, bilar som vänder i en båge vid öns kanter, hennes bil på Slussplan i körbanan). Vägnätet hämtas från världens lagring i produktion; utan länken `web/public/assets/world` lokalt kommer inga bilar och röktestet får en 404.
+- **Nästa:** mät bildrutans tid när blockbygget är klart (`fart.mjs` under `SLOT_EXCLUSIVE=1`, med och utan `?dinos=fa` och `?trafik=0`). Sedan blockbyggets egna steg, se avsnittet nedan.
+
 ## Läge 2027-01-01 natt: deploy 19 ute, världen hämtas från egen lagring; körningen av alla block pågår
 
 Kim 2027-01-01: "lägg världen på egen lagring". Allt om lagringen, mätningarna och kostnaden står i `docs/innerstaden.md`, Lagringen.

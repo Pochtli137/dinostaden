@@ -54,7 +54,7 @@ Bryggans scen (`story.js _bryggaDue()`) kräver området Skeppsholmen, gården, 
 
 ### Regissören
 
-`web/src/director.js`: taken `CAP_NEAR` 6 och `CAP_TOTAL` 8 gäller alltid. Takten är `interval() = lerp(30, 17, p^0,8) * DIR.TENSION[tension]`, där `p` är det största av tiden över 25 minuter och `mission.index / 5`. Första ankomsten kommer `DIR.FIRST` 17 s efter att rundan började. T. rex kommer bara när `trexAllowed` är sant (motorn skickar `i >= 2 || persist.trexSeen`).
+`web/src/director.js`: taken `CAP_NEAR` 6 och `CAP_TOTAL` 8 gäller alltid (24 och 32 sedan 2027-01-02, och takten 15 till 5 s med första ankomsten efter 15 s: `docs/regi.md`, Som i första versionen; resten av det här stycket beskriver läget när linjen byggdes). Takten är `interval() = lerp(30, 17, p^0,8) * DIR.TENSION[tension]`, där `p` är det största av tiden över 25 minuter och `mission.index / 5`. Första ankomsten kommer `DIR.FIRST` 17 s efter att rundan började. T. rex kommer bara när `trexAllowed` är sant (motorn skickar `i >= 2 || persist.trexSeen`).
 
 Regissören går alltså redan från första stund när uppdragen är på. Det som stänger av dinosaurierna är `noArrivals`, ett steg med `override` eller att ett sidouppdrag håller rundan.
 
@@ -107,7 +107,7 @@ Kvällens fem är inte rivna: `gamla_missions.js`, berättelsens gamla tråd, ge
 ## Vad spelaren får
 
 1. **Början.** Nytt spel på Stortorget med introt som förut (telefonen, mormors sms, vrålet, glassen), med ny text. Inget Nödbloss. Målraden: "Prästen vid Storkyrkan behöver hjälp". När telefonen går ner står hon vänd längs vägen till prästen, med pappersspåret framför sig. Triangeln står över prästen och, tills hon har hjälpt någon, bara över honom; de andra svarar om hon går fram till dem.
-2. **Dinosaurierna kommer hela tiden** utanför ett sidouppdrag: regissören går från första sekunden med Kims tak (6 nära, 8 på ön) och orörda farter. I ett sidouppdrag eller ett samtal hålls de borta som förut.
+2. **Dinosaurierna kommer hela tiden** utanför ett sidouppdrag: regissören går från första sekunden med Kims tak (6 nära, 8 på ön; 24 och 32 sedan 2027-01-02) och orörda farter. I ett sidouppdrag eller ett samtal hålls de borta som förut.
 3. **Efter varje klarat sidouppdrag** säger den hon hjälpt en rad om vem som behöver hjälp härnäst, målraden byts, spåret blåser dit. Nästa är den första oklarade i huvudordningen. Följer hon ordningen nämns nästa vid namn och plats, annars sägs den allmänna raden.
 4. **Efter fem klara** (vilka fem som helst) skriver mormor "Nu kan du komma", om hon inte redan varit på Skeppsholmen. Målraden blir "Ta färjan från Slussen till mormor" och spåret blåser till landgången. De andra sidouppdragen går fortfarande att ta.
 5. **Kajen.** När hon kommer ner till landgången spelas kajscenen ur Båten: stillheten, telefonen ("Jag står på bryggan och väntar på dig"), färjan som lägger till. De hon hjälpt står längs kajen, vända mot henne: de vinkar då och då när hon kommer ner, står stilla under scenens stillhet och vinkar en efter en när hon går ombord och färjan går, och de vänder sig efter henne hela vägen. De går inte ombord. Hon går ombord, färjan går, mormor står på bryggan, gårdens dag börjar. Ingen slutskärm.

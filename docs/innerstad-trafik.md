@@ -1,6 +1,30 @@
 # Innerstaden: trafiken (spår trafik, steg 5)
 
-Grenen `innerstad-trafik`. Specifikationen är `docs/innerstaden.md`, steg 5. Allt här ligger bakom växeln `?trafik=1` tills Kim har sett det. Utan växeln hämtas ingenting och ingenting ändras.
+Grenen `innerstad-trafik`. Specifikationen är `docs/innerstaden.md`, steg 5. Allt här låg bakom växeln `?trafik=1` tills Kim hade sett det. Sedan 2027-01-02 går bilarna i Gamla stan utan växel, se nästa avsnitt; resten av dokumentet beskriver hela trafiken som den är med `?trafik=1`.
+
+## Bilar i Gamla stan utan växel (Kim 2027-01-02)
+
+Kim: "och vi behöver bilar på de bilgatorna i gamla stan."
+
+| Läge | Vad som går |
+|---|---|
+| Ingen växel | Trafikens bilar, högst sex nära henne, där hon är i Gamla stan (området, eller den delen av världen med `?varld=1`). Inga cyklister, inga fler fordon att ta. Utanför Gamla stan kommer inga nya; de som är ute kör vidare tills de är långt från henne |
+| `?trafik=1` | Allt, var hon än är: bilar, cyklister och fordon att ta (tills Kim har sett dem) |
+| `?trafik=0` | Ingen trafik, inget hämtat |
+
+Samordnarens läsning: Kim skrev bilar, så cyklisterna och de extra fordonen att ta är inte påslagna. Gatorna är de som vägnätet och marken ger (se Vilka gator som får trafik i Gamla stan): Skeppsbron, Slottsbacken, Munkbroleden och Slussen. Inne bland gränderna kommer ingen.
+
+Ändrat i koden: `game/boot.js` (trafiken skapas alltid utom med `?trafik=0`, med `all` och `where`), `traffic.js` (utan `all`: inga cyklister, inga fordon att ta, nya bilar bara där `where` säger), `traffic/park.js` (antalen som argument). Vägnätet hämtas från `/assets/world/trafik/`: lokalt genom länken `web/public/assets/world`, i produktion från världens lagring (`docs/innerstaden.md`, Lagringen), där det redan ligger. Finns inte vägnätet kommer ingen trafik och inget fel.
+
+**Domaren `trafik` på trädet `d2a22d611796`, 2027-01-02:** 16 av 16. Ny kontroll: "utan växel: bilar på bilgatan inom en minut, inga cyklister, inga fler fordon att ta  första bilen efter 0.3 s vid skeppsbron; som mest 6 bilar (tak 6) och 0 cyklister (tak 0); fordon att ta utöver hennes: 0; hennes fordon: 4". Kontrollen av växeln av kör nu `?trafik=0`.
+
+**Ett fall på vägen, och domaren ändrad en fjärde gång.** På trädet `f175b4d39ca3` föll "hon står i en bils väg i 20 s": "till något fordon alls 0.09 m", "hon flyttades 0.855 m", hälsa 100, och bilen hon stod framför höll 1,35 m. Samma dag fick spelet fyra gånger så många dinosaurier (`docs/regi.md`), och spawnzonerna fyller nu till 20 nära henne; domarens `quiet()` håller bara regissörens ankomster borta. På bilden efter 20 s står en triceratops 15 m från henne. Orsaken är inte isolerad: att ett djur knuffade henne är en gissning. Domaren tar sedan dess bort dinosaurierna medan hon står i bilens väg och skriver hur många och hur nära ("dinosaurier borttagna under tiden: 38, närmast 55.7 m" i körningen som gick igenom, där hon flyttades 0,000 m och närmaste fordon var 0,80 m bort). Dinosaurien och bilen har sin egen kontroll.
+
+**Egna sonder** (utanför repot): på Skeppsbron och Munkbroleden kom bilarna upp till taket sex inom en minut, också med `?varld=1`; på Skeppsholmen med `?varld=1` kom ingen. Inga sidfel. Bilden från Munkbroleden visar tre bilar på gatan 60 till 80 m bort.
+
+**Med fler dinosaurier:** ett fordon står still så länge en dinosaurie är i dess väg inom 18 m. Med upp till 24 djur nära henne kommer bilarna att stå mer än förut. Det är inte mätt.
+
+**Inte mätt:** kostnaden för sex bilar utan cyklister (tabellerna under Kostnaden gäller sex och sex), ensam i maskinen och på iPad. De kända bristerna nedan syns nu utan växel: köer bakom folk som står i körbanan, bilar som vänder i en båge vid öns kanter, hennes egen bil på Slussplan som står i körbanan.
 
 ## Vad som beställts och hur det är läst
 

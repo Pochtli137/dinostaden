@@ -1,5 +1,17 @@
 # TODO
 
+## Läge 2027-01-02 eftermiddag: deploy 20 ute (fler dinosaurier, bilar i Gamla stan, innerstadens 59 block bakom `?varld=1`); pushat
+
+Kim 2027-01-02: "pusha och deploya".
+
+- **Pushat 13:03:** `main` till `origin`, `fdff563..6124839`. `tools/kontroll.sh` gick igenom före.
+- **Deploy 20, klar 13:05**, ur `6124839` (webbträd `894cd316d7fa`): 2 825 filer och 478 MB, världen `a57dc310b79a` från lagringen (läst ur produktionens huvudfil: den adressen och ingen annan).
+- **Mot produktionen:** röktestet "alla 17 kontroller gick igenom", "404: []", "inga konsolfel". Antalen utan växel (samordnarens sond, 40 s utan skott efter 30 s): 14 djur nära på Stortorget (förra taket var 6), sex bilar på Skeppsbron (tak 6), inga sidfel. Hjälpens linje med en bot som skjuter: "119 av 120", samma fall som efter deploy 18 och 19 (kontroll 4 läser `/src/hjalp_missions.js`, som bara finns på utvecklingsservern: testets fel).
+- **Världen i produktionen** (`?varld=1&trafik=1`, samordnarens sond): tolv gator i de nya blocken, inga sidfel, inget svar över 400, bilderna sedda (hus, gator, träd, vatten, inga hål). Titelbilden kom efter 17,1 s härifrån (lokalt 8,5 till 11,0 s): `varld.json` på 38,8 MB läses i ett stycke.
+- **Overifierat:** iPad och Safari, för allt i deployen (antalen, bilarna, världen). Vad 24 djur nära kostar i bildtakt på en iPad är en extrapolation från en strypt dator (`docs/regi.md`). De 47 block som inte har en bild. Höjderna i de nya blocken.
+- **Ligger kvar i lagringen:** den förra världen `e0d99aca91b0` (251,5 MB), som deploy 19 läser. Den behövs för en återgång till deploy 19 och tas inte bort utan Kims ord (`world_publish.mjs --ta-bort`).
+- **Nästa:** `varld.json` per block (starten med `?varld=1`), sedan valen i `docs/innerstaden.md`. Kims ord om provet `?varld=1` och ett prov på iPad.
+
 ## Läge 2027-01-02 tidig morgon: alla 59 block byggda, världen omskuren, dömd och publicerad; inget deployat, inget pushat
 
 - **Blocken:** nattens körning gav 57 av 59, och efter tre rättningar är alla 59 hela: 11 996 delar, 93,1 miljoner trianglar, 13 995 hus, 34,1 km² gångbar mark. Felen (en linje där byggaren väntade en yta, en ogiltig yta i markens geometri, ett `NaN` i en gatas bredd som gjorde världens index oläsligt för en webbläsare) och rättningarna står i `docs/innerstad-bygge.md`, Natten 2027-01-02.
@@ -8,12 +20,12 @@
 - **I lagringen:** version `a57dc310b79a`, 27 907 filer, 2 100,6 MB, 59 block, publicerad 03:48 (45 min i två körningar: den första stannade vid fil 25 832 på ett förlorat svar, och `world_publish.mjs` tål nu det). Den förra, `e0d99aca91b0`, ligger kvar och är den produktionen läser. Produktionen är inte rörd. Dömt mot lagringen på trädet `894cd316d7fa`: `varld_lagring` "varld_spel: 68 av 68 ok, 747 s", `lagring_bevis` "domarens testserver bär lagringens adress"; tolv gator i de nya blocken laddade från lagringen utan fel (egen sond).
 - **Fler dinosaurier och bilar (avsnittet nedan), nu mätt:** bildrutans kostnad på strypt processor (Stortorget 47 bilder per sekund med de nya antalen mot 58 med de förra, Skeppsbron 60 i båda; sex bilar kostar en halv millisekund) och ett barn som går vägarna utan att skjuta (kommer fram på alla vägar i båda lägena, men blir stående och biten hos givaren när något jagar inom 40 m; hälsan ner till 11 på en minut med de nya antalen mot 65 med de förra). Allt i `docs/regi.md`, Som i första versionen. En rättelse där: raden om att uppdraget "öppnade direkt" var aldrig mätt i första sonden och är omkörd.
 - **Skyddsnätet på trädet som ligger på `main`, `894cd316d7fa`** (samma spelkod som `f175b4d39ca3`, där det gav "6 av 6"): "5 av 6 kontroller gick igenom på 118 s", profilkontrollen "inget utfall" (`page.reload` tog slut på tiden, det kända felet; den här gången med last 3,6, alltså inte bara under tung last). Profilkontrollen ensam genom `domare.sh`: "26 av 26".
-- **Inte gjort:** deploy och push (sker när Kim ber om det). `main` ligger före `origin/main`.
+- **Deploy och push:** gjorda senare samma dag, se avsnittet ovan.
 - **Följd att känna till:** byggkodens avtryck är nytt (`054318e302e8`, rättningen av markens geometri ligger i en fryst fil), så nästa körning av `build_all.py` utan `--blocks` bygger om alla 59 block (omkring fyra timmar). De 57 blir inte annorlunda av det.
 - **Nytt känt:** `varld.json` läses i ett stycke vid start och är nu 38,8 MB (11,2 MB över nätet): 8,5 till 9,4 s till titelbilden med `?varld=1` lokalt mot 2,9 s utan, och omkring 100 MB mer minne. Gatornas punkter är 62 % av filen. Att dela den per block är nästa steg i motorn om världen ska starta fort på en iPad.
 - **Overifierat:** iPad och Safari (lagringen, världen, antalen, bilarna); de 47 block som inte har en bild; höjderna i de nya blocken (figurens höjd lästes som 0 på alla tolv platser, inte kontrollerat mot terrängen); bildtid och minne under en lång promenad i de nya blocken; en lång session där taket 24 djur nås; `hjalpen_pek`, `trafik_realtid` och `trafik_pek` på det nya trädet.
 - **Barnet skjuter (Kim 2027-01-02: "båda", sedan "alla barn kommer skjuta").** Samordnaren läste först "båda" som två sorters barn och föreslog att ta bort regeln om jakt inom 40 m (`SIDE.HUNT_R`); det var fel läsning och förslaget är struket. Inget i reglerna ändras. Antalen är dömda med en bot som skjuter (skyddsnätets `sido` "115 av 115", `genomspel` "5 av 5"). Mätningarna av ett barn som inte skjuter står kvar i `docs/regi.md` som mätningar, inte som krav.
-- **Nästa:** Kims ord om deploy (världen med 59 block kommer då ut bakom `?varld=1`, och antalen och bilarna i Gamla stan utan växel). Sedan `varld.json` per block, och valen i `docs/innerstaden.md`.
+- **Nästa:** se avsnittet ovan.
 
 ## Läge 2027-01-02 natt: fler dinosaurier och bilar i Gamla stan, byggt och dömt, inte deployat
 
@@ -23,7 +35,7 @@ Kim 2027-01-02: "vi behöver fler dinosar. ha så många som vi hade i ursprungs
 - **Bilarna:** trafikens bilar går utan växel där hon är i Gamla stan, högst sex nära henne (Skeppsbron, Slottsbacken, Munkbroleden, Slussen). Cyklister och fordon att ta ligger kvar bakom `?trafik=1`; `?trafik=0` stänger av. Allt i `docs/innerstad-trafik.md`, Bilar i Gamla stan utan växel.
 - **Domare:** spelkoden är trädet `f175b4d39ca3`: skyddsnätet "6 av 6 kontroller gick igenom på 160 s", `hjalpen` "120 av 120". Trädet `d2a22d611796` (samma spelkod, trafikdomaren rättad): `trafik` "16 av 16". På `f175b4d39ca3` föll `trafik` på "hon står i en bils väg i 20 s" (flyttades 0,855 m, ett fordon 0,09 m bort) och på min egen nya kontroll (ett fel i kontrollen); domaren håller sedan dess dinosaurierna borta i den scenen. Orsaken till det första fallet är inte isolerad.
 - **Mätt:** på hjälpens vägar kom 26 djur mot 4 förut, mest 17 nära henne mot 6, 0 bett med boten som skjuter. Ett barn som står still på Stortorget utan att skjuta dör efter 67 till 69 s (två frön); med de förra talen levde hon 240 s i samma prov.
-- **Inte gjort:** deploy (sker när Kim ber om det) och push. Grenen `fler-dinos-bilar` är ihopslagen i `main` lokalt.
+- **Deploy och push:** gjorda 2027-01-02 13:03 till 13:05, se första avsnittet.
 - **Inte mätt:** iPad och Safari, och hur mycket bilarna står still bland fyra gånger så många dinosaurier. (Bildrutans tid och barnet som går utan att skjuta mättes senare samma natt, se avsnittet ovan.) Inte körda på det nya trädet: `hjalpen_pek`, `trafik_realtid`, `trafik_pek`, `varld_som` (en egen sond med `?varld=1` gav bilar på Skeppsbron, inga på Skeppsholmen, inga fel).
 - **Kända följder:** trafikens kända brister syns nu utan växel (köer bakom folk i körbanan, bilar som vänder i en båge vid öns kanter, hennes bil på Slussplan i körbanan). Vägnätet hämtas från världens lagring i produktion; utan länken `web/public/assets/world` lokalt kommer inga bilar och röktestet får en 404.
 - **Nästa:** se avsnittet ovan.

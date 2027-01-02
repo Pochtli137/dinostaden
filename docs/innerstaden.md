@@ -119,6 +119,8 @@ cd web && node scripts/world_publish.mjs --ta-bort <version>   # ta bort en vers
 
 Dömt mot den versionen på trädet `894cd316d7fa` (samma spelkod som `d2a22d611796`, bara `world_publish.mjs` skiljer): `lagring_bevis` "domarens testserver bär lagringens adress", `varld_lagring` "varld_spel: 68 av 68 ok, 747 s". Samordnarens sond gick dessutom till tolv gator i de nya blocken med världen från lagringen: inga sidfel, inget svar över 400, titelbilden efter 11,0 s, varje plats inne på 0,7 till 9,9 s (den första med kall cache).
 
+Deploy 20 (2027-01-02 13:05) läser den versionen. Samma tolv gator mot produktionen: inga sidfel, inget svar över 400, titelbilden efter 17,1 s, varje plats inne på 0,9 till 16,6 s (den första med kall cache).
+
 **Vad det kostar** (Vercels dokument "Vercel Blob Pricing and Limits", uppdaterat 2026-12-16, primär källa; priserna är sidans förvalda region, Stockholm kan ligga annorlunda; uträkningarna är samordnarens)
 
 | Post | Pris | Här |

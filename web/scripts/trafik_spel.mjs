@@ -127,6 +127,14 @@ await g(() => {
     //  at once, and the car only has to slow down)
     const D0 = P.dino;
     if (D0 && D0.pinUntil > t.t) for (const d of ctx.dinos || []) if (d.id === D0.dino) { d.pos.x = D0.px; d.pos.z = D0.pz; }
+    // While she stands in a car's way no dinosaur is about: the spawn zones fill to 20 near her since 2027-01-02
+    // (game/animals.js; quiet() only holds the director's arrivals), and one that pushes her is not the car's doing.
+    // How near one came before it was taken away is written on the check's line. The dinosaur has its own check.
+    if (P.hero) {
+      for (const d of ctx.dinos || []) { if (d.dead || d.removed) continue; const dd = Math.hypot(d.pos.x - h.pos.x, d.pos.z - h.pos.z); if (dd < P.hero.dinoMin) P.hero.dinoMin = dd; P.hero.dinos++; }
+      if (ctx.dinos && ctx.dinos.length) window.__game.clearDinos();
+      for (const q of people) { const dd = Math.hypot(q.pos.x - h.pos.x, q.pos.z - h.pos.z); if (dd < P.hero.personMin) P.hero.personMin = dd; }
+    }
     for (const v of t.list) {
       if (v.kind === 'car') cars++; else bikes++;
       // the edge it is on, every sixth frame
@@ -243,13 +251,13 @@ const pickCar = (ahead, room, clear = 0) => K.until(([ahead, room, clear]) => {
   return false;
 }, [ahead, room, clear], 60, 0.25);
 if (await pickCar(18, 24)) {
-  const c = await g(() => { const c = window.__val, G = window.__game; G.teleport(c.x, c.z, c.h + Math.PI); window.__sond.hero = { id: c.id, gap: Infinity, gapAny: Infinity, still: 0, moved: 0, seen: 0, v: 0, lat: 0, x: c.x, z: c.z }; return c; });
+  const c = await g(() => { const c = window.__val, G = window.__game; G.teleport(c.x, c.z, c.h + Math.PI); window.__game.clearDinos(); window.__sond.hero = { id: c.id, gap: Infinity, gapAny: Infinity, still: 0, moved: 0, seen: 0, v: 0, lat: 0, x: c.x, z: c.z, dinos: 0, dinoMin: Infinity, personMin: Infinity }; return c; });
   const s0 = await g(() => ({ ...window.__game.trafik().stats })), hp0 = await g(() => window.__game.state().hero.health);
   await K.advance(8); await shot('i_vagen_8s');
   await K.advance(12); await shot('i_vagen_20s');
   const S = await g(() => window.__sond.hero), s1 = await g(() => ({ ...window.__game.trafik().stats })), hp = await g(() => window.__game.state().hero.health);
   check('hon står i en bils väg i 20 s: aldrig vidrörd, bilen aldrig i henne', S.seen > 0 && S.still > 0 && S.gap > 0.25 && S.gapAny > 0.1 && S.moved < 0.5 && hp >= hp0,
-    `minsta avstånd mellan henne och bilen ${S.gap.toFixed(2)} m, till något fordon alls ${S.gapAny.toFixed(2)} m; bilen stod still i ${S.still} av ${S.seen} bildrutor; hon flyttades ${S.moved.toFixed(3)} m (folk som går in i henne flyttar henne, med eller utan trafik; inget fordon var närmare än det avståndet); tutade ${s1.honks - s0.honks} gång; gled förbi: ${s1.passes - s0.passes ? 'ja, ' + S.lat.toFixed(2) + ' m åt sidan' : 'nej'}; hälsa ${hp}`);
+    `minsta avstånd mellan henne och bilen ${S.gap.toFixed(2)} m, till något fordon alls ${S.gapAny.toFixed(2)} m; bilen stod still i ${S.still} av ${S.seen} bildrutor; hon flyttades ${S.moved.toFixed(3)} m (folk som går in i henne flyttar henne, med eller utan trafik; inget fordon var närmare än det avståndet; närmaste människa ${S.personMin.toFixed(2)} m; dinosaurier borttagna under tiden: ${S.dinos}${S.dinos ? ', närmast ' + S.dinoMin.toFixed(1) + ' m' : ''}); tutade ${s1.honks - s0.honks} gång; gled förbi: ${s1.passes - s0.passes ? 'ja, ' + S.lat.toFixed(2) + ' m åt sidan' : 'nej'}; hälsa ${hp}`);
   // she steps out of its way: it drives on
   await g(() => { const c = window.__val; window.__game.teleport(c.x + Math.cos(c.h) * 9, c.z + Math.sin(c.h) * 9, c.h + Math.PI); });
   const on = await K.until(() => { const S = window.__sond.hero, v = window.__game.trafiken().list.find((o) => o.id === S.id); return !v || v.v > 2; }, null, 15, 0.25);
@@ -370,7 +378,7 @@ check('inga sidfel', errors.length === 0, errors.length ? errors.slice(0, 5).joi
   const p3 = await context.newPage();
   const e3 = [];
   p3.on('pageerror', (e) => e3.push(e.message));
-  await p3.goto(`${BASE}/?shortcut=${PLACES[0][0]}&hjalte=tjej`);
+  await p3.goto(`${BASE}/?shortcut=${PLACES[0][0]}&hjalte=tjej&debug=1`);
   await p3.waitForFunction(() => window.__game && window.__game.state && window.__game.state().phase === 'play', null, { timeout: 180000 });
   // up to a minute of the game's own time, a look every second: the most cars and cyclists at once
   let most = { car: 0, bike: 0 }, first = null;

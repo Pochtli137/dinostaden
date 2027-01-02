@@ -607,12 +607,13 @@ def main():
     for (i, j), v in lists.items():
         by_block.setdefault((i // BLOCK, j // BLOCK), {})[f'{i}_{j}'] = v
     for (bx, bz), v in by_block.items():
-        data = json.dumps({'block': [bx, bz], 'regions': [R.id for R in regions], 'bits': v}, ensure_ascii=False, separators=(',', ':')).encode()
+        data = json.dumps({'block': [bx, bz], 'regions': [R.id for R in regions], 'bits': v}, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
         open(os.path.join(out, 'liv', f'b{bx}_{bz}.json'), 'wb').write(data)
         index_blocks.setdefault(f'{bx}_{bz}', {})['liv'] = len(data)
 
     city = merged_city(regions, a.set, extent)
-    open(os.path.join(out, 'varld.json'), 'w').write(json.dumps(city, ensure_ascii=False, separators=(',', ':')))
+    # allow_nan=False in every file the cut writes: Python would write NaN, which no browser reads; the cut stops instead
+    open(os.path.join(out, 'varld.json'), 'w').write(json.dumps(city, ensure_ascii=False, allow_nan=False, separators=(',', ':')))
 
     index = {
         'v': VERSION, 'set': a.set, 'built': time.strftime('%Y-%m-%d %H:%M'), 'tool': 'tools/innerstad/skar.py',
@@ -632,7 +633,7 @@ def main():
         'seams': city['seams'],
         'blocks': index_blocks,
     }
-    open(os.path.join(out, 'index.json'), 'w').write(json.dumps(index, ensure_ascii=False, indent=1))
+    open(os.path.join(out, 'index.json'), 'w').write(json.dumps(index, ensure_ascii=False, allow_nan=False, indent=1))
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
     print(f'{a.set}: {len(regions)} områden, bitar {lo_i}..{hi_i - 1} x {lo_j}..{hi_j - 1}, {len(index_blocks)} block, '
           f'{sum(e.get("nav_bits", 0) for e in index_blocks.values())} navbitar, {sum(e.get("mark_bits", 0) for e in index_blocks.values())} markbitar, '

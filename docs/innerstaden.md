@@ -115,6 +115,8 @@ cd web && node scripts/world_publish.mjs --ta-bort <version>   # ta bort en vers
 | Genvägen `?shortcut=gotgatan` (blockets eget område, trottoarbilden läst genom en canvas) | spelar, inga sidfel; två valfria filer som blocken saknar svarar 404 (`things.json`, `pvs/index.json`), som i produktionen i dag |
 | Produktionen efter deploy 19 (2027-01-01 23:53) | röktestet "alla 17 kontroller gick igenom", "404: []"; sju vyer: inga sidfel, 327 filer och 32 MB från lagringen, ingen världsfil från spelets egen adress; genvägen `?shortcut=gotgatan` spelar |
 
+**Världen med alla 59 block, 2027-01-02:** version `a57dc310b79a`, 27 907 filer och 2 100,6 MB, publicerad 03:48 ("published a57dc310b79a: 2040 files sent, 85.7 MB, 204 s" i den andra körningen; den första stannade efter 42 minuter vid fil 25 832 av 27 907 på "This blob already exists": en skrivning vars svar gått förlorat låg redan i lagringen, och omförsöket nekades. `world_publish.mjs` frågar nu lagringen i det fallet och går vidare om filen där har rätt storlek). Uppladdningen tog 45 minuter i allt. `e0d99aca91b0` ligger kvar och är den produktionen läser tills nästa deploy. `varld.json` är 38,8 MB och 11,2 MB över nätet med brotli (curl mot lagringen, 1,7 s härifrån). Med uträkningen nedan: omkring 14 cent för uppladdningen och 5 cent i månaden för versionen (samordnarens uträkning ur listpriserna).
+
 **Vad det kostar** (Vercels dokument "Vercel Blob Pricing and Limits", uppdaterat 2026-12-16, primär källa; priserna är sidans förvalda region, Stockholm kan ligga annorlunda; uträkningarna är samordnarens)
 
 | Post | Pris | Här |

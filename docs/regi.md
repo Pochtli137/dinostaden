@@ -164,13 +164,41 @@ Ett barn som aldrig skjuter (egna sonder i realtid, utanför repot; `?dinos=fa` 
 |---|---|---|
 | Står på Stortorget, huvudlinjen på, frö 1, 90 s | dog efter 87 s, 43 bett, mest 6 nära | dog efter 68 s, 29 bett, mest 15 nära, 5 jagande på en gång |
 | Står vid Stortorget utan uppdrag, frö 1 och 2, 240 s | levde 240 s båda gångerna, 71 och 73 bett | dog efter 69 och 67 s, 21 och 23 bett |
-| Går första vägen till prästen (95 m, 20 s), frö 1 till 3 | 0 bett, uppdraget öppnade direkt | 0 bett, uppdraget öppnade direkt; upp till 7 jagande på ön, ingen inom 40 m när hon kom fram |
+| Går första vägen till prästen (95 m, 20 s), frö 1 till 3 | 0, 3 och 0 bett; uppdraget öppnade direkt två gånger och efter 22 s en gång | 0 bett alla tre, uppdraget öppnade direkt; upp till 7 jagande på ön |
 
-Vad talen säger: ett barn som skjuter klarar vägarna som förut, fast med sex gånger så många djur omkring sig. Ett barn som står still utan att skjuta dör efter drygt en minut, där hon förut oftast klarade fyra minuter. Den första vägen är för kort för att visa skillnaden. Ett barn som går de långa vägarna utan att skjuta är inte mätt (sondens gång mot en avlägsen punkt fungerade inte, hon stod kvar).
+**Rättat samma natt:** raden om första vägen sade först att uppdraget "öppnade direkt" i alla körningar. Sonden läste då en funktion som alltid är sann (`sido().open` i stället för `side().open`), så det var aldrig mätt. Raden ovan är omkörd med rätt fält.
+
+Ett barn som aldrig skjuter och går vägarna två till fem efter pappret (egen sond utanför repot: linjen ställd med genvägen `hjalp<n>`, hon ställd hos den förra givaren, realtid, två frön per väg och läge, en körning per frö; framme väntar hon högst 60 s på att uppdraget öppnar):
+
+| Väg | Längd, tid | Förra talen: bett, lägsta hälsa, väntan hos givaren | Nya talen: bett, lägsta hälsa, väntan hos givaren |
+|---|---|---|---|
+| 2 Prästen till Tyra | 60 m, 13 s | 0 och 0; 100; 0 s | 0 och 0; 100; 0 s |
+| 3 Tyra till Ingrid | 120 m, 25 s | 19 och 3; 65 och 90; öppnade aldrig på 60 s, och 19 s | 3 och 20; 90 och 11; 17 s, och öppnade aldrig på 60 s |
+| 4 Ingrid till Nora | 270 m, 55 s | 3 och 3; 94; öppnade aldrig på 60 s, och 1 s | 6 och 6; 88; 1 och 2 s |
+| 5 Nora till Kocken | 47 m, 10 s | 0 och 0; 100; 0 s | 0 och 0; 100; 0 s |
+
+Ingen dog på någon väg, i något läge (22 körningar med den första vägen). Mest jagande på en gång: 12 med de nya talen, 6 med de förra.
+
+Vad talen säger: ett barn som skjuter klarar vägarna som förut, fast med sex gånger så många djur omkring sig. Ett barn som går utan att skjuta kommer fram på alla vägar i båda lägena; vägarna är korta (47 till 270 m) och två av dem är över innan den första jakten kommer. Det som kostar är att stå still: hos givaren öppnar uppdraget inte medan något jagar inom 40 m, och den som inte skjuter blir då stående och biten. Det hände i båda lägena (en av fyra körningar på de två långa vägarna i vardera), men med de nya talen gick hälsan ner till 11 på en minut mot 65 med de förra. Stående på Stortorget dör hon efter drygt en minut, där hon förut oftast klarade fyra. Spridningen mellan två körningar av samma väg är stor (3 och 20 bett), så raderna visar vad som kan hända, inte hur ofta.
 
 **Bilder** (samordnaren har sett dem): Stortorget efter 60 s utan skott, fyra raptorer runt henne och skärmen röd av bett. Före det, vid 30 s, folk som springer över torget och inga djur i bild.
 
-**Inte mätt:** bildrutans tid med 24 djur nära (maskinen var upptagen; den gamla mätningen i Taket och kostnaden är från oktober, före dubbla folkmängden), iPad, och hur det känns i handen.
+**Bildrutans kostnad, mätt 2027-01-02 02:31 till 02:41** (egen sond utanför repot, ensam i maskinen under `SLOT_EXCLUSIVE=1`; M3 Max, Chrome, 1280 x 720, processorn strypt fyra gånger som ställföreträdare för en iPad; hon står still, kan inte dö och skjuter inte, regissören och zonerna går som i spelet; 38 s uppvärmning och sedan 30 s, en körning per rad):
+
+| Plats och läge | Djur nära (jagande) | Bilar | Bilder per sekund | Processortid per bild, median och p95 | Därav `update`, median | Bilder över 33 ms |
+|---|---|---|---|---|---|---|
+| Stortorget, nya talen | 16 (13) | 0 | 47 | 19,5 och 25,6 ms | 4,9 ms | 8 % |
+| Stortorget, nya talen, `?trafik=0` | 13 (7) | av | 49 | 18,5 och 25,6 ms | 4,2 ms | 7 % |
+| Stortorget, `?dinos=fa` | 3 (3) | 0 | 58 | 15,4 och 19,2 ms | 2,9 ms | 1 % |
+| Stortorget, `?dinos=fa&trafik=0` | 5 (3) | av | 58 | 15,9 och 20,4 ms | 2,9 ms | 1 % |
+| Skeppsbron, nya talen | 7 (4) | 6 | 60 | 13,3 och 18,7 ms | 3,2 ms | 0 % |
+| Skeppsbron, nya talen, `?trafik=0` | 9 (7) | av | 60 | 12,8 och 18,1 ms | 3,0 ms | 0 % |
+| Skeppsbron, `?dinos=fa` | 2 (2) | 6 | 60 | 11,6 och 16,7 ms | 2,4 ms | 0 % |
+| Skeppsbron, `?dinos=fa&trafik=0` | 4 (2) | av | 60 | 11,0 och 16,0 ms | 2,0 ms | 0 % |
+
+Vad talen säger: på Stortorget, där bilden redan är tyngst, kostar de nya antalen omkring 3,5 ms processortid per bild på den strypta processorn, och bildtakten går från 58 till 47 per sekund. På Skeppsbron ryms allt inom 60 per sekund. Sex bilar kostar omkring en halv millisekund. Taket 24 nåddes inte på 70 s (16 nära som mest); räknat rakt av ur raderna (samordnarens uträkning, en extrapolation: 0,34 ms per djur på den strypta processorn) ger 24 djur nära omkring 22 ms per bild på Stortorget, alltså runt 45 bilder per sekund. Kostnaden är processortid; den dynamiska upplösningen (`render.js` RES) sänker grafikkortets arbete och väntas därför inte hjälpa (en slutsats ur hur den är byggd, inte mätt).
+
+**Inte mätt:** en riktig iPad och Safari (strypningen är en ställföreträdare), en lång session där taket 24 nås, och hur det känns i handen.
 
 ## In i husen
 

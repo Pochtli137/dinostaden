@@ -292,6 +292,13 @@ def widths(B, line, step=0.5, maxd=10.0, win_m=5.0, jump=1.5):
     """Width at right angles to the street's centre line every `step` m. Mouth stations are flagged, not measured."""
     cl = centre_line(B, line, step)
     sec = sections(B, cl, step, maxd)
+    # A station whose ray came back as not-a-number (the smoothed centre line can repeat a point: no direction there)
+    # is not measured. Left in, it made the street's widths, median and least width NaN, and a NaN in city.json is
+    # no JSON to a browser (Kungsholms Strandstig in innerstaden's block_-2_-1, 2027-01-02).
+    for c in sec:
+        for side in ('dl', 'dr'):
+            if c[side] is not None and not np.isfinite(c[side]):
+                c[side] = None
     k = int(round(win_m / step))
     for side in ('dl', 'dr'):
         vals = np.array([c[side] if c[side] is not None else np.nan for c in sec])

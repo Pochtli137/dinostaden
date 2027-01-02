@@ -346,7 +346,17 @@ def clearance(geom, G, exact_below=2.4, chunk=400_000):
     edt = ndimage.distance_transform_edt(inside) * CELL
     ii, jj = np.nonzero(inside & (edt < exact_below))
     segs = []
-    for pg in (geom.geoms if hasattr(geom, 'geoms') else [geom]):
+
+    # (a difference can leave a line or a point beside the polygons, in a collection: only areas have edges to be clear of;
+    # innerstaden's block_1_-4 had a LineString here, 2027-01-02)
+    def polygons(g):
+        if g.geom_type == 'Polygon':
+            yield g
+        elif hasattr(g, 'geoms'):
+            for q in g.geoms:
+                yield from polygons(q)
+
+    for pg in polygons(geom):
         for r in [pg.exterior] + list(pg.interiors):
             c = np.asarray(r.coords)
             segs.append(shapely.linestrings(np.stack([c[:-1], c[1:]], axis=1)))

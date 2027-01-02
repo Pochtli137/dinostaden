@@ -477,11 +477,65 @@ Drivarens tabell (skrivs av `build_all.py`):
 <!-- blocks:start (tools/innerstad/build_all.py skriver här) -->
 | Block | Ring | Stadsdel | Läge | Delar | Trianglar | Största del | Ritanrop max | Över mål (tri, anrop, byte) | GLB MB | Hus per slag | Gångvägar nådda | Celler utanför största stycket, ensam och med grannar | Misslyckade delar | Sekunder |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| (-1, 0) | 1 | Södermalm | ok | 180 of 180 | 2290415 | 49340 | 14 | 0, 17, 0 | 24.5 | stone 222, classic20 89, old 73, default 29, funkis 23, small 20, modern 17, church 5, wood 5 | 30973 av 31045 | 410742 och 44812 | 0 | 225 |
+| (-1, 0) | 1 | Södermalm | ok | 180 of 180 | 2290415 | 49340 | 14 | 0, 17, 0 | 24.5 | stone 222, classic20 89, old 73, default 29, funkis 23, small 20, modern 17, church 5, wood 5 | 30973 av 31045 | 410742 och 31691 | 0 | 225 |
 | (0, 0) | 1 | Södermalm | ok | 117 of 117 | 1237508 | 42358 | 15 | 0, 13, 0 | 13.2 | classic20 56, old 47, stone 33, default 27, funkis 20, small 17, wood 8, modern 7, church 3 | 22359 av 22394 | 24322 och 0 | 0 | 157 |
-| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1691043 | 38654 | 14 | 0, 5, 0 | 18.5 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 12780 | 0 | 413 |
-| (0, 1) | 3 | Södermalm | ok | 256 of 256 | 3310407 | 55555 | 13 | 0, 5, 1 | 35.3 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 18826 | 0 | 519 |
-| (2, 0) | 4 | Djurgården | ok | 155 of 155 | 381357 | 12855 | 15 | 0, 6, 0 | 5.0 | old 43, small 8, default 6, funkis 5, stone 2, wood 1 | 14550 av 14550 | 443055 och 7579882 | 0 | 189 |
+| (-1, -1) | 2 | Norrmalm | ok | 219 of 219 | 1691043 | 38654 | 14 | 0, 5, 0 | 18.5 | modern 61, stone 60, classic20 39, old 33, default 13, small 9, church 2, funkis 2 | 40497 av 41411 | 12780 och 0 | 0 | 413 |
+| (0, 1) | 3 | Södermalm | ok | 256 of 256 | 3310407 | 55555 | 13 | 0, 5, 1 | 35.3 | stone 388, classic20 74, old 59, small 51, default 49, modern 21, wood 16, funkis 13, church 3 | 47124 av 47142 | 29191 och 0 | 0 | 519 |
+| (2, 0) | 4 | Djurgården | ok | 155 of 155 | 381357 | 12855 | 15 | 0, 6, 0 | 5.0 | old 43, small 8, default 6, funkis 5, stone 2, wood 1 | 14550 av 14550 | 443055 och 0 | 0 | 189 |
+| (0, -1) | 2 | Norrmalm | ok | 148 of 148 | 1637713 | 42546 | 14 | 0, 7, 0 | 18.9 | stone 140, classic20 89, old 24, small 18, modern 18, default 10, church 1, funkis 1 | 34020 av 34049 | 69801 och 0 | 0 | 371 |
+| (-1, -2) | 3 | Norrmalm | ok | 256 of 256 | 3716005 | 46315 | 14 | 0, 10, 0 | 40.5 | stone 417, classic20 163, old 54, modern 45, small 38, default 27, church 9, funkis 6, wood 2 | 66577 av 66702 | 19763 och 0 | 0 | 315 |
+| (0, -2) | 3 | Östermalm | ok | 256 of 256 | 3956678 | 49023 | 14 | 0, 5, 0 | 43.8 | stone 456, classic20 169, old 66, modern 47, small 39, default 38, funkis 9, church 3 | 63260 av 63272 | 1599 och 0 | 0 | 1466 |
+| (-2, -1) | 3 | Kungsholmen | ok | 222 of 222 | 2577427 | 58966 | 14 | 0, 6, 1 | 28.4 | stone 225, classic20 78, old 53, default 39, modern 34, small 31, funkis 19, church 1 | 35693 av 35919 | 19035 och 0 | 0 | 229 |
+| (1, -1) | 3 | Djurgården | ok | 227 of 227 | 1724532 | 27454 | 14 | 0, 18, 0 | 23.3 | small 78, old 70, stone 56, classic20 32, wood 31, modern 16, funkis 13, default 5, church 5 | 45903 av 46055 | 76479 och 20706 | 0 | 363 |
+| (-2, 0) | 3 | Södermalm | ok | 165 of 165 | 1597587 | 59149 | 15 | 0, 13, 1 | 18.9 | stone 109, old 36, small 29, funkis 27, default 26, classic20 24, wood 14, modern 12, church 2 | 28483 av 28525 | 750611 och 77278 | 0 | 162 |
+| (1, 0) | 3 | Djurgården | ok | 127 of 127 | 860937 | 35230 | 15 | 0, 17, 0 | 9.7 | old 127, small 39, default 24, funkis 16, stone 7, modern 6, wood 6, church 2, classic20 2 | 19515 av 19515 | 1199676 och 0 | 0 | 140 |
+| (-1, 1) | 3 | Södermalm | ok | 254 of 254 | 2775098 | 73681 | 13 | 1, 3, 1 | 30.0 | stone 83, default 76, small 74, modern 47, funkis 38, old 24, classic20 13, wood 2, church 1 | 45193 av 45193 | 75699 och 0 | 0 | 324 |
+| (-2, -2) | 3 | Vasastaden | ok | 256 of 256 | 2994563 | 38171 | 14 | 0, 5, 0 | 32.9 | stone 364, classic20 120, old 59, modern 37, small 36, default 34, funkis 16, church 3, wood 1 | 62047 av 62101 | 36591 och 0 | 0 | 290 |
+| (1, -2) | 3 | Östermalm | ok | 256 of 256 | 2130916 | 115037 | 13 | 2, 1, 2 | 24.1 | stone 114, modern 48, default 28, classic20 27, old 20, small 15, funkis 11, church 1 | 57049 av 57683 | 83929 och 0 | 0 | 323 |
+| (-2, 1) | 3 | Södermalm | ok | 219 of 219 | 1350246 | 47087 | 14 | 0, 6, 0 | 18.8 | small 328, old 21, modern 17, funkis 15, wood 9, default 6, stone 5 | 25918 av 25918 | 20021 och 5104 | 0 | 233 |
+| (1, 1) | 3 | Södermalm | ok | 237 of 237 | 2011573 | 44095 | 14 | 0, 21, 0 | 23.3 | stone 78, small 66, default 59, old 51, funkis 34, modern 28, wood 20, classic20 6 | 40784 av 40787 | 215468 och 10652 | 0 | 256 |
+| (-1, -3) | 3 | Norra Djurgården | ok | 256 of 256 | 2841955 | 63268 | 13 | 1, 2, 1 | 30.7 | stone 190, default 68, classic20 43, old 33, small 30, funkis 25, modern 23, church 3, wood 2 | 61345 av 61376 | 3712 och 0 | 0 | 249 |
+| (0, -3) | 3 | Norra Djurgården | ok | 256 of 256 | 1848161 | 60066 | 13 | 1, 3, 2 | 21.3 | default 49, stone 40, old 26, modern 24, funkis 19, small 17, classic20 11, wood 1 | 54700 av 54859 | 75249 och 0 | 0 | 227 |
+| (-3, -1) | 3 | Kungsholmen | ok | 230 of 230 | 1971128 | 36182 | 14 | 0, 5, 0 | 23.4 | stone 119, default 34, old 29, small 28, modern 24, funkis 7, classic20 4, wood 3, church 1 | 44876 av 44876 | 11705 och 0 | 0 | 214 |
+| (2, -1) | 3 | Djurgården | ok | 228 of 228 | 846347 | 27500 | 14 | 0, 5, 0 | 11.6 | old 40, small 23, wood 13, default 12, funkis 9, stone 2, modern 1, classic20 1 | 25542 av 25638 | 18982 och 0 | 0 | 199 |
+| (-3, 0) | 3 | Långholmen | ok | 202 of 202 | 1618053 | 32976 | 14 | 0, 17, 0 | 21.4 | stone 118, small 81, old 37, modern 25, default 14, funkis 14, wood 10, classic20 7 | 32808 av 32810 | 38519 och 9998 | 0 | 230 |
+| (-1, 2) | 3 | Södermalm | ok | 202 of 202 | 1211848 | 39674 | 13 | 0, 3, 0 | 14.8 | small 188, funkis 75, old 22, modern 19, default 16, classic20 5, wood 2, stone 1 | 28425 av 28425 | 1767673 och 11195 | 0 | 195 |
+| (0, 2) | 3 | Södermalm | ok | 249 of 249 | 1531876 | 27099 | 14 | 0, 12, 0 | 19.0 | small 78, old 57, modern 49, funkis 31, default 20, wood 8, stone 7, classic20 1 | 37316 av 37850 | 45503 och 4691 | 0 | 340 |
+| (-2, -3) | 3 | Vasastaden | ok | 256 of 256 | 2948772 | 73741 | 13 | 1, 2, 1 | 32.2 | stone 312, default 41, modern 39, classic20 35, old 32, small 21, funkis 11, wood 7, church 2 | 64213 av 64289 | 59082 och 0 | 0 | 276 |
+| (-3, -2) | 3 | Vasastaden | ok | 250 of 250 | 2339190 | 68342 | 14 | 1, 10, 1 | 26.4 | stone 268, classic20 47, old 30, default 29, small 18, funkis 17, modern 15, church 2 | 36679 av 37012 | 31226 och 0 | 0 | 244 |
+| (2, -2) | 3 | Ladugårdsgärdet | ok | 254 of 254 | 1133679 | 36111 | 12 | 0, 0, 0 | 15.7 | old 22, default 21, modern 15, funkis 4, small 4, wood 3, church 1, stone 1 | 32322 av 32368 | 69899 och 0 | 0 | 202 |
+| (-3, 1) | 3 | Södermalm | ok | 226 of 226 | 1647468 | 48827 | 14 | 0, 9, 0 | 19.8 | modern 43, stone 33, default 30, old 27, small 16, funkis 10, classic20 5, wood 1 | 38480 av 38946 | 2753 och 2619 | 0 | 265 |
+| (2, 1) | 3 | Södermalm | ok | 254 of 254 | 2026299 | 81511 | 13 | 1, 7, 1 | 27.8 | modern 46, old 34, default 28, funkis 23, small 13, stone 5, wood 2, classic20 1 | 40151 av 40256 | 20401 och 287 | 0 | 271 |
+| (1, 2) | 3 | Södermalm | ok | 253 of 253 | 2357429 | 52399 | 16 | 0, 13, 1 | 27.9 | funkis 78, default 60, modern 49, old 23, stone 15, small 10, classic20 2, church 1 | 40885 av 40940 | 121662 och 0 | 0 | 593 |
+| (-1, -4) | 3 | Norra Djurgården | ok | 256 of 256 | 1724294 | 23067 | 13 | 0, 5, 0 | 27.1 | old 24, default 17, modern 11, funkis 7, small 5, stone 2 | 36022 av 36022 | 130 och 0 | 0 | 204 |
+| (-3, -3) | 3 | Vasastaden | ok | 256 of 256 | 1985655 | 61805 | 12 | 2, 0, 2 | 22.9 | default 46, old 41, modern 32, funkis 26, stone 23, small 13, classic20 6 | 42353 av 43411 | 4083 och 0 | 0 | 244 |
+| (-4, -1) | 3 | Fredhäll | ok | 251 of 251 | 1962631 | 49223 | 14 | 0, 4, 0 | 23.7 | default 65, funkis 48, small 30, old 23, modern 17, stone 16, classic20 5, wood 2 | 40422 av 40491 | 15949 och 0 | 0 | 273 |
+| (-4, 0) | 3 | Lilla Essingen | ok | 134 of 134 | 1002926 | 51001 | 15 | 0, 9, 1 | 12.1 | default 36, old 35, funkis 26, small 20, modern 14, classic20 4, stone 4 | 18660 av 18660 | 2052802 och 8957 | 0 | 176 |
+| (-2, -4) | 3 | Norra Djurgården | ok | 189 of 189 | 556101 | 20448 | 14 | 0, 2, 0 | 8.1 | old 25, default 9, small 5, modern 2, funkis 2, wood 1 | 19890 av 19898 | 1940398 och 498 | 0 | 192 |
+| (-4, -2) | 3 | Kristineberg | ok | 215 of 215 | 1592495 | 34595 | 13 | 0, 3, 0 | 19.1 | default 49, small 36, modern 35, funkis 20, old 15, stone 10, classic20 1 | 36256 av 36256 | 38221 och 26670 | 0 | 219 |
+| (-5, -1) | 3 | Stora Essingen | ok | 160 of 160 | 1126862 | 25195 | 14 | 0, 7, 0 | 15.7 | default 28, stone 21, old 20, modern 18, funkis 17, small 10 | 16192 av 16206 | 4243 och 0 | 0 | 177 |
+| (-5, -2) | 3 | Kristineberg | ok | 168 of 168 | 1477923 | 25679 | 13 | 0, 3, 0 | 20.3 | classic20 70, funkis 53, old 41, default 39, stone 17, small 4, wood 3 | 17168 av 17204 | 572369 och 0 | 0 | 163 |
+| (3, -1) | 4 | Ladugårdsgärdet | ok | 255 of 255 | 911999 | 14059 | 14 | 0, 2, 0 | 14.3 | old 36, small 9, funkis 8, default 4, stone 1 | 15942 av 15942 | 0 och 0 | 0 | 203 |
+| (3, 0) | 4 | Djurgården | ok | 137 of 137 | 841358 | 23595 | 14 | 0, 9, 0 | 12.4 | modern 15, old 14, funkis 12, stone 6, default 6, classic20 4, wood 2, small 1 | 13413 av 13413 | 1815009 och 1634969 | 0 | 159 |
+| (4, -1) | 4 | Ladugårdsgärdet | ok | 148 of 148 | 283287 | 13842 | 12 | 0, 0, 0 | 4.6 | old 12, small 3, stone 2, default 1, funkis 1, wood 1 | 6482 av 6482 | 5152 och 4480 | 0 | 127 |
+| (4, 0) | 4 | Djurgården | ok | 125 of 125 | 803529 | 38550 | 15 | 0, 11, 0 | 12.4 | old 42, small 19, wood 10, default 9, funkis 8, modern 4, stone 3 | 12111 av 12148 | 2325016 och 2325016 | 0 | 142 |
+| (1, -3) | 5 | Ladugårdsgärdet | ok | 256 of 256 | 1843846 | 28478 | 12 | 0, 0, 0 | 22.2 | default 80, modern 47, small 16, funkis 13, old 11, stone 8 | 46563 av 46563 | 143851 och 5027 | 0 | 207 |
+| (2, -3) | 5 | Ladugårdsgärdet | ok | 169 of 169 | 632700 | 37404 | 12 | 0, 0, 0 | 6.7 | modern 25, default 17, funkis 12, old 4, small 3, classic20 1 | 28988 av 30129 | 596019 och 0 | 0 | 139 |
+| (1, -4) | 5 | Hjorthagen | ok | 234 of 234 | 1683819 | 25682 | 13 | 0, 3, 0 | 20.5 | default 56, funkis 44, old 28, modern 23, small 23, stone 17, classic20 4, church 1 | 36327 av 36332 | 42522 och 37069 | 0 | 230 |
+| (3, -2) | 5 | Ladugårdsgärdet | ok | 226 of 226 | 1165685 | 17600 | 12 | 0, 0, 0 | 19.5 | old 18, modern 3, default 3, small 3 | 9014 av 9014 | 63718 och 7056 | 0 | 187 |
+| (2, -4) | 5 | Ladugårdsgärdet | ok | 106 of 106 | 486537 | 19516 | 13 | 0, 3, 0 | 5.7 | old 67, default 18, funkis 7, stone 4, modern 3, small 3, classic20 1 | 4014 av 6326 | 0 och 2393066 | 0 | 122 |
+| (3, -3) | 5 | Ladugårdsgärdet | ok | 110 of 110 | 355817 | 29292 | 11 | 0, 0, 0 | 4.2 | modern 11, default 11, funkis 5, stone 1, old 1 | 11799 av 11799 | 1222258 och 3917790 | 0 | 88 |
+| (4, -2) | 5 | Ladugårdsgärdet | ok | 28 of 28 | 92973 | 14413 | 12 | 0, 0, 0 | 1.2 | old 8, default 8, modern 6, stone 1 | 1621 av 1621 | 266535 och 496908 | 0 | 36 |
+| (0, -4) | 6 | Norra Djurgården | ok | 252 of 252 | 1526769 | 27158 | 13 | 0, 1, 0 | 24.4 | old 25, default 16, funkis 7, modern 7, stone 5, small 4 | 31252 av 31252 | 5005 och 0 | 0 | 194 |
+| (-1, -5) | 6 | Norra Djurgården | ok | 255 of 255 | 1797055 | 56430 | 13 | 0, 1, 0 | 26.5 | funkis 31, old 21, small 15, modern 14, default 13, wood 4, classic20 2 | 35347 av 35491 | 12232 och 0 | 0 | 195 |
+| (0, -5) | 6 | Norra Djurgården | ok | 222 of 222 | 766394 | 14943 | 12 | 0, 0, 0 | 12.7 | old 18, default 3, small 3, funkis 2 | 17294 av 17294 | 0 och 0 | 0 | 171 |
+| (-2, -5) | 6 | Norra Djurgården | ok | 192 of 192 | 788118 | 18818 | 13 | 0, 2, 0 | 12.2 | small 15, old 15, default 8, funkis 5, wood 5, stone 2 | 26419 av 26449 | 3425594 och 4632 | 0 | 170 |
+| (1, -5) | 6 | Norra Djurgården | ok | 71 of 71 | 617455 | 14064 | 13 | 0, 1, 0 | 11.2 | old 2, small 1, default 1 | 4816 av 4816 | 0 och 0 | 0 | 65 |
+| (-1, -6) | 6 | Norra Djurgården | ok | 154 of 154 | 722770 | 28690 | 13 | 0, 3, 0 | 9.8 | old 75, default 19, funkis 10, small 8 | 12864 av 12864 | 2763304 och 2472417 | 0 | 150 |
+| (0, -6) | 6 | Norra Djurgården | ok | 116 of 116 | 479906 | 14173 | 13 | 0, 3, 0 | 5.9 | old 150, small 32, default 1, funkis 1 | 6171 av 6171 | 215503 och 4826629 | 0 | 127 |
+| (-2, -6) | 6 | Norra Djurgården | ok | 217 of 217 | 1519999 | 18712 | 14 | 0, 5, 0 | 23.4 | old 60, small 48, funkis 23, default 18, modern 14 | 30391 av 30415 | 61088 och 1887 | 0 | 212 |
+| (-5, 0) | 7 | Stora Essingen | ok | 217 of 217 | 1775919 | 27741 | 15 | 0, 20, 0 | 21.6 | old 279, default 91, funkis 28, small 16, modern 7, wood 4, stone 2, classic20 2, church 1 | 18843 av 18843 | 750214 och 569 | 0 | 215 |
+| (-6, 0) | 7 | Stora Essingen | ok | 211 of 211 | 2015292 | 22618 | 14 | 0, 5, 0 | 26.6 | old 496, small 63, funkis 18, default 13, classic20 4, stone 2, wood 1 | 18036 av 18036 | 121067 och 103 | 0 | 192 |
 <!-- blocks:end -->
 
 ### Resultat (slutbygget: drivaren på fem block ur committad kod `97fc935`, fryst som `602e9245ae84`)
@@ -769,6 +823,34 @@ Per block (planens rader, blockets domare, takprovet summerat över delarna) och
 - Att styckena vid blockkanterna fogas när grannblocken finns (ovan).
 - Takprovets gränser är satta mot de fem blocken, inte mot alla 59. En tredjedel av huskropparna i (0, 1) får kjoltak, så stora kvarter är fortfarande mörka platta skivor uppifrån.
 - Kvar att se över, utanför omgångens tre fel: den vita rutan i ett kvarter vid T-Centralen, trottoarlapparna på Djurgården, kantstenens lyft i spelet, `things.json` för block.
+
+## Natten 2027-01-02: alla 59 block
+
+Drivaren (`tools/innerstad/build_all.py`) gick från 2027-01-01 20:31 till 2027-01-02 01:57 med sex Blender åt gången, och tre block byggdes om efteråt (till 02:31). Tabellen mellan märkena ovan är drivarens, rad för rad.
+
+| | |
+|---|---|
+| Block | 59 av 59 ok, 11 996 delar av 11 996, ingen misslyckad |
+| Trianglar | 93,1 miljoner |
+| Delarnas filer | 1 095 MB glb |
+| Hus | 13 995 |
+| Gångbar mark | 34,1 km² |
+| Blockens egen tid, summerad | 14 459 s (4,0 h), median 212 s per block |
+| Koden | 57 block ur `de6554c56003`, två ur `054318e302e8` (se nedan) |
+
+Talen är räknade ur `src_assets/innerstad/world/blocks.json` (samordnarens uträkning).
+
+**Tre fel som natten visade, och vad som är rättat.** Körningen slutade med "57 blocks ok; not ok: ['block_0_2', 'block_1_-4']".
+
+1. **`block_1_-4` (Hjorthagen) föll i planen:** `AttributeError: 'LineString' object has no attribute 'exterior'` i `tools/slice/build_city.py` `clearance`. En skillnad mellan ytor kan lämna en linje bredvid ytorna; funktionen läser nu bara ytorna. Ombyggt: "block_1_-4 ring 5 ok rc 0 delar 234 of 234".
+2. **`block_0_2` (Södermalm, Hammarby sjöstad) saknade en marks del, `t8_32`, efter tre försök:** `TopologyException: unable to assign free hole to a shell` när markens ytklasser dras ifrån delens yta (`region_block.py` `build_ground`). Räkningen försöks nu en gång till på lagade ytor (`make_valid`), och bara då. Ombyggt: "block_0_2 ring 3 ok rc 0 delar 249 of 249", och delens logg säger "t8_32_ground: difference refused by GEOS, tried again on repaired areas". Bilden uppifrån över platsen visar hel mark (samordnaren har sett den).
+3. **`block_-2_-1` (Kungsholmen) skrev `NaN` i `city.json`:** två tvärsnitt av Kungsholms Strandstig hade ingen riktning (mittlinjen upprepade en punkt), strålen kom tillbaka som inte-ett-tal och räknades som en bredd, och gatans median och minsta bredd blev `NaN`. Python skriver och läser `NaN`; en webbläsare gör det inte, så hela världens `varld.json` (38,8 MB) gick inte att läsa. Det syntes först när `world_publish.mjs --dry` läste filen. Rättat i källan (`tools/slice/build_level.py` `widths`: en stråle som inte är ett tal är ingen mätning) och blocket ombyggt (gatan har nu median 6,5 m). Dessutom: `skar.py` skriver sina JSON-filer med `allow_nan=False` och stannar hellre än att skriva en fil ingen kan läsa, och `skar_kontroll.py` har en ny kontroll, "varje JSON-fil i snittet går att läsa i en webbläsare (inga NaN eller Infinity)".
+
+**Följd av rättning 2:** `region_block.py` är en av drivarens två frysta filer, så kodens avtryck är nytt (`054318e302e8`). De 57 block som byggdes ur `de6554c56003` räknas därför som byggda ur annan kod, och nästa körning av drivaren utan `--blocks` bygger om alla 59 (omkring fyra timmar). Ändringen rör bara ett felfall, så de 57 blir inte annorlunda av en ombyggnad. Rättning 1 och 3 ligger i filer som inte fryses.
+
+**Bilder** (samordnaren har sett dem, egen sond utanför repot, `?varld=1&trafik=1`, en bild i gatan och en uppifrån per plats): Drottninggatan, Odengatan, Karlavägen, Strandvägen, Hornsgatan, Götgatan, Sankt Eriksgatan, Hammarby Allé, Kungsholms Strandstig, Artemisgatan, Valhallavägen och Hantverkargatan. Alla tolv kom in utan sidfel och utan saknade filer, med hus, trädrader, vatten och bryggor, bilar och cyklister, och 18 människor. Inga hål i marken på de tolv platserna. Husen är regelns hus, inga landmärken: Drottninggatan och Sergels torgs omgivning känns inte igen på annat än gatans form.
+
+**Inte sett eller mätt:** de 47 block som inte har en bild; höjderna (figurens höjd lästes som 0 på alla tolv platser, vilket inte är kontrollerat mot terrängen); bildtid i de nya blocken; iPad.
 
 ## Utskrifterna från slutbygget i omgång 2, ordagrant
 

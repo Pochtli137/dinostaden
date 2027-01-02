@@ -1,5 +1,18 @@
 # TODO
 
+## Läge 2027-01-02 tidig morgon: alla 59 block byggda, världen omskuren, dömd och publicerad; inget deployat, inget pushat
+
+- **Blocken:** nattens körning gav 57 av 59, och efter tre rättningar är alla 59 hela: 11 996 delar, 93,1 miljoner trianglar, 13 995 hus, 34,1 km² gångbar mark. Felen (en linje där byggaren väntade en yta, en ogiltig yta i markens geometri, ett `NaN` i en gatas bredd som gjorde världens index oläsligt för en webbläsare) och rättningarna står i `docs/innerstad-bygge.md`, Natten 2027-01-02.
+- **Världen:** skuren av öarna och alla block (61 områden, 12 180 delar). `skar_kontroll.py --varld`: "innerstaden: 994 av 994 kontroller ok". `varld_som` på trädet `d2a22d611796`: "varld_spel: 68 av 68 ok, 739 s". Snittet skriver nu strikt JSON eller stannar, och snittets domare räknar en etikett i taget (den växlade 32 GB till disk med 59 block). Allt i `docs/innerstad-motor.md`, Världen med alla 59 block.
+- **Bilder** ur tolv nya block (Drottninggatan, Odengatan, Karlavägen, Strandvägen, Hornsgatan, Götgatan, Sankt Eriksgatan, Hammarby Allé, Kungsholms Strandstig, Artemisgatan, Valhallavägen, Hantverkargatan): inga sidfel, inga hål i marken, hus, träd, vatten, bilar, cyklister och folk. Husen är regelns, inga landmärken.
+- **I lagringen:** version `a57dc310b79a`, 27 907 filer, 2 100,6 MB, 59 block, publicerad 03:48 (45 min i två körningar: den första stannade vid fil 25 832 på ett förlorat svar, och `world_publish.mjs` tål nu det). Den förra, `e0d99aca91b0`, ligger kvar och är den produktionen läser. Produktionen är inte rörd.
+- **Fler dinosaurier och bilar (avsnittet nedan), nu mätt:** bildrutans kostnad på strypt processor (Stortorget 47 bilder per sekund med de nya antalen mot 58 med de förra, Skeppsbron 60 i båda; sex bilar kostar en halv millisekund) och ett barn som går vägarna utan att skjuta (kommer fram på alla vägar i båda lägena, men blir stående och biten hos givaren när något jagar inom 40 m; hälsan ner till 11 på en minut med de nya antalen mot 65 med de förra). Allt i `docs/regi.md`, Som i första versionen. En rättelse där: raden om att uppdraget "öppnade direkt" var aldrig mätt i första sonden och är omkörd.
+- **Inte gjort:** deploy och push (sker när Kim ber om det). `main` ligger före `origin/main`.
+- **Följd att känna till:** byggkodens avtryck är nytt (`054318e302e8`, rättningen av markens geometri ligger i en fryst fil), så nästa körning av `build_all.py` utan `--blocks` bygger om alla 59 block (omkring fyra timmar). De 57 blir inte annorlunda av det.
+- **Nytt känt:** `varld.json` läses i ett stycke vid start och är nu 38,8 MB (11,2 MB över nätet): 8,5 till 9,4 s till titelbilden med `?varld=1` lokalt mot 2,9 s utan, och omkring 100 MB mer minne. Gatornas punkter är 62 % av filen. Att dela den per block är nästa steg i motorn om världen ska starta fort på en iPad.
+- **Overifierat:** iPad och Safari (lagringen, världen, antalen, bilarna); de 47 block som inte har en bild; höjderna i de nya blocken (figurens höjd lästes som 0 på alla tolv platser, inte kontrollerat mot terrängen); bildtid och minne under en lång promenad i de nya blocken; en lång session där taket 24 djur nås; `hjalpen_pek`, `trafik_realtid` och `trafik_pek` på det nya trädet.
+- **Nästa:** Kims ord om deploy (världen med 59 block kommer då ut bakom `?varld=1`, och antalen och bilarna i Gamla stan utan växel). Sedan `varld.json` per block, och valen i `docs/innerstaden.md`.
+
 ## Läge 2027-01-02 natt: fler dinosaurier och bilar i Gamla stan, byggt och dömt, inte deployat
 
 Kim 2027-01-02: "vi behöver fler dinosar. ha så många som vi hade i ursprungsversionen av spelet. samma spelmekanik som nu dock." och "och vi behöver bilar på de bilgatorna i gamla stan."
@@ -9,9 +22,9 @@ Kim 2027-01-02: "vi behöver fler dinosar. ha så många som vi hade i ursprungs
 - **Domare:** spelkoden är trädet `f175b4d39ca3`: skyddsnätet "6 av 6 kontroller gick igenom på 160 s", `hjalpen` "120 av 120". Trädet `d2a22d611796` (samma spelkod, trafikdomaren rättad): `trafik` "16 av 16". På `f175b4d39ca3` föll `trafik` på "hon står i en bils väg i 20 s" (flyttades 0,855 m, ett fordon 0,09 m bort) och på min egen nya kontroll (ett fel i kontrollen); domaren håller sedan dess dinosaurierna borta i den scenen. Orsaken till det första fallet är inte isolerad.
 - **Mätt:** på hjälpens vägar kom 26 djur mot 4 förut, mest 17 nära henne mot 6, 0 bett med boten som skjuter. Ett barn som står still på Stortorget utan att skjuta dör efter 67 till 69 s (två frön); med de förra talen levde hon 240 s i samma prov.
 - **Inte gjort:** deploy (sker när Kim ber om det) och push. Grenen `fler-dinos-bilar` är ihopslagen i `main` lokalt.
-- **Inte mätt:** bildrutans tid med 24 djur och sex bilar (maskinen var upptagen av blockbygget hela tiden), iPad och Safari, ett barn som går de långa vägarna utan att skjuta, hur mycket bilarna står still bland fyra gånger så många dinosaurier. Inte körda på det nya trädet: `hjalpen_pek`, `trafik_realtid`, `trafik_pek`, `varld_som` (en egen sond med `?varld=1` gav bilar på Skeppsbron, inga på Skeppsholmen, inga fel).
+- **Inte mätt:** iPad och Safari, och hur mycket bilarna står still bland fyra gånger så många dinosaurier. (Bildrutans tid och barnet som går utan att skjuta mättes senare samma natt, se avsnittet ovan.) Inte körda på det nya trädet: `hjalpen_pek`, `trafik_realtid`, `trafik_pek`, `varld_som` (en egen sond med `?varld=1` gav bilar på Skeppsbron, inga på Skeppsholmen, inga fel).
 - **Kända följder:** trafikens kända brister syns nu utan växel (köer bakom folk i körbanan, bilar som vänder i en båge vid öns kanter, hennes bil på Slussplan i körbanan). Vägnätet hämtas från världens lagring i produktion; utan länken `web/public/assets/world` lokalt kommer inga bilar och röktestet får en 404.
-- **Nästa:** mät bildrutans tid när blockbygget är klart (`fart.mjs` under `SLOT_EXCLUSIVE=1`, med och utan `?dinos=fa` och `?trafik=0`). Sedan blockbyggets egna steg, se avsnittet nedan.
+- **Nästa:** se avsnittet ovan.
 
 ## Läge 2027-01-01 natt: deploy 19 ute, världen hämtas från egen lagring; körningen av alla block pågår
 

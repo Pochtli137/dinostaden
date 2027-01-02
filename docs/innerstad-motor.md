@@ -185,6 +185,32 @@ Kort läge och nästa steg står också i `TODO.md` under Spår motor. Omgång 1
 - **Världens utseende (punkt 5):** en vattenyta (kulissen är av och lagret ritar inget vatten), Skeppsholmens avlägsna gestalt kommer ur lagret, skyltar och gatumöbler finns, färjan går och bär henne, tavlan vid bryggan är ritad, inget jagar på Skeppsholmen. Uppdrag, sidouppdrag, väktaren, simödlan och flygödlan vid färjan och Kastellholmens äventyr är inte med i världen.
 - **Gränssnittet för andra spår (punkt 6):** avsnitt 7.
 
+### Världen med alla 59 block (2027-01-02, samordnaren)
+
+Efter nattens bygge (`docs/innerstad-bygge.md`, Natten 2027-01-02) är världen skuren av de två öarna och alla 59 block: 61 områden, 12 180 delar.
+
+| | Med fem områden (2027-01-01) | Med 61 områden |
+|---|---|---|
+| `skar.py --varld` | 27 s med tre block | 5 min 15 s |
+| `varld.json` | 5,1 MB | 38,8 MB (11,2 MB över nätet från lagringen, brotli, mätt med curl); gatorna är 62 % av den |
+| Snittets mapp `bitar/innerstaden` | 31 MB | 259 MB (nav 44 MB, mark 149 MB, listorna 38 MB) |
+| Hela världen på lagringen | 251,5 MB, 3 923 filer | 2 100,6 MB, 27 907 filer |
+| Till titelbilden med `?varld=1`, lokalt | inte mätt då | 8,5 och 9,4 s (två körningar); utan växeln 2,9 s |
+| JS-minnet efter tvingad skräpsamling, åtta sekunder in i spelet | inte mätt så | 203 MB med `?varld=1`, 105 MB utan |
+
+**Domarna på trädet `d2a22d611796`, mot det nya snittet:**
+
+- `varld_som` (`DEL=lika,varld,som,farja BILDER=1`, 02:47, inte ensam): "varld_spel: 68 av 68 ok, 739 s". Ur den: "hon gick från Stortorget till Götgatan längs spåret  783 m på 123 s, 12 flyttar av fönstret", "marken hoppar inte under henne i blockkanten  257 steg, största steg i marken 0.03 m", "dinosaurier och folk vid Stortorget  14 dinosaurier inom 150 m, 17 människor inom 130 m" (fler djur än förut: antalen ändrades samma natt, `docs/regi.md`).
+- `skar_kontroll.py --varld`: "innerstaden: 994 av 994 kontroller ok; packarna nav 44.38 MB, mark 148.90 MB, listorna 38.34 MB", 1 min 43 s.
+
+**Tre saker som storleken visade:**
+
+1. **Ett `NaN` i ett blocks `city.json` gjorde hela `varld.json` oläslig för en webbläsare.** Källan är rättad, snittet skriver nu strikt JSON eller stannar, och snittets domare läser varje JSON-fil strikt (`docs/innerstad-bygge.md`).
+2. **Snittets domare klarade inte 59 block i minnet.** Den höll alla etikettbilder över hela utsträckningen på en gång (1,7 miljarder celler, 14 GB per etikett) och växlade 32 GB till disk utan att bli klar på 17 minuter. Den sätter nu ihop en etikett i taget ur packarna och jämför paren som ett tal per cell. Samma kontroll, samma svar för etikett 1 som den gamla hann skriva ("586 ytor, indexet säger 586, 586 par").
+3. **`varld.json` läses i ett stycke vid start och har vuxit åtta gånger.** Det kostar omkring sex sekunder till titelbilden och omkring 100 MB minne på den här maskinen. Gatornas punkter (en per meter, med bredd) är 62 % av filen. Att dela den per block, som listorna redan är, är nästa steg om världen ska starta fort på en iPad. Inte gjort.
+
+**Egna bilder ur tolv nya block** står i `docs/innerstad-bygge.md`. **Inte mätt:** en promenad långt in i de nya blocken (domarens promenader går över Slussen, längs Götgatan till Medborgarplatsen och in i blocket väster om Slussen), bildtid i de nya blocken, minnet efter en lång promenad, iPad.
+
 ### Minnet: vad som växte och varför (omgång 2)
 
 Mätt i det vanliga spelet utan växlar, i verklig tid, efter tvingad skräpsamling (`varld_spel.mjs` delen `vad`, domaren `varld_vad` på träd `88704a5ca95b`): 792 MB vid start, 1 347 MB efter 509 m, 1 513 MB efter 1 010 m, 1 576 MB efter 1 510 m, sedan 1 578, 1 622 och 1 593 MB efter 2, 2,5 och 3 km, 1 601 MB efter 30 s stilla och 1 606 MB åter vid starten. Det planade alltså ut vid 1,6 GB, och det var kvarhållet, inte skräp som väntade: före samlingen låg högen 30 till 600 MB högre.

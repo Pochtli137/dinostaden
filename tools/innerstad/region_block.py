@@ -970,7 +970,27 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
     from mathutils import geometry as mg
     from shapely.ops import unary_union
     C = clip_plan()
-    poly = poly.intersection(C['land'])
+
+    # A surface class from the map can be an invalid area (a hole no shell owns): GEOS then refuses the set operation
+    # and the whole tile's ground was lost (block_0_2, t8_32, 2027-01-02). The operation is tried again on repaired
+    # copies; an area that is valid goes through the first line untouched.
+    def _areas(g):
+        # (a repair can leave a line or a point beside the areas; the ground is areas only)
+        from shapely.geometry import Polygon as _P
+        if g.geom_type in ('Polygon', 'MultiPolygon'):
+            return g
+        ps = [q for q in getattr(g, 'geoms', []) if q.geom_type in ('Polygon', 'MultiPolygon')]
+        return unary_union(ps) if ps else _P()
+
+    def _op(a, b, how):
+        try:
+            return getattr(a, how)(b)
+        except Exception:
+            from shapely import make_valid
+            print(f'[block] {name}: {how} refused by GEOS, tried again on repaired areas', flush=True)
+            return _areas(getattr(_areas(make_valid(a)), how)(_areas(make_valid(b))))
+
+    poly = _op(poly, C['land'], 'intersection')
     zones = []
     if name.endswith('_ground_hi'):
         if not poly.is_empty:
@@ -981,11 +1001,17 @@ def build_ground(name, poly, vlg_zone=None, asph_zone=None):
             g = C['surf'].get(kind)
             if g is None:
                 continue
-            part = poly.intersection(g)
+            part = _op(poly, g, 'intersection')
             covered.append(g)
             if not part.is_empty and part.area > 0.01:
                 zones.append((kind, part))
-        rest = poly.difference(unary_union(covered)) if covered else poly
+        if covered:
+            try:
+                cov = unary_union(covered)
+            except Exception:
+                from shapely import make_valid
+                cov = unary_union([_areas(make_valid(g)) for g in covered])
+        rest = _op(poly, cov, 'difference') if covered else poly
         if not rest.is_empty and rest.area > 0.01:
             # what no class covers: pavement near a carriageway, a yard's gravel near a house, grass beyond (a rule)
             from shapely.geometry import Polygon

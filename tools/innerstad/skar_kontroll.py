@@ -79,6 +79,19 @@ def main():
     regions = [Region(p, k) for k, p in enumerate(a.regions)]
     same = [r['id'] for r in index['regions']] == [R.id for R in regions]
     check('indexet räknar upp samma områden i samma ordning', same, str([r['id'] for r in index['regions']]))
+    # every JSON file of the cut is JSON to a browser: Python reads and writes NaN and Infinity, JSON.parse does not
+    # (a NaN street width in one block's city.json made varld.json unreadable, 2027-01-02)
+    def strict(path):
+        def no(c):
+            raise ValueError(c)
+        try:
+            json.loads(open(path, 'rb').read(), parse_constant=no)
+            return True
+        except ValueError:
+            return False
+    jsons = [os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs if f.endswith('.json')]
+    notjson = [os.path.relpath(q, root) for q in jsons if not strict(q)]
+    check('varje JSON-fil i snittet går att läsa i en webbläsare (inga NaN eller Infinity)', not notjson, f'{len(jsons)} filer' + (f', ogiltiga: {notjson[:6]}' if notjson else ''))
     if not same:
         # (a block came or went since the cut: nothing below can be held against it)
         print(f'{a.set}: snittet är inte av de områden som ligger på disk nu ({", ".join(R.id for R in regions)}); skär om: python3 tools/innerstad/skar.py --varld')
@@ -104,7 +117,9 @@ def main():
 
     # ---- the bits put together over the whole extent
     mask = np.zeros((H * NC, W * NC), np.uint8)
-    labs = [np.full((H * NC, W * NC), -1, np.int64) for _ in LB]
+    # (the labels are put together one bit at a time further down: every bit at once is 14 GB a bit over the whole
+    # inner city, and the judge went into swap with 59 blocks, 2027-01-02)
+    nav_files = []
     have_nav = np.zeros((H, W), bool)
     base = np.zeros((H * MC, W * MC), np.float32)
     top = np.zeros((H * MC, W * MC), np.float32)
@@ -119,14 +134,13 @@ def main():
             sizes['nav'] += os.path.getsize(p)
             (_, _), (recs, lrecs) = read_pack(p, KIND_NAV)
             assert set(recs) == set(lrecs)
+            nav_files.append((bx, bz, p))
             for (bi, bj), rec in recs.items():
                 gi, gj = bx * BLOCK + bi - i0, bz * BLOCK + bj - j0
                 assert len(rec) == NC * NC
-                m, ls = np.frombuffer(rec, np.uint8).reshape(NC, NC), parse_labels(lrecs[(bi, bj)], len(LB))
+                m = np.frombuffer(rec, np.uint8).reshape(NC, NC)
                 sl = (slice(gj * NC, (gj + 1) * NC), slice(gi * NC, (gi + 1) * NC))
                 mask[sl] = m
-                for k, g in enumerate(ls):
-                    labs[k][sl] = g
                 have_nav[gj, gi] = True
         if ent.get('mark'):
             p = os.path.join(root, 'mark', f'b{bx}_{bz}.bin')
@@ -165,15 +179,34 @@ def main():
 
     # ---- the labels against a labelling of the whole mask in one piece
     four = ndimage.generate_binary_structure(2, 1)
+    del seen
+
+    def labels_of(k):
+        # bit k's labels over the whole extent, read from the packs again (one array in memory at a time)
+        g = np.full((H * NC, W * NC), -1, np.int32)
+        for bx, bz, p in nav_files:
+            (_, _), (recs, lrecs) = read_pack(p, KIND_NAV)
+            for (bi, bj) in recs:
+                gi, gj = bx * BLOCK + bi - i0, bz * BLOCK + bj - j0
+                g[gj * NC:(gj + 1) * NC, gi * NC:(gi + 1) * NC] = parse_labels(lrecs[(bi, bj)], len(LB))[k]
+        return g
+
     for k, bit in enumerate(LB):
-        ref, n = ndimage.label((union & bit) != 0, structure=four)
-        g = labs[k]
-        none_ok = np.array_equal(g < 0, ref == 0)
+        ref, n = ndimage.label((union & bit) != 0, structure=four, output=np.int32)
+        g = labels_of(k)
         on = ref > 0
-        pairs = np.unique(np.stack([ref[on].astype(np.int64), g[on]], 1), axis=0) if on.any() else np.zeros((0, 2), np.int64)
-        bij = len(pairs) == n and len(np.unique(pairs[:, 1])) == n if n else True
+        none_ok = np.array_equal(g < 0, ~on)
+        if on.any():
+            # the pairs (one piece's number here, its number in the bits) as one number each: a sort of a flat array
+            key = np.unique((ref[on].astype(np.int64) << 32) | (g[on].astype(np.int64) & 0xffffffff))
+            npairs, ng = len(key), len(np.unique(key & 0xffffffff))
+            del key
+        else:
+            npairs = ng = 0
+        bij = npairs == n and ng == n if n else True
         check(f'etiketterna, bit {bit}: samma uppdelning som hela masken räknad i ett stycke', none_ok and bij and n == index['labels'][str(bit)],
-              f'{n} ytor, indexet säger {index["labels"][str(bit)]}, {len(pairs)} par')
+              f'{n} ytor, indexet säger {index["labels"][str(bit)]}, {npairs} par')
+        del ref, g, on
 
     # ---- the terrain against every region's terrain.bin, through the numbers loadTerrain makes
     taken = np.zeros(cover.shape, bool)

@@ -180,6 +180,14 @@ async function send(f) {
       await put(prefix + f.rel, body, { access: 'public', addRandomSuffix: false, cacheControlMaxAge: KEEP.YEAR, multipart: f.size > KEEP.MULTIPART_OVER });
       return;
     } catch (e) {
+      // A write whose answer was lost on the way is in the store all the same, and the next try is refused as
+      // "already exists" (file 25 832 of 27 907 stopped a 42 minute upload, 2027-01-02). The store is asked: the file
+      // there with this size is this file (a version's folder is written by this tool only, and never changed).
+      if (/already exists/i.test(String(e.message))) {
+        const there = await blob().head(prefix + f.rel).catch(() => null);
+        if (there && there.size === f.size) return;
+        throw new Error(f.rel + ': in the store with another size (' + (there ? there.size : 'unknown') + ' against ' + f.size + ')');
+      }
       if (e.fatal || n >= KEEP.TRIES) throw new Error(f.rel + ': ' + e.message);
       await sleep(500 * 2 ** n);   // the store's limit is 75 writes a second; a refusal waits and tries again
     }

@@ -117,6 +117,8 @@ cd web && node scripts/world_publish.mjs --ta-bort <version>   # ta bort en vers
 
 **Världen med alla 59 block, 2027-01-02:** version `a57dc310b79a`, 27 907 filer och 2 100,6 MB, publicerad 03:48 ("published a57dc310b79a: 2040 files sent, 85.7 MB, 204 s" i den andra körningen; den första stannade efter 42 minuter vid fil 25 832 av 27 907 på "This blob already exists": en skrivning vars svar gått förlorat låg redan i lagringen, och omförsöket nekades. `world_publish.mjs` frågar nu lagringen i det fallet och går vidare om filen där har rätt storlek). Uppladdningen tog 45 minuter i allt. `e0d99aca91b0` ligger kvar och är den produktionen läser tills nästa deploy. `varld.json` är 38,8 MB och 11,2 MB över nätet med brotli (curl mot lagringen, 1,7 s härifrån). Med uträkningen nedan: omkring 14 cent för uppladdningen och 5 cent i månaden för versionen (samordnarens uträkning ur listpriserna).
 
+Dömt mot den versionen på trädet `894cd316d7fa` (samma spelkod som `d2a22d611796`, bara `world_publish.mjs` skiljer): `lagring_bevis` "domarens testserver bär lagringens adress", `varld_lagring` "varld_spel: 68 av 68 ok, 747 s". Samordnarens sond gick dessutom till tolv gator i de nya blocken med världen från lagringen: inga sidfel, inget svar över 400, titelbilden efter 11,0 s, varje plats inne på 0,7 till 9,9 s (den första med kall cache).
+
 **Vad det kostar** (Vercels dokument "Vercel Blob Pricing and Limits", uppdaterat 2026-12-16, primär källa; priserna är sidans förvalda region, Stockholm kan ligga annorlunda; uträkningarna är samordnarens)
 
 | Post | Pris | Här |
